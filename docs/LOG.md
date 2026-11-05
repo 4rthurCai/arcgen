@@ -603,3 +603,25 @@ packaging are recorded below. Round 5 was not started.
   evidence files: no provider-key-shaped strings and no forbidden apostrophe/minus characters in changed
   sources. Evidence summary: `outputs/r4-security-review.json`; full test log: `outputs/r4-tests-final.log`.
   The single Round 4 commit/push and committed-HEAD archive verification follow these checks.
+
+## Platform run 026a5fd4ca02 (2026-11-05, BookStack, agent 5e548d2)
+
+- 27/35 passed, 1.4703 CNY, 591 s, 365,024 tokens. Score with the website formula: E = 10.8, ratio 0.136,
+  S = 77.14 / 0.136^0.1 = about 94.2 (previous best 18/35 at 1.32 CNY, about 60.9).
+- Stages: vision 193 s, spec 233 s (6 modules), modules 101 s, static roles 296 bindings with 0 missing,
+  compile [1, 0], build and smoke ok. Chromium installed on the platform in 39 s; the browser check found
+  290 present, 0 missing, 0 ambiguous, 6 unverified, so no browser repair ran.
+- Failures: 4.3 Cancel new shelf, 4.4 Confirm deletion, 6.1 x2, 6.2, 6.4 x2, 9.1. Each of these eight also
+  failed in all three earlier platform runs (51e4717, 6e99a8d, 820a4e5), so they are systematic.
+- Evidence from the post-test workspace database (`backend/data/app.db`, read through the run source API):
+  the books of every 6.x and 9.1 test were created through the UI, and the logged-in ones were visited, but
+  the pages table has no rows. Every page test therefore stops between the book page and Save Page. The
+  generated editor has `<label htmlFor>` fields named exactly "Page title" and "Write your page content
+  here..." and passes local getByRole/getByLabel reproductions. The reference screenshot shows both only as
+  placeholders, so the leading hypothesis is that the hidden test uses getByPlaceholder. Change: text
+  inputs, search boxes and textareas also set placeholder to the exact name (format hints excepted).
+  Unconfirmed until the next platform run.
+- Shelves: the database shows the 4.3.2 shelf was not created and the 4.4.1 shelf was deleted, so the
+  failing step is the check on the returned list page. These are the only two scenarios whose text says
+  "returns to Shelfs"; the books equivalents ("Books list returns") pass. Not fixed: no general cause found,
+  and matching a misspelt name would be test-specific.

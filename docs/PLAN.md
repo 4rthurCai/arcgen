@@ -15,6 +15,7 @@ Platform history for BookStack (hidden tests, 35 total; see `docs/LOG.md` for th
 | 51e4717 | 15 | Detail-page actions rendered as links; cross-module UI missing |
 | 6e99a8d | 17 | Shelf list entries named "name + description" (10 tests) |
 | 820a4e5 | 18 | Layout hid the navigation Login link on `/` (a HomePage widget had its own Login link); every login-dependent test failed (about 10) |
+| 5e548d2 | 27 | Browser check clean (290/296 present). All 8 failures also failed in every earlier run: six page tests (no page row was ever saved) and shelf 4.3 cancel / 4.4 confirm |
 
 Every run regenerates everything and a new random defect cascades through scenario prerequisites. Static checks
 cannot see these, because the faults come from conditional rendering, composed names and runtime state. In

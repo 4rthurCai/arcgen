@@ -36,7 +36,9 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - Use the exact visible text from the requirements and screenshots for headings, links, buttons, labels and
   placeholders, keeping capitalization and punctuation. When the requirement quotes a name, use it verbatim.
 - Every input, select and textarea has a <label htmlFor> with the exact label text (or aria-label when nothing
-  is visible). Date fields are <input type="text" placeholder="YYYY-MM-DD"> unless a picker is required.
+  is visible). Text inputs, search boxes and textareas ALSO set placeholder to that exact name: reference
+  UIs often show a field name only as a placeholder, so tests may use getByPlaceholder. The only exception
+  is a format hint: date fields are <input type="text" placeholder="YYYY-MM-DD"> unless a picker is required.
   Field names listed in requirement prose are exact accessible names too. A <label> contains exactly the
   field name and nothing else: put required-field asterisks and colons from screenshots in a sibling
   element OUTSIDE the <label> (not inside it, not even aria-hidden), because getByLabel matches the
@@ -74,7 +76,7 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - While useSession().status is "loading", render neither signed-in nor signed-out controls.
 - After login, registration or logout, update the session (setUser / refresh / logout) before navigating.
 - Data must persist in SQLite through the API; never keep business state only in the browser.
-Keep code compact and complete: no placeholder logic, no tests, no new npm dependencies.
+Keep code compact and complete: no stub logic, no tests, no new npm dependencies.
 
 """ + files.FORMAT
 
