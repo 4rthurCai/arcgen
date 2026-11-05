@@ -1,76 +1,56 @@
 # PLAN
 
-## 0. Current instruction (Round 3: role contract, cross-module UI ownership, no discarded output)
+## 0. Current instruction (Round 4: runtime UI contract in a real browser, layout ownership)
 
-Status: Round 3 implementation and the authorized runs are complete; see `docs/LOG.md`. Do not repeat
-the paid runs. The final page-binding check and accessible-label convention were added after those runs
-and verified offline. Sample regressed to 2/6; BookStack has no new hidden-test score. Round 4 remains
-unstarted and needs a new instruction.
+Platform history for BookStack (hidden tests, 35 total; see `docs/LOG.md` for the analyses):
 
-Platform run `c47241e18a94` (`agent-51e4717.zip`, BookStack): 15/35 tests, 1.0589 CNY, 26 calls, 98,202 prompt +
-107,816 completion tokens, 0 cached, 6 modules, 155 s generation. Score 50.97. Every one of the 20 failures is a
-10 s test timeout, meaning a locator never matched. Passed: navigation, login, dashboard regions, shelf view and
-list, the whole book CRUD. Failed: shelf create/edit/delete (4.3-4.5), book-in-shelf (5.2 second case, 5.6), all
-pages, chapters and drafts (6.1-6.4), shelf visits (7.1), favorites (8.1, 8.2), recent pages (9.1). Code read
-on the platform:
-- `ShelfPage` renders "New Shelf" and "Delete" as `<Link>`, but the requirement says `"New Shelf"(role=button)`.
-  Many tests create their prerequisite shelf through that UI, so one wrong role cascades.
-- `BookPage` (books module) has `<section aria-label="Pages">`. The content requirement needs
-  `"Page list"(role=region)` there, and the favorites requirement needs a `"Favorite"(role=button)` with
-  aria-pressed. Neither module that owns those requirements writes BookPage.
-- Cost check: 1.0589 CNY = 2 x (prompt x 1 + completion x 4) / 1M exactly, with no cache hits reported.
-  The platform therefore bills twice the listed rates, and prompt caching does not help there.
+| Zip | Passed | Main new failure cause, confirmed in code or a local reproduction |
+|---|---:|---|
+| 51e4717 | 15 | Detail-page actions rendered as links; cross-module UI missing |
+| 6e99a8d | 17 | Shelf list entries named "name + description" (10 tests) |
+| 820a4e5 | 18 | Layout hid the navigation Login link on `/` (a HomePage widget had its own Login link); every login-dependent test failed (about 10) |
 
-All six formal tasks write UI obligations as `"Name"(role=x)`: 96 in BookStack and 1,399 across the six tasks.
-By role: button 459, region 278, textbox 268, link 121, checkbox 56, dialog 46, status 37, combobox 33. This is
-the benchmark's general requirement format, and the hidden tests use these exact names and roles.
+Every run regenerates everything and a new random defect cascades through scenario prerequisites. Static checks
+cannot see these, because the faults come from conditional rendering, composed names and runtime state. In
+f68920109a0f, 6.1 publish and 6.4 read/edit passed in a local reproduction but failed on the platform, so not
+every failure is understood.
 
-1. **Role contract, extracted deterministically (`arcgen/contract.py`).**
-   - Parse every `"Name"(role=x)` pair per requirement node. Unit-test this parser on the sample and on
-     snippets; do not commit formal requirement text.
-   - Give each module prompt its pairs as an explicit checklist. Each pair is rendered with exactly that role
-     and accessible name: button -> `<button>`, link -> `<Link>`, region -> `<section aria-label>`, textbox
-     -> labelled `<input>`/`<textarea>`, dialog -> `role="dialog"` with `aria-label`, and so on. A wrong
-     element type is a failure even when the text is right.
-   - Bind deterministic source IDs to pages in the spec: `page.ui = {"REQ-x:1": "owning_module"}`.
-     Every source ID must be bound; cross-module bindings require a widget on that page (or shared Layout).
-     The spec interprets the source's page/state meaning; names and roles come only from the source index.
-   - After codegen, check each binding on that page and its rendered component imports, including Layout.
-     A correct control on a sibling page never satisfies it. A pair fails when its accessible name is
-     absent or only has the wrong role. Send failures with the page/route to the declared owner through
-     the normal repair path, then rerun typecheck. Record present/missing/wrong-role/unverified/unmapped
-     counts before and after repair; dynamic names are not claimed as verified.
-2. **Widgets: the requirement owner implements its UI wherever it appears.**
-   - Spec: pages may list `"widgets": [{"component": "PageListWidget", "module": "content", "purpose": "...",
-     "requirements": ["REQ-..."]}]`. Spec prompt rule: when a requirement's UI appears on a page owned by
-     another module, declare a widget on that page owned by the requirement's module. Examples: a create
-     button or list on a parent page, a Favorite toggle on detail pages, dashboard regions, visit recording.
-   - Validation: widget component PascalCase, unique across pages and widgets, module exists, requirements
-     belong to that module.
-   - Files: `frontend/src/components/<module>/<Widget>.tsx`, a default export with no props (reads `useParams`
-     / `useSession` / the API itself). It joins that module's required files. The scaffold writes stubs that
-     render null.
-   - Prompts: the widget owner sees "write widget X, rendered on page Y at route R" plus its requirements and
-     role checklist. The page owner sees the import path and the purpose of each widget it hosts, and must
-     render them.
-   - Add the convention: requirement text wins over spec descriptions for visible names and roles.
-   - The role check from item 1 follows rendered widget/helper imports from the bound page only.
-   - Unit tests for validation, stubs, ownership and both prompt sides.
-3. **Stop discarding good output.**
-   - Module responses: write every valid allowed block, then ask only for missing or rejected files
-     ("return only these files").
-   - Record truncated rejected bodies (about 4 KB) in the trace.
-   - Record reasoning tokens (`completion_tokens_details.reasoning_tokens`) per call and in totals.
-4. **Paid runs authorized:** BookStack up to 2 full runs (`outputs/r3-bookstack[-2]`), then the sample and the
-   three dev benchmarks once each as regression.
-   - Report the role-check counts per run.
-   - Statically re-audit the failing platform areas: shelf create, edit and delete; New Page / Page list on the
-     book page; Favorite on detail pages; shelf visit recording.
-5. **Log** the per-run numbers, the CNY figure under both formulas (listed rates, and the platform's observed 2x
-   with no cache), and a before/after comparison per stage. Package the head so the user can rerun BookStack
-   and Keep on the platform.
+1. **Runtime contract check (`arcgen/browser_check.py`, deterministic, no model tokens unless it finds a fault).**
+   - Install `@playwright/test` 1.64.1 and Chromium in `<out>/.arcgen/harness` in the background at start, as
+     `scripts/evaluate.py` does. A failed install skips the stage and must never block the build.
+   - After build, start the built app on a fresh database. Visit every page route in two states: anonymous,
+     and signed in as the first seeded account of `spec.auth` (log in through the API with its plaintext seed
+     password, which is known before hashing). Fill `:param` routes with seeded ids. When a route has no
+     seeded row, create one through the module's POST endpoint if that is simple, otherwise skip it and record
+     that.
+   - For each page binding, check `getByRole(role, {name, exact: true})` on that route. Record visible and
+     strict-unique, or missing in both states (an obligation may be meant for only one state). For dynamic
+     `{item name}` pairs, check that every list entry rendered from a seeded row is reachable by its exact
+     seeded name with that role.
+   - Feed missing or ambiguous obligations to the owning module's repair with evidence: route, state, the body
+     `ariaSnapshot()` (truncated), console errors, failed `/api/` responses. Rebuild and recheck once.
+     Record the counts per round in the report.
+2. **Layout owns navigation.**
+   - Any source pair whose requirement places it in the navigation, header, top-right user area or footer is
+     bound to the shared Layout and implemented by the layout module, whichever module owns the requirement.
+   - Allow owner = layout for any pair in validation and autobind, and give the layout module those pairs'
+     requirement text and checklist.
+   - Conventions: layout controls are rendered on every route, never hidden per route to avoid duplicates.
+     Pages never repeat a layout control.
+   - Also replace the "no two controls with the same name on one page" rule with: do not duplicate a
+     control. When two features need it, the owner renders it once.
+3. Keep the static checks and lints as the cheap first pass. Unit-test the browser check against a tiny
+   fixture app (Node-gated), including a route-conditional nav link and a composed list-entry name.
+4. **Paid runs authorized:**
+   - BookStack once locally, then the sample and the three dev benchmarks once each as regression.
+   - In addition, write a local reproduction script from the BookStack scenario text, like
+     `scratchpad` repro in LOG. Run it against the local BookStack output, to check page publishing and the
+     login flow.
+   - Report the runtime-check counts before and after repair.
+5. Log per-run numbers and CNY (platform formula), commit, push and package. The user will rerun BookStack and Keep
+   on the platform.
 
-Do not start Round 4 in the same round.
+Do not start Round 5 in the same round.
 
 ## 1. Next rounds (draft; section 0 decides)
 

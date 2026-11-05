@@ -439,3 +439,14 @@ unavailable when looking for the earlier Keep run link; no URL or new Keep score
   - 6.1 publish, 6.1 draft (login, Save Draft, My Recent Drafts) and 6.4 read and reopen editor all PASS
     locally, including under `page.clock.install`/`setFixedTime` at 2026-10-06T12:00:00Z. The hidden steps for
     6.1, 6.2 and 6.4 must differ from this reading of the scenarios; the cause is unknown.
+
+## Platform run 88dfae3c9fc5 (2026-11-05, `agent-820a4e5.zip`, BookStack): 18/35
+
+- 481 s, 322,218 tokens (179,471 prompt, 142,747 completion, 90,880 cached), 1.3228 CNY. Role check 107 bindings,
+  95 present, 12 unverified, one role-repair round without effect; typecheck [1, 0].
+- Shelves recovered: 4.1, 4.2, 4.3 save, 4.4 cancel, 4.5 cancel, 5.2 second case, 5.6 now pass. The list-entry fix worked.
+- New failure: 2.1, 2.2, 3.1 and every login-dependent test (6.1 draft, 6.2, 7.1 x2, 8.1 x2, 8.2). REQ-2.1 says
+  `"Login"(role=link) in navigation`. The spec bound it to HomePage with owner `accounts`, which forced a body
+  widget (`HomeLoginLinkWidget`). Layout then hid its own navigation Login on `/`
+  (`showLoginLink = ready && !user && pathname !== "/"`), likely following the no-duplicate-names convention.
+- Still failing, not analysed: 4.3 cancel, 4.4 confirm, 4.5 save, 6.1 publish, 6.4 x2, 9.1.
