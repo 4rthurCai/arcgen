@@ -21,17 +21,29 @@ Produce ONLY the cross-module contract that every engineer must share. Implement
 Rules
 - modules: group the leaf requirements by business feature. A module owns its backend routes and its pages.
   Module ids match ^[a-z][a-z0-9_]*$ (lowercase letters, digits and underscores; no hyphens).
-  Every leaf requirement id appears in exactly one module. Typical module: 1-8 leaves. Exactly one module has
+  Every leaf requirement id appears in exactly one module. Ordinary modules have at most 6 leaves,
+  counting descendants when assigning a parent. Exactly one module has
   "layout": true; it owns the shared page shell (header, navigation, session display, footer).
   Keep a repeated item's card/row/list-entry and ALL its controls in ONE module, even when the controls
   belong to different requirements. The same applies to all controls in one menu. Never split a card's
   delete/archive/color/label actions into separate feature modules. Regroup requirements by their shared
   interaction surface. Widgets are only whole regions or page-level controls, never a second copy of a
   list, a per-item control outside its card, or a global click listener that infers item identity from DOM.
+  Exception: if one inseparable card/row/menu plus its editor/actions exceeds 6 leaves, add a concise
+  "cohesive_surface" explanation to that module (maximum 12 leaves). Keep unrelated settings/navigation
+  outside it. The compiler splits large generation into components first, then page/API entry files.
   Any control described as navigation, header, top-right user area or footer belongs to the layout
   module, even if another module owns that requirement. Bind its ui ID to layout on every page. Never
   create a body widget for that control. Layout controls remain available on every route as appropriate
   to the session; never hide them by pathname. Pages never repeat Layout controls.
+  When Layout and a feature require the same non-navigation name/role on one page, the FEATURE owns
+  the single control and its behavior. Bind both source IDs to that owner; Layout must not render it.
+- url_state: declare every state a Layout control writes and another module reads (search query,
+  selected label/category, view mode, editor-open state if truly required in navigation) as
+  {"param":"q","writer":"shell","readers":["items"],"meaning":"search text; empty by default"}.
+  Choose one writer per parameter. Readers react to the URL with useSearchParams(); writers use
+  navigate(), preserving other query parameters. Define values/defaults/reset behavior in meaning.
+  No guessed events, DOM listeners or shared module globals for cross-module state. Use [] if unnecessary.
 - tables: snake_case names. Every table has column {"name": "id", "type": "INTEGER", "primaryKey": true}.
   Types: TEXT, INTEGER, REAL only (booleans INTEGER 0/1, dates TEXT ISO-8601, lists/objects TEXT JSON).
   references use "table.id". Do not define a sessions table.
@@ -67,7 +79,7 @@ Rules
   ordinary page-local UI as a cross-module widget. Requirement text wins over spec prose for UI names/roles.
 
 JSON shape:
-{"title": "...", "auth": {"userTable": "users", "loginField": "username", "passwordColumn": "password_hash"},
+{"title": "...", "url_state": [], "auth": {"userTable": "users", "loginField": "username", "passwordColumn": "password_hash"},
  "tables": [{"name": "users", "columns": [{"name": "id", "type": "INTEGER", "primaryKey": true},
    {"name": "username", "type": "TEXT", "notNull": true, "unique": true},
    {"name": "password_hash", "type": "TEXT", "notNull": true},
@@ -140,12 +152,14 @@ def _problems_auth_seed(spec: dict) -> list[str]:
 
 
 def _problems_modules(spec: dict, tree: Tree) -> list[str]:
+    from arcgen import module_budget
     problems, owner, routes, components, endpoints, ids = [], {}, set(), set(), set(), set()
     for module in spec["modules"]:
         mid = module.get("id", "")
         if not IDENT.match(mid) or mid in ids:
             problems.append(f"module id {mid!r} is invalid or duplicated")
         ids.add(mid)
+        problems.extend(module_budget.problems(tree, module))
         for rid in module.get("requirements") or []:
             if rid not in tree.nodes:
                 problems.append(f"module {mid} lists unknown requirement {rid}")
@@ -185,8 +199,9 @@ def validate(spec: dict, tree: Tree, bindings: bool = True) -> dict:
         spec.setdefault(key, default)
     if not isinstance(spec.get("auth"), (dict, type(None))):
         raise ValueError("auth must be an object or null")
-    from arcgen import contract
+    from arcgen import contract, page_contract
     problems = (_problems_tables(spec) + _problems_auth_seed(spec) + _problems_modules(spec, tree)
+        + page_contract.url_problems(spec)
         + (_problems_widgets(spec, tree) + contract.binding_problems(spec, tree) if bindings else []))
     spec.pop("_columns", None)
     if problems:
@@ -208,8 +223,8 @@ def generate(tree: Tree, requirements_text: str, images_text: str) -> dict:
     def check(value: dict) -> dict:
         # Two model repairs for bindings; then bind deterministically so the app is never lost to them.
         attempts["count"] += 1
-        from arcgen import navigation
-        navigation.normalize(value, tree)
+        from arcgen import page_contract
+        page_contract.normalize(value, tree)
         if attempts["count"] < 3:
             return validate(value, tree)
         from arcgen import bindings

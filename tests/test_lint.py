@@ -56,3 +56,29 @@ class ListEntryLintTest(unittest.TestCase):
 
     def test_controls_outside_lists_are_not_entries(self):
         self.assertEqual(lint.list_entry_problems('<button onClick={() => go()}>Delete {item.name}</button>', 'w.tsx'), [])
+
+
+class InteropLintTest(unittest.TestCase):
+    def test_cross_module_primitives_are_rejected(self):
+        source = 'new CustomEvent("open"); window.dispatchEvent(event);\nnew MutationObserver(f); document.querySelectorAll("button");'
+        messages = lint.interop_problems(source, 'x.tsx')
+        self.assertEqual(len(messages), 4)
+        self.assertIn('x.tsx:2', messages[-1])
+
+    def test_comments_strings_and_local_listeners_are_allowed(self):
+        source = '''// new CustomEvent('example')
+        const documentation = "document.querySelector('example')";
+        /* MutationObserver */
+        document.addEventListener('pointerdown', closeOutside);
+        window.addEventListener('keydown', escape);
+        window.addEventListener('popstate', update);
+        navigate('/?q=test');'''
+        self.assertEqual(lint.interop_problems(source, 'x.tsx'), [])
+
+    def test_frontend_helpers_are_checked_but_compiler_router_is_not(self):
+        with TemporaryDirectory() as root:
+            for relative in ['frontend/src/components/items/events.ts', 'frontend/src/lib/router.tsx']:
+                path = Path(root) / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('window.dispatchEvent(event)')
+            self.assertEqual(list(lint.interop_files(Path(root))), ['frontend/src/components/items/events.ts'])

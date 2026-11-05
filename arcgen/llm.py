@@ -6,7 +6,7 @@ import re
 import threading
 import time
 
-from openai import OpenAI, OpenAIError
+from openai import OpenAI, OpenAIError, APITimeoutError
 
 from arcgen import log
 from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT
@@ -16,6 +16,10 @@ JSON_RULE = "Return exactly one JSON object and nothing else (no Markdown fences
 
 class ModelError(RuntimeError):
     """The model could not produce an acceptable response within the attempt budget."""
+
+
+class CapacityError(ModelError):
+    """A proxy 502 or timeout requires a smaller generation request, never an identical retry."""
 
 
 class Usage:
@@ -60,7 +64,7 @@ def _client() -> OpenAI:
     key, base = os.environ.get("OPENAI_API_KEY"), os.environ.get("OPENAI_BASE_URL")
     if not key or not base:
         raise RuntimeError("OPENAI_API_KEY and OPENAI_BASE_URL must be set")
-    return OpenAI(api_key=key, base_url=base, timeout=REQUEST_TIMEOUT, max_retries=3)
+    return OpenAI(api_key=key, base_url=base, timeout=REQUEST_TIMEOUT, max_retries=0)
 
 
 _shared: OpenAI | None = None
@@ -87,8 +91,8 @@ def parse_json(text: str) -> dict:
     return value
 
 
-def _complete(messages: list[dict], label: str, json_mode: bool = True):
-    options = {"model": MODEL, "messages": messages, "max_tokens": MAX_OUTPUT_TOKENS}
+def _complete(messages: list[dict], label: str, json_mode: bool = True, max_tokens=None):
+    options = {"model": MODEL, "messages": messages, "max_tokens": max_tokens or MAX_OUTPUT_TOKENS}
     if json_mode and _json_mode["supported"]:
         options["response_format"] = {"type": "json_object"}
     if _reasoning["supported"]:
@@ -101,12 +105,14 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True):
             word in str(error).lower() for word in ("reasoning", "thinking"))
         if rejected and _reasoning["supported"]:
             _reasoning["supported"] = False
-            return _complete(messages, label, json_mode)
+            return _complete(messages, label, json_mode, max_tokens)
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
             _json_mode["supported"] = False
-            return _complete(messages, label, json_mode)
+            return _complete(messages, label, json_mode, max_tokens)
         USAGE.add(None, time.monotonic() - started, failed=True)
         log.record("model_error", label=label, error=str(error))
+        if getattr(error, 'status_code', None) in {408, 502, 504} or isinstance(error, APITimeoutError):
+            raise CapacityError(f'{label}: proxy capacity/timeout: {error}') from error
         raise ModelError(f"{label}: request failed: {error}") from error
     seconds = time.monotonic() - started
     USAGE.add(response.usage, seconds)
@@ -143,12 +149,12 @@ def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 
     raise ModelError(f"{label}: no acceptable response after {attempts} attempts: {error}")
 
 
-def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_partial: bool = False):
+def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_partial: bool = False, max_tokens=None):
     """Ask for free text (e.g. file blocks); `parse` raises ValueError to request a repair."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     error = None
     for attempt in range(1, attempts + 1):
-        choice = _complete(messages, f"{label} #{attempt}", json_mode=False)
+        choice = _complete(messages, f"{label} #{attempt}", json_mode=False, max_tokens=max_tokens)
         content = (choice.message.content or "") if choice else ""
         try:
             if choice is not None and choice.finish_reason == "length" and not preserve_partial:

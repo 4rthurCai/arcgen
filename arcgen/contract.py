@@ -78,7 +78,8 @@ def checklist(tree, module, pairs=None) -> str:
 def binding_problems(spec, tree) -> list[str]:
     """Validate page/owner bindings; the model interprets location, never invents the pair."""
     pairs = index(tree)
-    owners = {m["id"]: {p["id"] for p in for_module(tree, m)} for m in spec["modules"]}
+    from arcgen.page_contract import equivalent_ids
+    owners = {m['id']: equivalent_ids(tree, m) for m in spec['modules']}
     layout = next((m["id"] for m in spec["modules"] if m.get("layout")), None)
     problems, bound = [], set()
     for module in spec["modules"]:
@@ -99,7 +100,7 @@ def binding_problems(spec, tree) -> list[str]:
                     continue
                 widgets = [w for w in page.get("widgets") or [] if isinstance(w, dict)
                     and w.get("module") == owner]
-                if not any(cid in {p['id'] for p in for_module(tree, w)} for w in widgets):
+                if not any(cid in equivalent_ids(tree, w) for w in widgets):
                     problems.append(f"{page['component']}: {cid} needs a widget owned by {owner} on this page")
     missing = sorted(set(pairs) - bound)
     if missing:

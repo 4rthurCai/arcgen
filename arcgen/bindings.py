@@ -38,17 +38,17 @@ def _home_page(module: dict, spec: dict) -> dict | None:
 
 def autobind(spec: dict, tree) -> list[str]:
     """Keep valid bindings; bind every other source pair to a page its owner can render. Returns notes."""
-    from arcgen import navigation
-    navigation.normalize(spec, tree)
+    from arcgen import page_contract
+    page_contract.normalize(spec, tree)
     _valid_widgets(spec, tree)
     pairs = contract.index(tree)
-    owners = {module["id"]: {pair["id"] for pair in contract.for_module(tree, module)} for module in spec["modules"]}
+    owners = {module['id']: page_contract.equivalent_ids(tree, module) for module in spec['modules']}
     layout = next((module["id"] for module in spec["modules"] if module.get("layout")), None)
     notes, bound = [], set()
     for module in spec["modules"]:
         for page in module.get("pages") or []:
             ui = page.get("ui") if isinstance(page.get("ui"), dict) else {}
-            widget_ids = {w["module"]: {p["id"] for p in contract.for_module(tree, w)} for w in page["widgets"]}
+            widget_ids = {w['module']: page_contract.equivalent_ids(tree, w) for w in page['widgets']}
             kept = {cid: owner for cid, owner in ui.items() if cid in pairs and isinstance(owner, str)
                 and (owner == layout or cid in owners.get(owner, set()))
                 and (owner in {module["id"], layout} or cid in widget_ids.get(owner, set()))}
@@ -56,7 +56,8 @@ def autobind(spec: dict, tree) -> list[str]:
             page["ui"] = kept
             bound.update(kept)
     for cid in sorted(set(pairs) - bound):
-        owner = next((module for module in spec["modules"] if cid in owners[module["id"]]), None)
+        owner = next((module for module in spec['modules']
+            if cid in {p['id'] for p in contract.for_module(tree, module)}), None)
         if owner is None:
             continue
         page = _home_page(owner, spec)
@@ -69,4 +70,5 @@ def autobind(spec: dict, tree) -> list[str]:
                 "requirements": [pairs[cid]["requirement"]]})
         page["ui"][cid] = owner["id"]
         notes.append(f"bound {cid} to {page['component']} for {owner['id']}")
+    page_contract.normalize(spec, tree)
     return notes

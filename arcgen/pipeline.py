@@ -99,6 +99,10 @@ def _role_problems(spec, output, result: dict) -> dict[str, list[str]]:
         module = codegen.owner_of(spec, path)
         if module is not None:
             problems.setdefault(module["id"], []).extend(messages)
+    for path, messages in lint.interop_files(output).items():
+        module = codegen.owner_of(spec, path)
+        if module is not None:
+            problems.setdefault(module['id'], []).extend(messages)
     return problems
 
 
@@ -108,7 +112,8 @@ def _roles(spec, tree, descriptions, output) -> dict:
         result = contract.check(output, spec, tree)
         problems = _role_problems(spec, output, result)
         labels = sum(1 for messages in problems.values() for message in messages if "<label>" in message)
-        history.append({**(result.get("counts") or {}), "label_lints": labels})
+        interop = sum('forbidden cross-module primitive' in message for messages in problems.values() for message in messages)
+        history.append({**(result.get("counts") or {}), "label_lints": labels, 'interop_lints': interop})
         log.info(f"role check round {attempt}: {history[-1]}")
         (output / ".arcgen" / "contract.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         if not problems or attempt == ROLE_REPAIR_ROUNDS or remaining() < 300:

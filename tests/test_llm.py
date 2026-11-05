@@ -70,3 +70,23 @@ class CachedTokensTest(unittest.TestCase):
         self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_tokens_details=details)), 128)
         self.assertEqual(llm.cached_tokens(SimpleNamespace(model_extra={'prompt_cache_hit_tokens': 7})), 7)
         self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_tokens=10)), 0)
+
+
+class CapacityTest(unittest.TestCase):
+    def test_sdk_retries_are_disabled(self):
+        with patch.dict('os.environ', {'OPENAI_BASE_URL': 'https://fixture.invalid', 'OPENAI_API_KEY': 'fixture'}), \
+                patch.object(llm, 'OpenAI') as constructor:
+            llm._client()
+        self.assertEqual(constructor.call_args.kwargs['max_retries'], 0)
+
+    def test_502_and_timeout_are_typed_without_identical_retry(self):
+        from openai import APIStatusError, APITimeoutError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        errors = [APIStatusError('proxy capacity', response=SimpleNamespace(status_code=status, request=request, headers={}), body=None)
+            for status in [408, 502, 504]] + [APITimeoutError(request=request)]
+        for error in errors:
+            client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=Mock(side_effect=error))))
+            with patch.object(llm, 'client', return_value=client):
+                with self.assertRaises(llm.CapacityError):
+                    llm._complete([], 'capacity-test')
+            self.assertEqual(client.chat.completions.create.call_count, 1)

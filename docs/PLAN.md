@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (Round 5: controls shared by Layout and a page, large modules)
 
+Round 5 is complete: one Keep generation passed all five local behavioral reproductions; sample passed
+6/6 and the three development benchmarks passed 4/4 each. All 81 compiler tests passed with Node/Chromium
+enabled. No hidden Keep score is inferred. See LOG for raw browser candidates, costs and limitations.
+The five authorized paid generations have been used; no additional local paid run is authorized by this
+completed round. Next action: the user can rerun Keep and BookStack on the platform with the new package.
+
 Status: BookStack reached 32/35 with 78f9a3e; 2e5987b adds the edit-form fix (not yet measured). Keep swings
 with the spec decomposition, so this round makes cross-module page actions deterministic.
 
@@ -40,6 +46,13 @@ Platform history for Keep (hidden tests, 33 total):
    in one module. Generate a module whose checklist is large in two calls: components under
    `components/<id>/` first, then pages and the route with those files as context. After a proxy 502 or
    timeout, retry with the split instead of resending the identical request.
+   - Implementation choice: count assigned descendants as leaves. Ordinary modules are capped at 6;
+     an indivisible card/menu/editor surface may explicitly declare `cohesive_surface`, up to 12 leaves,
+     and must use staged generation. This preserves the card ownership rule instead of splitting the
+     same interaction just to meet the count. A checklist of 24 or more pairs also triggers staging.
+   - Stages use 32K output budgets. Capacity failures shrink to one file at 16K; failed scopes are stored
+     so a later pipeline retry cannot resend them. SDK automatic retries are disabled. Repair requests
+     also shrink on 502/timeout. No dependency is added.
 4. **Verification and paid runs authorized:**
    - Offline unit tests for 1 to 3.
    - Keep once locally (formal requirements allowed for this round), then the sample and the three dev
@@ -75,6 +88,11 @@ Do not start large-input work (12306, ctrip) in the same round.
 
 ## 2. Known gaps and ideas
 
+- Round 5 Keep: the bounded browser probe still flags unvisited editor/settings/notification controls
+  and protected default-label actions. One browser repair consumed an estimated 0.334356 CNY without
+  changing the 82 present / 37 missing-candidate / 13 unverified counts, while all five UI scenarios
+  passed. A future round should distinguish an unvisited state from a missing control before requesting
+  a repair, and use actual action sequences for behavior. This work was not started in Round 5.
 - Spec size on large tasks (12306, ctrip ~300-400 KB of requirements): render without repeated ancestors,
   or produce the spec in two calls (tables and seed, then modules).
 - Pages that call another module's endpoints rely on the spec text; check the generated code for drift.

@@ -32,6 +32,8 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached |
 | `contract.py` / `jsx_roles.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks |
 | `navigation.py` | source navigation placement, shared Layout ownership and bindings on every page |
+| `page_contract.py` | coalesce shared Layout/feature actions under the feature owner; validate URL state writers/readers |
+| `module_budget.py` / `split_generation.py` | module size limits, components-before-entry generation, smaller requests after 502/timeout |
 | `browser_check.py` / `browser_data.py` / `browser_*.cjs` | optional Chromium harness, API login/fixtures, exact runtime names and item-region scope, bounded repair evidence |
 | `spec.py` | global spec prompt + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
 | `scaffold.py` | compiler-owned code from the spec: schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
@@ -47,10 +49,17 @@ facts belong in the spec, not in prompts.
 Keep a repeated card/row and all its actions in one module. Widgets provide whole regions or page-level
 controls, not separate copies of a list. Layout owns navigation on every route; fix duplicate body controls
 in the page owner's source, never by hiding another module's DOM.
+Shared non-navigation controls belong to the feature implementing the action. Cross-module state is
+declared in `url_state` and uses the router query parameters. Model-owned frontend code cannot use custom
+events, dispatchEvent, MutationObserver or document.querySelector; the collector rejects these before
+overwriting files. Ordinary modules have at most 6 leaf requirements. An explicitly justified cohesive
+card/menu/editor surface may have up to 12 and must use staged generation.
 
 Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and command), `spec.json`,
 `vision.json`, `contract.json`, `contract-final.json`, `browser-*.json` (observations and unresolved coverage)
 and `report.json` (stage timings, usage, remaining errors). Browser coverage counts are not scenario scores.
+`.arcgen/generated/*-requests.json` remembers capacity failures so pipeline retries do not repeat failed
+request scopes. SDK automatic retries are disabled; module generation/repair owns bounded smaller retries.
 
 ## Local environment
 

@@ -7,6 +7,31 @@ LABEL = re.compile(r"<label\b[^>]*>(?P<inner>.*?)</label>", re.S)
 DECORATION = re.compile(r"""^[\s*:：]*$""")
 STRING_EXPR = re.compile(r"""\{\s*["'`]([^"'`]*)["'`]\s*\}""")
 ARIA_LABEL = re.compile(r"""aria-label=\{?["'`](?P<name>[^"'`]*?[:：*]\s*|\s*\*[^"'`]*)["'`]""")
+IGNORED_JS = re.compile(r'''//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*' ''', re.S | re.X)
+INTEROP = re.compile(r'\bnew\s+(?:window\.)?CustomEvent\s*\(|\bdispatchEvent\s*\(|'
+    r'\bMutationObserver\b|\bdocument\s*\.\s*querySelector(?:All)?\s*\(')
+
+
+def interop_problems(source: str, relative: str) -> list[str]:
+    """Model-owned code cannot invent a cross-module event or manipulate someone else's DOM."""
+    code = IGNORED_JS.sub(lambda m: ''.join('\n' if c == '\n' else ' ' for c in m[0]), source)
+    return [f'{relative}:{code.count(chr(10), 0, match.start()) + 1}: forbidden cross-module primitive '
+        f'{match[0]}. Implement shared actions in their bound owner. For Layout-to-page state use declared '
+        'url_state with navigate/useSearchParams; use React props/state/refs inside one module.'
+        for match in INTEROP.finditer(code)]
+
+
+def interop_files(output: Path) -> dict[str, list[str]]:
+    result = {}
+    for root in ['frontend/src/pages', 'frontend/src/components']:
+        for path in sorted((output / root).rglob('*')):
+            if path.suffix not in {'.ts', '.tsx', '.js', '.jsx'} or not path.is_file():
+                continue
+            relative = str(path.relative_to(output))
+            messages = interop_problems(path.read_text(encoding='utf-8', errors='replace'), relative)
+            if messages:
+                result[relative] = messages
+    return result
 
 
 def _decorated(inner: str) -> bool:

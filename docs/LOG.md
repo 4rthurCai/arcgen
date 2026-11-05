@@ -674,3 +674,136 @@ packaging are recorded below. Round 5 was not started.
   test's click, so every note-dependent test failed, including 2.1-2.3 that passed in d643f68571b2.
 - Search (4.1) and List view (5.2) were also placed in `shell` while they change NotesPage content.
 - Static and browser checks only see that the button exists; neither clicks it. Round 5 in PLAN.
+
+## Round 5 (2026-11-05, Astra): shared action ownership, URL state and staged generation
+
+### Implementation
+
+- Added `page_contract.py`: after navigation normalization, equivalent non-navigation name/role pairs
+  assigned to Layout and a feature on the same page are reassigned to the feature. Navigation stays in
+  Layout. Validation and autobind accept an equivalent pair owned by the implementing module, while
+  still requiring a page or a valid widget that can render it. Module prompts remove delegated controls
+  from the original owner's checklist and give their source context and binding to the actual owner.
+  Unit tests cover Take a note -> notes, Login -> Layout, idempotence and rejection of unknown owners.
+- Added the explicit `url_state` spec contract with unique parameter identifiers, existing writers/readers
+  and meanings. Each affected module receives its entries. Conventions use navigate/useSearchParams,
+  preserve unrelated parameters and prohibit guessed cross-module events. This spec has no query setter
+  tuple: useSearchParams returns URLSearchParams. No dependency was added.
+- Added deterministic lints for CustomEvent construction, dispatchEvent, MutationObserver and
+  document.querySelector/querySelectorAll in model-owned frontend code. Comments/quoted strings are
+  ignored, compiler router internals are excluded, and local outside-click/Escape/popstate listeners
+  remain allowed. The collector rejects offending files **before writing**, including during later
+  compile/browser repairs, preserving the previous file. Valid companion files still survive a rejected
+  response. The static repair stage also reports any remaining violations.
+- Ordinary modules are limited to six leaf requirements, including descendants of assigned parents.
+  To preserve the user's stronger single-card/menu rule, a module may explicitly justify a
+  `cohesive_surface` of up to 12 leaves; these modules must generate in stages. A checklist with at least
+  24 pairs also triggers staging. Components are generated first, then page/API/Layout entry files see
+  the actual saved component code and exports. Each phase has a 32K output budget and retains partial
+  files. This exception and its bounds were recorded in PLAN before the paid generation.
+- Disabled SDK automatic retries. Proxy 502 and timeout errors are typed capacity failures: whole-module
+  generation switches to stages; a failed stage shrinks to one file with a 16K budget. Failed scopes are
+  persisted so a later pipeline retry cannot resend them. Repair requests also shrink to individual files
+  on capacity failure. Mock-provider tests verify 502/timeout classification, request scope changes,
+  preserved files, pre-write rejection, actual component context and no repeated failed single-file scope.
+
+### Keep generation and behavioral reproduction
+
+Ran exactly one authorized paid Keep generation, `outputs/r5-keep`. It produced four modules: shell
+(three requirements), notes (ten, with an explicit cohesive-surface reason), trash (one), labels (two).
+Both source Take a note bindings on NotesPage belong to notes. Search and view switching are in notes
+too. Layout's selected label uses the `label` URL parameter read by notes; `edit_labels` declares the
+Layout/dialog connection. No forbidden frontend interop primitive remains in the final output.
+
+The first spec response used the valid URL key `editLabels`; my initial validator unnecessarily required
+lowercase and requested a correction. That extra call (18.04 s) is included in the measured usage. The
+final validator accepts camelCase identifiers, with an offline regression test; no second Keep generation
+was run. This final validator-only relaxation does not change the saved Keep app.
+
+The notes module completed its two generation calls in **136.13 + 19.95 = 156.08 s**, using 50,342 prompt,
+26,401 completion and 24,576 cached prompt tokens. There were no real 502s/timeouts in this round, so the
+capacity fallback is verified by injected-error tests, not a claimed platform recovery. Local timings
+cannot establish how often the platform proxy will fail. One static repair changed missing counts from
+4 to 0; compile errors went `[6, 0]`; build and smoke passed. The final static result is 75 present and
+57 dynamic/unverified out of 132 page bindings, with no missing or wrong roles.
+
+The original bounded browser check visited three routes and reported **82 present, 37 missing candidates,
+13 unverified** both before and after its one repair round. Three browser-repair calls consumed 71,887
+prompt / 36,304 completion / 50,944 cached prompt tokens, estimated at **0.334356 CNY** with the platform
+formula, without improving those counts. Many candidates are fields/actions in unopened editors,
+settings dialogs or notifications; other examples use the protected default label as though it were an
+editable user label. These counts are not 37 confirmed defects. This remains a limitation of the
+Round 4 state exploration; it is not silently marked clean or used as a hidden-test score.
+
+Added `scripts/repro_keep.py` and `.cjs`. Names/content are read from original scenario text at runtime;
+no formal requirements or seed identities are committed. The fixed tests use UI-created notes through
+Take a note, named note/dialog/status regions, exact controls, a fresh database, zero retries, one worker,
+and a 10 s timeout per whole test. Grid/list verification checks accessible descriptions, real positions,
+nonoverlap and preservation of note content, not just button existence. Generation/repair cannot edit
+these assertions. On the **unchanged new app, all five passed in 3.273 s**:
+
+| Local scenario | Result |
+|---|---|
+| Create through Take a note, close to save, retain multiline content after reload | PASS |
+| Delete through the note menu, Undo inside Note deleted, restored note absent from Trash | PASS |
+| Archive, Undo inside Note archived, restored note absent from Archived | PASS |
+| Search st in title/content, verify highlights and exclusion, clear and restore all three notes | PASS |
+| Switch grid -> list -> grid, retain exact notes/content and correct geometry | PASS |
+
+The same script was first run against the unchanged old 9/33 artifact `ceb0f87a7a09` retained from Round 4:
+only creation passed (1/5, 39.222 s); scoped card actions, highlights and view switching failed. This is
+a harness baseline, not a comparison with the later 4/33 or 22/33 platform artifacts. The new five passes
+do not establish a new 33-test hidden score, and no generated app was hand-fixed.
+
+### Authorized regression runs and cost
+
+Keep and the four small inputs were each generated once. The small generations/evaluations ran
+concurrently, so their wall times include resource/provider contention. No paid BookStack, 12306 or ctrip
+generation was run in this round. All five builds and smoke checks passed; all 51 model calls completed
+without provider failures. Sample typechecks were `[1, 0]`; the three dev benchmarks each had `[0]`.
+
+| Input | Wall s | Calls | Prompt | Completion | Cached prompt | Platform estimate with cache, CNY | No-cache estimate, CNY |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Keep | 768.8 | 33 | 289,391 | 167,408 | 172,032 | 1.580863 | 1.918046 |
+| sample | 222.7 | 8 | 29,026 | 32,299 | 10,240 | 0.296374 | 0.316444 |
+| catalog-filter | 97.0 | 4 | 9,417 | 7,375 | 2,688 | 0.072566 | 0.077834 |
+| order-details | 109.3 | 3 | 7,408 | 7,118 | 640 | 0.070506 | 0.071760 |
+| profile-preferences | 149.0 | 3 | 6,729 | 8,976 | 0 | 0.085266 | 0.085266 |
+| Total | - | 51 | 341,971 | 223,176 | 185,600 | **2.105574** | **2.469350** |
+
+Total **565,147 tokens**, with reasoning counted within completion, not added again. The listed-rate
+estimate using measured cache is 1.052787 CNY. Platform estimates use
+`2 * (prompt - 0.98 * cached_prompt + 4 * completion) / 1_000_000`, or omit the cache subtraction in the
+last column. These are estimates from report usage, not observed provider charges or new platform bills.
+
+| Input | Vision/spec/modules s | Static/compile/build s | Browser/final-static s |
+|---|---|---|---|
+| Keep | 80.8 / 157.7 / 156.1 | 71.6 / 90.0 / 6.2 | 206.0 / 0.3 |
+| sample | 45.4 / 24.0 / 94.9 | 0.3 / 29.7 / 16.9 | 11.3 / 0.2 |
+| catalog-filter | 16.7 / 15.7 / 35.4 | 0.5 / 5.1 / 14.3 | 9.0 / 0.3 |
+| order-details | 29.1 / 17.9 / 29.4 | 0.6 / 6.8 / 16.8 | 8.5 / 0.2 |
+| profile-preferences | 17.0 / 15.7 / 100.2 | 0.2 / 1.9 / 5.5 | 8.1 / 0.2 |
+
+The four small inputs have no quoted role annotations, so their browser contract counts are zero (not
+a functional coverage claim). Browser visits were 3/2/3/2 routes; sample API login succeeded. Acceptance
+results from unchanged original tests and fresh evaluation databases are recorded below.
+
+Offline verification: **81/81 tests passed in 71.655 s** with Node 24 and `ARC_NODE_TESTS=1`, including
+Chromium and generated scaffold integration. The later camelCase URL-key relaxation also passed all
+  four page-contract tests. The final timeout classification also covers HTTP 408/504 and passed the
+  model-client tests without network calls. The five behavioral Keep cases and acceptance tests are separate from
+these compiler tests. No test, browser audit or evaluation made a model call.
+
+Evidence: `outputs/r5-<input>/.arcgen/{report.json,trace.jsonl,contract*.json,browser-*.json,generated/}`;
+Keep `.arcgen/keep-repro.json`; `outputs/r5-<small-input>-evaluation.json` and `.playwright.json`;
+`outputs/r5-metrics.json`; `outputs/r5-tests-final.log`. Output and QA files remain ignored.
+
+Final unchanged acceptance results: **sample 6/6 (12.606 s), catalog-filter 4/4 (27.883 s), order-details
+4/4 (27.922 s), profile-preferences 4/4 (29.536 s), total 18/18**. Each suite ran once with zero retries,
+successful startup/no-op seeding, Playwright exit 0 and no runner errors. The single Round 5 commit/push
+and archive verification follow the source/log review. Platform reruns are left to the user.
+
+Source review: `git diff --check` and reproduction JS syntax passed. Scanned 98 source/test/doc and
+Round 5 evidence files with no provider-key-shaped strings and no forbidden apostrophe/minus characters
+in changed sources. Summary: `outputs/r5-security-review.json`. The zip is built only from committed HEAD
+and checked for its allowed roots and absence of keys/generated output.

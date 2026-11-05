@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from arcgen import contract, files, llm, log, requirements, vision
+from arcgen import contract, files, lint, llm, log, requirements, vision
 from arcgen.parallel import parallel_map
 from arcgen.spec import compact, module_files, owns, widgets_for
 
@@ -71,12 +71,20 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   and also show the text. Render the actions offered with a notice or dialog (Undo, Dismiss, Confirm)
   INSIDE that element, so getByRole(status, {name}).getByRole(button, ...) reaches them.
 - Do not duplicate a control. When two features need it, its owner renders it once.
+  Page-specific UI bindings override the original requirement module for duplicated name/role pairs.
+  A shared non-navigation action belongs to the feature that implements its behavior, not Layout.
   Layout owns navigation/header/top-right/footer controls regardless of requirement ownership. Render
   them on every route, subject only to the required session state, never hidden by pathname. Pages and
   widgets never repeat Layout controls. Different controls may legitimately share a name; preserve
   their required region/form context instead of hiding either feature.
   Fix duplicate controls in the owning source component. Never use querySelector, MutationObserver,
   page-wide CSS or document event listeners to hide/rewrite another module's DOM to satisfy checks.
+- Cross-module state uses ONLY the declared url_state query parameters. The writer uses navigate();
+  readers use useSearchParams() and react to changes, back/forward and reload. useSearchParams returns
+  URLSearchParams, NOT a [params, setParams] tuple. Preserve unrelated query parameters when updating one.
+  Never use new CustomEvent, dispatchEvent, MutationObserver or document.querySelector/querySelectorAll
+  in your frontend code. Compiler-owned router internals are already implemented. Outside-click,
+  Escape and popstate listeners are allowed for their local behavior, never to guess another module's clicks.
 - While useSession().status is "loading", render neither signed-in nor signed-out controls.
 - After login, registration or logout, update the session (setUser / refresh / logout) before navigating.
 - Data must persist in SQLite through the API; never keep business state only in the browser.
@@ -94,10 +102,18 @@ def _prefix(spec: dict) -> str:
 def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
     ids = [rid for rid in module.get("requirements") or [] if rid in tree.nodes]
     checklist = {p['id']: p for p in contract.for_module(tree, module)}
-    if module.get('layout'):
-        pairs = contract.index(tree)
-        ids += [pairs[cid]['requirement'] for cid in spec.get('layout_ui', []) if cid in pairs]
-        checklist.update({cid: pairs[cid] for cid in spec.get('layout_ui', []) if cid in pairs})
+    original_ids = set(checklist)
+    pairs = contract.index(tree)
+    assigned = {}
+    for host in spec['modules']:
+        for page in host.get('pages') or []:
+            for cid, owner in page.get('ui', {}).items():
+                assigned.setdefault(cid, set()).add(owner)
+    checklist = {cid: pair for cid, pair in checklist.items()
+        if cid not in assigned or module['id'] in assigned[cid]}
+    delegated = {cid: pairs[cid] for cid, owners in assigned.items() if cid in pairs and module['id'] in owners}
+    ids += [pair['requirement'] for cid, pair in delegated.items() if cid not in original_ids]
+    checklist.update(delegated)
     # Include descendants so a module that claims a parent requirement sees its leaves.
     expanded = []
     for rid in ids:
@@ -120,7 +136,9 @@ def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
         f"{json.dumps(index[cid]['name'])} (role={index[cid]['role']}), implemented by {owner}."
         for host in spec['modules'] for page in host.get('pages') or []
         for cid, owner in page.get('ui', {}).items() if cid in index
-        and (owner == module['id'] or host['id'] == module['id'])]
+        and (owner == module['id'] or host['id'] == module['id'] or cid in original_ids)]
+    url_state = [entry for entry in spec.get('url_state', [])
+        if module['id'] == entry['writer'] or module['id'] in entry['readers']]
     shell = ("\nYou own the shared Layout: build the header/navigation/footer from the screenshots and the "
         "session display your requirements describe. Foreign requirement text is context for delegated "
         "layout_ui IDs only; forms and business UI still belong to their declared owners.\n" if module.get("layout") else "")
@@ -129,6 +147,7 @@ def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
         f"Your requirements:\n{requirements.render(tree, expanded)}\n"
         f"Exact role/name checklist:\n{contract.checklist(tree, module, list(checklist.values()))}\n"
         f"Page-specific UI bindings (another page never counts):\n{chr(10).join(bindings) or '(none)'}\n"
+        f"Your URL state contract (writer/reader and values are fixed):\n{compact(url_state)}\n"
         f"Widget contracts:\n{chr(10).join(widgets) or '(none)'}\n"
         f"Reference screenshots:\n{vision.summary(descriptions, references) or '(none)'}\n")
 
@@ -147,9 +166,11 @@ def _parser(module: dict, required: bool):
 
 class _Collector:
     """Persist usable output before requesting missing blocks, including across module retries."""
-    def __init__(self, spec, module, output, required=True):
+    def __init__(self, spec, module, output, required=True, required_paths=None, components_only=False, allowed_paths=None):
         self.module, self.output = module, output
-        self.required = module_files(module, spec) if required else []
+        self.required = (module_files(module, spec) if required_paths is None else required_paths) if required else []
+        self.components_only = components_only
+        self.allowed_paths = allowed_paths
         self.progress = output / ".arcgen" / "generated" / f"{module['id']}.json" if required else None
         previous = json.loads(self.progress.read_text()) if self.progress and self.progress.exists() else []
         self.saved = {path for path in previous if owns(module, path) and (output / path).is_file()}
@@ -158,7 +179,15 @@ class _Collector:
         return sorted(set(self.required) - self.saved)
 
     def __call__(self, text):
-        accepted, problems = files.collect_blocks(text, lambda path: owns(self.module, path))
+        accepted, problems = files.collect_blocks(text, lambda path: owns(self.module, path) and
+            (self.allowed_paths is None or path in self.allowed_paths) and
+            (not self.components_only or path.startswith(f"frontend/src/components/{self.module['id']}/")))
+        for path, body in list(accepted.items()):
+            if path.startswith('frontend/') and Path(path).suffix in {'.ts', '.tsx', '.js', '.jsx'}:
+                invalid = lint.interop_problems(body, path)
+                if invalid:
+                    problems.extend(invalid)
+                    del accepted[path]  # Reject before writing, including during compile/browser repair.
         fresh = {path: body for path, body in accepted.items() if path not in self.saved}
         files.write(self.output, fresh)
         self.saved.update(fresh)
@@ -179,8 +208,8 @@ def generate_module(spec: dict, module: dict, tree, descriptions: dict, output: 
     user = _prefix(spec) + _module_context(spec, module, tree, descriptions)
     if collect.saved:
         user += f"\nExisting files were saved. Return ONLY these missing files: {', '.join(collect.missing())}\n"
-    log.record("module_prompt", module=module["id"], system=CONVENTIONS, user=user)
-    return llm.ask_text(CONVENTIONS, user, f"module {module['id']}", collect, preserve_partial=True)
+    from arcgen import split_generation
+    return split_generation.generate(spec, module, tree, output, user, CONVENTIONS, _Collector)
 
 
 def generate_all(spec: dict, tree, descriptions: dict, output: Path) -> dict:
@@ -208,5 +237,6 @@ def repair_module(spec: dict, module: dict, tree, descriptions: dict, output: Pa
     user = (_prefix(spec) + _module_context(spec, module, tree, descriptions)
         + f"\nCurrent files of your module:\n{current}\n\nProblems to fix:\n{problems}\n\n"
         "Return only the files you change, complete, in the block format.")
-    return llm.ask_text(CONVENTIONS, user, f"{label} {module['id']}",
-        _Collector(spec, module, output, required=False), preserve_partial=True)
+    from arcgen import split_generation
+    return split_generation.repair(module, output, user, CONVENTIONS,
+        lambda allowed: _Collector(spec, module, output, required=False, allowed_paths=allowed), paths, label)
