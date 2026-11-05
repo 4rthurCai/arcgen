@@ -80,6 +80,8 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - While useSession().status is "loading", render neither signed-in nor signed-out controls.
 - After login, registration or logout, update the session (setUser / refresh / logout) before navigating.
 - Data must persist in SQLite through the API; never keep business state only in the browser.
+- Edit forms render their fields only after the saved record has loaded (show a loading text until then),
+  so tests cannot type into empty fields that a late prefill then overwrites with the old values.
 Keep code compact and complete: no stub logic, no tests, no new npm dependencies.
 
 """ + files.FORMAT

@@ -16,6 +16,7 @@ Platform history for BookStack (hidden tests, 35 total; see `docs/LOG.md` for th
 | 6e99a8d | 17 | Shelf list entries named "name + description" (10 tests) |
 | 820a4e5 | 18 | Layout hid the navigation Login link on `/` (a HomePage widget had its own Login link); every login-dependent test failed (about 10) |
 | 5e548d2 | 27 | Browser check clean (290/296 present). All 8 failures also failed in every earlier run: six page tests (no page row was ever saved) and shelf 4.3 cancel / 4.4 confirm |
+| 78f9a3e | 32 | Placeholders fixed all six page tests. New: 5.4 save wrote the old values (edit form filled before its prefill loaded). 4.3 cancel and 4.4 confirm still fail in every run |
 
 Every run regenerates everything and a new random defect cascades through scenario prerequisites. Static checks
 cannot see these, because the faults come from conditional rendering, composed names and runtime state. In

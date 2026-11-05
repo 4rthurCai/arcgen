@@ -648,3 +648,16 @@ packaging are recorded below. Round 5 was not started.
 - Not fixed: 4.1 suggested filter (the Suggested filters region is empty; the browser check reported it but
   attributed it to layout inside an item named "Reminders"), 3.3 delete label (the label row is still in
   the database; cause not found).
+
+## Platform run 5484dde33e32 (2026-11-05, BookStack, agent 78f9a3e)
+
+- 32/35 passed, 1.3447 CNY, 423 s, 326,257 tokens (no failed calls). Score: E = 12.8, ratio 0.105,
+  S = 91.43 / 0.105^0.1 = about 114.5 (previous best about 94.2).
+- Seven modules; static roles 178 present / 0 missing; browser 183 present / 0 missing; no repair rounds.
+- The six page tests (6.1 x2, 6.2, 6.4 x2, 9.1) pass: this confirms the placeholder hypothesis from
+  026a5fd4ca02.
+- New failure 5.4 Save metadata changes (it passed in all four earlier runs). The database shows the book was
+  updated 0.33 s after creation but kept its old name and description. BookEditPage renders empty inputs
+  at once and fills them when GET /api/books/:id resolves, so the test's fill ran first and the late prefill
+  overwrote it. Fix: edit forms render their fields only after the record has loaded.
+- 4.3 Cancel new shelf and 4.4 Confirm deletion failed in all five runs; still unexplained (see 026a5fd4ca02).
