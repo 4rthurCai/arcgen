@@ -661,3 +661,16 @@ packaging are recorded below. Round 5 was not started.
   at once and fills them when GET /api/books/:id resolves, so the test's fill ran first and the late prefill
   overwrote it. Fix: edit forms render their fields only after the record has loaded.
 - 4.3 Cancel new shelf and 4.4 Confirm deletion failed in all five runs; still unexplained (see 026a5fd4ca02).
+
+
+## Platform run dbf804b2bf73 (2026-11-05, Keep, agent 78f9a3e)
+
+- 4/33 passed, 1.4143 CNY, 584 s, 323,019 tokens. Score about 12.6 (E = 1.6, b > E, g = 0.2).
+- Spec: `shell` (layout; REQ-1.1, 3.x, 4.1, 5.1, 5.2), `notes` (2.1-2.4, 2.6-2.9) and `trash` (2.5).
+- The post-test database has labels but no notes: note creation never worked. "Take a note" is a REQ-1.1
+  pair bound to `shell` and a REQ-2.2 pair bound to `notes` on the same page. Under "do not duplicate a
+  control", Layout rendered the button, and NotesPage tried to catch it with about 20 guessed custom event
+  names plus a capture-phase pointerdown listener that parsed button names. The editor never opened from the
+  test's click, so every note-dependent test failed, including 2.1-2.3 that passed in d643f68571b2.
+- Search (4.1) and List view (5.2) were also placed in `shell` while they change NotesPage content.
+- Static and browser checks only see that the button exists; neither clicks it. Round 5 in PLAN.

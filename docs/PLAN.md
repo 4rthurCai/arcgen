@@ -1,12 +1,9 @@
 # PLAN
 
-## 0. Current instruction (Round 4: runtime UI contract in a real browser, layout ownership)
+## 0. Current instruction (Round 5: controls shared by Layout and a page, large modules)
 
-Round 4 implementation and its five authorized paid generations are complete. Sample passed 6/6 and the
-three development benchmarks passed 4/4 each. BookStack passed four local scenario reproductions; its
-hidden score is still unknown. See the Round 4 entry in LOG for browser coverage and late offline fixes.
-Next action outside this round: the user reruns BookStack and Keep on the platform with the packaged agent.
-No further paid local generation is authorized by this completed round.
+Status: BookStack reached 32/35 with 78f9a3e; 2e5987b adds the edit-form fix (not yet measured). Keep swings
+with the spec decomposition, so this round makes cross-module page actions deterministic.
 
 Platform history for BookStack (hidden tests, 35 total; see `docs/LOG.md` for the analyses):
 
@@ -18,57 +15,41 @@ Platform history for BookStack (hidden tests, 35 total; see `docs/LOG.md` for th
 | 5e548d2 | 27 | Browser check clean (290/296 present). All 8 failures also failed in every earlier run: six page tests (no page row was ever saved) and shelf 4.3 cancel / 4.4 confirm |
 | 78f9a3e | 32 | Placeholders fixed all six page tests. New: 5.4 save wrote the old values (edit form filled before its prefill loaded). 4.3 cancel and 4.4 confirm still fail in every run |
 
-Every run regenerates everything and a new random defect cascades through scenario prerequisites. Static checks
-cannot see these, because the faults come from conditional rendering, composed names and runtime state. In
-f68920109a0f, 6.1 publish and 6.4 read/edit passed in a local reproduction but failed on the platform, so not
-every failure is understood.
+Platform history for Keep (hidden tests, 33 total):
 
-1. **Runtime contract check (`arcgen/browser_check.py`, deterministic, no model tokens unless it finds a fault).**
-   - Install `@playwright/test` 1.64.1 and Chromium in `<out>/.arcgen/harness` in the background at start, as
-     `scripts/evaluate.py` does. A failed install skips the stage and must never block the build.
-   - After build, start the built app on a fresh database. Visit every page route in two states: anonymous,
-     and signed in as the first seeded account of `spec.auth` (log in through the API with its plaintext seed
-     password, which is known before hashing). Fill `:param` routes with seeded ids. When a route has no
-     seeded row, create one through the module's POST endpoint if that is simple, otherwise skip it and record
-     that.
-   - For each page binding, check `getByRole(role, {name, exact: true})` on that route. Record visible and
-     strict-unique, or missing in both states (an obligation may be meant for only one state). For dynamic
-     `{item name}` pairs, check that every list entry rendered from a seeded row is reachable by its exact
-     seeded name with that role.
-   - User follow-up: resolve named repeated items from entity tables, not join tables. Scope `{title}`
-     actions and declared item-menu choices inside the region named for that item. If a simple collection
-     is empty, create one named item through its public POST API; record unavailable fixtures as unverified.
-     Do not treat editor controls, notification controls or search keywords as seeded item names.
-   - Feed missing or ambiguous obligations to the owning module's repair with evidence: route, state, the body
-     `ariaSnapshot()` (truncated), console errors, failed `/api/` responses. Rebuild and recheck once.
-     Record the counts per round in the report.
-   - Attribute a duplicate body navigation control to its page owner when Layout already renders one
-     correct instance. Never repair it by mutating or hiding another module's DOM.
-2. **Layout owns navigation.**
-   - Any source pair whose requirement places it in the navigation, header, top-right user area or footer is
-     bound to the shared Layout and implemented by the layout module, whichever module owns the requirement.
-   - Allow owner = layout for any pair in validation and autobind, and give the layout module those pairs'
-     requirement text and checklist.
-   - Conventions: layout controls are rendered on every route, never hidden per route to avoid duplicates.
-     Pages never repeat a layout control.
-   - Also replace the "no two controls with the same name on one page" rule with: do not duplicate a
-     control. When two features need it, the owner renders it once.
-3. Keep the static checks and lints as the cheap first pass. Unit-test the browser check against a tiny
-   fixture app (Node-gated), including a route-conditional nav link and a composed list-entry name.
-   - User follow-up from Keep `ceb0f87a7a09`: one repeated card/row/list item and every action in its menu
-     belong to one module. Put this rule in the spec prompt and validation feedback. Widgets remain whole
-     regions or page-level controls; per-card widgets are deferred. Audit the downloaded app's Reminders
-     control before spending tokens on repeated static warnings.
-4. **Paid runs authorized:**
-   - BookStack once locally, then the sample and the three dev benchmarks once each as regression.
-   - In addition, write a local reproduction script from the BookStack scenario text, like
-     `scratchpad` repro in LOG. Run it against the local BookStack output, to check page publishing and the
-     login flow.
-   - Report the runtime-check counts before and after repair.
-5. Log per-run numbers and CNY (platform formula), commit, push and package. The user will rerun BookStack and Keep
-   on the platform.
+| Zip | Passed | Main failure cause |
+|---|---:|---|
+| 820a4e5 | 9 | Card actions rendered by another module in its own list, outside the note regions |
+| 5e548d2 | 22 | Card rule worked. Unnamed `role="status"` notices failed 9 tests (fixed in 78f9a3e). The notes module (11 requirements) got two proxy 502s, 25 minutes lost |
+| 78f9a3e | 4 | No note was ever created. Layout (`shell`) rendered "Take a note" for REQ-1.1 while the editor belongs to `notes` (REQ-2.2 has the same button). NotesPage listened for about 20 guessed custom event names and a capture-phase pointerdown listener that parsed button names. Every note-dependent test failed |
 
-Do not start Round 5 in the same round.
+1. **One owner for a control obligated by Layout and a feature module (deterministic, in spec normalization).**
+   - When one page binds two pairs with the same name and role to different owners, one of them the layout
+     module, and `navigation.py` does not classify the pair as navigation: bind both to the feature owner,
+     drop the pair from `layout_ui`, and let validation accept an owner that owns an equivalent
+     (same name and role) pair from its own requirements. Navigation pairs stay in Layout (Round 4).
+   - Unit tests: Keep "Take a note" (REQ-1.1 and REQ-2.2) goes to `notes`; BookStack "Login" stays in Layout.
+2. **Layout-to-page state only through the URL.**
+   - Spec field `url_state`: `[{"param": "q", "writer": "<module>", "readers": ["<module>"], "meaning": "..."}]`
+     for state that a Layout control sets and a page reads (search text, selected label, view mode).
+     Validate unique params and existing modules; give each module its entries in the prompt.
+   - Convention: writers update the query with `navigate()`, readers use `useSearchParams()`; no custom events.
+   - Lint (feeds repair): in model-owned frontend files flag `new CustomEvent(`, `dispatchEvent(`,
+     `MutationObserver` and `document.querySelector`. Outside-click, Escape and popstate listeners stay allowed.
+3. **Large modules.** Cap module size in validation (about 6 leaf requirements) while a card and its menu stay
+   in one module. Generate a module whose checklist is large in two calls: components under
+   `components/<id>/` first, then pages and the route with those files as context. After a proxy 502 or
+   timeout, retry with the split instead of resending the identical request.
+4. **Verification and paid runs authorized:**
+   - Offline unit tests for 1 to 3.
+   - Keep once locally (formal requirements allowed for this round), then the sample and the three dev
+     benchmarks once each as regression.
+   - A local Keep reproduction script in the style of `scripts/repro_bookstack.py`: create a note through
+     Take a note, delete with Undo inside the Note deleted status, archive with Undo, search `st`, switch
+     list view. Run it against the local Keep output and report the results with tokens and CNY.
+5. Log, commit, push and package. The user reruns BookStack and Keep on the platform.
+
+Do not start large-input work (12306, ctrip) in the same round.
 
 ## 1. Next rounds (draft; section 0 decides)
 
