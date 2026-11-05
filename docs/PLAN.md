@@ -1,44 +1,43 @@
 # PLAN
 
-## 0. Current instruction (Round 1: tests and first sample run)
+## 0. Current instruction (Round 2: generalization and first BookStack measurement)
 
-The pipeline through build and smoke is written (see AGENTS.md). Nothing has run against the model yet.
-`scripts/dry_scaffold.py` passes with no model calls: spec validation, scaffold, install, tsc, build, smoke.
+Round 1 passed the sample 6/6 with 7 calls, 45.7K tokens and 96.5 s. Next we need data from bigger inputs
+before building scenario self-tests. Paid runs authorized for this round: the three dev benchmarks once
+each, and BookStack once. One extra run is allowed only if a run crashed because of a bug in our code.
 
-1. Offline unit tests (no network, no Node unless gated), under `tests/`:
-   - `spec.validate`: accepts the sample spec in `scripts/dry_scaffold.py`; rejects missing leaves, a
-     duplicate route or component, a bad reference, a seed row missing a NOT NULL column, a reserved endpoint,
-     and zero or two layout modules. The error text lists all problems.
-   - `scaffold`: schema SQL (AUTOINCREMENT, defaults, ON DELETE actions, sessions table only with auth),
-     seed order follows foreign keys, `register.ts` and `App.tsx` contents, frontend types drop the password.
-   - `files.parse_blocks` / `checked_parse` (fenced bodies, rejected paths, no blocks); `files.write`
-     refuses paths outside the root.
-   - `checks.TSC_LINE` parsing and `pipeline._attribute` (owned file -> module; App.tsx error mentioning a
-     component -> that module).
-   - `llm.ask_json` / `ask_text` repair loop with a fake client (truncation, invalid JSON, validation error).
-   - Gate a test that runs `scripts/dry_scaffold.py` behind `ARC_NODE_TESTS=1`.
-2. One paid run on the sample: `python main.py input --output-dir outputs/r1-sample`, then
-   `scripts/evaluate.py` on it with `input/tests`. Fix what breaks. One more paid sample run is allowed
-   if the first one stopped early because of a bug in our code.
-3. Log in `docs/LOG.md`: wall time per stage, calls, prompt and completion tokens, typecheck errors per
-   round, smoke result, official sample pass rate, and the main failure causes. Look at the generated spec
-   and one module prompt in the trace and note anything wasteful.
+1. Dev benchmarks (`benchmarks/README.md`; copy only `requirements.yaml` and `reference/` to the input):
+   run catalog-filter, order-details and profile-preferences, then score each with its own `tests/` and
+   `seed.py` using `scripts/evaluate.py`. Do not hand-edit generated apps.
+2. BookStack: `main.py benchmarks/formal/arc-bench-web--bookstack --output-dir outputs/r2-bookstack`.
+   No hidden tests exist locally, so measure and inspect:
+   - from `report.json`/`trace.jsonl`: wall time per stage, calls, prompt/completion tokens, spec size
+     (tables, modules, endpoints, pages), module failures/retries, typecheck errors per round, build, smoke;
+   - with the built app (`ARC_KEEP_BUILD=1`, or deploy a copy): every page route returns the SPA and renders
+     without console errors; every parameter-free GET endpoint answers non-5xx; the seeded Given accounts can
+     log in through the UI; pick 5 scenarios across different modules and compare the code with their exact
+     Given/When/Then names (labels, buttons, routes, `role=alert`). Write down each mismatch and its cause
+     (spec, module prompt, cross-module drift, missing seed data).
+3. Fix pipeline bugs these runs expose: crashes, validation loops, truncation, attribution misses. Do not
+   tune prompts for one benchmark's wording. Rerun the offline tests and the Node-gated dry scaffold.
+4. Package the committed head with `scripts/package_agent.py` so the user can have it run on the platform.
+5. Log in `docs/LOG.md`: the numbers above per run, dev benchmark pass rates, the BookStack mismatch list
+   grouped by cause, and your top 3 proposals for Round 3, ranked by expected test gain per token.
 
-Do not start Round 2 in the same round.
+Do not start Round 3 in the same round.
 
 ## 1. Next rounds (draft; section 0 decides)
 
-- **Round 2: scenario self-tests** (`arcgen/scenarios.py`). Per module, generate Playwright tests from the
+- **Round 3: scenario self-tests** (`arcgen/scenarios.py`). Per module, generate Playwright tests from the
   ORIGINAL Given/When/Then text and screenshot descriptions, not from the spec, in the style of
   `input/tests` (exact role names, unique data per test, refresh checks). Harness in `<out>/.arcgen/harness`
   with `@playwright/test` 1.64.1, installed in the background at start. A fixture adds evidence for each failed
   test: URL, `page.locator("body").ariaSnapshot()`, console errors, failed `/api/` responses with bodies, and the
   server log tail. Failures go to the owning module through `codegen.repair_module`. Repair never edits test
   assertions. If a test looks wrong, record it and skip it. Then repeat the tsc and build checks. Rounds stop at the
-  deadline (`ARC_DEADLINE_MIN`). Then do a paid sample run and evaluate it.
-- **Round 3: BookStack.** One paid run on `benchmarks/formal/arc-bench-web--bookstack`, only after the user
-  approves. The target is under 60 minutes and under 3M tokens. Old framework baseline: 848 min, 27.1M tokens,
-  40% tests.
+  deadline (`ARC_DEADLINE_MIN`). Adjust scope from Round 2 findings.
+- **Round 4: large inputs** (12306 and ctrip are 300-400 KB of requirements): spec in two calls or with
+  compact rendering, module batching, and a token budget per stage.
 
 ## 2. Known gaps and ideas
 
@@ -46,7 +45,8 @@ Do not start Round 2 in the same round.
   or produce the spec in two calls (tables and seed, then modules).
 - Pages that call another module's endpoints rely on the spec text; check the generated code for drift.
 - `ARC_WORKERS=8` and thinking `low` have not been measured; adjust only from real run data.
-- Cost: report an estimated CNY figure next to the tokens, using the platform price once known.
+- Cost: no per-model price is known. The old platform run gives about 2.26 CNY per 1M tokens (61.35 CNY / 27.1M,
+  blended), so the sample costs roughly 0.1 CNY. Calibrate once the platform shows a cost for a new run.
 - Cleanup removes `node_modules` and builds from the output; `deploy.sh` reinstalls them.
 
 ## 3. Background
