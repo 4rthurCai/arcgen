@@ -220,3 +220,10 @@
 
 - Old framework BookStack for comparison: 24.78, 40.0%, 61.35 CNY. Local static checks were clean while
   hidden pass rates stay below 50%, so exact behavior and names, not build health, now limit the score.
+
+- Run details read on the platform (run `c47241e18a94`, `agent-51e4717.zip`): 15 passed, 20 failed, all failures
+  are 10 s test timeouts; 26 calls, 98,202 prompt + 107,816 completion tokens, 0 cached; cost equals
+  2 x (prompt + 4 x completion) / 1M. Failing areas: shelf create/edit/delete, book-in-shelf, pages/chapters/
+  drafts, shelf visits, favorites, recent pages. Generated `ShelfPage` renders `"New Shelf"(role=button)` as a
+  link; `BookPage` lacks the content module's `Page list` region and the favorites module's toggle.
+  Requirement texts in all six formal tasks annotate 1,399 `"Name"(role=x)` obligations (BookStack 96).

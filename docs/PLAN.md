@@ -1,43 +1,65 @@
 # PLAN
 
-## 0. Current instruction (Round 3: cross-module UI ownership and output-token waste)
+## 0. Current instruction (Round 3: role contract, cross-module UI ownership, no discarded output)
 
-Round 2: dev benchmarks 12/12; BookStack 414 s, 299K tokens, about 0.64 CNY, build/smoke/32 route visits
-clean, but 3 of 5 audited scenarios lost exact names across module boundaries (HomePage regions owned by
-other features, the books button on ShelfPage). One module discarded an 18.8K-token response for missing
-files. Do not cut vision or reasoning to save cost: the scoring formula makes that worth little.
+Platform run `c47241e18a94` (`agent-51e4717.zip`, BookStack): 15/35 tests, 1.0589 CNY, 26 calls, 98,202 prompt +
+107,816 completion tokens, 0 cached, 6 modules, 155 s generation. Score 50.97. Every one of the 20 failures is a
+10 s test timeout, meaning a locator never matched. Passed: navigation, login, dashboard regions, shelf view and
+list, the whole book CRUD. Failed: shelf create/edit/delete (4.3-4.5), book-in-shelf (5.2 second case, 5.6), all
+pages, chapters and drafts (6.1-6.4), shelf visits (7.1), favorites (8.1, 8.2), recent pages (9.1). Code read
+on the platform:
+- `ShelfPage` renders "New Shelf" and "Delete" as `<Link>`, but the requirement says `"New Shelf"(role=button)`.
+  Many tests create their prerequisite shelf through that UI, so one wrong role cascades.
+- `BookPage` (books module) has `<section aria-label="Pages">`. The content requirement needs
+  `"Page list"(role=region)` there, and the favorites requirement needs a `"Favorite"(role=button)` with
+  aria-pressed. Neither module that owns those requirements writes BookPage.
+- Cost check: 1.0589 CNY = 2 x (prompt x 1 + completion x 4) / 1M exactly, with no cache hits reported.
+  The platform therefore bills twice the listed rates, and prompt caching does not help there.
 
-Platform baseline (ARC-Bench-practice, run 2026-11-05, presumably `agent-51e4717.zip`): BookStack 50.97
-(15/35 tests, 1.0589 CNY); Keep 38.46 (11/33 tests, 1.0526 CNY). Old framework BookStack: 24.78 (14/35,
-61.35 CNY). With the scoring formula (section 2), one more BookStack test is worth about +3.7 points and
-halving the cost about +4, so the hidden pass rate is the main lever. The platform cost exceeds our local
-BookStack estimate (0.64 CNY), so that run used more tokens than ours.
+All six formal tasks write UI obligations as `"Name"(role=x)`: 96 in BookStack and 1,399 across the six tasks.
+By role: button 459, region 278, textbox 268, link 121, checkbox 56, dialog 46, status 37, combobox 33. This is
+the benchmark's general requirement format, and the hidden tests use these exact names and roles.
 
-1. **Widgets: the requirement owner implements its UI wherever it appears.**
-   - Spec: each page may list `"widgets": [{"component": "RecentDraftsWidget", "module": "drafts",
-     "purpose": "...", "requirements": ["REQ-..."]}]`. Spec prompt rule: when a requirement's UI appears on
-     a page owned by another module (dashboard regions on the home page, a create button on a parent page),
-     declare a widget on that page owned by the requirement's module.
+1. **Role contract, extracted deterministically (`arcgen/contract.py`).**
+   - Parse every `"Name"(role=x)` pair per requirement node. Unit-test this parser on the sample and on
+     snippets; do not commit formal requirement text.
+   - Give each module prompt its pairs as an explicit checklist. Each pair is rendered with exactly that role
+     and accessible name: button -> `<button>`, link -> `<Link>`, region -> `<section aria-label>`, textbox
+     -> labelled `<input>`/`<textarea>`, dialog -> `role="dialog"` with `aria-label`, and so on. A wrong
+     element type is a failure even when the text is right.
+   - After codegen, run a static check over the frontend sources. A pair fails when its name string is
+     absent, or when it appears only in an element of the wrong kind (for example a button name only inside
+     `<Link>`). Send the failures to the owning module through the normal repair path, then rerun
+     typecheck. Record the counts (pairs, missing, wrong role) before and after repair in the report.
+2. **Widgets: the requirement owner implements its UI wherever it appears.**
+   - Spec: pages may list `"widgets": [{"component": "PageListWidget", "module": "content", "purpose": "...",
+     "requirements": ["REQ-..."]}]`. Spec prompt rule: when a requirement's UI appears on a page owned by
+     another module, declare a widget on that page owned by the requirement's module. Examples: a create
+     button or list on a parent page, a Favorite toggle on detail pages, dashboard regions, visit recording.
    - Validation: widget component PascalCase, unique across pages and widgets, module exists, requirements
      belong to that module.
-   - Files: `frontend/src/components/<module>/<Widget>.tsx`, a default export with no props (reads
-     `useParams` / `useSession` / the API itself). It joins that module's required files. The scaffold writes
-     stubs that render null.
-   - Prompts: the widget owner sees "write widget X, rendered on page Y at route R" plus its requirements. The
-     page owner sees the import path and the purpose of each widget it hosts, and must render them.
-   - Add one convention line: requirement text wins over spec descriptions for visible names.
+   - Files: `frontend/src/components/<module>/<Widget>.tsx`, a default export with no props (reads `useParams`
+     / `useSession` / the API itself). It joins that module's required files. The scaffold writes stubs that
+     render null.
+   - Prompts: the widget owner sees "write widget X, rendered on page Y at route R" plus its requirements and
+     role checklist. The page owner sees the import path and the purpose of each widget it hosts, and must
+     render them.
+   - Add the convention: requirement text wins over spec descriptions for visible names and roles.
+   - The role check from item 1 then counts widget files as the owner's files.
    - Unit tests for validation, stubs, ownership and both prompt sides.
-2. **Stop discarding good output.**
+3. **Stop discarding good output.**
    - Module responses: write every valid allowed block, then ask only for missing or rejected files
-     ("return only these files"), so nothing already received is regenerated.
+     ("return only these files").
    - Record truncated rejected bodies (about 4 KB) in the trace.
-   - Record reasoning tokens (`completion_tokens_details.reasoning_tokens`) per call and in totals, as with
-     the cached tokens.
-3. Paid runs authorized: BookStack up to 2 full runs (`outputs/r3-bookstack[-2]`), then the sample and the three
-   dev benchmarks once each as regression. Re-audit the same 5 BookStack scenarios statically, plus every
-   declared widget: is it rendered on its page and does it use the exact names?
-4. Log per-run numbers, including reasoning tokens and CNY (same formula), the audit table and a before/after
-   per stage. Package the head.
+   - Record reasoning tokens (`completion_tokens_details.reasoning_tokens`) per call and in totals.
+4. **Paid runs authorized:** BookStack up to 2 full runs (`outputs/r3-bookstack[-2]`), then the sample and the
+   three dev benchmarks once each as regression.
+   - Report the role-check counts per run.
+   - Statically re-audit the failing platform areas: shelf create, edit and delete; New Page / Page list on the
+     book page; Favorite on detail pages; shelf visit recording.
+5. **Log** the per-run numbers, the CNY figure under both formulas (listed rates, and the platform's observed 2x
+   with no cache), and a before/after comparison per stage. Package the head so the user can rerun BookStack
+   and Keep on the platform.
 
 Do not start Round 4 in the same round.
 
@@ -65,8 +87,9 @@ Do not start Round 4 in the same round.
   or produce the spec in two calls (tables and seed, then modules).
 - Pages that call another module's endpoints rely on the spec text; check the generated code for drift.
 - `ARC_WORKERS=8` and thinking `low` have not been measured; adjust only from real run data.
-- Cost: deepseek-flash costs 1 CNY / 1M uncached input, 4 / 1M output, 0.02 / 1M cached input. Compute
-  `((prompt - cached) + 4 * completion + 0.02 * cached) / 1_000_000`; failed requests without usage are unknown.
+- Cost: deepseek-flash lists 1 CNY / 1M uncached input, 4 / 1M output, 0.02 / 1M cached input. The platform run
+  c47241e18a94 billed exactly 2 x (prompt + 4 x completion) / 1M with 0 cached, so estimate platform cost as
+  `2 * (prompt + 4 * completion) / 1_000_000` until a run shows otherwise.
 - Scoring (website): `E = 0.4 * N * p / 100` (0.4 CNY per passed test), `S = p / (b / E)^g`, g = 0.1 if b <= E
   else 0.2, cost floor 0.10 CNY, ratio clamped to 0.01-100. The overall board aggregates passed tests, totals
   and costs of one submission over all six tasks; task boards keep each team's best run. Hence
