@@ -2,8 +2,10 @@
 
 CS481 course project: a requirement-compilation agent for ARC-Bench. It reads a requirements directory
 (`requirements.yaml` + reference screenshots) and generates a deployable full-stack web app. Hidden
-Playwright tests score the app; model cost also counts toward the score, so tokens matter as much as
-pass rate.
+Playwright tests score the app. Score `S = p / (b / E)^g` with p the pass percentage, b the cost in CNY,
+`E = 0.4 * passed tests` CNY, g = 0.1 while b <= E and 0.2 above it (cost floor 0.10, ratio clamped to
+0.01-100). So S grows like p^1.1 * b^-0.1: one more passed test is worth about as much as halving the cost.
+Spend tokens when they buy passed tests, and stay below 0.4 CNY per passed test.
 
 Your current task is always `docs/PLAN.md` section 0. Do one round at a time and log it in `docs/LOG.md`.
 

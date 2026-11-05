@@ -4,13 +4,14 @@
 
 Round 2: dev benchmarks 12/12; BookStack 414 s, 299K tokens, about 0.64 CNY, build/smoke/32 route visits
 clean, but 3 of 5 audited scenarios lost exact names across module boundaries (HomePage regions owned by
-other features, the books button on ShelfPage). Output tokens are 86% of cost; vision alone produced 38.7K
-output tokens for 19 images, and one module discarded an 18.8K-token response for missing files.
+other features, the books button on ShelfPage). One module discarded an 18.8K-token response for missing
+files. Do not cut vision or reasoning to save cost: the scoring formula makes that worth little.
 
-Platform baseline (ARC-Bench-practice, run 2026-11-05, presumably `agent-51e4717.zip`): BookStack score 50.97,
-tests 42.9%, 1.0589 CNY; Keep score 38.46, tests 33.3%, 1.0526 CNY. Old framework BookStack: 24.78, 40.0%,
-61.35 CNY. Cost is now small, so the hidden pass rate is the main lever. The platform cost exceeds our local
-BookStack estimate (0.64 CNY), so that run used more tokens than ours; keep the estimate formula but say so.
+Platform baseline (ARC-Bench-practice, run 2026-11-05, presumably `agent-51e4717.zip`): BookStack 50.97
+(15/35 tests, 1.0589 CNY); Keep 38.46 (11/33 tests, 1.0526 CNY). Old framework BookStack: 24.78 (14/35,
+61.35 CNY). With the scoring formula (section 2), one more BookStack test is worth about +3.7 points and
+halving the cost about +4, so the hidden pass rate is the main lever. The platform cost exceeds our local
+BookStack estimate (0.64 CNY), so that run used more tokens than ours.
 
 1. **Widgets: the requirement owner implements its UI wherever it appears.**
    - Spec: each page may list `"widgets": [{"component": "RecentDraftsWidget", "module": "drafts",
@@ -32,13 +33,10 @@ BookStack estimate (0.64 CNY), so that run used more tokens than ours; keep the 
    - Record truncated rejected bodies (about 4 KB) in the trace.
    - Record reasoning tokens (`completion_tokens_details.reasoning_tokens`) per call and in totals, as with
      the cached tokens.
-3. **Vision cost.** Send vision calls with thinking disabled. Make the output concise: exact visible texts and
-   control types, at most about 80 elements, a one-line style note. Check 3 BookStack descriptions by eye
-   against their screenshots; exact text must survive.
-4. Paid runs authorized: BookStack up to 2 full runs (`outputs/r3-bookstack[-2]`), then the sample and the three
+3. Paid runs authorized: BookStack up to 2 full runs (`outputs/r3-bookstack[-2]`), then the sample and the three
    dev benchmarks once each as regression. Re-audit the same 5 BookStack scenarios statically, plus every
    declared widget: is it rendered on its page and does it use the exact names?
-5. Log per-run numbers, including reasoning tokens and CNY (same formula), the audit table and a before/after
+4. Log per-run numbers, including reasoning tokens and CNY (same formula), the audit table and a before/after
    per stage. Package the head.
 
 Do not start Round 4 in the same round.
@@ -67,10 +65,13 @@ Do not start Round 4 in the same round.
   or produce the spec in two calls (tables and seed, then modules).
 - Pages that call another module's endpoints rely on the spec text; check the generated code for drift.
 - `ARC_WORKERS=8` and thinking `low` have not been measured; adjust only from real run data.
-- Cost: the user-provided platform screenshot lists deepseek-flash at 1 CNY / 1M uncached input tokens,
-  4 CNY / 1M output tokens, and 0.02 CNY / 1M cached input tokens. Compute
-  `((prompt - cached) + 4 * completion + 0.02 * cached) / 1_000_000`; do not double-count cache hits.
-  Reconcile returned-usage estimates with the platform bill; failed requests without usage remain unknown.
+- Cost: deepseek-flash costs 1 CNY / 1M uncached input, 4 / 1M output, 0.02 / 1M cached input. Compute
+  `((prompt - cached) + 4 * completion + 0.02 * cached) / 1_000_000`; failed requests without usage are unknown.
+- Scoring (website): `E = 0.4 * N * p / 100` (0.4 CNY per passed test), `S = p / (b / E)^g`, g = 0.1 if b <= E
+  else 0.2, cost floor 0.10 CNY, ratio clamped to 0.01-100. The overall board aggregates passed tests, totals
+  and costs of one submission over all six tasks; task boards keep each team's best run. Hence
+  S ~ p^1.1 * b^-0.1 below E: doubling cost pays off if it gains more than about 6.5% relative pass rate.
+  Examples for BookStack: 15/35 at 1.06 CNY = 50.97; 25/35 at 1.06 = 89.4; 25/35 at 5 = 76.6.
 - Cleanup removes `node_modules` and builds from the output; `deploy.sh` reinstalls them.
 
 ## 3. Background
