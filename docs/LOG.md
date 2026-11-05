@@ -625,3 +625,26 @@ packaging are recorded below. Round 5 was not started.
   failing step is the check on the returned list page. These are the only two scenarios whose text says
   "returns to Shelfs"; the books equivalents ("Books list returns") pass. Not fixed: no general cause found,
   and matching a misspelt name would be test-specific.
+
+## Platform run d643f68571b2 (2026-11-05, Keep, agent 5e548d2)
+
+- 22/33 passed (previous 9/33), 1.6114 CNY, 2468 s, 412,543 tokens. Score: E = 8.8, ratio 0.183,
+  S = 66.67 / 0.183^0.1 = about 79.0 (previous best 38.46).
+- The one-module-per-repeated-item rule worked: NoteCard renders More options, Delete Note, Archive,
+  Background color and Pin inside `<section aria-label={title}>`; pin, color and label tests now pass.
+- Side effect: the spec has only two modules (layout, and notes with 11 requirements). The notes module
+  call failed twice with the platform proxy's 502 "Upstream connection, response size or timeout error",
+  so the modules stage took 1475 s. role-fix1 (351 s) then wrote the whole module and saved the run.
+- Nine failures (2.4 x3, 2.5 x3, 2.6 x3) share one cause. The post-test database shows every delete and
+  archive reached the API (updated_at moved about 0.2 s after creation), but no Undo ever ran. NotesPage
+  renders `<div role="status">Note deleted</div>` with Undo and Dismiss notification as siblings.
+  Verified with Playwright 1.64.1: `getByRole('status', {name: 'Note deleted'})` matches 0 elements for a
+  text-only status (alerts likewise); it matches only with aria-label, and Undo is reachable only inside.
+  Our own role example in `contract.py` taught `<div role="status">NAME</div>`, and the static scanner
+  named status elements from their text, so the check counted them as present.
+- Fix: the scanner names only ARIA name-from-content roles from text; role examples and conventions give
+  status/alert/group/navigation an aria-label and put a notice's actions inside it. status pairs also occur
+  in prestashop (10) and stackoverflow (24).
+- Not fixed: 4.1 suggested filter (the Suggested filters region is empty; the browser check reported it but
+  attributed it to layout inside an item named "Reminders"), 3.3 delete label (the label row is still in
+  the database; cause not found).

@@ -66,6 +66,10 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   Menu/dialog openers expose aria-haspopup="menu"/"dialog" and aria-expanded where appropriate;
   toggle buttons expose aria-pressed. Keep the menu trigger inside its owning item's region.
 - Errors and validation messages render in an element with role="alert"; success notices use role="status".
+  Playwright never names status, alert, region, dialog, group, navigation or menu elements from their
+  text: when the requirement names one ("Note deleted"(role=status)), set aria-label to that exact name
+  and also show the text. Render the actions offered with a notice or dialog (Undo, Dismiss, Confirm)
+  INSIDE that element, so getByRole(status, {name}).getByRole(button, ...) reaches them.
 - Do not duplicate a control. When two features need it, its owner renders it once.
   Layout owns navigation/header/top-right/footer controls regardless of requirement ownership. Render
   them on every route, subject only to the required session state, never hidden by pathname. Pages and

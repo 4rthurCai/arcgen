@@ -30,6 +30,8 @@ export default function Probe({marked}) { return <>
   <h2 id="dialog-title">Confirm removal</h2>
   <div role="dialog" aria-labelledby="dialog-title" />
   <div aria-hidden="true"><button>Invisible action</button></div>
+  <div role="status">Text-only notice</div>
+  <div role="status" aria-label="Named notice">Named notice</div>
 </>; }
 ''')
             scanner = Path(__file__).resolve().parents[1] / 'arcgen/jsx_roles.cjs'
@@ -47,6 +49,9 @@ export default function Probe({marked}) { return <>
             self.assertIn('dialog', roles('Confirm removal'))
             self.assertFalse(roles('Comment-only name'))
             self.assertFalse(roles('Invisible action'))
+            # Playwright gives status elements no name from their text, so only aria-label counts.
+            self.assertFalse(roles('Text-only notice'))
+            self.assertIn('status', roles('Named notice'))
             # An actual parsed sibling button must not conceal a wrong-role Link on this page.
             (app / 'frontend/src/pages/SiblingPage.tsx').write_text(
                 'export default function SiblingPage() { return <button>Create Group</button>; }')

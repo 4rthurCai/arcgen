@@ -16,7 +16,10 @@ EXAMPLES = {
     "dialog": '<div role="dialog" aria-label="NAME">',
     "checkbox": '<input type="checkbox"> with associated label NAME',
     "combobox": '<select aria-label="NAME">',
-    "status": '<div role="status">NAME</div>',
+    "status": '<div role="status" aria-label="NAME">NAME and every action offered with it (e.g. Undo)</div>',
+    "alert": '<div role="alert" aria-label="NAME">NAME</div>',
+    "group": '<div role="group" aria-label="NAME">',
+    "navigation": '<nav aria-label="NAME">',
 }
 
 

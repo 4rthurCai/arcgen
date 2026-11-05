@@ -5,6 +5,9 @@ const root = path.resolve(process.argv[2]);
 const ts = require(path.join(root, 'node_modules/typescript'));
 const result = [];
 const UNKNOWN = '\u0000';
+const NAME_FROM_CONTENT = new Set(['button', 'cell', 'checkbox', 'columnheader', 'gridcell', 'heading', 'link',
+  'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'row', 'rowheader', 'switch', 'tab',
+  'tooltip', 'treeitem']);
 const normalize = s => s.replace(/\s+/g, ' ').trim();
 const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_, n) =>
   n[0] === '#' ? String.fromCodePoint(parseInt(n.slice(n[1] === 'x' ? 2 : 1), n[1] === 'x' ? 16 : 10))
@@ -100,7 +103,8 @@ function inspect(filename) {
       return actualRole === 'button' ? attribute(node, 'value') : [];
     }
     if (tag === 'img') return attribute(node, 'alt');
-    if (['region', 'dialog', 'navigation', 'main'].includes(actualRole)) return [];
+    // Playwright, like ARIA, names status/alert/region/dialog/... only from aria-label(ledby), never text.
+    if (actualRole && !NAME_FROM_CONTENT.has(actualRole)) return [];
     return children(node);
   }
   for (const node of elements) {

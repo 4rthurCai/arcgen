@@ -84,6 +84,10 @@ Do not start Round 5 in the same round.
      (SWE-agent lint-gated edits).
   4. Short observations: deduplicated errors, a few lines of code context, only the files involved.
   5. Context slices (Aider repo map) only if they keep every exact UI obligation and widget contract.
+- **Large modules** (Keep d643f68571b2): one module with 11 requirements failed twice with the platform
+  proxy's 502 (response size or timeout), losing 25 minutes. Options: cap module size in validation while
+  keeping a card and its menu together, generate a large module in two calls (shared components, then
+  pages), and do not resend an identical request after a proxy 502.
 - **Round 5: large inputs** (12306 and ctrip are 300-400 KB of requirements): spec in two calls or with
   compact rendering, module batching, and a token budget per stage.
 
