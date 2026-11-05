@@ -44,6 +44,9 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   Password fields are type="password". Dropdowns are native <select>. Radio groups are
   <div role="radiogroup" aria-label="..."> containing labelled radio inputs.
 - Navigation uses <Link to> (anchors with href); actions use <button type=...>.
+- A list entry that opens an item (`"{item name}"(role=button)` or a link) has exactly the item's name as its
+  accessible name: put only the name inside the control (or aria-label={item.name}); descriptions, dates,
+  counts and badges go outside the control.
 - Explicit requirement roles take priority: a navigation action annotated role=button MUST be a native
   <button onClick={() => navigate(...)}>, not a Link. Requirement text wins over spec/screenshot prose
   for exact visible names and roles. Do not invent alternate labels or change capitalization.

@@ -411,3 +411,20 @@ unavailable when looking for the earlier Keep run link; no URL or new Keep score
   nothing to repair. Listed-rate cost about 0.149 and 0.091 CNY; platform 2x formula about 0.316 and 0.197 CNY.
 - Tests: 51 offline passed (new: autobind, spec fallback after two rejections, guarded checker, label lint),
   Node-gated scaffold test passed.
+
+## Platform run f68920109a0f (2026-11-05, `agent-6e99a8d.zip`, BookStack): 17/35
+
+- 594 s, 344,005 tokens (189,667 prompt, 154,338 completion, 98,560 cached), 1.4209 CNY = 2 x listed rates with
+  the cache discount. Score about 56.8 (15/35 run: 50.97). The spec took 275 s: rejected once for duplicate widget
+  names, once for unbound contracts, then autobind repaired 10 bindings on attempt 3 as designed. Role check:
+  103 page bindings, 93 present, 10 unverified (dynamic `{item name}` entries), no repairs needed.
+- Gained vs 15/35: 6.3 chapter, 8.1 x2, 8.2 favorites (widgets work). Lost: 4.1, 4.2.
+- Shelf chain (4.1-4.5, 5.2 second case, 5.6, 7.1 x2; 10 tests): `ShelvesPage` list entries are
+  `<button><span>{name}</span>{description && <span>...</span>}</button>`, so the accessible name is name +
+  description and the exact-name selection of "Benchmark Bootstrap Shelf" never matches. Requirement:
+  `"{item name}"(role=button) identified by its business name`. Static role checks mark these dynamic
+  names unverified, so nothing repaired it. Added a convention line and a list-entry lint (`lint.py`):
+  a button/link inside a `.map(` with the item name plus other text, without aria-label, becomes a repair
+  problem. No flags on earlier BookStack or dev outputs, one on the platform pattern.
+- Page chain (6.1 x2, 6.2, 6.4 x2, 9.1; 6 tests): static reading found no defect (routes, SQL columns,
+  request body, list shape and widget placement all agree). Needs a runtime reproduction.

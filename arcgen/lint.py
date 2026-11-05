@@ -21,6 +21,41 @@ def _decorated(inner: str) -> bool:
     return any(part.endswith((":", "：")) or part.startswith("*") for part in parts)
 
 
+# Attributes may hold `{() => go(`/x/${id}`)}`, so braces (two levels) are skipped when finding the tag end.
+ATTRS = r"(?P<attrs>(?:[^>{]|\{(?:[^{}]|\{[^{}]*\})*\})*)"
+CONTROL = re.compile(r"<(?P<tag>button|Link|a)\b" + ATTRS + r">(?P<inner>.*?)</(?P=tag)>", re.S)
+EXPRESSION = re.compile(r"\{(?!\s*/\*)([^{}]|\{[^{}]*\})*\}")
+
+
+def _text_parts(inner: str) -> list[str]:
+    """Text-bearing children of a control: JSX expressions and literal text, tags stripped."""
+    expressions = [match.group(0) for match in EXPRESSION.finditer(inner)
+        if not re.fullmatch(r"\{\s*(['\"`]\s*['\"`])?\s*\}", match.group(0))]
+    literal = EXPRESSION.sub(" ", inner)
+    literal = re.sub(r"<[^>]*>", " ", literal)
+    return expressions + [word for word in literal.split() if word.strip()]
+
+
+def list_entry_problems(source: str, relative: str) -> list[str]:
+    """List entries opened by name (`"{item name}"(role=button)`) must not mix other text into that name."""
+    problems = []
+    for match in CONTROL.finditer(source):
+        if "aria-label" in match.group("attrs"):
+            continue
+        window = source[max(0, match.start() - 400):match.start()]
+        if ".map(" not in window:
+            continue
+        parts = _text_parts(match.group("inner"))
+        dynamic = [part for part in parts if part.startswith("{")]
+        if dynamic and len(parts) >= 2:
+            line = source.count("\n", 0, match.start()) + 1
+            problems.append(f"{relative}:{line}: list entry <{match.group('tag')}> renders extra text besides the item "
+                "name, so its accessible name is not the item's exact name (tests select entries by exact name). "
+                "Keep only the name inside the control, or set aria-label to the name, and move descriptions, "
+                "dates and badges outside the control.")
+    return problems
+
+
 def label_problems(output: Path) -> dict[str, list[str]]:
     """Map frontend files to label problems; getByLabel matches the label's full text, hidden parts included."""
     problems: dict[str, list[str]] = {}
@@ -29,6 +64,8 @@ def label_problems(output: Path) -> dict[str, list[str]]:
         if "/lib/" in relative:
             continue
         source = path.read_text(encoding="utf-8", errors="replace")
+        for message in list_entry_problems(source, relative):
+            problems.setdefault(relative, []).append(message)
         for match in ARIA_LABEL.finditer(source):
             line = source.count("\n", 0, match.start()) + 1
             problems.setdefault(relative, []).append(

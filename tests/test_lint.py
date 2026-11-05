@@ -35,3 +35,24 @@ class LabelLintTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ListEntryLintTest(unittest.TestCase):
+    def test_entry_mixing_name_and_description_is_flagged(self):
+        source = ('{shelves.map((shelf) => (\n<li key={shelf.id}>\n'
+            '<button type="button" onClick={() => navigate(`/shelves/${shelf.id}`)}>\n'
+            '<span>{shelf.name}</span>\n{shelf.description && (<span>{shelf.description}</span>)}\n'
+            '</button>\n</li>))}')
+        self.assertEqual(len(lint.list_entry_problems(source, 'x.tsx')), 1)
+
+    def test_name_only_entries_and_aria_label_pass(self):
+        only_name = ('{books.map((book) => (\n<li key={book.id}>\n'
+            '<button type="button" onClick={() => navigate(`/books/${book.id}`)}>{book.name}</button>\n'
+            '{book.description ? <p>{book.description}</p> : null}\n</li>))}')
+        labelled = ('{books.map((book) => (<Link to={`/books/${book.id}`} aria-label={book.name}>'
+            '<b>{book.name}</b> {book.count}</Link>))}')
+        self.assertEqual(lint.list_entry_problems(only_name, 'y.tsx'), [])
+        self.assertEqual(lint.list_entry_problems(labelled, 'z.tsx'), [])
+
+    def test_controls_outside_lists_are_not_entries(self):
+        self.assertEqual(lint.list_entry_problems('<button onClick={() => go()}>Delete {item.name}</button>', 'w.tsx'), [])
