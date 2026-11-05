@@ -173,7 +173,7 @@ def evaluate(spec, tree, evidence: list[dict]) -> dict:
         for name in ("present", "missing", "wrong_role", "unverified")},
         "unmapped": len(set(pairs) - bound), "missing_widgets": sum(not m["present"] for m in mounts)},
         "extracted_pairs": len(extract(tree)), "pairs": records, "widgets": mounts, "problems": grouped,
-        "binding_errors": binding_errors, "checker_error": "; ".join(binding_errors) if binding_errors else None}
+        "binding_errors": binding_errors, "checker_error": None}
 
 
 def check(output: Path, spec, tree) -> dict:
@@ -183,5 +183,5 @@ def check(output: Path, spec, tree) -> dict:
         return {"checker_error": text[-2000:], "problems": {}, "counts": {}}
     try:
         return evaluate(spec, tree, json.loads(text))
-    except (ValueError, TypeError) as error:
-        return {"checker_error": str(error), "problems": {}, "counts": {}}
+    except Exception as error:  # noqa: BLE001 - a checker bug must never stop compile and build
+        return {"checker_error": f"{type(error).__name__}: {error}", "problems": {}, "counts": {}}

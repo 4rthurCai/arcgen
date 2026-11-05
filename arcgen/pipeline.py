@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from arcgen import checks, codegen, contract, llm, log, requirements, scaffold, spec as specs, vision
+from arcgen import checks, codegen, contract, lint, llm, log, requirements, scaffold, spec as specs, vision
 from arcgen.config import COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS, ROLE_REPAIR_ROUNDS
 from arcgen.parallel import parallel_map
 
@@ -83,17 +83,38 @@ def _compile(spec, tree, descriptions, output) -> dict:
     return {"errors_per_round": history, "remaining": {path: messages[:5] for path, messages in errors.items()}}
 
 
+def _guarded(function, *args) -> dict:
+    """Run an optional quality stage; its failure is reported but never blocks compile, build or smoke."""
+    try:
+        return function(*args)
+    except Exception as error:  # noqa: BLE001
+        log.info(f"{function.__name__} failed: {error}; continuing")
+        return {"checker_error": f"{type(error).__name__}: {error}", "counts": {}}
+
+
+def _role_problems(spec, output, result: dict) -> dict[str, list[str]]:
+    """Contract problems plus label lints, grouped by the module that owns each file."""
+    problems = {module: list(messages) for module, messages in (result.get("problems") or {}).items()}
+    for path, messages in lint.label_problems(output).items():
+        module = codegen.owner_of(spec, path)
+        if module is not None:
+            problems.setdefault(module["id"], []).extend(messages)
+    return problems
+
+
 def _roles(spec, tree, descriptions, output) -> dict:
-    history, repairs = [], []
+    history, repairs, problems = [], [], {}
     for attempt in range(ROLE_REPAIR_ROUNDS + 1):
         result = contract.check(output, spec, tree)
-        history.append(result["counts"])
-        log.info(f"role check round {attempt}: {result['counts']}")
+        problems = _role_problems(spec, output, result)
+        labels = sum(1 for messages in problems.values() for message in messages if "<label>" in message)
+        history.append({**(result.get("counts") or {}), "label_lints": labels})
+        log.info(f"role check round {attempt}: {history[-1]}")
         (output / ".arcgen" / "contract.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-        if result.get("checker_error") or not result["problems"] or attempt == ROLE_REPAIR_ROUNDS or remaining() < 300:
+        if not problems or attempt == ROLE_REPAIR_ROUNDS or remaining() < 300:
             break
-        repairs.append(_repair_round(spec, tree, descriptions, output, result["problems"], f"role-fix{attempt + 1}"))
-    return {"history": history, "repairs": repairs, "remaining": result["problems"],
+        repairs.append(_repair_round(spec, tree, descriptions, output, problems, f"role-fix{attempt + 1}"))
+    return {"history": history, "repairs": repairs, "remaining": problems,
         "extracted_pairs": result.get("extracted_pairs", 0), "checker_error": result.get("checker_error")}
 
 
@@ -170,9 +191,9 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
     if install_code != 0:
         report.stage("install", exit=install_code, log=install_log)
         return
-    report.stage("roles", **_roles(spec, tree, descriptions, output))
+    report.stage("roles", **_guarded(_roles, spec, tree, descriptions, output))
     report.stage("compile", **_compile(spec, tree, descriptions, output))
     report.stage("build", **_build_and_smoke(spec, tree, descriptions, output))
-    final_roles = contract.check(output, spec, tree)
+    final_roles = _guarded(contract.check, output, spec, tree)
     (output / ".arcgen" / "contract-final.json").write_text(json.dumps(final_roles, indent=2), encoding="utf-8")
-    report.stage("roles_final", counts=final_roles["counts"], checker_error=final_roles.get("checker_error"))
+    report.stage("roles_final", counts=final_roles.get("counts", {}), checker_error=final_roles.get("checker_error"))

@@ -387,3 +387,27 @@ unavailable when looking for the earlier Keep run link; no URL or new Keep score
   no provider-key-shaped strings and no forbidden apostrophe/minus characters in changed tracked sources.
   Package verification and the single Round 3 commit/push follow this review. The submission includes the
   JSX scanner but no generated apps, test harnesses, `.env`, node_modules or formal requirement fixtures.
+
+## Round 3 follow-up (2026-11-05, Claude): robustness and the sample regression
+
+- Spec no longer dies on UI bindings: attempts 1-2 still ask the model to fix binding/widget problems; from
+  attempt 3 the core spec (tables, seed, modules, routes) is validated strictly and `arcgen/bindings.py`
+  repairs bindings deterministically (drops invalid widgets/bindings, binds every unbound pair to a page its
+  owner renders, adding an owner widget on a host page when needed). Before, four rejected specs aborted the
+  whole run with an empty shell; large tasks (ctrip has 417 annotations) made that likely.
+- Role checking can no longer stop compile/build: `contract.check` catches every exception, binding errors
+  are reported but no longer mark the checker as failed (which used to skip all role repairs), and the
+  pipeline wraps both role stages.
+- Sample root cause after the colon convention: the model put `<span aria-hidden>* </span>Name<span
+  aria-hidden>:</span>` inside the `<label>`. Role queries ignore aria-hidden parts (Username passed), but
+  `getByLabel('Password', exact)` matches the label's full text and timed out. The previous convention
+  literally suggested aria-hidden. New convention: a `<label>` holds exactly the field name; markers go in a
+  sibling element. New deterministic lint (`arcgen/lint.py`): labels with decoration and aria-labels ending
+  in a colon or carrying an asterisk become repair problems for the owning module, in the same role-repair
+  rounds. On earlier outputs it flags r1-sample (emoji icons inside labels), r3-sample (`aria-label="Gender:"`)
+  and r3b-sample, and nothing in any BookStack or dev benchmark output.
+- Paid sample runs: r3b (aria-hidden decorations, before the lint) 2/6, 26,982 prompt / 32,758 completion /
+  8,960 cached tokens; r3c (with convention + lint) **6/6**, 108 s, 16,168 / 20,641 / 7,424 tokens, lint found
+  nothing to repair. Listed-rate cost about 0.149 and 0.091 CNY; platform 2x formula about 0.316 and 0.197 CNY.
+- Tests: 51 offline passed (new: autobind, spec fallback after two rejections, guarded checker, label lint),
+  Node-gated scaffold test passed.

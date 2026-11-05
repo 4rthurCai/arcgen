@@ -37,9 +37,10 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   placeholders, keeping capitalization and punctuation. When the requirement quotes a name, use it verbatim.
 - Every input, select and textarea has a <label htmlFor> with the exact label text (or aria-label when nothing
   is visible). Date fields are <input type="text" placeholder="YYYY-MM-DD"> unless a picker is required.
-  Field names listed in requirement prose are exact accessible names too. Decorative colons/asterisks in
-  screenshots stay outside the accessible label (aria-hidden), unless the requirement includes them in
-  the field name. Do not append punctuation to the accessible name.
+  Field names listed in requirement prose are exact accessible names too. A <label> contains exactly the
+  field name and nothing else: put required-field asterisks and colons from screenshots in a sibling
+  element OUTSIDE the <label> (not inside it, not even aria-hidden), because getByLabel matches the
+  label's full text. Do not append punctuation to the accessible name.
   Password fields are type="password". Dropdowns are native <select>. Radio groups are
   <div role="radiogroup" aria-label="..."> containing labelled radio inputs.
 - Navigation uses <Link to> (anchors with href); actions use <button type=...>.

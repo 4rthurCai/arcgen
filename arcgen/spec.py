@@ -3,7 +3,7 @@
 import json
 import re
 
-from arcgen import llm
+from arcgen import llm, log
 from arcgen.requirements import Tree
 
 IDENT = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -166,8 +166,10 @@ def _problems_modules(spec: dict, tree: Tree) -> list[str]:
     return problems
 
 
-def validate(spec: dict, tree: Tree) -> dict:
-    """Normalize the spec in place and raise ValueError listing every contract problem."""
+def validate(spec: dict, tree: Tree, bindings: bool = True) -> dict:
+    """Normalize the spec in place and raise ValueError listing every contract problem.
+
+    With bindings=False the UI binding and widget checks are skipped (used after deterministic autobind)."""
     for key, default in (("tables", []), ("seed", []), ("modules", [])):
         if not isinstance(spec.get(key, default), list):
             raise ValueError(f"{key} must be a list")
@@ -176,7 +178,7 @@ def validate(spec: dict, tree: Tree) -> dict:
         raise ValueError("auth must be an object or null")
     from arcgen import contract
     problems = (_problems_tables(spec) + _problems_auth_seed(spec) + _problems_modules(spec, tree)
-        + _problems_widgets(spec, tree) + contract.binding_problems(spec, tree))
+        + (_problems_widgets(spec, tree) + contract.binding_problems(spec, tree) if bindings else []))
     spec.pop("_columns", None)
     if problems:
         raise ValueError("Contract problems:\n- " + "\n- ".join(problems))
@@ -188,7 +190,25 @@ def generate(tree: Tree, requirements_text: str, images_text: str) -> dict:
     user = (f"Requirements:\n{requirements_text}\n\nReference screenshots (exact visible text):\n"
         f"{images_text or '(none)'}\n\nLeaf requirement ids: {', '.join(tree.leaves)}\n\n"
         f"Source UI contract index (bind IDs in page.ui):\n{compact(contract.index(tree))}")
-    return llm.ask_json(SYSTEM, user, "spec", validate=lambda value: validate(value, tree), attempts=4)
+    attempts = {"count": 0}
+
+    def check(value: dict) -> dict:
+        # Two model repairs for bindings; then bind deterministically so the app is never lost to them.
+        attempts["count"] += 1
+        if attempts["count"] < 3:
+            return validate(value, tree)
+        from arcgen import bindings
+        validate(value, tree, bindings=False)
+        notes = bindings.autobind(value, tree)
+        value["_autobind"] = notes
+        return value
+
+    spec = llm.ask_json(SYSTEM, user, "spec", validate=check, attempts=4)
+    notes = spec.pop("_autobind", None)
+    if notes:
+        log.info(f"spec: {len(notes)} UI bindings repaired deterministically")
+        log.record("autobind", notes=notes)
+    return spec
 
 
 def compact(spec: dict) -> str:
