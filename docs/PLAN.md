@@ -7,6 +7,11 @@ clean, but 3 of 5 audited scenarios lost exact names across module boundaries (H
 other features, the books button on ShelfPage). Output tokens are 86% of cost; vision alone produced 38.7K
 output tokens for 19 images, and one module discarded an 18.8K-token response for missing files.
 
+Platform baseline (ARC-Bench-practice, run 2026-11-05, presumably `agent-51e4717.zip`): BookStack score 50.97,
+tests 42.9%, 1.0589 CNY; Keep score 38.46, tests 33.3%, 1.0526 CNY. Old framework BookStack: 24.78, 40.0%,
+61.35 CNY. Cost is now small, so the hidden pass rate is the main lever. The platform cost exceeds our local
+BookStack estimate (0.64 CNY), so that run used more tokens than ours; keep the estimate formula but say so.
+
 1. **Widgets: the requirement owner implements its UI wherever it appears.**
    - Spec: each page may list `"widgets": [{"component": "RecentDraftsWidget", "module": "drafts",
      "purpose": "...", "requirements": ["REQ-..."]}]`. Spec prompt rule: when a requirement's UI appears on

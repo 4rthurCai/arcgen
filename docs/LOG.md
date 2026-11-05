@@ -208,3 +208,15 @@
   cached prompt count is 44.8% of returned prompt tokens; this is a usage observation, not a price claim.
   All generated apps, temporary QA tooling and detailed run artifacts remain ignored. Packaging and
   push follow review of the single Round 2 commit; no second generation or Round 3 work was started.
+
+## Platform result (2026-11-05, recorded by Claude)
+
+- ARC-Bench-practice, team run submitted 2026-11-05 15:01:20, presumably `dist/agent-51e4717.zip`:
+
+  | Task | Score | Test pass rate | Cost (CNY) | Rank at the time |
+  |---|---:|---:|---:|---:|
+  | BookStack knowledge base | 50.97 | 42.9% | 1.0589 | 34 |
+  | Keep personal note management | 38.46 | 33.3% | 1.0526 | 22 |
+
+- Old framework BookStack for comparison: 24.78, 40.0%, 61.35 CNY. Local static checks were clean while
+  hidden pass rates stay below 50%, so exact behavior and names, not build health, now limit the score.
