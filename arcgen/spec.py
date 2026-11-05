@@ -151,7 +151,7 @@ def _problems_auth_seed(spec: dict) -> list[str]:
     return problems
 
 
-def _problems_modules(spec: dict, tree: Tree) -> list[str]:
+def _problems_modules(spec: dict, tree: Tree, strict: bool = True) -> list[str]:
     from arcgen import module_budget
     problems, owner, routes, components, endpoints, ids = [], {}, set(), set(), set(), set()
     for module in spec["modules"]:
@@ -159,7 +159,8 @@ def _problems_modules(spec: dict, tree: Tree) -> list[str]:
         if not IDENT.match(mid) or mid in ids:
             problems.append(f"module id {mid!r} is invalid or duplicated")
         ids.add(mid)
-        problems.extend(module_budget.problems(tree, module))
+        if strict:  # Oversized modules still generate in stages; never lose the whole spec to the budget.
+            problems.extend(module_budget.problems(tree, module))
         for rid in module.get("requirements") or []:
             if rid not in tree.nodes:
                 problems.append(f"module {mid} lists unknown requirement {rid}")
@@ -189,10 +190,11 @@ def _problems_modules(spec: dict, tree: Tree) -> list[str]:
     return problems
 
 
-def validate(spec: dict, tree: Tree, bindings: bool = True) -> dict:
+def validate(spec: dict, tree: Tree, bindings: bool = True, strict: bool = True) -> dict:
     """Normalize the spec in place and raise ValueError listing every contract problem.
 
-    With bindings=False the UI binding and widget checks are skipped (used after deterministic autobind)."""
+    With bindings=False the UI binding and widget checks are skipped (used after deterministic autobind).
+    With strict=False the module budget is not enforced and invalid url_state entries are dropped."""
     for key, default in (("tables", []), ("seed", []), ("modules", [])):
         if not isinstance(spec.get(key, default), list):
             raise ValueError(f"{key} must be a list")
@@ -200,7 +202,9 @@ def validate(spec: dict, tree: Tree, bindings: bool = True) -> dict:
     if not isinstance(spec.get("auth"), (dict, type(None))):
         raise ValueError("auth must be an object or null")
     from arcgen import contract, page_contract
-    problems = (_problems_tables(spec) + _problems_auth_seed(spec) + _problems_modules(spec, tree)
+    if not strict:
+        page_contract.drop_invalid_url_state(spec)
+    problems = (_problems_tables(spec) + _problems_auth_seed(spec) + _problems_modules(spec, tree, strict)
         + page_contract.url_problems(spec)
         + (_problems_widgets(spec, tree) + contract.binding_problems(spec, tree) if bindings else []))
     spec.pop("_columns", None)
@@ -228,7 +232,7 @@ def generate(tree: Tree, requirements_text: str, images_text: str) -> dict:
         if attempts["count"] < 3:
             return validate(value, tree)
         from arcgen import bindings
-        validate(value, tree, bindings=False)
+        validate(value, tree, bindings=False, strict=False)
         notes = bindings.autobind(value, tree)
         value["_autobind"] = notes
         return value

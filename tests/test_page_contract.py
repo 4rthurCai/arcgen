@@ -55,3 +55,17 @@ class SharedControlTest(unittest.TestCase):
                 self.spec['url_state'] = invalid
                 with self.assertRaisesRegex(ValueError, 'url_state'):
                     spec.validate(self.spec, self.tree)
+
+    def test_fallback_keeps_oversized_module_and_valid_url_state(self):
+        # The last spec attempt must not lose the whole app to the soft budget or one bad url_state entry.
+        page_contract.normalize(self.spec, self.tree)
+        leaves = [f'L{i}' for i in range(8)]
+        self.tree.nodes['ROOT'].children.extend(leaves)
+        self.tree.nodes.update({rid: Requirement(rid, rid, 'leaf', 'ROOT') for rid in leaves})
+        self.spec['modules'][1]['requirements'] += leaves
+        good = {'param': 'q', 'writer': 'shell', 'readers': ['notes'], 'meaning': 'search text'}
+        self.spec['url_state'] = [good, {**good, 'param': 'view', 'writer': 'absent'}]
+        with self.assertRaisesRegex(ValueError, 'leaf requirements'):
+            spec.validate(deepcopy(self.spec), self.tree)
+        spec.validate(self.spec, self.tree, strict=False)
+        self.assertEqual(self.spec['url_state'], [good])

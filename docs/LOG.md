@@ -807,3 +807,11 @@ Source review: `git diff --check` and reproduction JS syntax passed. Scanned 98 
 Round 5 evidence files with no provider-key-shaped strings and no forbidden apostrophe/minus characters
 in changed sources. Summary: `outputs/r5-security-review.json`. The zip is built only from committed HEAD
 and checked for its allowed roots and absence of keys/generated output.
+
+## Post-Round 5 review fix (2026-11-05)
+
+- The module budget and url_state checks were hard errors in every spec attempt, including the final
+  deterministic fallback. A spec that still broke them after four attempts would fail the whole run.
+  The fallback now validates with `strict=False`: oversized modules are accepted (they already generate
+  in stages via `module_budget.needs_split`) and invalid url_state entries are dropped. Earlier attempts
+  stay strict. One unit test added; full suite 82/82 with Node 24 and `ARC_NODE_TESTS=1`. No paid run.

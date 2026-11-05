@@ -60,3 +60,13 @@ def url_problems(spec):
         if not isinstance(entry.get('meaning'), str) or not entry['meaning'].strip():
             problems.append(f'url_state {param!r} needs a meaning including values/defaults')
     return problems
+
+
+def drop_invalid_url_state(spec):
+    """Fallback only: keep the valid url_state entries instead of failing the whole spec."""
+    state = spec.get('url_state')
+    kept = []
+    for entry in state if isinstance(state, list) else []:
+        if not url_problems({**spec, 'url_state': kept + [entry]}):
+            kept.append(entry)
+    spec['url_state'] = kept
