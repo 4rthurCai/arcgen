@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (Round 4: runtime UI contract in a real browser, layout ownership)
 
+Round 4 implementation and its five authorized paid generations are complete. Sample passed 6/6 and the
+three development benchmarks passed 4/4 each. BookStack passed four local scenario reproductions; its
+hidden score is still unknown. See the Round 4 entry in LOG for browser coverage and late offline fixes.
+Next action outside this round: the user reruns BookStack and Keep on the platform with the packaged agent.
+No further paid local generation is authorized by this completed round.
+
 Platform history for BookStack (hidden tests, 35 total; see `docs/LOG.md` for the analyses):
 
 | Zip | Passed | Main new failure cause, confirmed in code or a local reproduction |
@@ -27,9 +33,15 @@ every failure is understood.
      strict-unique, or missing in both states (an obligation may be meant for only one state). For dynamic
      `{item name}` pairs, check that every list entry rendered from a seeded row is reachable by its exact
      seeded name with that role.
+   - User follow-up: resolve named repeated items from entity tables, not join tables. Scope `{title}`
+     actions and declared item-menu choices inside the region named for that item. If a simple collection
+     is empty, create one named item through its public POST API; record unavailable fixtures as unverified.
+     Do not treat editor controls, notification controls or search keywords as seeded item names.
    - Feed missing or ambiguous obligations to the owning module's repair with evidence: route, state, the body
      `ariaSnapshot()` (truncated), console errors, failed `/api/` responses. Rebuild and recheck once.
      Record the counts per round in the report.
+   - Attribute a duplicate body navigation control to its page owner when Layout already renders one
+     correct instance. Never repair it by mutating or hiding another module's DOM.
 2. **Layout owns navigation.**
    - Any source pair whose requirement places it in the navigation, header, top-right user area or footer is
      bound to the shared Layout and implemented by the layout module, whichever module owns the requirement.
@@ -41,6 +53,10 @@ every failure is understood.
      control. When two features need it, the owner renders it once.
 3. Keep the static checks and lints as the cheap first pass. Unit-test the browser check against a tiny
    fixture app (Node-gated), including a route-conditional nav link and a composed list-entry name.
+   - User follow-up from Keep `ceb0f87a7a09`: one repeated card/row/list item and every action in its menu
+     belong to one module. Put this rule in the spec prompt and validation feedback. Widgets remain whole
+     regions or page-level controls; per-card widgets are deferred. Audit the downloaded app's Reminders
+     control before spending tokens on repeated static warnings.
 4. **Paid runs authorized:**
    - BookStack once locally, then the sample and the three dev benchmarks once each as regression.
    - In addition, write a local reproduction script from the BookStack scenario text, like
@@ -54,7 +70,7 @@ Do not start Round 5 in the same round.
 
 ## 1. Next rounds (draft; section 0 decides)
 
-- **Round 4: behavior checks and cheaper repair.** Ideas from coding-agent harnesses:
+- **Future behavior checks and cheaper repair.** Ideas from coding-agent harnesses:
   1. Scenario self-tests (`arcgen/scenarios.py`): per module, Playwright tests from the ORIGINAL
      Given/When/Then and screenshot text (not the spec), in the style of `input/tests`, starting with
      cross-module and authentication flows. Harness in `<out>/.arcgen/harness` with `@playwright/test`
@@ -76,9 +92,11 @@ Do not start Round 5 in the same round.
   or produce the spec in two calls (tables and seed, then modules).
 - Pages that call another module's endpoints rely on the spec text; check the generated code for drift.
 - `ARC_WORKERS=8` and thinking `low` have not been measured; adjust only from real run data.
-- Cost: deepseek-flash lists 1 CNY / 1M uncached input, 4 / 1M output, 0.02 / 1M cached input. The platform run
-  c47241e18a94 billed exactly 2 x (prompt + 4 x completion) / 1M with 0 cached, so estimate platform cost as
-  `2 * (prompt + 4 * completion) / 1_000_000` until a run shows otherwise.
+- Cost: deepseek-flash lists 1 CNY / 1M uncached input, 4 / 1M output, 0.02 / 1M cached input. Platform run
+  c47241e18a94 had no cache discount, but f68920109a0f subsequently billed 2 x listed rates with cached input
+  discounted (see LOG). For measured local cache usage estimate platform cost as
+  `2 * (prompt - 0.98 * cached_prompt + 4 * completion) / 1_000_000`; also report the no-cache estimate
+  `2 * (prompt + 4 * completion) / 1_000_000`. These are estimates, not a local account bill.
 - Scoring (website): `E = 0.4 * N * p / 100` (0.4 CNY per passed test), `S = p / (b / E)^g`, g = 0.1 if b <= E
   else 0.2, cost floor 0.10 CNY, ratio clamped to 0.01-100. The overall board aggregates passed tests, totals
   and costs of one submission over all six tasks; task boards keep each team's best run. Hence

@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from arcgen import checks, codegen, contract, lint, llm, log, requirements, scaffold, spec as specs, vision
+from arcgen import browser_check, checks, codegen, contract, lint, llm, log, requirements, scaffold, spec as specs, vision
 from arcgen.config import COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS, ROLE_REPAIR_ROUNDS
 from arcgen.parallel import parallel_map
 
@@ -149,7 +149,7 @@ def _build_and_smoke(spec, tree, descriptions, output) -> dict:
 def _cleanup(output: Path) -> None:
     if os.getenv("ARC_KEEP_BUILD") == "1":
         return
-    for relative in ("node_modules", "backend/dist", "frontend/dist", "backend/data", ".arcgen/runtime"):
+    for relative in ("node_modules", "backend/dist", "frontend/dist", "backend/data", ".arcgen/runtime", ".arcgen/harness"):
         shutil.rmtree(output / relative, ignore_errors=True)
 
 
@@ -169,8 +169,9 @@ def run(requirements_dir: Path, output: Path) -> dict:
 
 
 def _run(requirements_dir: Path, output: Path, report: Report) -> None:
-    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="install") as background:
+    with ThreadPoolExecutor(max_workers=2, thread_name_prefix="install") as background:
         install = background.submit(checks.npm_install, output)
+        browser_install = background.submit(_guarded, browser_check.install, output)
         tree = requirements.load(requirements_dir)
         references = tree.image_references()
         descriptions = vision.describe(requirements_dir, references, output / ".arcgen" / "vision.json")
@@ -188,12 +189,38 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
                     modules[module["id"]] = {"status": "ok", "files": result, "retried": True}
         report.stage("modules", status={key: value["status"] for key, value in modules.items()})
         install_code, install_log = install.result()
-    if install_code != 0:
-        report.stage("install", exit=install_code, log=install_log)
-        return
-    report.stage("roles", **_guarded(_roles, spec, tree, descriptions, output))
-    report.stage("compile", **_compile(spec, tree, descriptions, output))
-    report.stage("build", **_build_and_smoke(spec, tree, descriptions, output))
-    final_roles = _guarded(contract.check, output, spec, tree)
-    (output / ".arcgen" / "contract-final.json").write_text(json.dumps(final_roles, indent=2), encoding="utf-8")
-    report.stage("roles_final", counts=final_roles.get("counts", {}), checker_error=final_roles.get("checker_error"))
+        if install_code != 0:
+            report.stage("install", exit=install_code, log=install_log)
+            return
+        report.stage("roles", **_guarded(_roles, spec, tree, descriptions, output))
+        report.stage("compile", **_compile(spec, tree, descriptions, output))
+        built = _build_and_smoke(spec, tree, descriptions, output)
+        report.stage("build", **built)
+        browser_ready = browser_install.result()
+        report.stage("browser", **_guarded(_browser, spec, tree, descriptions, output, browser_ready, built))
+        final_roles = _guarded(contract.check, output, spec, tree)
+        (output / ".arcgen" / "contract-final.json").write_text(json.dumps(final_roles, indent=2), encoding="utf-8")
+        report.stage("roles_final", counts=final_roles.get("counts", {}), checker_error=final_roles.get("checker_error"))
+
+
+def _browser(spec, tree, descriptions, output, installed, built) -> dict:
+    if not installed.get('ok') or built.get('build_exit') != 0:
+        return {'skipped': True, 'install': installed, 'reason': 'harness unavailable or build failed'}
+    history, repairs, rebuild = [], [], None
+    result = {}
+    for attempt in range(2):
+        if remaining() < 60:
+            return {'skipped': True, 'reason': 'deadline', 'history': history, 'repairs': repairs}
+        result = browser_check.check(output, spec, tree, f'browser-{attempt}', min(300, remaining() - 20))
+        history.append(result.get('counts', {}))
+        if not result.get('problems') or attempt == 1 or remaining() < 300:
+            break
+        repairs.append(_repair_round(spec, tree, descriptions, output, result['problems'], 'browser-fix'))
+        compile_result = _compile(spec, tree, descriptions, output)
+        code, text = checks.build(output)
+        rebuild = {'compile': compile_result, 'build_exit': code, 'log': text[-2000:] if code else ''}
+        if code:
+            break
+    return {'install': installed, 'history': history, 'repairs': repairs, 'rebuild': rebuild,
+        'remaining': result.get('problems', {}), 'checker_error': result.get('checker_error'),
+        'auth': result.get('auth'), 'routes': result.get('routes', [])}

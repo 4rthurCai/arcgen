@@ -58,8 +58,19 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   The widget owner implements those controls/lists/effects; do not duplicate that UI in the host page.
   A checklist can mention UI provided by another declared widget on the same host. Respect its owner;
   keep that widget mounted instead of recreating its controls in your module.
+  A repeated card/row and its complete action menu are implemented together by their single owner.
+  Do not implement item actions in a separate list or use global click listeners to infer item identity.
+  Put per-item controls inside the item's named region, so scoped role queries can reach them.
+  Menu/dialog openers expose aria-haspopup="menu"/"dialog" and aria-expanded where appropriate;
+  toggle buttons expose aria-pressed. Keep the menu trigger inside its owning item's region.
 - Errors and validation messages render in an element with role="alert"; success notices use role="status".
-- Do not render two different controls with the same accessible name on one page.
+- Do not duplicate a control. When two features need it, its owner renders it once.
+  Layout owns navigation/header/top-right/footer controls regardless of requirement ownership. Render
+  them on every route, subject only to the required session state, never hidden by pathname. Pages and
+  widgets never repeat Layout controls. Different controls may legitimately share a name; preserve
+  their required region/form context instead of hiding either feature.
+  Fix duplicate controls in the owning source component. Never use querySelector, MutationObserver,
+  page-wide CSS or document event listeners to hide/rewrite another module's DOM to satisfy checks.
 - While useSession().status is "loading", render neither signed-in nor signed-out controls.
 - After login, registration or logout, update the session (setUser / refresh / logout) before navigating.
 - Data must persist in SQLite through the API; never keep business state only in the browser.
@@ -74,6 +85,11 @@ def _prefix(spec: dict) -> str:
 
 def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
     ids = [rid for rid in module.get("requirements") or [] if rid in tree.nodes]
+    checklist = {p['id']: p for p in contract.for_module(tree, module)}
+    if module.get('layout'):
+        pairs = contract.index(tree)
+        ids += [pairs[cid]['requirement'] for cid in spec.get('layout_ui', []) if cid in pairs]
+        checklist.update({cid: pairs[cid] for cid in spec.get('layout_ui', []) if cid in pairs})
     # Include descendants so a module that claims a parent requirement sees its leaves.
     expanded = []
     for rid in ids:
@@ -98,11 +114,12 @@ def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
         for cid, owner in page.get('ui', {}).items() if cid in index
         and (owner == module['id'] or host['id'] == module['id'])]
     shell = ("\nYou own the shared Layout: build the header/navigation/footer from the screenshots and the "
-        "session display your requirements describe.\n" if module.get("layout") else "")
+        "session display your requirements describe. Foreign requirement text is context for delegated "
+        "layout_ui IDs only; forms and business UI still belong to their declared owners.\n" if module.get("layout") else "")
     return (f"Your module: {module['id']} - {module.get('summary', '')}\n{shell}"
         f"Write ALL of these files:\n{paths}\nYou may add helpers under frontend/src/components/{module['id']}/.\n\n"
         f"Your requirements:\n{requirements.render(tree, expanded)}\n"
-        f"Exact role/name checklist:\n{contract.checklist(tree, module)}\n"
+        f"Exact role/name checklist:\n{contract.checklist(tree, module, list(checklist.values()))}\n"
         f"Page-specific UI bindings (another page never counts):\n{chr(10).join(bindings) or '(none)'}\n"
         f"Widget contracts:\n{chr(10).join(widgets) or '(none)'}\n"
         f"Reference screenshots:\n{vision.summary(descriptions, references) or '(none)'}\n")

@@ -450,3 +450,156 @@ unavailable when looking for the earlier Keep run link; no URL or new Keep score
   widget (`HomeLoginLinkWidget`). Layout then hid its own navigation Login on `/`
   (`showLoginLink = ready && !user && pathname !== "/"`), likely following the no-duplicate-names convention.
 - Still failing, not analysed: 4.3 cancel, 4.4 confirm, 4.5 save, 6.1 publish, 6.4 x2, 9.1.
+
+## Round 4 (2026-11-05, Astra): browser contracts, navigation ownership and repeated items
+
+### Implementation and offline verification
+
+- Added an optional compiler-owned Chromium stage after build. The pinned Playwright 1.64.1 harness and
+  browser install under `.arcgen/harness` concurrently with application installation and generation.
+  Installation/checker failures are reported and skip the optional stage; build runs before waiting for
+  browser installation. The normal cleanup removes the harness as well as application build dependencies.
+  No template or Python dependency changed, and model credentials are stripped from browser/server tools.
+- Original page bindings drive exact role/name queries in anonymous and seeded-account API sessions.
+  Route parameters use real database IDs. Missing simple route/item data can be created through declared
+  public POST APIs on the disposable QA database; unsupported routes and data are explicit coverage gaps.
+  Observations include body ARIA, console exceptions and failed API responses. A bounded pass can reveal
+  declared menus/dialogs/toggle states. Only findings trigger model repair; at most one browser repair and
+  one recheck are allowed. Static checks still precede compile and build.
+- Navigation clauses bind their controls to Layout on every page, including controls owned by another
+  requirement module. Layout gets delegated source text and only the relevant checklist IDs. Persistence
+  phrases such as "survives navigation" do not mean navigation placement, and opening a login form does
+  not delegate its fields to Layout. Replaced the blanket prohibition on identical names with ownership
+  and region/form context rules.
+- Added the user's Keep rule to the spec prompt and validation feedback: one repeated item and all its
+  menu actions stay in one module; widgets provide whole regions/page-level controls. No per-card widget
+  protocol was added. Dynamic identity controls and declared item-menu choices are checked within the
+  item's named region, including hover. Entity-name resolution excludes join tables and transient search
+  keywords; notification/editor controls do not inherit card scope just by sharing a requirement.
+- Static literal names backed by seed `name`/`title`/`label` data and dynamic JSX evidence now remain
+  unverified until the browser resolves them, rather than repeatedly requesting a missing literal.
+- Offline fixtures cover missing home navigation, links instead of buttons, names composed with extra
+  descriptions, actions outside the named card, correct page-owner attribution for body navigation
+  duplicates, seed-backed names, join-table rejection, transient keywords, and API-created names whose
+  schema defaults are empty. Existing ownership, path safety, generation retention and scaffold tests
+  remain in the suite. Node 24 and Chromium integration are enabled in the final verification.
+
+### Paid generations and unchanged acceptance tests
+
+Exactly the five generations authorized in section 0 were run. No second BookStack generation and no
+paid Keep generation were run. The four small inputs ran concurrently; wall times include local resource
+contention and should not be treated as a controlled latency comparison against earlier serial rounds.
+
+| Input | Wall s | Calls | Prompt | Completion | Cached prompt | Local acceptance |
+|---|---:|---:|---:|---:|---:|---|
+| BookStack | 506.1 | 33 | 283,311 | 160,709 | 163,328 | 4/4 scenario reproductions; hidden tests unavailable |
+| sample | 120.9 | 7 | 19,213 | 27,822 | 7,424 | **6/6**, 26.109 s |
+| catalog-filter | 103.2 | 5 | 13,390 | 9,667 | 3,712 | **4/4**, 21.223 s |
+| order-details | 85.6 | 4 | 11,861 | 6,557 | 3,968 | **4/4**, 20.184 s |
+| profile-preferences | 112.3 | 4 | 11,861 | 10,090 | 3,712 | **4/4**, 23.499 s |
+
+All five builds and smoke checks passed. No failed model calls. Typecheck histories were `[7, 0]` for
+BookStack, `[0]` for sample and `[1, 0]` for each development benchmark. The four original acceptance
+suites were run once, unchanged, with isolated databases, one worker, zero retries and no app hand-fixes:
+**18/18 total**. Their requirements have no quoted role annotations, so their browser contract counts
+are zero; the browser visited 3/2/3/2 routes respectively, checked sample's API login, and found no page
+exceptions. Zero contract obligations is not a UI-coverage claim.
+
+| Input | Vision/spec/modules s | Static/compile/build s | Browser/final-static s |
+|---|---|---|---|
+| BookStack | 103.1 / 170.2 / 74.2 | 0.3 / 25.8 / 6.5 | 125.7 / 0.4 |
+| sample | 24.5 / 13.6 / 47.5 | 0.6 / 6.5 / 20.0 | 8.0 / 0.3 |
+| catalog-filter | 18.0 / 7.5 / 25.8 | 0.5 / 29.9 / 13.1 | 7.9 / 0.4 |
+| order-details | 15.9 / 9.3 / 20.6 | 0.5 / 18.0 / 10.0 | 10.8 / 0.5 |
+| profile-preferences | 13.1 / 8.7 / 36.8 | 1.1 / 27.2 / 12.9 | 11.9 / 0.5 |
+
+BookStack's spec required one correction for duplicate widget names, then produced eight modules and
+seven tables. Static checks saw 97 distinct source pairs bound 264 times across pages: 253 present,
+11 dynamic/unverified and no missing/wrong-role bindings. Browser installation took 28.1 s in the
+background. Browser results on 20 routes, both session states, with no skipped routes:
+
+| Browser pass | Checks | Present | Missing | Ambiguous | Misplaced | Unverified |
+|---|---:|---:|---:|---:|---:|---:|
+| Before repair | 264 | 255 | 0 | 2 | 0 | 7 |
+| After one repair/rebuild | 264 | 257 | 0 | 0 | 0 | 7 |
+
+Both ambiguous bindings were `Shelves` on ShelfPage: Layout and the page breadcrumb rendered the same
+link name. **The generated Layout repair used MutationObserver/querySelector to hide body links.** This
+removed the locator ambiguity but violated component ownership. The output and its measured counts are
+preserved unchanged; they are not evidence of a satisfactory structural repair. After this run, changed
+the compiler to send this pattern to the page owner when Layout already has one correct instance, and
+explicitly prohibited cross-module DOM hiding/rewriting in repair feedback and conventions. The real
+browser fixture verifies this attribution. It has not been measured in a second paid BookStack run.
+The final Keep table/scope/API-fixture refinements were likewise verified offline, after this generation.
+
+The seven uncovered bindings are the homepage visited/favorite names, the book's containing-shelf name,
+three draft-deletion controls when the selected fixture is published, and the chapter's page entry without
+a linked page. API fixtures successfully created a book, chapter and page (HTTP 201), but they do not
+establish every scenario state. These seven are not passes. General conditional controls and unsupported
+data relationships still need scenario-aware coverage; a runtime finding is evidence to inspect, not a
+hidden-test score.
+
+`scripts/repro_bookstack.py` reads scenario account/content/clock values from the supplied original
+requirements at runtime; no formal seed identities are committed. Its fixed Playwright script uses exact
+controls, UI-created isolated books and pages, fresh browser contexts, a fresh database, and 10 s whole-test
+timeouts. It checks homepage login with Remember Me, anonymous page publishing, reading the published
+entry and reopening the editor with the original values. **4/4 passed in 3.250 s** on the new app. The old
+`f68920109a0f` app also passed 4/4 in 2.971 s after correcting the initial reproduction harness to use the
+source's `Create New Book` control and return-to-detail behavior. This reiterates that these local scripts
+do not explain the platform's previously failing 6.1/6.4 steps.
+
+### Keep artifact audit, without model calls
+
+- Inspected the user's Downloads archive `ceb0f87a7a09-template.zip` (platform agent `820a4e5`, 9/33).
+  Its app was extracted/built without changes under `outputs/r4-old-keep`. No keys or environment files
+  were copied from the archive. The spec splits note cards and their actions into separate modules, and
+  NoteLabelsWidget listens to page-wide clicks to infer note identity, matching the user's diagnosis.
+- **Sidebar Reminders is a static false positive in this artifact.** Its seed contains the default label,
+  and Layout renders `label.name` dynamically. Exact role/name matches are present on all three routes;
+  the navigation-scoped control is unique and visible in both expanded and collapsed sidebars. The old
+  static traces repeated the missing-literal warning through both repair rounds. The new seed-aware
+  static handling plus browser fixture prevent that specific repeated warning.
+- With a disposable note created through `POST /api/notes` (201), the final checker finds its named region,
+  Open button and Pin button, but More options, Archive and Background color are absent **inside that
+  note's region**. This confirms that a matching control elsewhere on the page does not satisfy the card.
+  The full old-app audit recorded 47 present, 31 missing candidates and 13 unverified out of 91 bindings.
+  The 31 are not 31 confirmed defects: some require destructive actions or conditional states the bounded
+  probe does not reach (notifications, selected colors and toggled variants). No repairs or platform-score
+  claims were made from those raw counts. Reminders in a conditional suggested-filter view is separate
+  from the confirmed sidebar finding.
+- Old BookStack browser audits also reproduced the exact-name shelf-list defect without model calls.
+  Early audit iterations exposed overly broad navigation classification and stale post-click load-state
+  waiting; fixed those before the paid BookStack run. API pending requests now settle after interactions.
+
+### Cost and evidence
+
+The screenshot's listed rates are 1 CNY/M uncached prompt, 0.02 CNY/M cached prompt and 4 CNY/M completion.
+The later platform run f68920109a0f demonstrated 2 x those rates with a cache discount, superseding the
+earlier assumption that platform caching never saves money. Estimates below use the local usage counts;
+they are not observed charges on the local provider account or new platform bills.
+
+| Input | Listed with measured cache, CNY | Platform 2x with cache, CNY | Platform 2x without cache, CNY |
+|---|---:|---:|---:|
+| BookStack | 0.766086 | 1.532171 | 1.852294 |
+| sample | 0.123225 | 0.246451 | 0.261002 |
+| catalog-filter | 0.048420 | 0.096840 | 0.104116 |
+| order-details | 0.034200 | 0.068401 | 0.076178 |
+| profile-preferences | 0.048583 | 0.097166 | 0.104442 |
+| Total | 1.020515 | 2.041029 | 2.398032 |
+
+Totals: 53 calls, 339,636 prompt + 214,845 completion = **554,481 tokens**, including 182,144 cached prompt
+tokens. Reasoning tokens are a subset of completion, not added again. Browser audits, unit tests and
+acceptance evaluation made no model calls. Counts and stage times come from each `report.json`.
+
+Evidence: `outputs/r4-<input>/.arcgen/{report.json,trace.jsonl,contract*.json,browser-*.json}`;
+`outputs/r4-<small-input>-evaluation.json` and `.playwright.json`; BookStack `.arcgen/bookstack-repro.json`;
+Keep `.arcgen/{reminders-audit.json,reminders-collapse.json,keep-item-audit-final.json}`;
+`outputs/r4-metrics.json`. Generated apps and these artifacts remain ignored. Final verification and
+packaging are recorded below. Round 5 was not started.
+
+- Final verification: **64/64 tests passed in 69.056 s**, with `ARC_NODE_TESTS=1` and Node 24, including
+  the real Chromium and generated scaffold checks. `node --check` passed for both browser scripts and
+  the BookStack reproduction; `git diff --check` passed. Scanned 103 changed source/test/doc and Round 4
+  evidence files: no provider-key-shaped strings and no forbidden apostrophe/minus characters in changed
+  sources. Evidence summary: `outputs/r4-security-review.json`; full test log: `outputs/r4-tests-final.log`.
+  The single Round 4 commit/push and committed-HEAD archive verification follow these checks.

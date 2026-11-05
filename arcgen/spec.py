@@ -23,6 +23,15 @@ Rules
   Module ids match ^[a-z][a-z0-9_]*$ (lowercase letters, digits and underscores; no hyphens).
   Every leaf requirement id appears in exactly one module. Typical module: 1-8 leaves. Exactly one module has
   "layout": true; it owns the shared page shell (header, navigation, session display, footer).
+  Keep a repeated item's card/row/list-entry and ALL its controls in ONE module, even when the controls
+  belong to different requirements. The same applies to all controls in one menu. Never split a card's
+  delete/archive/color/label actions into separate feature modules. Regroup requirements by their shared
+  interaction surface. Widgets are only whole regions or page-level controls, never a second copy of a
+  list, a per-item control outside its card, or a global click listener that infers item identity from DOM.
+  Any control described as navigation, header, top-right user area or footer belongs to the layout
+  module, even if another module owns that requirement. Bind its ui ID to layout on every page. Never
+  create a body widget for that control. Layout controls remain available on every route as appropriate
+  to the session; never hide them by pathname. Pages never repeat Layout controls.
 - tables: snake_case names. Every table has column {"name": "id", "type": "INTEGER", "primaryKey": true}.
   Types: TEXT, INTEGER, REAL only (booleans INTEGER 0/1, dates TEXT ISO-8601, lists/objects TEXT JSON).
   references use "table.id". Do not define a sessions table.
@@ -44,7 +53,7 @@ Rules
   another page does not count. Bind every source ID at least once; repeat it on EVERY applicable page
   when the requirement names several content types. Never move an obligation merely to satisfy the
   checker. Names/roles come from the source index and cannot be edited in the spec.
-  The implementing owner must own that requirement and either own this page, own the shared Layout,
+  The implementing owner must own the shared Layout, or own that requirement and either own this page
   or provide a declared widget on this page for that requirement. Use an empty ui object when no
   annotated controls are required on a page. Do not guess annotations for unannotated requirements.
 - widgets: when a requirement's UI appears on another module's page, declare it on that page as
@@ -181,6 +190,10 @@ def validate(spec: dict, tree: Tree, bindings: bool = True) -> dict:
         + (_problems_widgets(spec, tree) + contract.binding_problems(spec, tree) if bindings else []))
     spec.pop("_columns", None)
     if problems:
+        if any('widget' in problem.lower() or '.ui' in problem for problem in problems):
+            problems.append('Ownership rule: keep a repeated card/row/list item and every action in its menu '
+                'in one module; widgets are only whole regions or page-level controls. Regroup requirements '
+                'instead of rendering a separate action list or inspecting page-wide clicks.')
         raise ValueError("Contract problems:\n- " + "\n- ".join(problems))
     return spec
 
@@ -195,6 +208,8 @@ def generate(tree: Tree, requirements_text: str, images_text: str) -> dict:
     def check(value: dict) -> dict:
         # Two model repairs for bindings; then bind deterministically so the app is never lost to them.
         attempts["count"] += 1
+        from arcgen import navigation
+        navigation.normalize(value, tree)
         if attempts["count"] < 3:
             return validate(value, tree)
         from arcgen import bindings

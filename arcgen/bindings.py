@@ -38,6 +38,8 @@ def _home_page(module: dict, spec: dict) -> dict | None:
 
 def autobind(spec: dict, tree) -> list[str]:
     """Keep valid bindings; bind every other source pair to a page its owner can render. Returns notes."""
+    from arcgen import navigation
+    navigation.normalize(spec, tree)
     _valid_widgets(spec, tree)
     pairs = contract.index(tree)
     owners = {module["id"]: {pair["id"] for pair in contract.for_module(tree, module)} for module in spec["modules"]}
@@ -48,7 +50,7 @@ def autobind(spec: dict, tree) -> list[str]:
             ui = page.get("ui") if isinstance(page.get("ui"), dict) else {}
             widget_ids = {w["module"]: {p["id"] for p in contract.for_module(tree, w)} for w in page["widgets"]}
             kept = {cid: owner for cid, owner in ui.items() if cid in pairs and isinstance(owner, str)
-                and cid in owners.get(owner, set())
+                and (owner == layout or cid in owners.get(owner, set()))
                 and (owner in {module["id"], layout} or cid in widget_ids.get(owner, set()))}
             notes += [f"dropped {page.get('component')}.ui[{cid}]" for cid in set(ui) - set(kept)]
             page["ui"] = kept

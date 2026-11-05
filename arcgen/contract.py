@@ -63,8 +63,8 @@ def for_module(tree, module) -> list[dict]:
     return result
 
 
-def checklist(tree, module) -> str:
-    pairs = for_module(tree, module)
+def checklist(tree, module, pairs=None) -> str:
+    pairs = for_module(tree, module) if pairs is None else pairs
     lines = [f"- {p['id']}: {json.dumps(p['name'], ensure_ascii=False)} (role={p['role']})"
         for p in pairs]
     roles = sorted({p["role"] for p in pairs})
@@ -89,7 +89,7 @@ def binding_problems(spec, tree) -> list[str]:
                     problems.append(f"{page['component']}.ui has unknown contract {cid!r}")
                     continue
                 bound.add(cid)
-                if not isinstance(owner, str) or cid not in owners.get(owner, set()):
+                if not isinstance(owner, str) or (owner != layout and cid not in owners.get(owner, set())):
                     problems.append(f"{page['component']}: {cid} does not belong to owner {owner!r}")
                     continue
                 if owner in {module['id'], layout}:
@@ -136,6 +136,8 @@ def evaluate(spec, tree, evidence: list[dict]) -> dict:
     """Bindings are page-specific static evidence, not proof of runtime states or reachability."""
     pairs = index(tree)
     records, grouped, mounts = [], {}, []
+    seed_names = {str(value) for seed in spec.get('seed', []) for row in seed.get('rows', [])
+        for key, value in row.items() if key in {'name', 'title', 'label'} and isinstance(value, str)}
     binding_errors = binding_problems(spec, tree)
     for module in spec["modules"]:
         for page in module.get("pages") or []:
@@ -146,6 +148,9 @@ def evaluate(spec, tree, evidence: list[dict]) -> dict:
                     continue
                 pair = pairs[cid]
                 status, matching = _status(pair, scope)
+                if status == 'missing' and pair['name'] in seed_names and any(
+                        item.get('role') == pair['role'] and item.get('dynamic') for item in scope):
+                    status = 'unverified'  # The browser must resolve a seed-backed name, not the source linter.
                 records.append({**pair, "module": owner, "page": page['component'],
                     "route": page.get('route'), "status": status})
                 if status in {"missing", "wrong_role"}:

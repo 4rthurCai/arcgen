@@ -31,20 +31,26 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `requirements.py` | requirement tree loading and prompt rendering |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached |
 | `contract.py` / `jsx_roles.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks |
+| `navigation.py` | source navigation placement, shared Layout ownership and bindings on every page |
+| `browser_check.py` / `browser_data.py` / `browser_*.cjs` | optional Chromium harness, API login/fixtures, exact runtime names and item-region scope, bounded repair evidence |
 | `spec.py` | global spec prompt + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
 | `scaffold.py` | compiler-owned code from the spec: schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
 | `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
-| `pipeline.py` | stage order, background npm install, compile/build/smoke repair, report, cleanup |
+| `pipeline.py` | stage order, background app/browser installs, compile/build/smoke/browser repair, report, cleanup |
 | `template/` | fixed app skeleton; dependency versions are pinned |
 
 Ownership rules: compiler-owned files (`scaffold.owned`) are never written by the model. A module may write
 only `backend/src/routes/<id>.ts`, its `frontend/src/pages/<Component>.tsx`, `frontend/src/components/<id>/**`
 and, for the layout module, `frontend/src/components/Layout.tsx` (`spec.owns`). New cross-module
 facts belong in the spec, not in prompts.
+Keep a repeated card/row and all its actions in one module. Widgets provide whole regions or page-level
+controls, not separate copies of a list. Layout owns navigation on every route; fix duplicate body controls
+in the page owner's source, never by hiding another module's DOM.
 
 Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and command), `spec.json`,
-`vision.json`, `contract.json`, `contract-final.json` and `report.json` (stage timings, usage, remaining errors).
+`vision.json`, `contract.json`, `contract-final.json`, `browser-*.json` (observations and unresolved coverage)
+and `report.json` (stage timings, usage, remaining errors). Browser coverage counts are not scenario scores.
 
 ## Local environment
 
