@@ -58,3 +58,153 @@
   fidelity, so these are measured optimization candidates, not changes made in this round.
 - Scanned round logs, trace, report and evaluation artifacts for the API-key prefix before sharing:
   no matches. Price was not supplied, so no CNY estimate is invented. Generated outputs remain ignored.
+
+## Round 2 (2026-11-04, Astra): dev generalization and first BookStack measurement
+
+- Run/test input revision: `f44724300f1c4861a98f4eb72f3ec4f2317ec005`; model: `deepseek-flash`.
+  Ran each of the three dev inputs exactly once, copying only `requirements.yaml` and `reference/` into
+  isolated input directories. Each unmodified generated app was evaluated once with its own unchanged
+  tests and no-op `seed.py`, a fresh database, one worker and zero retries. No hand-edited apps or test
+  assertions, added template/Python dependencies, benchmark-specific prompts or Round 3 features.
+  Used Node 24, a temporary uv cache, unset SOCKS proxies and elevated network/local-server access;
+  `ARC_KEEP_BUILD=1` retained local QA artifacts. Paid output directories are `outputs/r2-<benchmark>`.
+
+  | Dev benchmark | Pass rate | Generation s | Evaluation s | Calls | Prompt | Completion | Reported cached prompt |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | catalog-filter | 4/4 (100%) | 68.8 | 7.880 | 4 | 9,410 | 8,909 | 2,304 |
+  | order-details | 4/4 (100%) | 51.0 | 7.041 | 3 | 5,455 | 6,820 | 0 |
+  | profile-preferences | 4/4 (100%) | 68.2 | 8.492 | 4 | 6,856 | 6,199 | 1,664 |
+
+  Totals include retries. The cache counter defaults to zero when provider cache fields are absent;
+  these are reported hit counts, not proof that every zero-hit call was ineligible for caching.
+
+  | Dev benchmark | Vision s | Spec s | Modules s | Compile s | Build + smoke s | Spec bytes | Tables/modules/endpoints/pages |
+  |---|---:|---:|---:|---:|---:|---:|---:|---|
+  | catalog-filter | 15.0 | 4.1 | 25.7 | 20.3 | 3.7 | 2,427 | 1 / 1 / 1 / 2 |
+  | order-details | 8.7 | 11.9 | 25.2 | 1.5 | 3.7 | 4,975 | 2 / 1 / 2 / 3 |
+  | profile-preferences | 9.3 | 25.2 | 28.3 | 1.5 | 3.8 | 2,459 | 1 / 1 / 2 / 2 |
+
+  Stage totals are report wall times; spec bytes are the persisted UTF-8 JSON. Endpoint counts exclude
+  compiler-owned endpoints. Every dev run described one reference image. All modules succeeded with no
+  generation retry or failed model request. Catalog's typecheck history was `[1, 0]`; its repair cost
+  7,194 tokens (4,561 prompt + 2,633 completion, 2,304 cached), 39% of the run's 18,319 tokens.
+  Order and profile typecheck histories were `[0]`. Profile's first spec used a hyphenated module id;
+  validation rejected it and the second spec succeeded (two spec calls total), with no validation loop.
+  All builds exited 0 and smoke checks passed with no problems. Every evaluation passed startup and
+  seeding, with Playwright exit 0 and no runner errors. Evidence is each output's `.arcgen/report.json`
+  and `.arcgen/trace.jsonl`, plus `outputs/r2-<benchmark>-evaluation.json` and `.playwright.json`.
+
+- BookStack was generated once from the explicitly authorized formal input, with no extra paid run.
+  Its spec is 20,409 bytes: 7 tables, 9 modules, 31 module endpoints and 16 page routes. All 19 reference
+  images were described. No hidden BookStack tests are available locally, so no pass rate is claimed.
+
+  | BookStack stage | Wall s | Calls | Prompt | Completion | Reported cached prompt |
+  |---|---:|---:|---:|---:|---:|
+  | Vision | 62.5 | 19 | 17,698 | 38,658 | 0 |
+  | Spec | 52.5 | 2 | 44,905 | 9,193 | 20,608 |
+  | Modules, including retry | 280.7 | 11 | 90,276 | 88,908 | 44,416 |
+  | Compile and repair | 12.8 | 1 | 8,355 | 1,123 | 7,168 |
+  | Build and smoke | 5.1 | 0 | 0 | 0 | 0 |
+  | Whole run | 413.7 | 33 | 161,234 | 137,882 | 72,192 |
+
+  Total returned tokens: 299,116. One of the 11 module calls failed at the provider with a connection-reset
+  error and returned no usage, so its tokens are unknown rather than measured as free. Parallel model call
+  durations sum to 1,062.715 s, distinct from run wall time. Background npm install took 4.3 s; the final
+  build command took 4.3 s. The spec retried once after validation rejected two hyphenated module ids.
+  Eight modules generated on their first attempt. The first `content` response used 30,498 tokens
+  (11,688 prompt + 18,810 completion, 4,096 reported cached), ended with `stop`, and failed required-file
+  validation because all five page files were missing. Its in-call repair hit the provider failure;
+  the existing whole-module retry then succeeded. The trace does not retain rejected response bodies,
+  so omission versus unusable block formatting cannot be distinguished retrospectively. No response
+  reported `length` truncation. Final status was all nine modules `ok`; typecheck `[1, 0]` repaired the
+  accounts module; remaining errors `{}`; build exit 0; smoke passed with no problems. The report stores
+  final module statuses; retry history above was reconstructed from the trace and run log.
+- Temporary local BookStack QA used the original retained build and a new database, without modifying
+  generated code or adding a compiler feature. It created a shelf, book, chapter and published page via
+  public APIs (shelf HTTP 200; book/chapter/page HTTP 201), then visited every spec route in anonymous and authenticated
+  browser contexts: **32/32 route visits** returned the SPA with HTTP 200, no browser exceptions,
+  `console.error`, failed API responses, or visible missing-record/loading/error content. Dynamic paths
+  used valid created entities: `/shelves/2`, `/shelves/2/edit`, `/shelves/2/books/new`, `/books/1`,
+  `/books/1/edit`, `/books/1/pages/new`, `/books/1/chapters/new`, `/pages/1`, `/pages/1/edit`, `/chapters/1`.
+  Static paths were `/`, `/login`, `/shelves`, `/books`, `/books/new`, `/favorites`. These checks verify
+  rendering and basic data loading, not complete scenario behavior or screenshot fidelity.
+- Probed all seven parameter-free module GET endpoints plus health/session in both contexts: 18/18
+  non-5xx responses. Authenticated probes were 9/9 HTTP 200; anonymous probes were five HTTP 200 and four
+  expected HTTP 401 (`/api/dashboard`, `/api/drafts`, `/api/recently-viewed`, `/api/favorites`). A suspected
+  collision between `/api/pages/:id` and `/api/pages/recently-updated` did not occur: the generated dynamic
+  handler calls `next()` for nonnumeric ids, and the static endpoint returned 200 in both contexts.
+  No speculative registration-order change was made.
+- The one distinct seeded Given account logged in through the exact Login link, Email/Password fields,
+  Remember Me checkbox and Login submit button. The UI displayed its nickname, navigated home and
+  `/api/session` confirmed the authenticated user. However, the required `My Recent Drafts` text was absent;
+  this is a UI-contract mismatch, not a missing account or password failure. Local evidence:
+  `outputs/r2-bookstack-browser-qa.json`, `outputs/r2-bookstack-qa.log`, and the temporary harness under
+  `outputs/r2-qa/`. No hidden-test result is inferred from these probes.
+- Independent static audit of five exact scenarios across five modules (not a dynamic scenario score):
+
+  | Scenario | Exact-name/behavior comparison | Cause |
+  |---|---|---|
+  | SCN-REQ-2.2-01, login | Email, Password, Remember Me and Login match; account/session works. Required `My Recent Drafts` is `Recent Drafts` in `HomePage`; its Card is an unnamed section. | Cross-module UI contract omitted from spec/context: navigation owns HomePage but does not receive the accounts/dashboard exact obligations. |
+  | SCN-REQ-4.3-01, save shelf | Inline New Shelf form has Name, Description, Tags and Save Shelf; POST persistence, named Shelf list and edit prefill support the described flow. No sampled-name mismatch found. | None found in static inspection; full scenario not executed. |
+  | SCN-REQ-5.6-01, shelf-linked book | ShelfPage offers a `New Book` link instead of the required `Create New Book` button, and region `Books on this shelf` instead of `Book list`. The shelf_id write and named parent navigation are correct. | Cross-module spec/context drift: shelves does not receive the books requirement's exact UI obligations, and the shared spec itself says New Book. |
+  | SCN-REQ-6.1-01, anonymous page publishing | New Page, Page title, the exact content label, Save Page and named Page list match. Public POST inserts is_draft=0 and returns to the parent book. No sampled-name mismatch found. | None found in static inspection; full scenario not executed. |
+  | SCN-REQ-8.1-02, favorite persistence/removal | Book toggle has Favorite/Unfavorite and aria-pressed, with per-user persisted load/remove APIs. Required homepage region `My Most Viewed Favorites` is `Favorite Books` in an unnamed section. | Cross-module UI contract omitted from navigation's context and shared spec. |
+
+  Grouped causes: three sampled scenarios have exact UI names/roles lost across module boundaries, with
+  the shared spec omitting or contradicting the source contract. No missing seeded account/data caused
+  the sampled mismatches. No isolated module-prompt defect was proven by these five inspections.
+  Error paths use role=alert in the inspected login/content forms, but BookStack's YAML does not explicitly
+  require that role; lack of an alert is not invented as a benchmark failure.
+  Additional static observations outside the five samples: shelf Favorite lacks aria-pressed; chapter/page
+  views lack Favorite controls; the bootstrap shelf can be updated/deleted; generated timestamp paths use
+  the real clock rather than the specified shared clock. These remain unscored findings, not hidden-test
+  results. Route smoke remained clean despite the exact-name mismatches, demonstrating its coverage limit.
+- One small general change after measurement: the spec prompt now states the existing module-id regex
+  explicitly. Profile and BookStack each spent an avoidable spec retry on hyphenated ids. This documents
+  the validator's existing contract without introducing benchmark wording, normalizing ids behind the
+  model's back, changing architecture, or spending another paid run to estimate improvement. No pipeline
+  crash, attribution miss or persistent validation loop was exposed; existing required-file validation,
+  module retry and compile repair recovered the measured failures.
+- Pricing update from the user-provided platform screenshot: deepseek-flash costs 1 CNY per million
+  uncached input tokens, 4 per million output tokens, and 0.02 per million cached input tokens. Cached
+  tokens are a subset of prompt tokens, so the calculation is
+  `((prompt - cached) + 4 * completion + 0.02 * cached) / 1_000_000`.
+
+  | Run | Uncached input | Cached input | Output | Calculated CNY |
+  |---|---:|---:|---:|---:|
+  | catalog-filter | 7,106 | 2,304 | 8,909 | 0.04278808 |
+  | order-details | 5,455 | 0 | 6,820 | 0.03273500 |
+  | profile-preferences | 5,192 | 1,664 | 6,199 | 0.03002128 |
+  | BookStack | 89,042 | 72,192 | 137,882 | 0.64201384 |
+  | Round 2 total | 106,795 | 76,160 | 159,810 | 0.74755820 |
+
+  These figures price the 342,765 returned tokens; they are not a reconciled bill and exclude unknown
+  usage from the failed request. Compared with charging the same prompt tokens entirely at the uncached
+  rate, BookStack's reported cache hits save 0.07074816 CNY, about 9.9% of that total cost. Output alone
+  costs 0.551528 CNY, about 85.9% of BookStack's calculated cost. Round 1 did not record cache counts;
+  its returned usage would cost 0.11541512-0.132032 CNY at these rates (all versus no input cache hits).
+  This replaces the earlier old-platform blended-rate estimate for this round.
+- Top three Round 3 proposals, ranked by expected test gain per additional token:
+  1. Preserve exact UI obligations across module boundaries in the shared spec: controls, roles, named
+     regions, parent-navigation labels and the module/page that renders each. The five-scenario audit
+     found three mismatches of this class despite clean runtime smoke. Carry concise contracts to the
+     actual page owner before experimenting with context slices, which must retain these obligations.
+  2. Add selective browser scenario checks derived from the original Given/When/Then, with short DOM/API
+     evidence and assertions protected from repair. Start with cross-module flows and authentication;
+     all 32 route probes were clean while exact names were wrong, so route-only smoke is insufficient.
+     Spend repair tokens only on observed failures; keep generated-test errors distinct from app errors.
+  3. Make repair smaller and preserve progress: affected-file/context snippets, search/replace edits with
+     checked matching and whole-file fallback, rollback if checks regress, and repeated-error stopping.
+     Catalog's one repair consumed 39% of its run; BookStack's accounts repair used 9,478 tokens for one
+     error, with 7,168 prompt tokens cached. Avoid oversized module responses as a related follow-up:
+     BookStack discarded 30,498 tokens before its missing-file retry. These savings can fund behavior
+     checks without multiplying whole-run sampling cost.
+- Final verification after the module-id wording change: `uv run python -m unittest discover -s tests`
+  ran 27 tests in 0.388 s, with 26 passing and the expected Node-gated skip. The separate
+  `ARC_NODE_TESTS=1` dry-scaffold integration passed in 28.102 s (install, typecheck, build and smoke),
+  with no model call. The earlier baseline Node check also passed in 8.850 s. `git diff --check` passed.
+  Scanned 55 Round 2 logs/reports/traces/QA artifacts and edited files for the API-key prefix: no matches.
+  Edited files contain no forbidden curly apostrophes or Unicode minus signs. BookStack's reported
+  cached prompt count is 44.8% of returned prompt tokens; this is a usage observation, not a price claim.
+  All generated apps, temporary QA tooling and detailed run artifacts remain ignored. Packaging and
+  push follow review of the single Round 2 commit; no second generation or Round 3 work was started.

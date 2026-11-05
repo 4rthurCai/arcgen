@@ -61,8 +61,10 @@ Do not start Round 3 in the same round.
   or produce the spec in two calls (tables and seed, then modules).
 - Pages that call another module's endpoints rely on the spec text; check the generated code for drift.
 - `ARC_WORKERS=8` and thinking `low` have not been measured; adjust only from real run data.
-- Cost: no per-model price is known. The old platform run gives about 2.26 CNY per 1M tokens (61.35 CNY / 27.1M,
-  blended), so the sample costs roughly 0.1 CNY. Calibrate once the platform shows a cost for a new run.
+- Cost: the user-provided platform screenshot lists deepseek-flash at 1 CNY / 1M uncached input tokens,
+  4 CNY / 1M output tokens, and 0.02 CNY / 1M cached input tokens. Compute
+  `((prompt - cached) + 4 * completion + 0.02 * cached) / 1_000_000`; do not double-count cache hits.
+  Reconcile returned-usage estimates with the platform bill; failed requests without usage remain unknown.
 - Cleanup removes `node_modules` and builds from the output; `deploy.sh` reinstalls them.
 
 ## 3. Background

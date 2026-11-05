@@ -19,6 +19,7 @@ Produce ONLY the cross-module contract that every engineer must share. Implement
 
 Rules
 - modules: group the leaf requirements by business feature. A module owns its backend routes and its pages.
+  Module ids match ^[a-z][a-z0-9_]*$ (lowercase letters, digits and underscores; no hyphens).
   Every leaf requirement id appears in exactly one module. Typical module: 1-8 leaves. Exactly one module has
   "layout": true; it owns the shared page shell (header, navigation, session display, footer).
 - tables: snake_case names. Every table has column {"name": "id", "type": "INTEGER", "primaryKey": true}.
