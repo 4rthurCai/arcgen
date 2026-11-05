@@ -11,7 +11,8 @@ each, and BookStack once. One extra run is allowed only if a run crashed because
    `seed.py` using `scripts/evaluate.py`. Do not hand-edit generated apps.
 2. BookStack: `main.py benchmarks/formal/arc-bench-web--bookstack --output-dir outputs/r2-bookstack`.
    No hidden tests exist locally, so measure and inspect:
-   - from `report.json`/`trace.jsonl`: wall time per stage, calls, prompt/completion tokens, spec size
+   - from `report.json`/`trace.jsonl`: wall time per stage, calls, prompt/completion tokens, cached prompt
+     tokens (prefix-cache hits, now recorded per call), spec size
      (tables, modules, endpoints, pages), module failures/retries, typecheck errors per round, build, smoke;
    - with the built app (`ARC_KEEP_BUILD=1`, or deploy a copy): every page route returns the SPA and renders
      without console errors; every parameter-free GET endpoint answers non-5xx; the seeded Given accounts can
@@ -28,14 +29,29 @@ Do not start Round 3 in the same round.
 
 ## 1. Next rounds (draft; section 0 decides)
 
-- **Round 3: scenario self-tests** (`arcgen/scenarios.py`). Per module, generate Playwright tests from the
-  ORIGINAL Given/When/Then text and screenshot descriptions, not from the spec, in the style of
-  `input/tests` (exact role names, unique data per test, refresh checks). Harness in `<out>/.arcgen/harness`
-  with `@playwright/test` 1.64.1, installed in the background at start. A fixture adds evidence for each failed
-  test: URL, `page.locator("body").ariaSnapshot()`, console errors, failed `/api/` responses with bodies, and the
-  server log tail. Failures go to the owning module through `codegen.repair_module`. Repair never edits test
-  assertions. If a test looks wrong, record it and skip it. Then repeat the tsc and build checks. Rounds stop at the
-  deadline (`ARC_DEADLINE_MIN`). Adjust scope from Round 2 findings.
+- **Round 3: cheaper, safer repair, then browser checks** (ideas taken from coding-agent harnesses):
+  1. Search/replace edits for repair (Aider edit blocks, Codex `apply_patch`, Claude Code `Edit`): repair
+     answers with `SEARCH`/`REPLACE` blocks against the current file instead of whole files. Whole-file
+     output stays as the fallback when a block fails to match, and the failed match is sent back once.
+  2. Checkpoints with a no-progress stop (SWE-agent's lint-gated edits): snapshot module files before each
+     repair. If typecheck errors or failing checks go up, roll back. Stop repairing a module when the same
+     error signature repeats.
+  3. Short observations (SWE-agent ACI): deduplicate errors, show about 3 lines of code around each tsc
+     error, and send only the files involved rather than the whole module.
+  4. Context slices (Aider repo map): each module gets its own spec part in full, but for other modules
+     only routes, endpoint signatures and row types, not seed rows or descriptions. Keep the shared prefix
+     byte-identical so it still hits the cache.
+  5. Browser page smoke (Bolt.diy preview errors): open every route in headless Chromium and collect
+     `pageerror`, `console.error` and failed `/api/` responses. Send them to the owning module. No model
+     tokens are spent unless something fails.
+  6. Scenario self-tests (`arcgen/scenarios.py`). Per module, generate Playwright tests from the ORIGINAL
+     Given/When/Then text and screenshot descriptions, not from the spec, in the style of `input/tests`.
+     Harness in `<out>/.arcgen/harness` with `@playwright/test` 1.64.1, installed in the background. A
+     fixture adds evidence for each failed test: URL, `ariaSnapshot()` of the body, console errors, failed
+     API responses with bodies, and the server log tail. Repair never edits assertions. If a test looks
+     wrong, record it and skip it. Rounds stop at the deadline.
+  Order and scope follow the Round 2 findings. Best-of-N sampling (Agentless/CodeMonkeys) waits for data,
+  because it multiplies cost.
 - **Round 4: large inputs** (12306 and ctrip are 300-400 KB of requirements): spec in two calls or with
   compact rendering, module batching, and a token budget per stage.
 

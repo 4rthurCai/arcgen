@@ -21,7 +21,8 @@ class ModelError(RuntimeError):
 class Usage:
     def __init__(self) -> None:
         self.lock = threading.Lock()
-        self.totals = {"calls": 0, "failed": 0, "prompt_tokens": 0, "completion_tokens": 0, "seconds": 0.0}
+        self.totals = {"calls": 0, "failed": 0, "prompt_tokens": 0, "completion_tokens": 0,
+            "cached_prompt_tokens": 0, "seconds": 0.0}
 
     def add(self, usage, seconds: float, failed: bool = False) -> None:
         with self.lock:
@@ -31,6 +32,18 @@ class Usage:
             if usage is not None:
                 self.totals["prompt_tokens"] += getattr(usage, "prompt_tokens", 0) or 0
                 self.totals["completion_tokens"] += getattr(usage, "completion_tokens", 0) or 0
+                self.totals["cached_prompt_tokens"] += cached_tokens(usage)
+
+
+def cached_tokens(usage) -> int:
+    """Prompt tokens served from the provider's prefix cache (DeepSeek or OpenAI usage fields)."""
+    hit = getattr(usage, "prompt_cache_hit_tokens", None)
+    if hit is None:
+        details = getattr(usage, "prompt_tokens_details", None)
+        hit = getattr(details, "cached_tokens", None) if details is not None else None
+    if hit is None and isinstance(getattr(usage, "model_extra", None), dict):
+        hit = usage.model_extra.get("prompt_cache_hit_tokens")
+    return int(hit or 0)
 
 
 USAGE = Usage()
@@ -94,6 +107,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True):
     log.record("model_call", label=label, seconds=round(seconds, 2),
         prompt_tokens=getattr(response.usage, "prompt_tokens", None),
         completion_tokens=getattr(response.usage, "completion_tokens", None),
+        cached_prompt_tokens=cached_tokens(response.usage) if response.usage is not None else None,
         finish=getattr(choice, "finish_reason", None))
     return choice
 

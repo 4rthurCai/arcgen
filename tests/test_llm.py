@@ -61,3 +61,12 @@ class ModelRepairTest(unittest.TestCase):
         self.client.chat.completions.create.return_value = response('')
         with self.assertRaisesRegex(llm.ModelError, 'after 2 attempts'):
             llm.ask_text('system', 'user', 'fake', files.parse_blocks)
+
+
+class CachedTokensTest(unittest.TestCase):
+    def test_reads_deepseek_and_openai_fields(self):
+        self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_cache_hit_tokens=64)), 64)
+        details = SimpleNamespace(cached_tokens=128)
+        self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_tokens_details=details)), 128)
+        self.assertEqual(llm.cached_tokens(SimpleNamespace(model_extra={'prompt_cache_hit_tokens': 7})), 7)
+        self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_tokens=10)), 0)
