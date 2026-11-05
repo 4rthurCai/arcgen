@@ -1,90 +1,80 @@
 # PLAN
 
-## 0. Current instruction (Round 5: controls shared by Layout and a page, large modules)
+## 0. Current instruction (Round 6: a small test-gated fix loop, borrowing the dsh core)
 
-Round 5 is complete: one Keep generation passed all five local behavioral reproductions; sample passed
-6/6 and the three development benchmarks passed 4/4 each. All 81 compiler tests passed with Node/Chromium
-enabled. No hidden Keep score is inferred. See LOG for raw browser candidates, costs and limitations.
-The five authorized paid generations have been used; no additional local paid run is authorized by this
-completed round. Next action: the user can rerun Keep and BookStack on the platform with the new package.
+Status. The overall board scores ONE submission over all six tasks. The teammate's agent (cirno.zip, built on
+deepseek-harness) has Keep 33/33 three times (2.2-3.2 CNY) and BookStack 35/35 twice (2.6-3.3 CNY). Ours is
+at best 22/33 and 32/35 (latest 3922576 not yet measured). Their decisive difference, from run afe4cf61b891's
+log: model-written Playwright acceptance tests from the scenarios, then ONE agent that sees the whole app and
+iterates (91 steps, 8.68M cached / 53K uncached input, 101K output) until its tests pass. We never execute
+behavior; our repairs only see "control exists". At equal pass rate, half the cost scores about 8% higher,
+so the target is parity in pass rate with a much smaller agent.
 
-Status: BookStack reached 32/35 with 78f9a3e; 2e5987b adds the edit-form fix (not yet measured). Keep swings
-with the spec decomposition, so this round makes cross-module page actions deterministic.
+Principle: proportional effort ("no cannon for a mosquito"). No harness runtime or SDK, no bash tool, no
+subagents, no referee suite, no new dependencies (Playwright 1.64.1 is already in `.arcgen/harness`). Budgets
+scale with the number of scenarios; stop the moment the tests pass. New code stays under about 500 lines.
 
-Platform history for BookStack (hidden tests, 35 total; see `docs/LOG.md` for the analyses):
+Pipeline after this round: vision -> spec -> scaffold -> [module codegen || acceptance tests] -> compile repair
+-> build/smoke -> run acceptance tests -> fix loop only if something fails -> final build/smoke -> report.
 
-| Zip | Passed | Main new failure cause, confirmed in code or a local reproduction |
-|---|---:|---|
-| 51e4717 | 15 | Detail-page actions rendered as links; cross-module UI missing |
-| 6e99a8d | 17 | Shelf list entries named "name + description" (10 tests) |
-| 820a4e5 | 18 | Layout hid the navigation Login link on `/` (a HomePage widget had its own Login link); every login-dependent test failed (about 10) |
-| 5e548d2 | 27 | Browser check clean (290/296 present). All 8 failures also failed in every earlier run: six page tests (no page row was ever saved) and shelf 4.3 cancel / 4.4 confirm |
-| 78f9a3e | 32 | Placeholders fixed all six page tests. New: 5.4 save wrote the old values (edit form filled before its prefill loaded). 4.3 cancel and 4.4 confirm still fail in every run |
-
-Platform history for Keep (hidden tests, 33 total):
-
-| Zip | Passed | Main failure cause |
-|---|---:|---|
-| 820a4e5 | 9 | Card actions rendered by another module in its own list, outside the note regions |
-| 5e548d2 | 22 | Card rule worked. Unnamed `role="status"` notices failed 9 tests (fixed in 78f9a3e). The notes module (11 requirements) got two proxy 502s, 25 minutes lost |
-| 78f9a3e | 4 | No note was ever created. Layout (`shell`) rendered "Take a note" for REQ-1.1 while the editor belongs to `notes` (REQ-2.2 has the same button). NotesPage listened for about 20 guessed custom event names and a capture-phase pointerdown listener that parsed button names. Every note-dependent test failed |
-
-1. **One owner for a control obligated by Layout and a feature module (deterministic, in spec normalization).**
-   - When one page binds two pairs with the same name and role to different owners, one of them the layout
-     module, and `navigation.py` does not classify the pair as navigation: bind both to the feature owner,
-     drop the pair from `layout_ui`, and let validation accept an owner that owns an equivalent
-     (same name and role) pair from its own requirements. Navigation pairs stay in Layout (Round 4).
-   - Unit tests: Keep "Take a note" (REQ-1.1 and REQ-2.2) goes to `notes`; BookStack "Login" stays in Layout.
-2. **Layout-to-page state only through the URL.**
-   - Spec field `url_state`: `[{"param": "q", "writer": "<module>", "readers": ["<module>"], "meaning": "..."}]`
-     for state that a Layout control sets and a page reads (search text, selected label, view mode).
-     Validate unique params and existing modules; give each module its entries in the prompt.
-   - Convention: writers update the query with `navigate()`, readers use `useSearchParams()`; no custom events.
-   - Lint (feeds repair): in model-owned frontend files flag `new CustomEvent(`, `dispatchEvent(`,
-     `MutationObserver` and `document.querySelector`. Outside-click, Escape and popstate listeners stay allowed.
-3. **Large modules.** Cap module size in validation (about 6 leaf requirements) while a card and its menu stay
-   in one module. Generate a module whose checklist is large in two calls: components under
-   `components/<id>/` first, then pages and the route with those files as context. After a proxy 502 or
-   timeout, retry with the split instead of resending the identical request.
-   - Implementation choice: count assigned descendants as leaves. Ordinary modules are capped at 6;
-     an indivisible card/menu/editor surface may explicitly declare `cohesive_surface`, up to 12 leaves,
-     and must use staged generation. This preserves the card ownership rule instead of splitting the
-     same interaction just to meet the count. A checklist of 24 or more pairs also triggers staging.
-   - Stages use 32K output budgets. Capacity failures shrink to one file at 16K; failed scopes are stored
-     so a later pipeline retry cannot resend them. SDK automatic retries are disabled. Repair requests
-     also shrink on 502/timeout. No dependency is added.
+1. **Acceptance tests (`arcgen/acceptance.py`, about 150 lines).**
+   - One model call per top-level requirement group, run in parallel with module codegen (tests depend only
+     on the requirements). Output `<out>/.arcgen/e2e/<group>.spec.ts`; these files are compiler-owned.
+   - Prompt inputs: the group's requirement text and scenarios, its exact role/name pairs from the contract
+     index, Given/seed data, the shared clock when the source has one, and the platform facts already in
+     this repo's memory: exact names via getByRole/getByLabel/getByPlaceholder, Playwright names status/alert/
+     region/dialog only by aria-label, 10 s per test, one worker, each test creates its prerequisites through
+     the UI with a unique suffix, no fixed sleeps, no API shortcuts, no reading app source.
+   - Validate with `playwright test --list`; one repair call for a file that does not list. A group that still
+     fails is dropped and logged, never blocks the run.
+2. **Fix loop (`arcgen/agent.py` + `arcgen/agent_tools.py`, about 300 lines).** Borrow four dsh ideas, nothing else:
+   - Plain tool loop over OpenAI `tools` (function calling). Append-only messages so the provider caches the
+     prefix; the system prompt (CONVENTIONS, spec, tool rules) and the first user message stay fixed. Keep
+     `reasoning_content` on assistant messages during the loop if the provider returns it; if a request with it
+     is rejected, drop it and continue. If `tools` itself is rejected, skip the loop and log it.
+   - Spill: a tool result over about 4,000 characters is saved verbatim to `.arcgen/agent/spill/NNN.txt`; the
+     model gets head, tail and the path (it can `read_file` a range).
+   - Prune instead of summarize: when the last prompt exceeds about 120K tokens, replace tool results older than
+     the last 6 steps with one-line stubs and old `write_file` bodies with "[N lines written]". At most once every
+     20 steps, so the cache resets rarely. No summarization call.
+   - Gate and budget: stop when all non-disputed tests pass, when the best pass count has not improved in 3
+     consecutive `run_tests`, at max steps = 20 + 2 x scenarios (cap 100), at an estimated cost of
+     0.06 CNY x scenarios for the loop (platform formula from usage), or at the deadline.
+   - Tools: `read_file(path, offset, limit)`, `search(pattern, glob)`, `edit_file(path, old, new)` (exact unique
+     match; prefer it, output tokens are about 86% of cost), `write_file(path, content)`, `run_tests(grep?)`,
+     `check()`, `dispute_test(name, reason)`, `finish(summary)`.
+   - Writes are limited to model-owned paths of ANY module (union of `spec.owns`), so the agent can fix
+     cross-module problems; compiler-owned files and the tests are read-only. Interop lint rejection applies.
+   - `run_tests` rebuilds when sources changed, starts the server on a fresh database and runs the selected
+     tests with zero retries; it returns per failing test the step, locator, error, and a trimmed ARIA
+     snapshot; full output is spilled. `check()` returns tsc errors plus the role contract, label, interop and
+     aria-current lint problems. The first user message includes the initial test failures and `check()` output.
+   - `dispute_test` excludes a test the agent shows contradicts the requirement text; at most 10% of tests;
+     every dispute is logged with its reason.
+   - Snapshot the model-owned files at the best pass count; at the end restore the best snapshot if the final
+     state is worse or does not build.
+3. **Remove the old role and browser repair rounds** from the default path; their checkers survive as `check()`
+   output and initial evidence. Delete code that becomes unused. Compile repair before the first build stays.
 4. **Verification and paid runs authorized:**
-   - Offline unit tests for 1 to 3.
-   - Keep once locally (formal requirements allowed for this round), then the sample and the three dev
-     benchmarks once each as regression.
-   - A local Keep reproduction script in the style of `scripts/repro_bookstack.py`: create a note through
-     Take a note, delete with Undo inside the Note deleted status, archive with Undo, search `st`, switch
-     list view. Run it against the local Keep output and report the results with tokens and CNY.
-5. Log, commit, push and package. The user reruns BookStack and Keep on the platform.
+   - Offline tests with a fake model client: tool dispatch, write-scope rejection, spill, pruning, budget and
+     stall stops, dispute cap, best-snapshot restore, and a `tools`-rejected fallback.
+   - Paid: Keep once and BookStack once locally (formal requirements allowed), the sample once. Score each
+     output additionally with `scripts/repro_keep.py` / `scripts/repro_bookstack.py`, which the agent never sees
+     (an independent check of overfitting to its own tests). Expected total about 6-8 CNY.
+   - Report per run: own-suite pass count before and after the loop, repro results, steps, tool calls, prompt /
+     cached / completion tokens, platform-formula CNY, wall time per stage.
+   - Success: Keep and BookStack each pass all repro scenarios and at least 90% of their own tests at no more
+     than about 2.5 CNY per task. Otherwise log what blocked it; do not tune prompts to the hidden tests.
+5. Log, commit, push and package. The user runs Keep and BookStack on the platform.
 
-Do not start large-input work (12306, ctrip) in the same round.
+Do not start large-input work (12306, ctrip, prestashop, stackoverflow) in this round.
 
 ## 1. Next rounds (draft; section 0 decides)
 
-- **Future behavior checks and cheaper repair.** Ideas from coding-agent harnesses:
-  1. Scenario self-tests (`arcgen/scenarios.py`): per module, Playwright tests from the ORIGINAL
-     Given/When/Then and screenshot text (not the spec), in the style of `input/tests`, starting with
-     cross-module and authentication flows. Harness in `<out>/.arcgen/harness` with `@playwright/test`
-     1.64.1, installed in the background. Failure evidence: URL, body `ariaSnapshot()`, console errors,
-     failed API responses with bodies, server log tail. Repair never edits assertions. Tests judged wrong are
-     recorded and skipped. Stop at the deadline.
-  2. Search/replace repair edits (Aider edit blocks, Codex `apply_patch`), with whole-file fallback after a
-     failed match.
-  3. Checkpoints with rollback when checks regress, and stopping when an error signature repeats
-     (SWE-agent lint-gated edits).
-  4. Short observations: deduplicated errors, a few lines of code context, only the files involved.
-  5. Context slices (Aider repo map) only if they keep every exact UI obligation and widget contract.
-- **Large modules** (Keep d643f68571b2): one module with 11 requirements failed twice with the platform
-  proxy's 502 (response size or timeout), losing 25 minutes. Options: cap module size in validation while
-  keeping a card and its menu together, generate a large module in two calls (shared components, then
-  pages), and do not resend an identical request after a proxy 502.
-- **Round 5: large inputs** (12306 and ctrip are 300-400 KB of requirements): spec in two calls or with
-  compact rendering, module batching, and a token budget per stage.
+- **Large inputs** (12306, ctrip, prestashop, stackoverflow; 300-400 KB of requirements): spec in two calls or
+  compact rendering, acceptance tests per group with a cap, and fix-loop budgets per scenario.
+- **Cost**: once the loop works, measure whether module codegen can shrink (fewer repair calls, smaller first
+  draft) because the loop catches what the static checks used to repair.
 
 ## 2. Known gaps and ideas
 
