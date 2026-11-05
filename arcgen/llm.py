@@ -22,6 +22,14 @@ class CapacityError(ModelError):
     """A proxy 502 or timeout requires a smaller generation request, never an identical retry."""
 
 
+class ToolsUnsupported(ModelError):
+    """The provider rejects function calling."""
+
+
+class ReasoningRejected(ModelError):
+    """The provider rejects reasoning_content in assistant history."""
+
+
 class Usage:
     def __init__(self) -> None:
         self.lock = threading.Lock()
@@ -91,8 +99,12 @@ def parse_json(text: str) -> dict:
     return value
 
 
-def _complete(messages: list[dict], label: str, json_mode: bool = True, max_tokens=None):
+def _complete(messages: list[dict], label: str, json_mode: bool = True, max_tokens=None, tools=None, timeout=None):
     options = {"model": MODEL, "messages": messages, "max_tokens": max_tokens or MAX_OUTPUT_TOKENS}
+    if tools:
+        options['tools'] = tools
+    if timeout is not None:
+        options['timeout'] = timeout
     if json_mode and _json_mode["supported"]:
         options["response_format"] = {"type": "json_object"}
     if _reasoning["supported"]:
@@ -101,14 +113,21 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     try:
         response = client().chat.completions.create(**options)
     except OpenAIError as error:
+        bad_request = getattr(error, 'status_code', None) in {400, 422}
+        if tools and bad_request and ('reasoning_content' in str(error).lower() or
+                any(word in str(error).lower() for word in ('tools', 'function calling', 'tool_choice'))):
+            USAGE.add(None, time.monotonic() - started, failed=True)
+            kind = ReasoningRejected if 'reasoning_content' in str(error).lower() else ToolsUnsupported
+            log.record('model_error', label=label, error=str(error))
+            raise kind(str(error)) from error
         rejected = getattr(error, "status_code", None) in {400, 422} and any(
             word in str(error).lower() for word in ("reasoning", "thinking"))
         if rejected and _reasoning["supported"]:
             _reasoning["supported"] = False
-            return _complete(messages, label, json_mode, max_tokens)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout)
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
             _json_mode["supported"] = False
-            return _complete(messages, label, json_mode, max_tokens)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout)
         USAGE.add(None, time.monotonic() - started, failed=True)
         log.record("model_error", label=label, error=str(error))
         if getattr(error, 'status_code', None) in {408, 502, 504} or isinstance(error, APITimeoutError):

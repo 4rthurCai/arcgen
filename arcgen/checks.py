@@ -64,8 +64,8 @@ def typecheck(output: Path) -> dict[str, list[str]]:
     return dict(errors)
 
 
-def build(output: Path) -> tuple[int, str]:
-    code, text = run(["npm", "run", "build"], output)
+def build(output: Path, timeout=COMMAND_TIMEOUT) -> tuple[int, str]:
+    code, text = run(["npm", "run", "build"], output, timeout=timeout)
     return code, text[-6000:]
 
 

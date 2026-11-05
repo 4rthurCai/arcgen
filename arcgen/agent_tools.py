@@ -1,0 +1,154 @@
+"""Bounded whole-app repair tools. Tests and compiler-owned code are always read-only."""
+
+import fnmatch
+import json
+import re
+from pathlib import PurePosixPath
+
+from arcgen import acceptance, checks, contract, lint, log, scaffold, spec as specs
+
+PARAMS = {
+    'read_file': ('Read lines; zero-based offset, limit defaults to 200. Spill files wrap long lines into 1000-character segments for paging.', {'path':'string', 'offset':'integer', 'limit':'integer'}, ['path']),
+    'search': ('Regex search readable source/test files; glob defaults to **/*.', {'pattern':'string', 'glob':'string'}, ['pattern']),
+    'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
+    'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
+    'run_tests': ('Fresh database, rebuild changed sources, run UI tests. Omit grep for full-suite score/checkpoint.', {'grep':'string'}, []),
+    'check': ('Typecheck and deterministic role/label/interop/ARIA checks; static warnings can be false positives.', {}, []),
+    'dispute_test': ('Exclude a test only with a precise quoted source contradiction. Maximum 10% of tests.', {'name':'string','reason':'string'}, ['name','reason']),
+    'finish': ('Finish after full tests pass, or explain the remaining blocker.', {'summary':'string'}, ['summary']),
+}
+SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description, 'parameters':{
+    'type':'object', 'properties':{k:{'type':v} for k,v in params.items()}, 'required':required,
+    'additionalProperties':False}}} for name,(description,params,required) in PARAMS.items()]
+
+
+class Tools:
+    def __init__(self, output, spec, tree, initial, remaining):
+        self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
+        self.initial = self.latest = self.best_result = initial
+        self.dirty, self.partial, self.finished = False, False, False
+        self.serial, self.stalled, self.spills, self.calls = 0, 0, 0, {}
+        self.disputed, self.history = {}, []
+        self.compiler = set(scaffold.owned(spec))
+        self.best = self.snapshot()
+        self.best_score = initial.get('passed', 0)
+
+    def path(self, relative, write=False):
+        name = PurePosixPath(relative)
+        path = (self.output / relative).resolve()
+        if name.is_absolute() or '..' in name.parts or '\\' in relative or not path.is_relative_to(self.output) or str(path.relative_to(self.output)) != relative:
+            raise ValueError('Path escapes output')
+        allowed = (relative.startswith(('frontend/src/', 'backend/src/', '.arcgen/e2e/', '.arcgen/agent/spill/'))
+            or relative in {'.arcgen/spec.json', '.arcgen/vision.json', 'package.json', 'frontend/package.json', 'backend/package.json'})
+        if not allowed or '.env' in name.parts or 'node_modules' in name.parts:
+            raise ValueError('Only app source, generated tests, spec and spill files are readable')
+        if write and (relative in self.compiler or not any(specs.owns(m, relative) for m in self.spec['modules'])):
+            raise ValueError('Read-only path: writes require model ownership')
+        return path
+
+    def snapshot(self):
+        return {str(p.relative_to(self.output)):p.read_text() for root in ['frontend/src','backend/src']
+            for p in (self.output / root).rglob('*') if p.is_file() and not p.is_symlink()
+            and str(p.relative_to(self.output)) not in self.compiler
+            and any(specs.owns(m, str(p.relative_to(self.output))) for m in self.spec['modules'])}
+
+    def restore(self):
+        for path in self.snapshot().keys() - self.best.keys():
+            self.path(path, write=True).unlink()
+        for path, content in self.best.items():
+            self.path(path, write=True).write_text(content)
+        self.dirty = True
+
+    def read_file(self, path, offset=0, limit=200):
+        lines = self.path(path).read_text().splitlines()
+        if path.startswith('.arcgen/agent/spill/'):
+            lines = [line[i:i+1000] for line in lines for i in range(0,max(1,len(line)),1000)]
+        return '\n'.join(f'{i+1}: {line}' for i,line in enumerate(lines) if max(0,offset) <= i < max(0,offset)+min(500,limit))
+
+    def search(self, pattern, glob='**/*'):
+        regex, matches = re.compile(pattern), []
+        for root in ['frontend/src', 'backend/src', '.arcgen/e2e']:
+            for path in (self.output / root).rglob('*'):
+                if not path.is_file() or not fnmatch.fnmatch(str(path.relative_to(self.output)),glob):
+                    continue
+                relative = str(path.relative_to(self.output))
+                for i,line in enumerate(self.path(relative).read_text().splitlines()):
+                    if regex.search(line):
+                        matches.append(f'{relative}:{i+1}: {line}')
+        return '\n'.join(matches)
+
+    def write_file(self, path, content):
+        target = self.path(path, write=True)
+        problems = lint.interop_problems(content, path)
+        if problems:
+            raise ValueError('\n'.join(problems))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content)
+        self.dirty = True
+        return f'{path}: {len(content.splitlines())} lines written'
+
+    def edit_file(self, path, old, new):
+        content = self.path(path, write=True).read_text()
+        if not old or content.count(old) != 1:
+            raise ValueError('old must match exactly once; read the relevant range and retry')
+        return self.write_file(path, content.replace(old, new, 1))
+
+    def check(self):
+        return {'tsc':checks.typecheck(self.output), 'roles':contract.check(self.output, self.spec, self.tree),
+            'labels':lint.label_problems(self.output), 'interop':lint.interop_files(self.output),
+            'aria_current':lint.current_files(self.output, contract.state_values(self.tree).get('current', []))}
+
+    def run_tests(self, grep=None):
+        self.serial += 1
+        result = acceptance.run(self.output, self.tree, self.serial, grep, self.dirty, max(1,min(600,self.remaining()-10)))
+        self.dirty = bool(result.get('build_error'))
+        self.partial = bool(grep)
+        self.stalled += 1
+        if not grep:
+            self.latest = result
+            if result.get('passed', 0) > self.best_score and not result.get('runner_error'):
+                self.best_score, self.best, self.best_result = result['passed'], self.snapshot(), result
+                self.stalled = 0
+        self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':grep})
+        return result
+
+    def dispute_test(self, name, reason):
+        if name not in self.initial.get('tests', {}) or name in self.disputed:
+            raise ValueError('Use an undisputed exact test name')
+        if len(self.disputed) >= len(self.initial['tests']) // 10 or len(reason.strip()) < 40:
+            raise ValueError('Dispute cap reached or missing precise source contradiction')
+        self.disputed[name] = reason
+        log.record('test_dispute', name=name, reason=reason)
+        return {'disputed':self.disputed}
+
+    def passed(self):
+        tests = self.latest.get('tests', {})
+        return bool(tests) and not self.dirty and not self.partial and not self.latest.get('runner_error') and all(
+            t['passed'] or name in self.disputed for name,t in tests.items())
+
+    def finish(self, summary):
+        self.finished = True
+        return summary
+
+    def spill(self, value):
+        text = value if isinstance(value,str) else json.dumps(value, ensure_ascii=False, indent=2)
+        if len(text) <= 4000:
+            return text
+        self.spills += 1
+        relative = f'.arcgen/agent/spill/{self.spills:03}.txt'
+        path = self.output / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return f'Full result: {relative} ({len(text)} characters; read_file for ranges)\n{text[:1800]}\n...\n{text[-1800:]}'
+
+    def dispatch(self, name, args):
+        self.calls[name] = self.calls.get(name, 0) + 1
+        try:
+            if name not in PARAMS:
+                raise ValueError('Unknown tool')
+            value = getattr(self, name)(**args)
+        except Exception as error:
+            value = {'error':f'{type(error).__name__}: {error}'}
+        result = self.spill(value)
+        log.record('agent_tool', name=name, arguments=args, result=result)
+        return result

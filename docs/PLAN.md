@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (Round 6: a small test-gated fix loop, borrowing the dsh core)
 
+Completed 2026-11-05. The three authorized paid runs have been used; do not repeat them under this
+authorization. Keep: own suite 25 -> 33/33, independent repro 5/5, estimated 1.877742 CNY. BookStack:
+35 -> 35/35, repro 4/4, estimated 1.940868 CNY. Sample: 7 -> 9/9 own tests but only 2/6 independent tests;
+the test generator incorrectly required a select where the source screenshot shows radios. The final
+package now passes existing source screenshot facts to test generation and exposes them read-only to
+repair, with an offline input-propagation test. This final source-evidence correction has not had another
+paid run. Do not treat the sample regression as resolved. Full results and limitations are in LOG.
+
 Status. The overall board scores ONE submission over all six tasks. The teammate's agent (cirno.zip, built on
 deepseek-harness) has Keep 33/33 three times (2.2-3.2 CNY) and BookStack 35/35 twice (2.6-3.3 CNY). Ours is
 at best 22/33 and 32/35 (latest 3922576 not yet measured). Their decisive difference, from run afe4cf61b891's
@@ -32,6 +40,9 @@ Pipeline after this round: vision -> spec -> scaffold -> [module codegen || acce
      this repo's memory: exact names via getByRole/getByLabel/getByPlaceholder, Playwright names status/alert/
      region/dialog only by aria-label, 10 s per test, one worker, each test creates its prerequisites through
      the UI with a unique suffix, no fixed sleeps, no API shortcuts, no reading app source.
+     Include the already-extracted source screenshot facts too: these are requirements, independent of
+     the generated implementation. They resolve native control types omitted from prose. This clarification
+     follows the sample's measured radio/select mismatch, not a change to any independent test assertion.
    - Validate with `playwright test --list`; one repair call for a file that does not list. A group that still
      fails is dropped and logged, never blocks the run.
 2. **Fix loop (`arcgen/agent.py` + `arcgen/agent_tools.py`, about 300 lines).** Borrow four dsh ideas, nothing else:
@@ -80,6 +91,9 @@ Do not start large-input work (12306, ctrip, prestashop, stackoverflow) in this 
 
 ## 1. Next rounds (draft; section 0 decides)
 
+- **Test fidelity first**: independently validate that the added screenshot evidence prevents the sample
+  radio/select regression. Self-generated tests are an oracle risk; passing them does not establish the
+  hidden-test score. No additional paid run is authorized by this draft.
 - **Large inputs** (12306, ctrip, prestashop, stackoverflow; 300-400 KB of requirements): spec in two calls or
   compact rendering, acceptance tests per group with a cap, and fix-loop budgets per scenario.
 - **Cost**: once the loop works, measure whether module codegen can shrink (fewer repair calls, smaller first

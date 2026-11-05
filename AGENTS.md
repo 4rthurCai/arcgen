@@ -27,7 +27,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | Module | Role |
 |---|---|
 | `config.py` | model, worker counts, token and time budgets (env overrides `ARC_*`) |
-| `llm.py` | one shared client; `ask_json` (spec), `ask_text` (file blocks); usage totals; trace |
+| `llm.py` | shared client; JSON, file blocks and function calls; usage totals; trace; provider compatibility |
 | `requirements.py` | requirement tree loading and prompt rendering |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached |
 | `contract.py` / `jsx_roles.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks |
@@ -39,7 +39,9 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `scaffold.py` | compiler-owned code from the spec: schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
 | `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
-| `pipeline.py` | stage order, background app/browser installs, compile/build/smoke/browser repair, report, cleanup |
+| `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
+| `agent.py` / `agent_tools.py` | whole-app function-calling repair, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
+| `pipeline.py` | background installs, parallel module/test generation, compile repair, test-gated repair, final build/smoke, report, cleanup |
 | `template/` | fixed app skeleton; dependency versions are pinned |
 
 Ownership rules: compiler-owned files (`scaffold.owned`) are never written by the model. A module may write
@@ -54,10 +56,15 @@ declared in `url_state` and uses the router query parameters. Model-owned fronte
 events, dispatchEvent, MutationObserver or document.querySelector; the collector rejects these before
 overwriting files. Ordinary modules have at most 6 leaf requirements. An explicitly justified cohesive
 card/menu/editor surface may have up to 12 and must use staged generation.
+The final repair loop can edit the union of module-owned paths. Compiler-owned files and `.arcgen/e2e/`
+are read-only. It has no shell, no access outside the output and no access to independent repro scripts.
+Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
+capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
 
 Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and command), `spec.json`,
-`vision.json`, `contract.json`, `contract-final.json`, `browser-*.json` (observations and unresolved coverage)
-and `report.json` (stage timings, usage, remaining errors). Browser coverage counts are not scenario scores.
+`vision.json`, `browser-*.json` (observations), `acceptance-generation.json` (including dropped groups),
+`e2e/*.spec.ts`, `acceptance-*.json` (Playwright evidence), `agent.json`, `agent/spill/`, and `report.json`
+(stage timings, usage, remaining errors). Browser coverage counts are not scenario scores.
 `.arcgen/generated/*-requests.json` remembers capacity failures so pipeline retries do not repeat failed
 request scopes. SDK automatic retries are disabled; module generation/repair owns bounded smaller retries.
 

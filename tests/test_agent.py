@@ -1,0 +1,181 @@
+"""Offline repair-loop tests use fake function-calling responses, never paid models."""
+import copy
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+from arcgen import agent, acceptance, llm, pipeline, scaffold
+from arcgen.agent_tools import Tools
+from arcgen.requirements import Requirement, Tree
+
+
+def result(passed=0, total=10):
+    return {'passed':passed, 'total':total, 'tests':{f'test {i}':{'passed':i < passed} for i in range(total)}}
+
+
+def turn(name, **args):
+    value = {'role':'assistant', 'reasoning_content':'retained reasoning', 'tool_calls':[
+        {'id':'call-1', 'type':'function', 'function':{'name':name,'arguments':json.dumps(args)}}]}
+    return SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw:copy.deepcopy(value)))
+
+
+class ToolsTest(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name)
+        self.spec = {**scaffold.EMPTY_SPEC, 'modules':[
+            {'id':'a','pages':[{'component':'A','route':'/'}]},
+            {'id':'b','pages':[{'component':'B','route':'/b'}]}]}
+        self.tree = Tree('ROOT', {'ROOT':Requirement('ROOT','Fixture','Source',None,
+            scenarios=[{'id':str(i),'steps':[]} for i in range(10)])})
+        for path in ['frontend/src/pages/A.tsx','frontend/src/pages/B.tsx','.arcgen/e2e/a.spec.ts']:
+            target = self.out / path
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_text('original\noriginal\n')
+        self.state = Tools(self.out,self.spec,self.tree,result(),lambda:1000)
+        self.patcher = patch.object(llm,'USAGE',llm.Usage())
+        self.patcher.start()
+        self.addCleanup(self.patcher.stop)
+
+    def test_scope_union_readonly_traversal_symlink_and_lint(self):
+        self.state.write_file('frontend/src/pages/B.tsx','cross-module fix')
+        for path in ['frontend/src/App.tsx','.arcgen/e2e/a.spec.ts','../escape.ts','/tmp/x.ts',
+                     'frontend/src/components/a/../../pages/A.tsx','.env']:
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.state.write_file(path,'bad')
+        (self.out/'frontend/src/components').mkdir()
+        (self.out/'frontend/src/components/a').symlink_to('/tmp',target_is_directory=True)
+        with self.assertRaises(ValueError):
+            self.state.write_file('frontend/src/components/a/escape.ts','bad')
+        with self.assertRaisesRegex(ValueError,'forbidden'):
+            self.state.write_file('frontend/src/pages/A.tsx','new CustomEvent("guess")')
+        with self.assertRaises(ValueError):
+            self.state.read_file('../scripts/repro_keep.py')
+        self.assertIn('original',self.state.read_file('.arcgen/e2e/a.spec.ts'))
+        (self.out/'.arcgen/vision.json').write_text('{"source":"radio"}')
+        self.assertIn('radio',self.state.read_file('.arcgen/vision.json'))
+        with self.assertRaises(ValueError):
+            self.state.write_file('.arcgen/vision.json','changed')
+
+    def test_exact_edit_and_dispatch(self):
+        with self.assertRaises(ValueError):
+            self.state.edit_file('frontend/src/pages/A.tsx','original','x')
+        text = self.state.dispatch('edit_file',{'path':'frontend/src/pages/A.tsx','old':'original\noriginal','new':'fixed'})
+        self.assertIn('written',text)
+        self.assertIn('fixed',self.state.search('fixed','*.tsx'))
+        self.state.write_file('frontend/src/components/a/Nested.tsx','nested match')
+        self.assertIn('nested match',self.state.search('nested','frontend/src/**/*.tsx'))
+        self.assertIn('Unknown tool',self.state.dispatch('bash',{}))
+
+    def test_spill_verbatim_and_read_range(self):
+        source = '\n'.join(f'line{i}: ' + 'x'*40 for i in range(200))
+        clipped = self.state.spill(source)
+        self.assertLess(len(clipped),4000)
+        self.assertEqual((self.out/'.arcgen/agent/spill/001.txt').read_text(),source)
+        self.assertEqual(self.state.read_file('.arcgen/agent/spill/001.txt',15,1),'16: line15: ' + 'x'*40)
+        self.state.spill('a'*5000+'b'*5000)
+        self.assertEqual(self.state.read_file('.arcgen/agent/spill/002.txt',5,1),'6: '+'b'*1000)
+
+    def test_dispute_cap_and_gate(self):
+        self.state.latest = result(9)
+        self.state.dispute_test('test 9','REQ-1 explicitly requires a button; this generated test instead demands a link.')
+        self.assertTrue(self.state.passed())
+        with self.assertRaises(ValueError):
+            self.state.dispute_test('test 8','x'*60)
+        self.state.dirty = True
+        self.assertFalse(self.state.passed())
+
+    def run_loop(self, responses, test_runner=None):
+        with patch.object(llm,'_complete',side_effect=responses), \
+                patch.object(acceptance,'run',side_effect=test_runner or (lambda *a,**kw:result())):
+            return agent.run(self.out,self.spec,self.tree,result(),{},lambda:1000)
+
+    def test_stall_and_best_restore_deletes_new_files(self):
+        page = 'frontend/src/pages/A.tsx'
+        def runner(*args,**kw):
+            return result(5 if (self.out/page).read_text() == 'better' else 0)
+        response = [turn('write_file',path=page,content='better'),turn('run_tests'),
+            turn('write_file',path=page,content='worse'),
+            turn('write_file',path='frontend/src/components/a/Extra.tsx',content='bad'),
+            *[turn('run_tests') for _ in range(3)]]
+        report = self.run_loop(response,runner)
+        self.assertEqual(report['reason'],'stalled')
+        self.assertTrue(report['restored'])
+        self.assertEqual(report['after'],5)
+        self.assertEqual((self.out/page).read_text(),'better')
+        self.assertFalse((self.out/'frontend/src/components/a/Extra.tsx').exists())
+
+    def test_subset_cannot_claim_full_pass_or_save_snapshot(self):
+        with patch.object(acceptance,'run',return_value=result(10)):
+            self.state.run_tests('selected')
+        self.assertEqual(self.state.best_score,0)
+        self.assertFalse(self.state.passed())
+
+    def test_unbuildable_final_edit_restores_even_with_zero_initial_passes(self):
+        page='frontend/src/pages/A.tsx'
+        def runner(*a,**kw):
+            return {'passed':0,'tests':{},'build_error':'broken'} if (self.out/page).read_text()=='broken' else result()
+        report=self.run_loop([turn('write_file',path=page,content='broken'),turn('finish',summary='blocked')],runner)
+        self.assertTrue(report['restored'])
+        self.assertEqual((self.out/page).read_text(),'original\noriginal\n')
+
+    def test_tools_unsupported_fallback_and_deadline(self):
+        report = self.run_loop(llm.ToolsUnsupported('tools rejected'))
+        self.assertEqual(report['reason'],'tools_unsupported')
+        with patch.object(llm,'_complete') as model:
+            report=agent.run(self.out,self.spec,self.tree,result(),{},lambda:0)
+        model.assert_not_called()
+        self.assertEqual(report['reason'],'deadline')
+
+    def test_budget_and_step_limit(self):
+        def expensive(*a,**kw):
+            llm.USAGE.add(SimpleNamespace(prompt_tokens=400000,completion_tokens=0),1)
+            return turn('read_file',path='frontend/src/pages/A.tsx')
+        self.assertEqual(self.run_loop(expensive)['reason'],'budget')
+        llm.USAGE = llm.Usage()
+        report = self.run_loop(lambda *a,**kw:turn('read_file',path='frontend/src/pages/A.tsx'))
+        self.assertEqual(report['reason'],'step_limit')
+        self.assertEqual(report['steps'],40)
+
+    def test_reasoning_preserved_then_removed_after_rejection(self):
+        histories = []
+        def model(messages,*a,**kw):
+            histories.append(copy.deepcopy(messages))
+            if len(histories) == 2:
+                raise llm.ReasoningRejected('reasoning_content rejected')
+            return turn('run_tests')
+        self.run_loop(model)
+        self.assertIn('reasoning_content',histories[1][2])
+        self.assertNotIn('reasoning_content',histories[2][2])
+        self.assertTrue(all('reasoning_content' not in m for m in histories[-1]))
+
+    def test_initial_pass_needs_no_model(self):
+        with patch.object(llm,'_complete') as model:
+            report = agent.run(self.out,self.spec,self.tree,result(10),{},lambda:1000)
+        model.assert_not_called()
+        self.assertEqual(report['reason'],'passed')
+
+
+class PruningTest(unittest.TestCase):
+    def test_parallel_work_duration_does_not_override_stage_wall_time(self):
+        with TemporaryDirectory() as directory, patch.object(pipeline.time,'monotonic',side_effect=[100,101,101,101]):
+            report=pipeline.Report(Path(directory))
+            report.stage('acceptance_generation',seconds=50,listed=3)
+        self.assertEqual(report.data['stages']['acceptance_generation']['seconds'],1)
+        self.assertEqual(report.data['stages']['acceptance_generation']['work_seconds'],50)
+
+    def test_keeps_prefix_and_last_six_turns(self):
+        messages = [{'role':'system','content':'fixed'},{'role':'user','content':'fixed'}]
+        for i in range(30):
+            messages += [turn('write_file',path='x',content='a\nb\nc').message.model_dump(),
+                {'role':'tool','tool_call_id':'call-1','content':'huge output'}]
+        before = copy.deepcopy(messages)
+        agent.prune(messages)
+        self.assertEqual(messages[:2],before[:2])
+        self.assertEqual(messages[-12:],before[-12:])
+        self.assertIn('3 lines written',messages[2]['tool_calls'][0]['function']['arguments'])
+        self.assertIn('pruned',messages[3]['content'])

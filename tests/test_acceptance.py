@@ -1,0 +1,116 @@
+"""Acceptance coverage and real browser evidence, independent of any paid model."""
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from arcgen import acceptance, browser_check, llm
+from arcgen.requirements import Requirement, Tree
+
+
+class CoverageTest(unittest.TestCase):
+    def test_source_screenshot_control_facts_reach_test_generator(self):
+        tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Choice','Choose a mode.',None,
+            images=[{'reference':'reference/choice.png'}],scenarios=[{'id':'FLOW-1'}])})
+        facts={'reference/choice.png':{'elements':['Radio group: Fast, Careful']}}
+        def model(system,user,label,parse,attempts):
+            self.assertIn('Radio group: Fast, Careful',system)
+            self.assertNotIn('IMPLEMENTATION_SHOULD_NOT_BE_READ',system)
+            return 1
+        with TemporaryDirectory() as directory, patch.object(llm,'ask_text',side_effect=model):
+            output=Path(directory)
+            (output/'frontend').mkdir()
+            (output/'frontend/implementation.ts').write_text('IMPLEMENTATION_SHOULD_NOT_BE_READ')
+            result=acceptance.generate(tree,output,SimpleNamespace(result=lambda:{'ok':True}),facts)
+            self.assertEqual(result['listed'],1)
+
+    def test_error_dedup_keeps_locator_but_ignores_test_stack_and_ansi(self):
+        first="\x1b[31mError: click failed\x1b[39m\nLocator: button Save\n\n  12 | click()\n at first.ts:12"
+        second="Error: click failed\nLocator: button Save\n\n  30 | click()\n at second.ts:30"
+        self.assertEqual(acceptance.error_key(first),acceptance.error_key(second))
+        self.assertNotEqual(acceptance.error_key(first),acceptance.error_key(second.replace('Save','Delete')))
+
+    def test_group_validation_repairs_then_drops_without_hiding_coverage(self):
+        tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Fixture','',None,children=['A','B']),
+            'A':Requirement('A','A','', 'ROOT',scenarios=[{'id':'A-1'}]),
+            'B':Requirement('B','B','', 'ROOT',scenarios=[{'id':'B-1'}])})
+        def command(output,extra,target,**kw):
+            title='A-1 flow' if extra[0]=='A.spec.ts' else 'wrong flow'
+            target.write_text(json.dumps({'suites':[{'specs':[{'title':title}]}]}))
+            return 0,''
+        def model(system,user,label,parse,attempts):
+            for i in range(attempts):
+                try:
+                    return parse("import {test,expect} from '../harness/acceptance_fixture.cjs';")
+                except ValueError:
+                    if i==attempts-1:raise
+        with TemporaryDirectory() as directory, patch.object(acceptance,'command',side_effect=command), \
+                patch.object(llm,'ask_text',side_effect=model) as calls:
+            out=Path(directory)
+            report=acceptance.generate(tree,out,SimpleNamespace(result=lambda:{'ok':True}))
+            self.assertEqual(report['scenarios'],2)
+            self.assertEqual(report['listed'],1)
+            self.assertIn('dropped',report['groups']['B'])
+            self.assertFalse((out/'.arcgen/e2e/B.spec.ts').exists())
+            self.assertEqual(calls.call_count,2)
+
+
+@unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
+class AcceptanceFixtureTest(unittest.TestCase):
+    def test_click_flow_failure_evidence_and_fixed_rerun(self):
+        fixed={'value':False}
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self,*args):pass
+            def do_GET(self):
+                if self.path=='/api/save':
+                    self.send_response(200 if fixed['value'] else 503)
+                    self.end_headers();self.wfile.write(b'fixture backend unavailable');return
+                self.send_response(200);self.send_header('Content-Type','text/html');self.end_headers()
+                self.wfile.write(b'''<button onclick="save()">Create item</button><div id="items"></div>
+                  <script>async function save(){let r=await fetch('/api/save');
+                  if(r.ok) document.getElementById('items').innerHTML='<section aria-label="Created item">Saved</section>';
+                  else console.error('fixture save failed');}</script>''')
+        http=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+        thread=Thread(target=http.serve_forever,daemon=True);thread.start()
+        server=SimpleNamespace(start=lambda **kw:True,url=f'http://127.0.0.1:{http.server_port}',log_tail=lambda:'fixture server log')
+        tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Fixture','',None)})
+        try:
+            with TemporaryDirectory() as directory, patch('arcgen.checks.Server') as constructor:
+                constructor.return_value.__enter__.return_value=server
+                out=Path(directory);acceptance.setup(out)
+                harness=out/'.arcgen/harness'
+                existing=os.getenv('ARC_TEST_HARNESS')
+                if existing:
+                    for name in ['node_modules','browsers']:
+                        (harness/name).symlink_to(Path(existing).resolve()/name,target_is_directory=True)
+                else:self.assertTrue(browser_check.install(out)['ok'])
+                (out/'.arcgen/e2e/flow.spec.ts').write_text('''
+import {test,expect} from '../harness/acceptance_fixture.cjs';
+test('FLOW-1 create item',async({page})=>{
+  await test.step('Given a fresh workspace',async()=>{await page.goto('/');});
+  await test.step('When clicking Create item',async()=>{await page.getByRole('button',{name:'Create item',exact:true}).click();});
+  await test.step('Then the created item is visible',async()=>{
+    await expect(page.getByRole('region',{name:'Created item',exact:true})).toBeVisible({timeout:300});
+  });
+});''')
+                before=acceptance.run(out,tree,'before',rebuild=False)
+                self.assertEqual(before['total'],1,before)
+                self.assertEqual(before['passed'],0)
+                failed=before['tests']['FLOW-1 create item']
+                self.assertIn('Create item',failed['aria'])
+                self.assertTrue(any(e.get('status')==503 for e in failed['apiErrors']))
+                self.assertIn('fixture save failed',failed['consoleErrors'])
+                self.assertIn('Created item',json.dumps(before['errors']))
+                self.assertIn('Then the created item',json.dumps(failed['steps']))
+                self.assertEqual(failed['url'],server.url+'/')
+                self.assertEqual(before['server_log'],'fixture server log')
+                fixed['value']=True
+                after=acceptance.run(out,tree,'after',rebuild=False)
+                self.assertEqual(after['passed'],1,after)
+                self.assertEqual(constructor.call_count,2)
+        finally:http.shutdown();http.server_close();thread.join()

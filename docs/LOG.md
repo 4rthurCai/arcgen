@@ -846,3 +846,128 @@ Fixes (no paid run):
   text is a repair problem for the Layout owner.
 - Conventions: displayed text is the whole text of its own element; ARIA state values follow the source.
 Tests 86/86 with Node 24 and `ARC_NODE_TESTS=1`.
+
+## Round 6 - execute scenarios and repair the whole app (2026-11-05)
+
+Implemented the section 0 experiment without a harness SDK, shell tool, subagents, new dependencies,
+or any of the four large formal inputs. The four new production files total 432 lines. Tests are generated
+from source requirements, one call per top-level group, concurrently with module generation. Each file
+must list exactly one test per assigned scenario; one syntax/coverage repair is allowed, and dropped groups
+remain visible in the report. No groups were dropped in these three measured runs (77/77 scenarios listed).
+
+The compiler-owned Playwright fixture captures the failed scenario steps, locator/error, URL, ARIA tree,
+console errors, failed requests and HTTP response status/body; each suite uses a fresh server/database and
+zero retries. Original reports retain complete stacks; repeated failures in compact summaries are grouped
+without merging different locators. The whole-app repair loop can edit any module-owned source, never
+compiler-owned files, generated tests, source screenshots, or files outside the output. Its eight tools
+cover reads/search, exact unique replacements/full writes, tests, checks, disputes and finish. No independent
+repro code is in the readable path allowlist. Interop lint rejects forbidden writes before they touch disk.
+
+The loop preserves tool-call IDs and provider reasoning content, retries without reasoning content only
+when rejected, and skips cleanly if tools are unsupported. Message plumbing follows the official
+[Chat Completions function-calling guide](https://developers.openai.com/api/docs/guides/function-calling).
+Tool output over 4,000 characters spills verbatim; range reads can page even a long single-line value.
+Old tool results/write bodies are pruned only above 120K prompt tokens and at most once per 20 steps.
+Budgets are 20 + 2 x scenarios steps (cap 100), 0.06 CNY x scenarios, deadline, or three test calls without
+an improved full-suite best score. Subset runs are diagnostic, never checkpoints. Disputes are capped
+at 10%, logged, and do not count as passes. Untested edits are tested at exit; worse/unbuildable versions
+restore the best model-owned snapshot, including deleting files absent from that snapshot.
+
+Removed the old role/browser/build/smoke model-repair rounds. Initial compile repair stays. Static and
+browser checks supply initial evidence; the new loop is the only post-build repair path. A final build
+and smoke run verifies the deployed source. All three measured outputs build and smoke successfully.
+
+### Measured paid runs
+
+Exactly one Keep, one BookStack and one sample run. No extra paid retry run and no other benchmark input.
+The independent scripts and sample's original tests were unchanged, used fresh evaluation databases, and
+ran after the repair loop, so the model did not see their results. These are local tests, not hidden scores.
+
+| Input | Own tests before -> after | Independent tests | Loop steps / tool calls | Wall seconds | Estimated CNY | No-cache estimate |
+|---|---:|---:|---:|---:|---:|---:|
+| sample | 7/9 -> 9/9 | **2/6** | 12 / 13 | 245.6 | 0.516706 | 0.792674 |
+| Keep | 25/33 -> 33/33 | **5/5** | 48 / 59 | 807.4 | 1.877742 | 6.531064 |
+| BookStack | 35/35 -> 35/35 | **4/4** | 0 / 0 | 467.8 | 1.940868 | 2.332492 |
+
+| Input | Model calls | Prompt tokens | Cached prompt tokens | Completion tokens | Reasoning tokens (already in completion) |
+|---|---:|---:|---:|---:|---:|
+| sample | 23 | 178,065 | 140,800 | 54,568 | 35,835 |
+| Keep | 79 | 2,539,228 | 2,374,144 | 181,576 | 126,301 |
+| BookStack | 39 | 316,690 | 199,808 | 212,389 | 137,270 |
+
+Total **141 calls, estimated 4.335316 CNY** with measured local cache use; **9.656230 CNY** without a cache
+discount. Formula: `2 * (prompt - 0.98 * cached_prompt + 4 * completion) / 1e6`. These are platform-rate
+estimates, not a local account bill. Keep's loop alone used 2,324,799 prompt / 2,253,056 cached / 20,406
+completion tokens, estimated 0.396856 CNY, within its 1.98 CNY budget. Sample's loop used 141,856 prompt /
+124,544 cached / 4,263 completion, 0.073710 CNY, within 0.54 CNY. BookStack stopped at zero steps because
+its initial suite passed. No disputes, stall stops, pruning or best-version restores occurred in paid runs;
+those branches were exercised offline.
+
+Stage wall seconds (test generation overlaps module generation; its wait is a separate stage):
+
+| Stage | sample | Keep | BookStack |
+|---|---:|---:|---:|
+| Vision | 41.4 | 80.6 | 78.7 |
+| Spec/scaffold | 15.5 | 133.8 | 195.5 |
+| Modules | 40.9 | 143.1 | 90.7 |
+| Compile repair | 20.9 | 2.5 | 2.7 |
+| First build/smoke | 5.7 | 5.8 | 9.8 |
+| Wait for acceptance generation | 0.0 | 3.7 | 39.2 |
+| Initial acceptance suite | 11.5 | 96.3 | 25.2 |
+| Initial evidence + repair | 105.1 | 337.4 | 21.1 |
+| Final build/smoke | 4.6 | 4.2 | 4.8 |
+
+Acceptance generation itself took 54.1 / 155.1 / 142.4 s in parallel; the repair loops took 99.9 / 327.0 /
+0.0 s. Found and fixed a report-key collision: nested `seconds` had overwritten the wall duration of the
+generation and agent stages. The measured reports' stage durations were recovered from their original log
+timestamps, retaining original reports as `report-before-timing-correction.json` and original durations
+as `work_seconds`. Token counts, test results and total elapsed time were not changed.
+
+Keep's 8 failures came from stale labels in the note-label picker, a search suggestion disappearing on
+blur before its click applied the filter, and notifications/undo state lost when changing list routes.
+The loop refreshed labels when opening the picker, retained suggestion focus during the click, and shared
+notification/refresh state across the notes module's active/archive/trash pages. It used 5 searches,
+31 reads, 2 full writes, 18 exact edits and 3 test calls: selected 1/1, selected 3/3, then full 33/33.
+All five independent create/delete-undo/archive-undo/search/list-view scenarios passed in 4.034 s.
+BookStack's independent login/publish/read/reopen-editor scenarios passed 4/4 in 2.446 s. Neither formal
+task needed manual output edits. Both meet this round's local >=90%, repro and about 2.5 CNY criteria.
+
+### Sample regression and final source-evidence correction
+
+The sample demonstrates a real oracle failure: its generated registration tests assumed
+`getByLabel('Gender').selectOption(...)`. The generated app initially had Male/Female radio buttons.
+The loop changed them to a select, making its own suite pass while the independent suite fell to 2/6:
+registration and the two flows depending on registration failed. Do not call this a clean regression pass.
+The original screenshot evidence already said `Radio group: Male, Female`, but only the code generator,
+not the test generator or repair loop, received that source evidence.
+
+The final package passes the existing source screenshot descriptions to acceptance generation and makes
+`.arcgen/vision.json` readable, not writable, by the repair loop. Prompts require source-supported control
+types, give explicit requirement role/name markers priority, and distinguish screenshot decoration from
+labels. This is a generic source-input correction; it does not encode any independent test assertion or
+sample-specific field. An offline test proves original screenshot facts reach the test prompt without
+reading app source. **This final correction has not been tested in another paid generation**: the paid
+authorization is exhausted. The measured sample remains 2/6 and its output/tests were not patched manually.
+Platform Keep/BookStack scores remain unknown. A next authorized run should validate test fidelity first.
+
+### Offline verification and artifacts
+
+The Node 24 full suite passed **103/103 in 70.721 s**, including Chromium failure-evidence capture and the
+no-cost scaffold install/typecheck/build/smoke. After the final screenshot-input test, the final offline
+discovery passed **100 tests with 4 Node integration tests skipped** (104 total); the unchanged four Node
+cases had already passed in that full run. Fake-client tests cover tools rejection, reasoning fallback,
+write/read scope and symlink traversal, unique edits, spill paging, recursive search, pruning, budget,
+deadline and stall stops, dispute caps, subset gates and best-snapshot restoration. A real browser fixture
+proves that an existing button whose click receives HTTP 503 fails with step/ARIA/console/API evidence,
+then passes the same test after its behavior is corrected. No test or independent evaluation calls a model.
+
+Evidence: `outputs/r6-<input>/.arcgen/{report.json,trace.jsonl,acceptance-generation.json,e2e/,acceptance-*.json,
+agent.json,agent/spill/}`; Keep/BookStack `*-repro.json`; sample `outputs/r6-sample-evaluation.*`;
+`outputs/r6-metrics.json`; `outputs/r6-tests-final.log`; `outputs/r6-offline-tests-final.log`.
+Final review also fixes long single-line spill paging, recursive source glob matching, error deduplication,
+stage-duration reporting and terminal restoration/status edge cases; these changes are covered offline.
+They did not rerun a model or alter any measured app/test. The round is committed once, pushed to origin,
+and packaged from that commit with the archive content/secret checks.
+`git diff --check` passed; the final scan covered 15 changed source/test/doc files and 68 run-evidence files,
+with no provider-key-shaped strings or forbidden apostrophe/minus characters in changed files. Review
+summary: `outputs/r6-security-review.json`.

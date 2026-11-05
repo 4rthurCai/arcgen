@@ -8,14 +8,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import unittest
 from unittest.mock import patch
 
-from arcgen import browser_check, browser_data, checks, pipeline
+from arcgen import browser_check, browser_data, checks
 from arcgen.requirements import Requirement, Tree
 
 
 class BrowserPlanningTest(unittest.TestCase):
     def test_unavailable_browser_never_repairs_or_blocks_build(self):
-        result=pipeline._browser({},None,{},Path('/tmp'),{'ok':False,'error':'install failed'},{'build_exit':0})
-        self.assertTrue(result['skipped'])
         with TemporaryDirectory() as directory, patch('arcgen.checks.run',return_value=(1,'install failed')):
             self.assertFalse(browser_check.install(Path(directory))['ok'])
 

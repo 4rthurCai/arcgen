@@ -8,8 +8,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from arcgen import browser_check, checks, codegen, contract, lint, llm, log, requirements, scaffold, spec as specs, vision
-from arcgen.config import COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS, ROLE_REPAIR_ROUNDS
+from arcgen import acceptance, agent, browser_check, checks, codegen, llm, log, requirements, scaffold, spec as specs, vision
+from arcgen.config import COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS
 from arcgen.parallel import parallel_map
 
 TEMPLATE = Path(__file__).parent / "template"
@@ -27,6 +27,8 @@ class Report:
 
     def stage(self, name: str, **data) -> None:
         now = time.monotonic()
+        if 'seconds' in data:
+            data['work_seconds'] = data.pop('seconds')  # parallel work must not overwrite stage wall time
         self.data["stages"][name] = {"seconds": round(now - self.stage_started, 1), **data}
         self.stage_started = now
         log.info(f"stage {name} done: {json.dumps(data, ensure_ascii=False)[:300]}")
@@ -92,68 +94,10 @@ def _guarded(function, *args) -> dict:
         return {"checker_error": f"{type(error).__name__}: {error}", "counts": {}}
 
 
-def _role_problems(spec, output, result: dict, tree=None) -> dict[str, list[str]]:
-    """Contract problems plus label lints, grouped by the module that owns each file."""
-    problems = {module: list(messages) for module, messages in (result.get("problems") or {}).items()}
-    required = contract.state_values(tree).get('current', []) if tree is not None else []
-    for path, messages in lint.current_files(output, required).items():
-        module = codegen.owner_of(spec, path)
-        if module is not None:
-            problems.setdefault(module['id'], []).extend(messages)
-    for path, messages in lint.label_problems(output).items():
-        module = codegen.owner_of(spec, path)
-        if module is not None:
-            problems.setdefault(module["id"], []).extend(messages)
-    for path, messages in lint.interop_files(output).items():
-        module = codegen.owner_of(spec, path)
-        if module is not None:
-            problems.setdefault(module['id'], []).extend(messages)
-    return problems
-
-
-def _roles(spec, tree, descriptions, output) -> dict:
-    history, repairs, problems = [], [], {}
-    for attempt in range(ROLE_REPAIR_ROUNDS + 1):
-        result = contract.check(output, spec, tree)
-        problems = _role_problems(spec, output, result, tree)
-        labels = sum(1 for messages in problems.values() for message in messages if "<label>" in message)
-        interop = sum('forbidden cross-module primitive' in message for messages in problems.values() for message in messages)
-        history.append({**(result.get("counts") or {}), "label_lints": labels, 'interop_lints': interop})
-        log.info(f"role check round {attempt}: {history[-1]}")
-        (output / ".arcgen" / "contract.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-        if not problems or attempt == ROLE_REPAIR_ROUNDS or remaining() < 300:
-            break
-        repairs.append(_repair_round(spec, tree, descriptions, output, problems, f"role-fix{attempt + 1}"))
-    return {"history": history, "repairs": repairs, "remaining": problems,
-        "extracted_pairs": result.get("extracted_pairs", 0), "checker_error": result.get("checker_error")}
-
-
-def _build_and_smoke(spec, tree, descriptions, output) -> dict:
-    result = {}
-    for attempt in range(2):
-        code, text = checks.build(output)
-        result["build_exit"] = code
-        if code != 0:
-            mentioned = {path: [text[-3000:]] for path in set(re.findall(r"((?:frontend|backend)/src/[\w/.-]+\.tsx?)", text))}
-            grouped = _attribute(spec, mentioned or {"": [text[-3000:]]})
-            if attempt == 0 and grouped and remaining() > 300:
-                _repair_round(spec, tree, descriptions, output, grouped, "build-fix")
-                continue
-            result["build_log"] = text[-2000:]
-            return result
-        smoke = checks.smoke(output, spec)
-        result["smoke"] = smoke
-        if smoke["ok"] or attempt == 1 or remaining() < 300:
-            return result
-        grouped = {}
-        for problem in smoke.get("problems", []):
-            module_id = problem.split(":", 1)[0]
-            if any(module["id"] == module_id for module in spec["modules"]):
-                grouped.setdefault(module_id, []).append(f"Runtime failure: {problem}\nServer log:\n{smoke.get('log', '')[-1500:]}")
-        if not grouped:
-            return result
-        _repair_round(spec, tree, descriptions, output, grouped, "smoke-fix")
-    return result
+def _build_and_smoke(output, spec) -> dict:
+    code, text = checks.build(output)
+    return {'build_exit':code, 'build_log':text if code else '',
+        'smoke':checks.smoke(output, spec) if not code else {}}
 
 
 def _cleanup(output: Path) -> None:
@@ -179,7 +123,7 @@ def run(requirements_dir: Path, output: Path) -> dict:
 
 
 def _run(requirements_dir: Path, output: Path, report: Report) -> None:
-    with ThreadPoolExecutor(max_workers=2, thread_name_prefix="install") as background:
+    with ThreadPoolExecutor(max_workers=3, thread_name_prefix="background") as background:
         install = background.submit(checks.npm_install, output)
         browser_install = background.submit(_guarded, browser_check.install, output)
         tree = requirements.load(requirements_dir)
@@ -190,6 +134,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         (output / ".arcgen" / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
         scaffold.write(output, spec)
         report.stage("spec", modules=len(spec["modules"]), tables=len(spec["tables"]))
+        tests = background.submit(acceptance.generate, tree, output, browser_install, descriptions)
         modules = codegen.generate_all(spec, tree, descriptions, output)
         failed = [module for module in spec["modules"] if modules[module["id"]]["status"] != "ok"]
         if failed and remaining() > 600:
@@ -202,35 +147,21 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         if install_code != 0:
             report.stage("install", exit=install_code, log=install_log)
             return
-        report.stage("roles", **_guarded(_roles, spec, tree, descriptions, output))
         report.stage("compile", **_compile(spec, tree, descriptions, output))
-        built = _build_and_smoke(spec, tree, descriptions, output)
+        built = _build_and_smoke(output, spec)
         report.stage("build", **built)
         browser_ready = browser_install.result()
-        report.stage("browser", **_guarded(_browser, spec, tree, descriptions, output, browser_ready, built))
-        final_roles = _guarded(contract.check, output, spec, tree)
-        (output / ".arcgen" / "contract-final.json").write_text(json.dumps(final_roles, indent=2), encoding="utf-8")
-        report.stage("roles_final", counts=final_roles.get("counts", {}), checker_error=final_roles.get("checker_error"))
-
-
-def _browser(spec, tree, descriptions, output, installed, built) -> dict:
-    if not installed.get('ok') or built.get('build_exit') != 0:
-        return {'skipped': True, 'install': installed, 'reason': 'harness unavailable or build failed'}
-    history, repairs, rebuild = [], [], None
-    result = {}
-    for attempt in range(2):
-        if remaining() < 60:
-            return {'skipped': True, 'reason': 'deadline', 'history': history, 'repairs': repairs}
-        result = browser_check.check(output, spec, tree, f'browser-{attempt}', min(300, remaining() - 20))
-        history.append(result.get('counts', {}))
-        if not result.get('problems') or attempt == 1 or remaining() < 300:
-            break
-        repairs.append(_repair_round(spec, tree, descriptions, output, result['problems'], 'browser-fix'))
-        compile_result = _compile(spec, tree, descriptions, output)
-        code, text = checks.build(output)
-        rebuild = {'compile': compile_result, 'build_exit': code, 'log': text[-2000:] if code else ''}
-        if code:
-            break
-    return {'install': installed, 'history': history, 'repairs': repairs, 'rebuild': rebuild,
-        'remaining': result.get('problems', {}), 'checker_error': result.get('checker_error'),
-        'auth': result.get('auth'), 'routes': result.get('routes', [])}
+        generated = tests.result()
+        report.stage('acceptance_generation', **generated)
+        if not browser_ready.get('ok') or not generated.get('listed'):
+            report.stage('agent', skipped=True, reason='no executable tests', install=browser_ready)
+            return
+        initial = acceptance.run(output, tree, 'initial', rebuild=built['build_exit'] != 0,
+            timeout=max(1,min(600,remaining()-20)))
+        report.stage('acceptance_initial', **initial)
+        checker = agent.Tools(output, spec, tree, initial, remaining)
+        evidence = {'checks':_guarded(checker.check)}
+        if built['build_exit'] == 0 and remaining() > 90:
+            evidence['browser'] = _guarded(browser_check.check, output, spec, tree, 'browser-initial', min(120,remaining()-30))
+        report.stage('agent', **_guarded(agent.run, output, spec, tree, initial, evidence, remaining))
+        report.stage('final', **_build_and_smoke(output, spec))

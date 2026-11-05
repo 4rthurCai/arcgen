@@ -73,6 +73,16 @@ class CachedTokensTest(unittest.TestCase):
 
 
 class CapacityTest(unittest.TestCase):
+    def test_tools_and_reasoning_content_rejections_are_distinct(self):
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        for message,kind in [('tools unsupported',llm.ToolsUnsupported),('reasoning_content unsupported',llm.ReasoningRejected)]:
+            error = APIStatusError(message,response=SimpleNamespace(status_code=400,request=request,headers={}),body=None)
+            client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=Mock(side_effect=error))))
+            with patch.object(llm,'client',return_value=client), self.assertRaises(kind):
+                llm._complete([], 'fake-tools', False, tools=[{'type':'function'}])
+            self.assertEqual(client.chat.completions.create.call_count,1)
+
     def test_sdk_retries_are_disabled(self):
         with patch.dict('os.environ', {'OPENAI_BASE_URL': 'https://fixture.invalid', 'OPENAI_API_KEY': 'fixture'}), \
                 patch.object(llm, 'OpenAI') as constructor:
