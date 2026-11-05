@@ -10,6 +10,13 @@ iterates (91 steps, 8.68M cached / 53K uncached input, 101K output) until its te
 behavior; our repairs only see "control exists". At equal pass rate, half the cost scores about 8% higher,
 so the target is parity in pass rate with a much smaller agent.
 
+Root problem this round fixes: we never execute a business flow. Static and browser checks only prove that a
+control exists; every recent platform loss was a flow that broke after a click (login confirmed by an exact
+user name, a note moved to Trash, a sidebar filter's selected state). The core deliverable is therefore:
+run every scenario's Given/When/Then through the real UI against the built app, and turn each failure into
+evidence a fix can act on. The fix loop exists only to consume that evidence; if time runs short, items 1 and
+the `run_tests` evidence come first.
+
 Principle: proportional effort ("no cannon for a mosquito"). No harness runtime or SDK, no bash tool, no
 subagents, no referee suite, no new dependencies (Playwright 1.64.1 is already in `.arcgen/harness`). Budgets
 scale with the number of scenarios; stop the moment the tests pass. New code stays under about 500 lines.
@@ -46,8 +53,10 @@ Pipeline after this round: vision -> spec -> scaffold -> [module codegen || acce
    - Writes are limited to model-owned paths of ANY module (union of `spec.owns`), so the agent can fix
      cross-module problems; compiler-owned files and the tests are read-only. Interop lint rejection applies.
    - `run_tests` rebuilds when sources changed, starts the server on a fresh database and runs the selected
-     tests with zero retries; it returns per failing test the step, locator, error, and a trimmed ARIA
-     snapshot; full output is spilled. `check()` returns tsc errors plus the role contract, label, interop and
+     tests with zero retries. Per failing test it returns what a person would need to fix the flow: the
+     scenario step that failed, the locator and error, the URL, a trimmed ARIA snapshot at the failure, browser
+     console errors, failed API responses with status and body, and the server log tail. Deduplicate repeated
+     errors across tests; full output is spilled. `check()` returns tsc errors plus the role contract, label, interop and
      aria-current lint problems. The first user message includes the initial test failures and `check()` output.
    - `dispute_test` excludes a test the agent shows contradicts the requirement text; at most 10% of tests;
      every dispute is logged with its reason.
