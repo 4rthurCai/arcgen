@@ -88,6 +88,7 @@ def _parser(module: dict, required: bool):
 
 def generate_module(spec: dict, module: dict, tree, descriptions: dict, output: Path) -> list[str]:
     user = _prefix(spec) + _module_context(spec, module, tree, descriptions)
+    log.record("module_prompt", module=module["id"], system=CONVENTIONS, user=user)
     written = llm.ask_text(CONVENTIONS, user, f"module {module['id']}", _parser(module, required=True))
     files.write(output, written)
     return list(written)

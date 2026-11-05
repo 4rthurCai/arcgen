@@ -156,7 +156,7 @@ def validate(spec: dict, tree: Tree) -> dict:
     problems = _problems_tables(spec) + _problems_auth_seed(spec) + _problems_modules(spec, tree)
     spec.pop("_columns", None)
     if problems:
-        raise ValueError("Contract problems:\n- " + "\n- ".join(problems[:40]))
+        raise ValueError("Contract problems:\n- " + "\n- ".join(problems))
     return spec
 
 

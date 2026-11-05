@@ -1,0 +1,63 @@
+"""Exercise model repair and usage through a fake chat client, with no network."""
+
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+from arcgen import files, llm
+
+
+def response(content, finish='stop'):
+    return SimpleNamespace(usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5),
+        choices=[SimpleNamespace(message=SimpleNamespace(content=content), finish_reason=finish)])
+
+
+class ModelRepairTest(unittest.TestCase):
+    def setUp(self):
+        self.client = Mock()
+        for name, value in [('client', self.client), ('USAGE', llm.Usage()),
+                            ('_reasoning', {'supported': True}), ('_json_mode', {'supported': True})]:
+            patcher = patch.object(llm, name, return_value=value) if name == 'client' else patch.object(llm, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = patch.object(llm.log, 'record')
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_json_repairs_truncation_parse_and_validation_errors(self):
+        self.client.chat.completions.create.side_effect = [response('{}', 'length'), response('{broken'),
+                                                          response('{}'), response('```json\n{"valid":true}\n```')]
+        def validate(value):
+            if not value.get('valid'):
+                raise ValueError('valid is required')
+            return value
+        result = llm.ask_json('system', 'user', 'fake', validate, attempts=4)
+        self.assertEqual(result, {'valid': True})
+        calls = self.client.chat.completions.create.call_args_list
+        for call, reason in zip(calls[1:], ['truncated', 'Expecting property', 'valid is required']):
+            self.assertIn(reason, call.kwargs['messages'][-1]['content'])
+            self.assertEqual(len(call.kwargs['messages']), 4)
+        self.assertEqual(llm.usage_summary()['calls'], 4)
+        self.assertEqual(llm.usage_summary()['prompt_tokens'], 40)
+        self.assertEqual(llm.usage_summary()['completion_tokens'], 20)
+
+    def test_json_exhaustion_and_non_object(self):
+        self.client.chat.completions.create.return_value = response('[]')
+        with self.assertRaisesRegex(llm.ModelError, 'after 2 attempts.*JSON object'):
+            llm.ask_json('system', 'user', 'fake', attempts=2)
+        self.assertEqual(self.client.chat.completions.create.call_count, 2)
+
+    def test_text_repairs_truncation_missing_blocks_and_unowned_path(self):
+        self.client.chat.completions.create.side_effect = [response('partial', 'length'), response('no blocks'),
+            response('=== FILE: wrong.ts\nx\n=== END FILE'), response('=== FILE: good.ts\nvalid\n=== END FILE')]
+        result = llm.ask_text('system', 'user', 'fake', files.checked_parse(lambda p: p == 'good.ts'), attempts=4)
+        self.assertEqual(result, {'good.ts': 'valid\n'})
+        calls = self.client.chat.completions.create.call_args_list
+        for call, reason in zip(calls[1:], ['truncated', 'blocks', 'not yours']):
+            self.assertIn(reason, call.kwargs['messages'][-1]['content'])
+            self.assertNotIn('response_format', call.kwargs)
+
+    def test_text_exhaustion(self):
+        self.client.chat.completions.create.return_value = response('')
+        with self.assertRaisesRegex(llm.ModelError, 'after 2 attempts'):
+            llm.ask_text('system', 'user', 'fake', files.parse_blocks)

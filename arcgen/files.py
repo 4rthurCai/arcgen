@@ -1,7 +1,7 @@
 """Multi-file text blocks exchanged with the model, and guarded writes into the output tree."""
 
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 FORMAT = """Output format: one block per file, nothing outside the blocks.
 === FILE: <relative/path>
@@ -16,11 +16,14 @@ _FENCE = re.compile(r"^```[a-zA-Z]*\n(.*)\n```\s*$", re.S)
 def parse_blocks(text: str) -> dict[str, str]:
     files = {}
     for match in _BLOCK.finditer(text):
+        path = match.group("path").strip()
+        if PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts or "\\" in path:
+            raise ValueError(f"Unsafe file path: {path}")
         body = match.group("body")
         fenced = _FENCE.match(body.strip("\n"))
         if fenced:
             body = fenced.group(1)
-        files[match.group("path").strip().lstrip("./")] = body.rstrip() + "\n"
+        files[str(PurePosixPath(path))] = body.rstrip() + "\n"
     if not files:
         raise ValueError("No '=== FILE: path' blocks were found")
     return files
