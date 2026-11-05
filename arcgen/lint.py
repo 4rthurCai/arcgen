@@ -1,5 +1,6 @@
 """Deterministic accessibility lints for patterns the role contract cannot see (unannotated prose names)."""
 
+import json
 import re
 from pathlib import Path
 
@@ -19,6 +20,38 @@ def interop_problems(source: str, relative: str) -> list[str]:
         f'{match[0]}. Implement shared actions in their bound owner. For Layout-to-page state use declared '
         'url_state with navigate/useSearchParams; use React props/state/refs inside one module.'
         for match in INTEROP.finditer(code)]
+
+
+ARIA_CURRENT = re.compile(r'aria-current=(?:"(?P<plain>[^"]*)"|\{(?P<expr>[^{}]*)\})')
+QUOTED = re.compile(r'"([^"]*)"|\'([^\']*)\'')
+
+
+def current_problems(source: str, relative: str, required: list[str]) -> list[str]:
+    """Tests read aria-current literally: current=true is "true", never "page" (and the reverse)."""
+    if not required:
+        return []
+    allowed, problems = set(required) | {"false"}, []
+    for match in ARIA_CURRENT.finditer(source):
+        values = ([match["plain"]] if match["plain"] is not None
+            else [a or b for a, b in QUOTED.findall(match["expr"])] or ["true"])  # React renders booleans as "true"
+        wrong = sorted(set(values) - allowed)
+        if wrong:
+            line = source.count("\n", 0, match.start()) + 1
+            problems.append(f'{relative}:{line}: aria-current uses {", ".join(json.dumps(v) for v in wrong)}; the '
+                f'source requires current={"/".join(required)}, so set aria-current="{required[0]}" on the '
+                'selected item and omit it (or "false") elsewhere.')
+    return problems
+
+
+def current_files(output: Path, required: list[str]) -> dict[str, list[str]]:
+    result = {}
+    for root in ['frontend/src/pages', 'frontend/src/components']:
+        for path in sorted((output / root).rglob('*.tsx')):
+            relative = str(path.relative_to(output))
+            messages = current_problems(path.read_text(encoding='utf-8', errors='replace'), relative, required)
+            if messages:
+                result[relative] = messages
+    return result
 
 
 def interop_files(output: Path) -> dict[str, list[str]]:

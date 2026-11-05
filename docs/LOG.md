@@ -815,3 +815,34 @@ and checked for its allowed roots and absence of keys/generated output.
   The fallback now validates with `strict=False`: oversized modules are accepted (they already generate
   in stages via `module_budget.needs_split`) and invalid url_state entries are dropped. Earlier attempts
   stay strict. One unit test added; full suite 82/82 with Node 24 and `ARC_NODE_TESTS=1`. No paid run.
+
+## Platform runs with agent-8d84932 (2026-11-05)
+
+| Task | Run | Passed | Cost CNY | Score | Time |
+|---|---|---:|---:|---:|---|
+| BookStack | 25336bb6bf3c | 24/35 | 1.1688 | 84.64 | 7m44s |
+| Keep | 3a1ade4e0b01 | 19/33 | 1.8068 | 66.47 | 15m02s |
+
+BookStack: every test that logs in through the UI failed (2.2, 3.1, 6.1 draft, 6.2, 7.1 x2, 8.1 x2, 8.2).
+The post-test database has 9 sessions about 11 s apart and no row any of those tests would create, so
+login succeeded and each test then timed out. Layout rendered `<span><span aria-hidden>B</span>{user.name}</span>`;
+the 32/35 run had `<span>{user.nickname}</span>`. Verified locally with Playwright 1.64.1: on the new
+markup `getByText('BookStack User', {exact: true})` and `/^BookStack User$/` find 0 elements (old markup: 1),
+so the login helper's exact user-name check never passes. Shelf 4.3 cancel and 4.4 confirm still fail.
+
+Keep: Round 5 fixed note creation, archive and undo (status naming is now confirmed). New failures:
+- 1.1 x2 and 3.2 x3: the sidebar used `aria-current="page"`; the source says current=true and the 22/33
+  run used `"true"`. StackOverflow says current=page, so the value must come from the source.
+- 2.4 move/dismiss and 2.5 x3 (failed in every run): TrashPage rendered deleted notes as plain divs. The
+  `"{title}"(role=region)` pair belongs to REQ-2.1 (notes), so the trash module never saw it.
+- Still open: 2.8 remove label, 3.3 rename/delete label, 4.1 suggested label filter.
+
+Fixes (no paid run):
+- `contract.state_values` / `shared_items` / `shared_context`: source ARIA state values (current, pressed,
+  expanded, ...) and placeholder-named item regions go into every module prompt.
+- `lint.current_problems`: aria-current values that differ from the source's current=... go to the static
+  repair stage.
+- Browser check: when signed in, a seeded display name that appears in header/nav only merged with other
+  text is a repair problem for the Layout owner.
+- Conventions: displayed text is the whole text of its own element; ARIA state values follow the source.
+Tests 86/86 with Node 24 and `ARC_NODE_TESTS=1`.

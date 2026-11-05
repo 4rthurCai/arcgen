@@ -23,17 +23,52 @@ EXAMPLES = {
 }
 
 
+STATE = re.compile(r'\b(current|pressed|expanded|selected|checked)=(true|false|page|step|location|date|time|mixed)\b', re.I)
+ITEM_ROLES = {"region", "row", "listitem", "article"}
+
+
+def _texts(node) -> list[str]:
+    texts = [node.text]
+    for scenario in node.scenarios:
+        for step in scenario.get("steps") or []:
+            texts += [str(value) for key, value in step.items() if key.lower() in {"given", "when", "then"}]
+    return texts
+
+
 def extract(tree) -> list[dict]:
     pairs = []
     for rid, node in tree.nodes.items():
-        texts = [node.text]
-        for scenario in node.scenarios:
-            for step in scenario.get("steps") or []:
-                texts += [str(value) for key, value in step.items() if key.lower() in {"given", "when", "then"}]
-        for text in texts:
+        for text in _texts(node):
             pairs += [{"requirement": rid, "name": name, "role": role.lower()}
                 for name, role in PAIR.findall(text)]
     return pairs
+
+
+def state_values(tree) -> dict[str, list[str]]:
+    """ARIA state values the source names: Keep says current=true, StackOverflow current=page."""
+    found = {}
+    for node in tree.nodes.values():
+        for text in _texts(node):
+            for attribute, value in STATE.findall(text):
+                found.setdefault(attribute.lower(), set()).add(value.lower())
+    return {attribute: sorted(values) for attribute, values in sorted(found.items())}
+
+
+def shared_items(tree) -> list[dict]:
+    """Repeated items named only by a placeholder ("{title}"(role=region)) look the same in every list."""
+    return [pair for pair in index(tree).values()
+        if pair["role"] in ITEM_ROLES and re.fullmatch(r"\{[^{}]+\}", pair["name"])]
+
+
+def shared_context(tree) -> str:
+    states = state_values(tree)
+    lines = [f'- aria-{attribute}: use exactly {" or ".join(json.dumps(v) for v in values)} as the source says'
+        for attribute, values in states.items()]
+    lines += [f'- {json.dumps(p["name"])}(role={p["role"]}) from {p["requirement"]}: EVERY module that lists these '
+        'items (active, archived, trash, search, filtered lists) renders each one with this role and name '
+        '(region: <section aria-label={item.title}>), with that item\'s content and controls inside.'
+        for p in shared_items(tree)]
+    return "\n".join(lines) or "(none)"
 
 
 def index(tree) -> dict[str, dict]:

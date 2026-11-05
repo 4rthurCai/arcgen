@@ -55,7 +55,12 @@ async function run() {
   const signed = await browser.newContext({baseURL: input.url});
   const auth = await data.authenticate(signed).catch(error => ({ok: false, reason: clean(error.message)}));
   const contexts = [['anonymous', anonymous], ...(auth.ok ? [['authenticated', signed]] : [])];
-  const records = [], routes = [], observations = [], problems = {}, evidenceCounts = {};
+  const records = [], routes = [], observations = [], problems = {}, evidenceCounts = {}, mergedNames = new Set();
+  // A seeded display name in the shell must be the exact text of one element (tests use exact getByText).
+  const account = (input.spec.seed || []).find(s => s.table === input.spec.auth?.userTable)?.rows?.[0] || {};
+  const displayNames = [...new Set(Object.entries(account).filter(([key, value]) =>
+    /^(?:name|nickname|display_?name|full_?name)$/i.test(key) && typeof value === 'string' && value.trim()
+    && value !== account[input.spec.auth?.loginField]).map(([, value]) => value.trim()))];
   const add = (owner, message) => { if (owner) (problems[owner] ||= []).push(clean(message)); };
   try {
     if (input.spec.auth && !auth.ok && auth.owner) add(auth.owner,
@@ -97,6 +102,11 @@ async function run() {
         const view = {page: definition.component, route: target.url, state, url: page.url(), console: consoleErrors,
           api_errors: apiErrors, navigation_error: navigationError};
         view.snapshot = clean(await page.locator('body').ariaSnapshot({timeout: 1500}).catch(() => '')).slice(0, 5000);
+        if (state === 'authenticated') for (const shown of displayNames) {
+          const shell = page.locator('header, nav, [role="banner"], [role="navigation"]');
+          if (await shell.getByText(shown).count().catch(() => 0)
+              && !await page.getByText(shown, {exact: true}).count().catch(() => 0)) mergedNames.add(shown);
+        }
         const unresolved = [];
         async function observe(probe, name, itemName, phase='initial') {
           const key = `${probe.id}\n${name}\n${itemName || ''}`;
@@ -178,10 +188,15 @@ async function run() {
       }
       routes.push({page: definition.component, route: target.url, states: contexts.map(c => c[0])});
     }
+    const shellOwner = input.spec.modules.find(m => m.layout)?.id;
+    for (const shown of mergedNames) add(shellOwner, `The signed-in user's name ${JSON.stringify(shown)} appears in the ` +
+      'header/navigation only merged with other text (an initial, icon glyph or label in the same element), so exact ' +
+      'text matching cannot find it. Render it as the whole text of its own element, e.g. <span>{user.name}</span>, ' +
+      'and move initials/icons into sibling elements.');
     return {counts: {checks: records.length, ...Object.fromEntries(['present','missing','ambiguous','misplaced','unverified']
       .map(status => [status, records.filter(r => r.status === status).length])),
       routes: routes.filter(r => !r.skipped).length, skipped_routes: routes.filter(r => r.skipped).length},
-      auth, fixtures: data.notes, records, routes, observations, problems};
+      auth, fixtures: data.notes, merged_names: [...mergedNames], records, routes, observations, problems};
   } finally { data.close(); await browser.close(); }
 }
 run().then(result => fs.writeFileSync(input.result, JSON.stringify(result, null, 2))).catch(error => {

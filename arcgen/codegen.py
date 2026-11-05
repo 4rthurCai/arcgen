@@ -46,6 +46,12 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   Password fields are type="password". Dropdowns are native <select>. Radio groups are
   <div role="radiogroup" aria-label="..."> containing labelled radio inputs.
 - Navigation uses <Link to> (anchors with href); actions use <button type=...>.
+- Text the requirements say is visibly displayed (the signed-in user's name, an item title, a count) is
+  the whole text of its own element, e.g. <span>{user.name}</span>. Put avatar initials, icons and badges
+  in SIBLING elements, never inside that element: tests match the exact text of one element.
+- State attributes use the exact value the source names: current=true means aria-current="true" (not
+  "page"); current=page means aria-current="page". Toggles expose aria-pressed and disclosures
+  aria-expanded as "true"/"false".
 - A list entry that opens an item (`"{item name}"(role=button)` or a link) has exactly the item's name as its
   accessible name: put only the name inside the control (or aria-label={item.name}); descriptions, dates,
   counts and badges go outside the control.
@@ -148,6 +154,7 @@ def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
         f"Exact role/name checklist:\n{contract.checklist(tree, module, list(checklist.values()))}\n"
         f"Page-specific UI bindings (another page never counts):\n{chr(10).join(bindings) or '(none)'}\n"
         f"Your URL state contract (writer/reader and values are fixed):\n{compact(url_state)}\n"
+        f"Source-wide conventions every module follows:\n{contract.shared_context(tree)}\n"
         f"Widget contracts:\n{chr(10).join(widgets) or '(none)'}\n"
         f"Reference screenshots:\n{vision.summary(descriptions, references) or '(none)'}\n")
 

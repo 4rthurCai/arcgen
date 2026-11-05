@@ -21,6 +21,17 @@ class RoleContractTest(unittest.TestCase):
             [('Create Group', 'button'), ('Group list', 'region'), ('Title', 'textbox'), ('Saved', 'status')])
         self.assertTrue(all(p['requirement'] == 'FEATURE' for p in contract.extract(tree)))
 
+    def test_shared_context_lists_source_states_and_placeholder_items_for_every_module(self):
+        tree = tree_with('Each note is a "{title}"(role=region) with "Open {title}"(role=button). The selected '
+            'action exposes current=true; Toggle reports expanded=false.')
+        tree.nodes['FEATURE'].scenarios = [{'steps': [{'Then': 'Toggle reports expanded=true.'}]}]
+        self.assertEqual(contract.state_values(tree), {'current': ['true'], 'expanded': ['false', 'true']})
+        self.assertEqual([p['name'] for p in contract.shared_items(tree)], ['{title}'])
+        context = contract.shared_context(tree)
+        self.assertIn('aria-current: use exactly "true"', context)
+        self.assertIn('"{title}"(role=region) from FEATURE: EVERY module', context)
+        self.assertEqual(contract.shared_context(tree_with('"Save"(role=button)')), '(none)')
+
     def test_sample_without_explicit_annotations_is_not_guessed(self):
         tree = requirements.load(Path(__file__).resolve().parents[1] / 'input')
         self.assertEqual(contract.extract(tree), [])

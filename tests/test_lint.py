@@ -82,3 +82,20 @@ class InteropLintTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('window.dispatchEvent(event)')
             self.assertEqual(list(lint.interop_files(Path(root))), ['frontend/src/components/items/events.ts'])
+
+
+class CurrentStateLintTest(unittest.TestCase):
+    """aria-current must carry the literal value the source names (Keep: true, StackOverflow: page)."""
+    SOURCE = ('<button aria-current={current ? "page" : undefined}/>\n<button aria-current={current}/>\n'
+        '<a aria-current="true"/>\n')
+
+    def test_page_is_flagged_when_source_says_true(self):
+        flagged = lint.current_problems(self.SOURCE, 'Layout.tsx', ['true'])
+        self.assertEqual([m.split(':')[1] for m in flagged], ['1'])
+
+    def test_true_and_booleans_are_flagged_when_source_says_page(self):
+        flagged = lint.current_problems(self.SOURCE, 'Layout.tsx', ['page'])
+        self.assertEqual([m.split(':')[1] for m in flagged], ['2', '3'])
+
+    def test_no_source_state_means_no_lint(self):
+        self.assertEqual(lint.current_problems(self.SOURCE, 'Layout.tsx', []), [])

@@ -92,9 +92,14 @@ def _guarded(function, *args) -> dict:
         return {"checker_error": f"{type(error).__name__}: {error}", "counts": {}}
 
 
-def _role_problems(spec, output, result: dict) -> dict[str, list[str]]:
+def _role_problems(spec, output, result: dict, tree=None) -> dict[str, list[str]]:
     """Contract problems plus label lints, grouped by the module that owns each file."""
     problems = {module: list(messages) for module, messages in (result.get("problems") or {}).items()}
+    required = contract.state_values(tree).get('current', []) if tree is not None else []
+    for path, messages in lint.current_files(output, required).items():
+        module = codegen.owner_of(spec, path)
+        if module is not None:
+            problems.setdefault(module['id'], []).extend(messages)
     for path, messages in lint.label_problems(output).items():
         module = codegen.owner_of(spec, path)
         if module is not None:
@@ -110,7 +115,7 @@ def _roles(spec, tree, descriptions, output) -> dict:
     history, repairs, problems = [], [], {}
     for attempt in range(ROLE_REPAIR_ROUNDS + 1):
         result = contract.check(output, spec, tree)
-        problems = _role_problems(spec, output, result)
+        problems = _role_problems(spec, output, result, tree)
         labels = sum(1 for messages in problems.values() for message in messages if "<label>" in message)
         interop = sum('forbidden cross-module primitive' in message for messages in problems.values() for message in messages)
         history.append({**(result.get("counts") or {}), "label_lints": labels, 'interop_lints': interop})

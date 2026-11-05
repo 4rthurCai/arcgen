@@ -100,7 +100,9 @@ const context = {request: {post: async (url, {data}) => {
                 item='<button>Entry One</button>' if fixed['value'] else '<button>Entry One extra description</button>'
                 action='<button>Open Entry One</button><button>More options</button>'
                 card=f'<section aria-label="Entry One"><h2>Entry One</h2>{action if fixed["value"] else ""}</section>'
-                html=f'<header><nav>{nav}</nav></header><main>{create}{item}{card}{"" if fixed["value"] else action}'
+                user=('<span>Fixture User</span>' if fixed['value'] else
+                    '<span><span aria-hidden="true">F</span>Fixture User</span>') if signed else ''
+                html=f'<header><nav>{nav}{user}</nav></header><main>{create}{item}{card}{"" if fixed["value"] else action}'
                 if not fixed['value'] and self.path=='/other' and not signed:html+='<a href="/login">Sign in</a>'
                 html+='</main>'
                 html+='<div id="labels"></div><script>const labels=[{name:"Reminders"}]; labels.forEach(l=>{const b=document.createElement("button");b.textContent=l.name;document.querySelector("#labels").append(b)});</script>'
@@ -112,7 +114,7 @@ const context = {request: {post: async (url, {data}) => {
                 output=Path(directory)
                 self.assertTrue(browser_check.install(output)['ok'])
                 spec={'auth':{'userTable':'users','loginField':'email','passwordColumn':'password'},
-                    'seed':[{'table':'users','rows':[{'id':1,'email':'fixture@example.test','password':'FixturePassword'}]}],
+                    'seed':[{'table':'users','rows':[{'id':1,'email':'fixture@example.test','password':'FixturePassword','name':'Fixture User'}]}],
                     'tables':[{'name':'items','columns':[]},{'name':'users','columns':[]}],
                     'modules':[{'id':'all','layout':True,'endpoints':[{'method':'POST','path':'/api/login'}]}]}
                 def probe(id,name,role='button',**extra):return {'id':id,'name':name,'role':role,'owner':'all',**extra}
@@ -129,6 +131,8 @@ const context = {request: {post: async (url, {data}) => {
                 self.assertEqual(before['counts']['present'],1,before)
                 self.assertEqual(before['counts']['ambiguous'],1,before)
                 self.assertIn('page',before['problems'])
+                self.assertEqual(before['merged_names'],['Fixture User'])
+                self.assertTrue(any('Fixture User' in m for m in before['problems']['all']))
                 fixed['value']=True
                 after=browser_check.execute(output,manifest,f'http://127.0.0.1:{server.server_port}',None,'after')
                 self.assertEqual(after['counts']['present'],7,after)
