@@ -52,6 +52,9 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   for exact visible names and roles. Do not invent alternate labels or change capitalization.
 - Implement your assigned widgets as default exports with no props. Read useParams/useSession/the API
   inside them. Import and render EVERY widget hosted on your pages, at the location its purpose names.
+  Render hosted widgets for every visitor: never inside your own signed-in/signed-out branches or early
+  returns, because the widget's requirement may apply to anonymous visitors. Each widget decides its own
+  visibility from its own requirement (a widget for signed-in users returns null when signed out).
   The widget owner implements those controls/lists/effects; do not duplicate that UI in the host page.
   A checklist can mention UI provided by another declared widget on the same host. Respect its owner;
   keep that widget mounted instead of recreating its controls in your module.

@@ -428,3 +428,14 @@ unavailable when looking for the earlier Keep run link; no URL or new Keep score
   problem. No flags on earlier BookStack or dev outputs, one on the platform pattern.
 - Page chain (6.1 x2, 6.2, 6.4 x2, 9.1; 6 tests): static reading found no defect (routes, SQL columns,
   request body, list shape and widget placement all agree). Needs a runtime reproduction.
+- Runtime reproduction on the downloaded workspace (`f68920109a0f-template.zip`, built locally with Node 24, our own
+  Playwright scripts written from the scenario text, 10 s timeout):
+  - Shelf list: the entry's accessible name is `Benchmark Bootstrap Shelf Entry shelf for the New Shelf
+    creation action.`; exact selection times out after 10 s, matching the platform error. Confirmed.
+  - 9.1: an anonymous visitor's `/` shows a welcome message only. `HomePage` returns early when signed out, so the
+    hosted `HomeRecentlyUpdatedWidget` never renders, while the requirement places that region on the homepage for
+    everyone. Added the convention that hosts render widgets for every visitor and each widget decides its
+    own visibility.
+  - 6.1 publish, 6.1 draft (login, Save Draft, My Recent Drafts) and 6.4 read and reopen editor all PASS
+    locally, including under `page.clock.install`/`setFixedTime` at 2026-10-06T12:00:00Z. The hidden steps for
+    6.1, 6.2 and 6.4 must differ from this reading of the scenarios; the cause is unknown.
