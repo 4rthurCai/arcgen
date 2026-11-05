@@ -1,0 +1,87 @@
+"""Load requirements.yaml into a tree and render compact requirement text for prompts."""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+
+@dataclass
+class Requirement:
+    id: str
+    name: str
+    text: str
+    parent: str | None
+    images: list[dict] = field(default_factory=list)
+    scenarios: list[dict] = field(default_factory=list)
+    children: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Tree:
+    root: str
+    nodes: dict[str, Requirement]
+
+    @property
+    def leaves(self) -> list[str]:
+        return [rid for rid, node in self.nodes.items() if not node.children]
+
+    def image_references(self) -> list[str]:
+        seen = {}
+        for node in self.nodes.values():
+            for image in node.images:
+                seen.setdefault(image["reference"], None)
+        return list(seen)
+
+    def lineage(self, rid: str) -> list[str]:
+        chain = []
+        while rid is not None:
+            chain.append(rid)
+            rid = self.nodes[rid].parent
+        return chain[::-1]
+
+
+def load(directory: Path) -> Tree:
+    root = yaml.safe_load((directory / "requirements.yaml").read_text(encoding="utf-8-sig"))
+    if not isinstance(root, dict):
+        raise ValueError("requirements.yaml must contain a requirement object")
+    nodes: dict[str, Requirement] = {}
+
+    def visit(node: dict, parent: str | None) -> str:
+        rid = str(node.get("id") or f"REQ-{len(nodes) + 1}")
+        description = node.get("description") or {}
+        text = description.get("text", "") if isinstance(description, dict) else str(description)
+        images = description.get("image") or [] if isinstance(description, dict) else []
+        requirement = Requirement(rid, str(node.get("name", "")), str(text).strip(), parent,
+            [image for image in images if isinstance(image, dict) and image.get("reference")],
+            [scenario for scenario in node.get("scenarios") or [] if isinstance(scenario, dict)])
+        nodes[rid] = requirement
+        requirement.children = [visit(child, rid) for child in node.get("children") or [] if isinstance(child, dict)]
+        return rid
+
+    return Tree(visit(root, None), nodes)
+
+
+def render(tree: Tree, ids=None, scenarios: bool = True) -> str:
+    """Render the selected requirements (default: all) with their ancestors for context."""
+    selected = set(tree.nodes) if ids is None else {ancestor for rid in ids for ancestor in tree.lineage(rid)}
+    lines = []
+    for rid, node in tree.nodes.items():
+        if rid not in selected:
+            continue
+        depth = len(tree.lineage(rid)) - 1
+        lines.append(f"{'#' * min(depth + 2, 6)} {rid}: {node.name}")
+        if node.text:
+            lines.append(node.text)
+        for image in node.images:
+            lines.append(f"Reference image {image.get('id', '')}: {image['reference']} (page: {image.get('page', '')})")
+        if scenarios:
+            for scenario in node.scenarios:
+                lines.append(f"Scenario {scenario.get('id', '')}: {scenario.get('name', '')}")
+                for step in scenario.get("steps") or []:
+                    for key in ("Given", "When", "Then"):
+                        value = step.get(key, step.get(key.lower()))
+                        if value:
+                            lines.append(f"  {key}: {value}")
+        lines.append("")
+    return "\n".join(lines).strip() + "\n"

@@ -1,0 +1,66 @@
+# AGENTS.md
+
+CS481 course project: a requirement-compilation agent for ARC-Bench. It reads a requirements directory
+(`requirements.yaml` + reference screenshots) and generates a deployable full-stack web app. Hidden
+Playwright tests score the app; model cost also counts toward the score, so tokens matter as much as
+pass rate.
+
+Your current task is always `docs/PLAN.md` section 0. Do one round at a time and log it in `docs/LOG.md`.
+
+## Platform contract (never break)
+
+- Entry: `python main.py <requirements-dir> --output-dir <out>`; `main.py` and `requirements.txt` sit at the
+  zip root. `main.py` exits 0 even when compilation fails, so a partial app still deploys.
+- Model access only via `OPENAI_BASE_URL` / `OPENAI_API_KEY`. The model name is fixed in
+  `arcgen/config.py` (`deepseek-flash`); the website injects no model name. Never hardcode other URLs or keys.
+- Output: `package.json`, `deploy.sh`, `frontend/`, `backend/`. `deploy.sh` installs, builds and starts the
+  server on `PORT`; the database path comes from `DATABASE_URL`. Write only inside the output directory.
+- Given data in scenarios (e.g. an existing account) is seeded by the app itself at startup from
+  `backend/src/db/tables/seed.json`. The platform does not seed through our code.
+- The zip comes from `scripts/package_agent.py` (git archive with `.gitattributes` export-ignore). It must
+  not contain `.env`, `node_modules`, `.git`, outputs or keys.
+
+## Architecture (`arcgen/`)
+
+| Module | Role |
+|---|---|
+| `config.py` | model, worker counts, token and time budgets (env overrides `ARC_*`) |
+| `llm.py` | one shared client; `ask_json` (spec), `ask_text` (file blocks); usage totals; trace |
+| `requirements.py` | requirement tree loading and prompt rendering |
+| `vision.py` | screenshot -> exact visible UI text, once per image, cached |
+| `spec.py` | global spec prompt + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
+| `scaffold.py` | compiler-owned code from the spec: schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
+| `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
+| `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
+| `pipeline.py` | stage order, background npm install, compile/build/smoke repair, report, cleanup |
+| `template/` | fixed app skeleton; dependency versions are pinned |
+
+Ownership rules: compiler-owned files (`scaffold.owned`) are never written by the model. A module may write
+only `backend/src/routes/<id>.ts`, its `frontend/src/pages/<Component>.tsx`, `frontend/src/components/<id>/**`
+and, for the layout module, `frontend/src/components/Layout.tsx` (`spec.owns`). New cross-module
+facts belong in the spec, not in prompts.
+
+Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and command), `spec.json`,
+`vision.json` and `report.json` (stage timings, usage, remaining errors).
+
+## Local environment
+
+- Python: `uv sync`, then `uv run python ...`. Tests: `uv run python -m unittest discover -s tests`.
+- Node: use Node 24, e.g. `PATH="$HOME/.nvm/versions/node/v24.22.0/bin:$PATH"`. Homebrew Node 26 cannot
+  build better-sqlite3 12.2.0.
+- The shell may set `all_proxy=socks5://...`; run with `env -u all_proxy -u ALL_PROXY` (httpx fails on socks).
+- No-cost integration check of compiler-owned code: `uv run python scripts/dry_scaffold.py /tmp/<dir>`.
+- `.env` holds the model credentials. Never print, copy or commit it. Load it only inside the command
+  that runs the agent: `set -a; . ./.env; set +a; uv run python main.py input --output-dir outputs/<run>`.
+- Local scoring: `uv run python scripts/evaluate.py --app <out> --tests input/tests --seed benchmarks/catalog-filter/seed.py`
+  (that seed script is a no-op; the app seeds itself).
+
+## Rules
+
+- Paid model runs only as section 0 authorizes; report tokens, time and pass rate from `report.json` in the log.
+- Never run `benchmarks/formal/` (git-ignored, large) unless section 0 says so explicitly.
+- Keep files small and focused; prefer deterministic code over prompts for anything checkable.
+- Do not add npm dependencies to the template or Python dependencies without a PLAN entry.
+- No real names, student IDs or keys in code, tests, fixtures or logs. Check logs for `sk-` before sharing.
+- One commit per round (`<type>: <description>`), committed with the repo's git identity. Push to origin is
+  fine; never force-push.

@@ -1,0 +1,145 @@
+"""Chat client for JSON and multi-file text responses, with repair, usage totals and tracing."""
+
+import json
+import os
+import re
+import threading
+import time
+
+from openai import OpenAI, OpenAIError
+
+from arcgen import log
+from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT
+
+JSON_RULE = "Return exactly one JSON object and nothing else (no Markdown fences)."
+
+
+class ModelError(RuntimeError):
+    """The model could not produce an acceptable response within the attempt budget."""
+
+
+class Usage:
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.totals = {"calls": 0, "failed": 0, "prompt_tokens": 0, "completion_tokens": 0, "seconds": 0.0}
+
+    def add(self, usage, seconds: float, failed: bool = False) -> None:
+        with self.lock:
+            self.totals["calls"] += 1
+            self.totals["failed"] += int(failed)
+            self.totals["seconds"] += seconds
+            if usage is not None:
+                self.totals["prompt_tokens"] += getattr(usage, "prompt_tokens", 0) or 0
+                self.totals["completion_tokens"] += getattr(usage, "completion_tokens", 0) or 0
+
+
+USAGE = Usage()
+
+
+def _client() -> OpenAI:
+    key, base = os.environ.get("OPENAI_API_KEY"), os.environ.get("OPENAI_BASE_URL")
+    if not key or not base:
+        raise RuntimeError("OPENAI_API_KEY and OPENAI_BASE_URL must be set")
+    return OpenAI(api_key=key, base_url=base, timeout=REQUEST_TIMEOUT, max_retries=3)
+
+
+_shared: OpenAI | None = None
+_reasoning = {"supported": True}
+_json_mode = {"supported": True}
+
+
+def client() -> OpenAI:
+    global _shared
+    if _shared is None:
+        _shared = _client()
+    return _shared
+
+
+def parse_json(text: str) -> dict:
+    """Parse a JSON object, tolerating a Markdown fence around it."""
+    text = text.strip()
+    fenced = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.S)
+    if fenced:
+        text = fenced.group(1)
+    value = json.loads(text)
+    if not isinstance(value, dict):
+        raise ValueError("The response must be a JSON object")
+    return value
+
+
+def _complete(messages: list[dict], label: str, json_mode: bool = True):
+    options = {"model": MODEL, "messages": messages, "max_tokens": MAX_OUTPUT_TOKENS}
+    if json_mode and _json_mode["supported"]:
+        options["response_format"] = {"type": "json_object"}
+    if _reasoning["supported"]:
+        options.update(reasoning_effort="low", extra_body={"thinking": {"type": "enabled"}})
+    started = time.monotonic()
+    try:
+        response = client().chat.completions.create(**options)
+    except OpenAIError as error:
+        rejected = getattr(error, "status_code", None) in {400, 422} and any(
+            word in str(error).lower() for word in ("reasoning", "thinking"))
+        if rejected and _reasoning["supported"]:
+            _reasoning["supported"] = False
+            return _complete(messages, label, json_mode)
+        if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
+            _json_mode["supported"] = False
+            return _complete(messages, label, json_mode)
+        USAGE.add(None, time.monotonic() - started, failed=True)
+        log.record("model_error", label=label, error=str(error))
+        raise ModelError(f"{label}: request failed: {error}") from error
+    seconds = time.monotonic() - started
+    USAGE.add(response.usage, seconds)
+    choice = response.choices[0] if response.choices else None
+    log.record("model_call", label=label, seconds=round(seconds, 2),
+        prompt_tokens=getattr(response.usage, "prompt_tokens", None),
+        completion_tokens=getattr(response.usage, "completion_tokens", None),
+        finish=getattr(choice, "finish_reason", None))
+    return choice
+
+
+def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 3) -> dict:
+    """Ask for a JSON object; parse or validation errors are sent back for repair."""
+    messages = [{"role": "system", "content": system.rstrip() + "\n" + JSON_RULE},
+        {"role": "user", "content": user}]
+    error = None
+    for attempt in range(1, attempts + 1):
+        choice = _complete(messages, f"{label} #{attempt}")
+        content = (choice.message.content or "") if choice else ""
+        try:
+            if choice is not None and choice.finish_reason == "length":
+                raise ValueError("The response was truncated; return a shorter complete JSON object")
+            value = parse_json(content)
+            return validate(value) if validate else value
+        except (ValueError, KeyError, TypeError) as caught:
+            error = caught
+            log.info(f"{label}: response rejected ({caught}); repairing")
+            messages = [*messages[:2], {"role": "assistant", "content": content[:20000]},
+                {"role": "user", "content": f"Your previous response was rejected: {caught}\n"
+                    "Return the complete corrected JSON object."}]
+    raise ModelError(f"{label}: no acceptable response after {attempts} attempts: {error}")
+
+
+def ask_text(system: str, user, label: str, parse, attempts: int = 2):
+    """Ask for free text (e.g. file blocks); `parse` raises ValueError to request a repair."""
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    error = None
+    for attempt in range(1, attempts + 1):
+        choice = _complete(messages, f"{label} #{attempt}", json_mode=False)
+        content = (choice.message.content or "") if choice else ""
+        try:
+            if choice is not None and choice.finish_reason == "length":
+                raise ValueError("The response was truncated; split large files and keep code concise")
+            return parse(content)
+        except ValueError as caught:
+            error = caught
+            log.info(f"{label}: response rejected ({caught}); repairing")
+            messages = [*messages[:2], {"role": "assistant", "content": content[:40000]},
+                {"role": "user", "content": f"Your previous response was rejected: {caught}\n"
+                    "Return the complete corrected response in the required format."}]
+    raise ModelError(f"{label}: no acceptable response after {attempts} attempts: {error}")
+
+
+def usage_summary() -> dict:
+    with USAGE.lock:
+        return dict(USAGE.totals)

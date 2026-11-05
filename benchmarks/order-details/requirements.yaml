@@ -1,0 +1,64 @@
+id: ROOT
+name: Read-only order list and details
+description:
+  text: Implement read-only order list and details as specified below.
+scenarios: []
+children:
+- id: REQ-ORD-1
+  name: Read-only order list and details
+  description:
+    text: 'Build a read-only order browser. The root / links to /orders. No authentication is required.
+      Initialize the backend database idempotently with three orders: ORD-101 Pending has Notebook quantity
+      2 at unit price 12.50 and Pen quantity 3 at 2.00 (total 31.00); ORD-102 Shipped has Folder quantity
+      4 at 4.50 (total 18.00); ORD-103 Cancelled has Binder quantity 1 at 8.00 (total 8.00). Never create
+      or mutate orders when listing or viewing them.
+
+      At /orders render a table with exact accessible name Orders, columns Order, Status, Total, one header
+      row and exactly three data rows sorted by identifier. Each identifier is a link with exact accessible
+      name equal to the identifier and href /orders/<identifier>. All prices and totals use exactly two
+      decimal places, no currency symbol.
+
+      A detail page /orders/<identifier> shows a heading Order <identifier>, exact text Status: <status>,
+      a table named Line items with columns Item, Quantity, Unit price, Line total in that order, and
+      exact text Total: <total>. Line totals equal quantity multiplied by unit price; totals equal the
+      sum. ORD-101 lines appear Notebook then Pen. Include a link named Back to orders with href /orders.
+      Direct navigation and browser refresh must load persisted order details. For any unknown identifier,
+      show exactly Order not found in role=alert and the Back to orders link, with no Line items table
+      and no heading or details left over from a previous order. Support the list and detail layouts in
+      the wireframe; text controls semantics.'
+    image:
+    - id: IMG-ORD
+      reference: reference/layout.png
+      page: order-details
+  scenarios:
+  - id: SCN-ORD-01
+    name: List orders and statuses
+    steps:
+    - id: STEP-ORD-01-01
+      Given: The initialized database contains the three specified orders.
+      When: Open /orders.
+      Then: Show all three orders with their corresponding statuses, totals, and detail links.
+  - id: SCN-ORD-02
+    name: View details and line totals
+    steps:
+    - id: STEP-ORD-02-01
+      Given: The order list is open.
+      When: Click ORD-101, inspect the details, then click Back to orders.
+      Then: Show Order ORD-101, Notebook 2 / 12.50 / 25.00 and Pen 3 / 2.00 / 6.00, total 31.00; Back
+        to orders returns to /orders.
+  - id: SCN-ORD-03
+    name: Direct navigation and refresh
+    steps:
+    - id: STEP-ORD-03-01
+      Given: The initialized database contains ORD-102.
+      When: Open /orders/ORD-102 directly, then refresh.
+      Then: 'Show Order ORD-102 with Status: Shipped and Total: 18.00 before and after refresh.'
+  - id: SCN-ORD-04
+    name: Unknown order
+    steps:
+    - id: STEP-ORD-04-01
+      Given: ORD-101 exists and ORD-999 does not.
+      When: View ORD-101, navigate to /orders/ORD-999, then click Back to orders.
+      Then: Show Order not found as an alert, no stale order heading or Line items table, and allow return
+        to /orders.
+  children: []

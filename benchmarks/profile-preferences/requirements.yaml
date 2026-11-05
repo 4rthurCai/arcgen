@@ -1,0 +1,67 @@
+id: ROOT
+name: Single-user profile and preferences
+description:
+  text: Implement single-user profile and preferences as specified below.
+scenarios: []
+children:
+- id: REQ-PRO-1
+  name: Single-user profile and preferences
+  description:
+    text: 'Build a single-user profile editor at /profile; / links to /profile. No authentication is needed.
+      Idempotently initialize one backend profile only if absent: display name John Doe, email john@example.test,
+      theme Light, email notifications false. Persist changes in the backend database, never reset a saved
+      profile on startup or page load.
+
+      Provide textboxes named exactly Display name and Email; a radiogroup named exactly Theme with native
+      radio options Light and Dark; a checkbox named exactly Email notifications; and a button named exactly
+      Save. Labels must not include required markers or decorative punctuation in their accessible names.
+      Load saved values on navigation and refresh. Theme is a stored preference; changing page colors
+      is optional.
+
+      On Save trim the display name, validate every field, and atomically persist the four fields only
+      when all are valid. A whitespace-only name fails with a visible role=alert containing exactly Display
+      name is required. An email lacking a nonempty local part, @, and a domain containing a dot fails
+      with role=alert containing exactly Enter a valid email. These errors must appear in the page, not
+      only as native browser validation bubbles; use a text input or disable native form validation as
+      needed. Name validation takes precedence if both are invalid. Validation failure leaves all stored
+      fields unchanged and does not show a success message. Success shows role=status with exact text
+      Profile saved and removes previous errors. Refresh after success shows saved values; refresh after
+      failure restores the unchanged values. No autosave occurs while editing. Follow the wireframe controls;
+      text requirements take precedence.'
+    image:
+    - id: IMG-PRO
+      reference: reference/layout.png
+      page: profile-preferences
+  scenarios:
+  - id: SCN-PRO-01
+    name: Show initial profile
+    steps:
+    - id: STEP-PRO-01-01
+      Given: The profile has its default persisted values.
+      When: Open /profile.
+      Then: Show John Doe, john@example.test, Light selected and Email notifications unchecked.
+  - id: SCN-PRO-02
+    name: Save preferences across refresh
+    steps:
+    - id: STEP-PRO-02-01
+      Given: The profile has its default values.
+      When: Set display name to two spaces around Zhang San, email zhang@example.test, Dark, and enable
+        Email notifications; click Save and refresh.
+      Then: Show Profile saved before refresh. After refresh show trimmed Zhang San, the new email, Dark
+        selected and notifications checked.
+  - id: SCN-PRO-03
+    name: Reject blank name atomically
+    steps:
+    - id: STEP-PRO-03-01
+      Given: The profile has its default values.
+      When: Set Display name to three spaces and Email to changed@example.test, click Save, then refresh.
+      Then: Show Display name is required as an alert. After refresh both name and email remain John Doe
+        and john@example.test.
+  - id: SCN-PRO-04
+    name: Reject invalid email atomically
+    steps:
+    - id: STEP-PRO-04-01
+      Given: The profile has its default values.
+      When: Set Display name to Zhang San and Email to invalid, click Save, then refresh.
+      Then: Show Enter a valid email as an alert. After refresh both fields retain the defaults.
+  children: []

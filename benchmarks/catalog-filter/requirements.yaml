@@ -1,0 +1,65 @@
+id: ROOT
+name: Catalog search and filtering
+description:
+  text: Implement catalog search and filtering as specified below.
+scenarios: []
+children:
+- id: REQ-CAT-1
+  name: Catalog search and filtering
+  description:
+    text: 'Build a read-only product catalog at /catalog. The root / links to /catalog. On first database
+      initialization, insert exactly these four products if absent: Amber Lamp (Lighting, 25.00), Birch
+      Desk (Furniture, 120.00), Cedar Chair (Furniture, 45.00), Dune Lamp (Lighting, 30.00). Initialization
+      is idempotent. Reading or filtering never creates, modifies, or deletes products. Store the products
+      in the backend database; no authentication is needed.
+
+      The page has a textbox with exact accessible name Search, a native select with exact accessible
+      name Category and options All, Lighting, Furniture, and buttons Apply and Clear. Defaults are empty
+      Search and All. Changes take effect only when Apply is clicked. Search matches product names by
+      case-insensitive substring after trimming surrounding whitespace. Category and Search combine with
+      AND. Empty search matches all names.
+
+      Render a table with exact accessible name Catalog and columns Name, Category, Price. Prices use
+      two decimals without a currency symbol. There is one header row and one row per result, sorted by
+      name ascending. A zero-result table retains its header but has no body rows; show a separate role=status
+      with exact text No matching items. Remove that message when results exist. Clear resets controls
+      and results immediately to defaults. Persist applied filter values across refresh in the same browser
+      context; a new browser context starts with defaults. Reload displays the same applied controls and
+      results. The wireframe illustrates the default state; requirement text is authoritative.'
+    image:
+    - id: IMG-CAT
+      reference: reference/layout.png
+      page: catalog-filter
+  scenarios:
+  - id: SCN-CAT-01
+    name: Show the complete catalog
+    steps:
+    - id: STEP-CAT-01-01
+      Given: A newly initialized database and a fresh browser context.
+      When: Open /catalog.
+      Then: Show all four products, one header row and four product rows with correct categories and prices.
+  - id: SCN-CAT-02
+    name: Combine category and case-insensitive search
+    steps:
+    - id: STEP-CAT-02-01
+      Given: The catalog is open with all four products.
+      When: Enter two leading and trailing spaces around LAMP, select Lighting, click Apply; then select
+        Furniture and click Apply.
+      Then: The first result contains only Amber Lamp and Dune Lamp. The second has zero products and
+        a status message No matching items.
+  - id: SCN-CAT-03
+    name: Clear an empty result
+    steps:
+    - id: STEP-CAT-03-01
+      Given: The catalog is open.
+      When: Search for nonexistent and click Apply, then click Clear.
+      Then: First show No matching items. Clear empties Search, selects All, removes the empty message
+        and displays all four products.
+  - id: SCN-CAT-04
+    name: Preserve applied filter across refresh
+    steps:
+    - id: STEP-CAT-04-01
+      Given: The catalog is open in a fresh browser context.
+      When: Enter birch, click Apply, and refresh.
+      Then: Before and after refresh only Birch Desk is shown; Search retains birch.
+  children: []

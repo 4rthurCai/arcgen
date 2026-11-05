@@ -1,0 +1,11 @@
+# Only main.py, requirements.txt and arcgen/ go into the submission zip.
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/AGENTS.md export-ignore
+/benchmarks export-ignore
+/docs export-ignore
+/input export-ignore
+/pyproject.toml export-ignore
+/scripts export-ignore
+/tests export-ignore
+/uv.lock export-ignore

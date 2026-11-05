@@ -1,0 +1,156 @@
+"""Deterministic checks on the generated project: install, type check, build, start and smoke."""
+
+import os
+import re
+import signal
+import socket
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from collections import defaultdict
+from pathlib import Path
+
+from arcgen import log
+from arcgen.config import COMMAND_TIMEOUT
+
+TSC_LINE = re.compile(r"^(?P<path>[^\s(][^(]*)\((?P<line>\d+),(?P<col>\d+)\): error (?P<code>TS\d+): (?P<message>.*)$")
+
+
+def _environment(extra: dict | None = None) -> dict:
+    """Generated code never sees model credentials; socks proxies break npm on some machines."""
+    env = {key: value for key, value in os.environ.items()
+        if not key.startswith("OPENAI_") and key.lower() != "all_proxy"}
+    env.update(extra or {})
+    return env
+
+
+def run(argv: list[str], cwd: Path, timeout: float = COMMAND_TIMEOUT, env: dict | None = None) -> tuple[int, str]:
+    started = time.monotonic()
+    try:
+        result = subprocess.run(argv, cwd=cwd, env=_environment(env), capture_output=True, text=True,
+            timeout=timeout, check=False)
+        code, output = result.returncode, (result.stdout + result.stderr)
+    except subprocess.TimeoutExpired as error:
+        code, output = 124, f"Timed out after {timeout}s\n{error.stdout or ''}{error.stderr or ''}"
+    except OSError as error:
+        code, output = 127, str(error)
+    log.record("command", argv=argv, cwd=str(cwd), code=code, seconds=round(time.monotonic() - started, 1))
+    return code, output
+
+
+def npm_install(output: Path) -> tuple[int, str]:
+    log.info("npm install started")
+    code, text = run(["npm", "install", "--include=dev", "--include=optional", "--no-audit", "--no-fund"], output)
+    log.info(f"npm install finished (exit {code})")
+    return code, text[-4000:]
+
+
+def typecheck(output: Path) -> dict[str, list[str]]:
+    """Return {relative file: [errors]} for backend and frontend; non-file errors go under ""."""
+    tsc = str(output / "node_modules" / ".bin" / "tsc")
+    errors: dict[str, list[str]] = defaultdict(list)
+    for project in ("backend", "frontend"):
+        code, text = run([tsc, "--noEmit", "-p", f"{project}/tsconfig.json"], output, timeout=300)
+        if code == 0:
+            continue
+        for line in text.splitlines():
+            match = TSC_LINE.match(line.strip())
+            if match:
+                path = match.group("path").strip()
+                errors[path].append(f"{path}:{match.group('line')}:{match.group('col')} {match.group('code')} {match.group('message')}")
+            elif line.strip() and not line.startswith(" "):
+                errors[""].append(line.strip())
+    return dict(errors)
+
+
+def build(output: Path) -> tuple[int, str]:
+    code, text = run(["npm", "run", "build"], output)
+    return code, text[-6000:]
+
+
+def free_port() -> int:
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        return listener.getsockname()[1]
+
+
+def _get(url: str, timeout: float = 5) -> tuple[int, str]:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(url, timeout=timeout) as response:
+            return response.status, response.read(20000).decode("utf-8", "replace")
+    except urllib.error.HTTPError as error:
+        return error.code, error.read(2000).decode("utf-8", "replace")
+    except (urllib.error.URLError, OSError) as error:
+        return 0, str(error)
+
+
+class Server:
+    """The built backend serving the built frontend, on a free port with a fresh database."""
+
+    def __init__(self, output: Path, name: str = "check") -> None:
+        self.output, self.port = output, free_port()
+        work = output / ".arcgen" / "runtime"
+        work.mkdir(parents=True, exist_ok=True)
+        self.database, self.log_path = work / f"{name}.db", work / f"{name}.log"
+        self.process: subprocess.Popen | None = None
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    def start(self, timeout: float = 60) -> bool:
+        for suffix in ("", "-wal", "-shm"):
+            Path(f"{self.database}{suffix}").unlink(missing_ok=True)
+        stream = self.log_path.open("w", encoding="utf-8")
+        self.process = subprocess.Popen(["node", "backend/dist/server.js"], cwd=self.output, stdout=stream,
+            stderr=subprocess.STDOUT, env=_environment({"PORT": str(self.port), "DATABASE_URL": str(self.database)}),
+            start_new_session=True)
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.process.poll() is not None:
+                return False
+            if _get(f"{self.url}/api/health", 2)[0] == 200:
+                return True
+            time.sleep(0.5)
+        return False
+
+    def log_tail(self, limit: int = 3000) -> str:
+        return self.log_path.read_text(encoding="utf-8", errors="replace")[-limit:] if self.log_path.is_file() else ""
+
+    def stop(self) -> None:
+        if self.process and self.process.poll() is None:
+            os.killpg(self.process.pid, signal.SIGTERM)
+            try:
+                self.process.wait(10)
+            except subprocess.TimeoutExpired:
+                os.killpg(self.process.pid, signal.SIGKILL)
+
+    def __enter__(self) -> "Server":
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.stop()
+
+
+def smoke(output: Path, spec: dict) -> dict:
+    """Start the built app and probe health, the SPA shell, the session route and every page route."""
+    with Server(output, "smoke") as server:
+        if not server.start():
+            return {"ok": False, "problem": "server did not become healthy", "log": server.log_tail()}
+        problems = []
+        status, body = _get(f"{server.url}/")
+        if status != 200 or 'id="root"' not in body:
+            problems.append(f"GET / -> {status}, SPA shell missing")
+        if spec.get("auth"):
+            status, body = _get(f"{server.url}/api/session")
+            if status != 200 or '"user"' not in body:
+                problems.append(f"GET /api/session -> {status} {body[:200]}")
+        for module in spec["modules"]:
+            for endpoint in module.get("endpoints") or []:
+                if endpoint["method"] == "GET" and ":" not in endpoint["path"]:
+                    status, body = _get(server.url + endpoint["path"])
+                    if status >= 500 or status == 0:
+                        problems.append(f"{module['id']}: GET {endpoint['path']} -> {status} {body[:200]}")
+        return {"ok": not problems, "problems": problems, "log": server.log_tail() if problems else ""}
