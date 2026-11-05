@@ -1,0 +1,187 @@
+"""Deterministic requirement role/name extraction and conservative JSX evidence checking."""
+
+import json
+import posixpath
+import re
+from pathlib import Path
+
+from arcgen import checks
+
+PAIR = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]\s*[\(\uff08]\s*role\s*=\s*([a-z][a-z0-9-]*)\s*[\)\uff09]', re.I)
+EXAMPLES = {
+    "button": '<button>NAME</button> (even when it navigates)',
+    "link": '<Link to="...">NAME</Link>',
+    "region": '<section aria-label="NAME">',
+    "textbox": '<input/textarea aria-label="NAME"> or an associated label',
+    "dialog": '<div role="dialog" aria-label="NAME">',
+    "checkbox": '<input type="checkbox"> with associated label NAME',
+    "combobox": '<select aria-label="NAME">',
+    "status": '<div role="status">NAME</div>',
+}
+
+
+def extract(tree) -> list[dict]:
+    pairs = []
+    for rid, node in tree.nodes.items():
+        texts = [node.text]
+        for scenario in node.scenarios:
+            for step in scenario.get("steps") or []:
+                texts += [str(value) for key, value in step.items() if key.lower() in {"given", "when", "then"}]
+        for text in texts:
+            pairs += [{"requirement": rid, "name": name, "role": role.lower()}
+                for name, role in PAIR.findall(text)]
+    return pairs
+
+
+def index(tree) -> dict[str, dict]:
+    """Stable per-requirement IDs let the spec bind source obligations without rewriting them."""
+    result, seen, numbers = {}, set(), {}
+    for pair in extract(tree):
+        key = (pair["requirement"], pair["name"], pair["role"])
+        if key in seen:
+            continue
+        seen.add(key)
+        rid = pair["requirement"]
+        numbers[rid] = numbers.get(rid, 0) + 1
+        cid = f"{rid}:{numbers[rid]}"
+        result[cid] = {"id": cid, **pair}
+    return result
+
+
+def for_module(tree, module) -> list[dict]:
+    assigned = set(module.get("requirements") or [])
+    ancestors = {rid for child in assigned if child in tree.nodes for rid in tree.lineage(child)}
+    seen, result = set(), []
+    for pair in index(tree).values():
+        rid = pair["requirement"]
+        if rid not in ancestors and not assigned.intersection(tree.lineage(rid)):
+            continue
+        key = (rid, pair["name"], pair["role"])
+        if key not in seen:
+            result.append(pair)
+            seen.add(key)
+    return result
+
+
+def checklist(tree, module) -> str:
+    pairs = for_module(tree, module)
+    lines = [f"- {p['id']}: {json.dumps(p['name'], ensure_ascii=False)} (role={p['role']})"
+        for p in pairs]
+    roles = sorted({p["role"] for p in pairs})
+    lines += [f"  {role}: {EXAMPLES.get(role, 'explicit role with accessible name NAME')}" for role in roles]
+    return "\n".join(lines) or "(no explicit role annotations in the source)"
+
+
+def binding_problems(spec, tree) -> list[str]:
+    """Validate page/owner bindings; the model interprets location, never invents the pair."""
+    pairs = index(tree)
+    owners = {m["id"]: {p["id"] for p in for_module(tree, m)} for m in spec["modules"]}
+    layout = next((m["id"] for m in spec["modules"] if m.get("layout")), None)
+    problems, bound = [], set()
+    for module in spec["modules"]:
+        for page in module.get("pages") or []:
+            bindings = page.get("ui", {})
+            if not isinstance(bindings, dict):
+                problems.append(f"{page['component']}.ui must map contract IDs to owning module IDs")
+                continue
+            for cid, owner in bindings.items():
+                if cid not in pairs:
+                    problems.append(f"{page['component']}.ui has unknown contract {cid!r}")
+                    continue
+                bound.add(cid)
+                if not isinstance(owner, str) or cid not in owners.get(owner, set()):
+                    problems.append(f"{page['component']}: {cid} does not belong to owner {owner!r}")
+                    continue
+                if owner in {module['id'], layout}:
+                    continue
+                widgets = [w for w in page.get("widgets") or [] if isinstance(w, dict)
+                    and w.get("module") == owner]
+                if not any(cid in {p['id'] for p in for_module(tree, w)} for w in widgets):
+                    problems.append(f"{page['component']}: {cid} needs a widget owned by {owner} on this page")
+    missing = sorted(set(pairs) - bound)
+    if missing:
+        problems.append("UI contracts not bound to any page: " + ", ".join(missing))
+    return problems
+
+
+def page_scope(page, evidence, include_layout=True):
+    """A page and its rendered import graph only; sibling pages never satisfy its controls."""
+    paths = {f"frontend/src/pages/{page['component']}.tsx"}
+    if include_layout:
+        paths.add("frontend/src/components/Layout.tsx")
+    while True:
+        added = set()
+        for item in evidence:
+            imported = item.get("import_path") or ""
+            if item["file"] in paths and imported.startswith("."):
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(item["file"]), imported))
+                added.update({target, target + ".tsx", target + "/index.tsx"})
+        if added.issubset(paths):
+            return [item for item in evidence if item["file"] in paths]
+        paths.update(added)
+
+
+def _status(pair, scope):
+    matching = [item for item in scope if pair["name"] in item.get("names", [])]
+    if any(item.get("role") == pair["role"] for item in matching):
+        return "present", matching
+    dynamic = any(item.get("role") == pair["role"] and item.get("dynamic") for item in scope)
+    supplied = any(pair["name"] in item.get("prop_names", []) for item in scope)
+    if dynamic and ("{" in pair["name"] or supplied):
+        return "unverified", matching
+    return ("wrong_role" if matching else "missing"), matching
+
+
+def evaluate(spec, tree, evidence: list[dict]) -> dict:
+    """Bindings are page-specific static evidence, not proof of runtime states or reachability."""
+    pairs = index(tree)
+    records, grouped, mounts = [], {}, []
+    binding_errors = binding_problems(spec, tree)
+    for module in spec["modules"]:
+        for page in module.get("pages") or []:
+            scope = page_scope(page, evidence)
+            bindings = page.get("ui", {})
+            for cid, owner in (bindings.items() if isinstance(bindings, dict) else []):
+                if cid not in pairs or not isinstance(owner, str):
+                    continue
+                pair = pairs[cid]
+                status, matching = _status(pair, scope)
+                records.append({**pair, "module": owner, "page": page['component'],
+                    "route": page.get('route'), "status": status})
+                if status in {"missing", "wrong_role"}:
+                    found = ", ".join(f"{x['file']}:{x.get('line', '?')} <{x.get('tag')}> role={x.get('role')}"
+                        for x in matching[:4]) or "no matching accessible name on this page or its rendered components"
+                    grouped.setdefault(owner, []).append(
+                        f"{cid} on {page['component']} ({page.get('route')}): {status}: "
+                        f"{json.dumps(pair['name'])} must have role={pair['role']}; {found}. "
+                        "Implement it in your UI on THIS page, not a sibling page or hidden dummy control.")
+            # Widget mounting excludes Layout and follows wrapper components too.
+            rendered = {item['file'] for item in page_scope(page, evidence, include_layout=False)}
+            for widget in page.get("widgets") or []:
+                path = f"frontend/src/components/{widget['module']}/{widget['component']}.tsx"
+                # Effect-only widgets have no JSX evidence of their own; inspect rendered imports.
+                present = any(posixpath.normpath(posixpath.join(posixpath.dirname(item['file']),
+                    item.get('import_path') or '')).removesuffix('.tsx') == path.removesuffix('.tsx')
+                    for item in evidence if item['file'] in rendered and item.get('import_path'))
+                mounts.append({"page": page["component"], "widget": widget["component"], "present": present})
+                if not present:
+                    grouped.setdefault(module["id"], []).append(
+                        f"{page['component']}: import ../components/{widget['module']}/{widget['component']} "
+                        f"and render <{widget['component']} />. Its owner is {widget['module']}; do not duplicate its UI.")
+    bound = {p['id'] for p in records}
+    return {"counts": {"pairs": len(records), **{name: sum(p['status'] == name for p in records)
+        for name in ("present", "missing", "wrong_role", "unverified")},
+        "unmapped": len(set(pairs) - bound), "missing_widgets": sum(not m["present"] for m in mounts)},
+        "extracted_pairs": len(extract(tree)), "pairs": records, "widgets": mounts, "problems": grouped,
+        "binding_errors": binding_errors, "checker_error": "; ".join(binding_errors) if binding_errors else None}
+
+
+def check(output: Path, spec, tree) -> dict:
+    scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
+    code, text = checks.run(["node", str(scanner), str(output.resolve())], output, timeout=60)
+    if code:
+        return {"checker_error": text[-2000:], "problems": {}, "counts": {}}
+    try:
+        return evaluate(spec, tree, json.loads(text))
+    except (ValueError, TypeError) as error:
+        return {"checker_error": str(error), "problems": {}, "counts": {}}

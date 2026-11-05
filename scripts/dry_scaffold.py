@@ -29,7 +29,9 @@ SAMPLE_SPEC = {
            {"table": "users", "rows": [{"id": 1, "username": "taken_traveler", "email": "t@example.com", "password_hash": "TakenSmoke!2026"}], "hash": ["password_hash"]}],
   "modules": [
     {"id": "home", "summary": "home", "requirements": ["REQ-1", "REQ-4"], "layout": True,
-     "endpoints": [], "pages": [{"route": "/", "component": "HomePage", "purpose": "home"}]},
+     "endpoints": [], "pages": [{"route": "/", "component": "HomePage", "purpose": "home",
+       "widgets": [{"component": "AccountActionsWidget", "module": "accounts",
+         "purpose": "Account controls on the entry page", "requirements": ["REQ-2"]}]}]},
     {"id": "accounts", "summary": "reg+login", "requirements": ["REQ-2", "REQ-3"],
      "endpoints": [{"method": "get", "path": "/api/accounts/check", "auth": "public"}],
      "pages": [{"route": "/register", "component": "RegisterPage"}, {"route": "/login", "component": "LoginPage"}]}]}

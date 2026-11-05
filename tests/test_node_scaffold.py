@@ -1,6 +1,7 @@
 """Opt-in Node integration: npm install, typecheck, build and smoke; never calls a model."""
 
 import os
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -15,3 +16,48 @@ class NodeScaffoldTest(unittest.TestCase):
             result = subprocess.run([sys.executable, 'scripts/dry_scaffold.py', str(Path(temporary) / 'app')],
                 cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=600)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            app = Path(temporary) / 'app'
+            fixture = app / 'frontend/src/pages/RoleProbePage.tsx'
+            fixture.write_text('''
+import { Link } from "../lib/router";
+const example = "Comment-only name";
+export default function Probe({marked}) { return <>
+  {/* <button>Comment-only name</button> */}
+  <Link to="/">Create Group</Link>
+  <button>{marked ? "Remove mark" : "Mark item"}</button>
+  <section aria-label={"Entry list"} />
+  <label htmlFor="entry"><span>Entry </span>title</label><input id="entry" />
+  <h2 id="dialog-title">Confirm removal</h2>
+  <div role="dialog" aria-labelledby="dialog-title" />
+  <div aria-hidden="true"><button>Invisible action</button></div>
+</>; }
+''')
+            scanner = Path(__file__).resolve().parents[1] / 'arcgen/jsx_roles.cjs'
+            scanned = subprocess.run(['node', str(scanner), str(app)], capture_output=True, text=True, timeout=30)
+            self.assertEqual(scanned.returncode, 0, scanned.stderr)
+            evidence = [e for e in json.loads(scanned.stdout) if e['file'].endswith('RoleProbePage.tsx')]
+            def roles(name):
+                return {e['role'] for e in evidence if name in e['names']}
+            self.assertIn('link', roles('Create Group'))
+            self.assertNotIn('button', roles('Create Group'))
+            self.assertIn('button', roles('Mark item'))
+            self.assertIn('button', roles('Remove mark'))
+            self.assertIn('region', roles('Entry list'))
+            self.assertIn('textbox', roles('Entry title'))
+            self.assertIn('dialog', roles('Confirm removal'))
+            self.assertFalse(roles('Comment-only name'))
+            self.assertFalse(roles('Invisible action'))
+            # An actual parsed sibling button must not conceal a wrong-role Link on this page.
+            (app / 'frontend/src/pages/SiblingPage.tsx').write_text(
+                'export default function SiblingPage() { return <button>Create Group</button>; }')
+            from arcgen import contract
+            from arcgen.requirements import Requirement, Tree
+            tree = Tree('FEATURE', {'FEATURE': Requirement('FEATURE', 'Groups',
+                '"Create Group"(role=button)', None)})
+            value = {'modules': [{'id': 'groups', 'requirements': ['FEATURE'], 'pages': [
+                {'component': 'RoleProbePage', 'ui': {'FEATURE:1': 'groups'}},
+                {'component': 'SiblingPage', 'ui': {}}]}]}
+            checked = contract.check(app, value, tree)
+            self.assertIsNone(checked['checker_error'])
+            self.assertEqual(checked['counts']['wrong_role'], 1)
+            self.assertEqual(checked['counts']['present'], 0)

@@ -244,13 +244,15 @@ def stubs(spec: dict) -> dict[str, str]:
     """Placeholders so the project compiles even when a module's generation fails."""
     result = {}
     for module in spec["modules"]:
-        for path in module_files(module):
+        for path in module_files(module, spec):
             if path.startswith("backend/src/routes/"):
                 result[path] = ('import type { Express } from "express";\nimport type Database from "better-sqlite3";\n\n'
                     "export function register(app: Express, db: Database.Database): void {\n  void app;\n  void db;\n}\n")
             elif path.endswith("Layout.tsx"):
                 result[path] = ('import type { ReactNode } from "react";\n\n'
                     "export default function Layout({ children }: { children: ReactNode }) {\n  return <div>{children}</div>;\n}\n")
+            elif path.startswith("frontend/src/components/"):
+                result[path] = f"export default function {Path(path).stem}() {{ return null; }}\n"
             else:
                 name = Path(path).stem
                 result[path] = f"export default function {name}() {{\n  return <main><h1>{name}</h1></main>;\n}}\n"

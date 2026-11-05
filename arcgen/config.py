@@ -12,4 +12,5 @@ REQUEST_TIMEOUT = 600
 # Whole-run wall clock budget; repair rounds stop starting new work after it.
 DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "100")) * 60
 COMPILE_REPAIR_ROUNDS = int(os.getenv("ARC_COMPILE_ROUNDS", "3"))
+ROLE_REPAIR_ROUNDS = int(os.getenv("ARC_ROLE_ROUNDS", "2"))
 COMMAND_TIMEOUT = 900

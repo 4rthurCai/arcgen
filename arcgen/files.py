@@ -9,24 +9,44 @@ FORMAT = """Output format: one block per file, nothing outside the blocks.
 === END FILE
 Always write complete files (never diffs or ellipses)."""
 
-_BLOCK = re.compile(r"^=== FILE: *(?P<path>\S+) *\n(?P<body>.*?)^=== END FILE *$", re.S | re.M)
 _FENCE = re.compile(r"^```[a-zA-Z]*\n(.*)\n```\s*$", re.S)
+_START = re.compile(r"^=== FILE: *(?P<path>\S+) *\n", re.M)
+_END = re.compile(r"^=== END FILE *$", re.M)
 
 
 def parse_blocks(text: str) -> dict[str, str]:
-    files = {}
-    for match in _BLOCK.finditer(text):
+    files, problems = collect_blocks(text, lambda path: True)
+    if problems:
+        raise ValueError("; ".join(problems))
+    return files
+
+
+def collect_blocks(text: str, allowed) -> tuple[dict[str, str], list[str]]:
+    """Keep complete safe blocks even when another block is truncated, unsafe or unowned."""
+    files, problems = {}, []
+    starts = list(_START.finditer(text))
+    for index, match in enumerate(starts):
         path = match.group("path").strip()
         if PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts or "\\" in path:
-            raise ValueError(f"Unsafe file path: {path}")
-        body = match.group("body")
+            problems.append(f"Unsafe file path: {path}")
+            continue
+        path = str(PurePosixPath(path))
+        if not allowed(path):
+            problems.append(f"These paths are not yours to write: {path}; omit this block")
+            continue
+        segment = text[match.end():starts[index + 1].start() if index + 1 < len(starts) else len(text)]
+        end = _END.search(segment)
+        if end is None:
+            problems.append(f"Incomplete file block; return complete file: {path}")
+            continue
+        body = segment[:end.start()]
         fenced = _FENCE.match(body.strip("\n"))
         if fenced:
             body = fenced.group(1)
-        files[str(PurePosixPath(path))] = body.rstrip() + "\n"
-    if not files:
-        raise ValueError("No '=== FILE: path' blocks were found")
-    return files
+        files[path] = body.rstrip() + "\n"
+    if not starts:
+        problems.append("No '=== FILE: path' blocks were found")
+    return files, problems
 
 
 def format_blocks(files: dict[str, str]) -> str:

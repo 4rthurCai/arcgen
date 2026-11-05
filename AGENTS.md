@@ -30,6 +30,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `llm.py` | one shared client; `ask_json` (spec), `ask_text` (file blocks); usage totals; trace |
 | `requirements.py` | requirement tree loading and prompt rendering |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached |
+| `contract.py` / `jsx_roles.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks |
 | `spec.py` | global spec prompt + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
 | `scaffold.py` | compiler-owned code from the spec: schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
@@ -43,7 +44,7 @@ and, for the layout module, `frontend/src/components/Layout.tsx` (`spec.owns`). 
 facts belong in the spec, not in prompts.
 
 Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and command), `spec.json`,
-`vision.json` and `report.json` (stage timings, usage, remaining errors).
+`vision.json`, `contract.json`, `contract-final.json` and `report.json` (stage timings, usage, remaining errors).
 
 ## Local environment
 

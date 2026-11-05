@@ -8,6 +8,7 @@ from arcgen.requirements import Tree
 
 IDENT = re.compile(r"^[a-z][a-z0-9_]*$")
 COMPONENT = re.compile(r"^[A-Z][A-Za-z0-9]*Page$")
+WIDGET = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 TYPES = {"TEXT", "INTEGER", "REAL"}
 METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 RESERVED_PATHS = {"/api/session", "/api/logout", "/api/health"}
@@ -36,6 +37,25 @@ Rules
   or "user". Errors return {"error": message} with a 4xx status.
 - pages: the exact routes the requirements name ("/", "/login", "/books/:id"); component names are
   PascalCase ending in "Page" and unique.
+- Each page has "ui": {"source-contract-id": "implementing_module_id"}, using the exact IDs in the
+  source UI contract index below. Read the ORIGINAL requirement to assign each control to its actual
+  page/state, including prerequisites. Detail actions belong on the detail page; confirmation/cancel
+  controls belong on its confirmation page (or the same page if it uses a modal). A correct control on
+  another page does not count. Bind every source ID at least once; repeat it on EVERY applicable page
+  when the requirement names several content types. Never move an obligation merely to satisfy the
+  checker. Names/roles come from the source index and cannot be edited in the spec.
+  The implementing owner must own that requirement and either own this page, own the shared Layout,
+  or provide a declared widget on this page for that requirement. Use an empty ui object when no
+  annotated controls are required on a page. Do not guess annotations for unannotated requirements.
+- widgets: when a requirement's UI appears on another module's page, declare it on that page as
+  "widgets": [{"component":"RelatedItemsWidget", "module":"items", "purpose":"...",
+  "requirements":["REQ-..."]}]. The requirement owner implements this widget; the page owner imports
+  and renders it. Include entry/create actions, named lists, favorite toggles, dashboard regions and
+  visit recording wherever required, not only on the requirement owner's own pages. Each widget has a
+  unique PascalCase component name across all pages/widgets, and a default export with no props. It
+  reads useParams/useSession/the API itself; its purpose must explain the host route's parameter meaning.
+  Widgets may return null for effects. Widget requirement ids must belong to its module. Do not declare
+  ordinary page-local UI as a cross-module widget. Requirement text wins over spec prose for UI names/roles.
 
 JSON shape:
 {"title": "...", "auth": {"userTable": "users", "loginField": "username", "passwordColumn": "password_hash"},
@@ -47,7 +67,7 @@ JSON shape:
  "seed": [{"table": "users", "rows": [{"id": 1, "username": "...", "password_hash": "..."}], "hash": ["password_hash"]}],
  "modules": [{"id": "accounts", "summary": "...", "requirements": ["REQ-2"], "layout": false,
    "endpoints": [{"method": "POST", "path": "/api/register", "auth": "public", "body": "...", "returns": "..."}],
-   "pages": [{"route": "/register", "component": "RegisterPage", "purpose": "..."}]}]}"""
+   "pages": [{"route": "/register", "component": "RegisterPage", "purpose": "...", "ui": {}}]}]}"""
 
 
 def _problems_tables(spec: dict) -> list[str]:
@@ -154,7 +174,9 @@ def validate(spec: dict, tree: Tree) -> dict:
         spec.setdefault(key, default)
     if not isinstance(spec.get("auth"), (dict, type(None))):
         raise ValueError("auth must be an object or null")
-    problems = _problems_tables(spec) + _problems_auth_seed(spec) + _problems_modules(spec, tree)
+    from arcgen import contract
+    problems = (_problems_tables(spec) + _problems_auth_seed(spec) + _problems_modules(spec, tree)
+        + _problems_widgets(spec, tree) + contract.binding_problems(spec, tree))
     spec.pop("_columns", None)
     if problems:
         raise ValueError("Contract problems:\n- " + "\n- ".join(problems))
@@ -162,8 +184,10 @@ def validate(spec: dict, tree: Tree) -> dict:
 
 
 def generate(tree: Tree, requirements_text: str, images_text: str) -> dict:
+    from arcgen import contract
     user = (f"Requirements:\n{requirements_text}\n\nReference screenshots (exact visible text):\n"
-        f"{images_text or '(none)'}\n\nLeaf requirement ids: {', '.join(tree.leaves)}")
+        f"{images_text or '(none)'}\n\nLeaf requirement ids: {', '.join(tree.leaves)}\n\n"
+        f"Source UI contract index (bind IDs in page.ui):\n{compact(contract.index(tree))}")
     return llm.ask_json(SYSTEM, user, "spec", validate=lambda value: validate(value, tree), attempts=4)
 
 
@@ -171,10 +195,53 @@ def compact(spec: dict) -> str:
     return json.dumps(spec, ensure_ascii=False, separators=(",", ":"))
 
 
-def module_files(module: dict) -> list[str]:
+def widgets_for(spec: dict, module: dict) -> list[dict]:
+    """Return a module's widgets with their host page and route, derived from the shared spec."""
+    return [{**widget, "page": page["component"], "route": page["route"], "host": host["id"]}
+        for host in spec["modules"] for page in host.get("pages") or []
+        for widget in page.get("widgets") or [] if widget["module"] == module["id"]]
+
+
+def _problems_widgets(spec: dict, tree: Tree) -> list[str]:
+    problems = []
+    modules = {module["id"]: module for module in spec["modules"]}
+    names = {page.get("component") for module in spec["modules"] for page in module.get("pages") or []}
+    for host in spec["modules"]:
+        for page in host.get("pages") or []:
+            widgets = page.get("widgets", [])
+            if not isinstance(widgets, list):
+                problems.append(f"{page.get('component')}.widgets must be a list")
+                continue
+            for widget in widgets:
+                if not isinstance(widget, dict):
+                    problems.append("each widget must be an object")
+                    continue
+                name, mid = widget.get("component"), widget.get("module")
+                if not isinstance(name, str) or not WIDGET.fullmatch(name) or name in names:
+                    problems.append(f"widget component {name!r} must be unique PascalCase across pages/widgets")
+                if isinstance(name, str):
+                    names.add(name)
+                if mid not in modules:
+                    problems.append(f"widget {name!r} references unknown module {mid!r}")
+                    continue
+                ids = widget.get("requirements")
+                if not isinstance(ids, list) or not ids:
+                    problems.append(f"widget {name!r} must list its requirement ids")
+                    continue
+                assigned = set(modules[mid].get("requirements") or [])
+                for rid in ids:
+                    if rid not in tree.nodes or not assigned.intersection(tree.lineage(rid)):
+                        problems.append(f"widget {name!r} requirement {rid!r} does not belong to {mid}")
+    return problems
+
+
+def module_files(module: dict, spec: dict | None = None) -> list[str]:
     """Files a module may write: its routes, its pages, its components folder, and the shell if it owns it."""
     files = [f"backend/src/routes/{module['id']}.ts"]
     files += [f"frontend/src/pages/{page['component']}.tsx" for page in module.get("pages") or []]
+    if spec is not None:
+        files += [f"frontend/src/components/{module['id']}/{widget['component']}.tsx"
+            for widget in widgets_for(spec, module)]
     if module.get("layout"):
         files.append("frontend/src/components/Layout.tsx")
     return files

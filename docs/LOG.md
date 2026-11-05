@@ -227,3 +227,163 @@
   drafts, shelf visits, favorites, recent pages. Generated `ShelfPage` renders `"New Shelf"(role=button)` as a
   link; `BookPage` lacks the content module's `Page list` region and the favorites module's toggle.
   Requirement texts in all six formal tasks annotate 1,399 `"Name"(role=x)` obligations (BookStack 96).
+
+## Round 3 (2026-11-05, Astra): page-bound UI contracts, widgets and retained output
+
+- Implemented deterministic role/name extraction, source contract IDs, per-page ownership bindings,
+  TypeScript-AST evidence checks, cross-module widgets, partial-output retention and reasoning-token
+  accounting. Final offline suite: **45/45 passed in 13.950 s**, including Node 24 install/tsc/build/smoke,
+  real TSX parsing, widget ownership/mounting, malformed/truncated output, provider-failure recovery,
+  and the page-specific regressions below. No new Python or template npm dependencies.
+- Important validation limit: all six authorized paid runs started before the user's page-scope correction.
+  They used the earlier module-scope checker. The final `page.ui` schema/checker and the general label
+  punctuation convention were added afterwards and validated offline, not in another paid generation.
+  The two BookStack allowances and one attempt per small benchmark have been used. No Round 4, Keep
+  generation, hidden-test run or extra paid attempt was started. The final package is an agent source
+  package for platform evaluation, not evidence of an improved hidden pass rate.
+
+### Final implementation and the page-scope correction
+
+- Each extracted source pair gets a stable per-requirement ID. The global spec binds it with
+  `page.ui = {"REQ-x:1": "implementing_module"}`. Validation rejects unknown/unbound IDs, wrong owners,
+  and cross-module bindings without a corresponding widget on that page (shared Layout is allowed).
+  Names and roles always come from the original requirements. The architect still interprets which
+  page/state the requirement means; structural validation cannot prove that semantic interpretation.
+- Each page is checked only with its shared Layout and actually rendered relative component imports,
+  recursively. Another page in the same module cannot satisfy it. Imports without JSX usage, incidental
+  string literals and comments do not count. Explicit/implicit roles, labels, aria-label/labelledby,
+  conditional literal names and rendered widget aliases are recognized. Unknown dynamic names remain
+  `unverified`, not passed. Static matching does not prove visibility, actionability, state transitions,
+  persistence, or every instance of a reused component. Counts are page bindings, which can exceed the
+  number of distinct source pairs when a control is required on multiple pages.
+- Synthetic regressions reproduce the reported failures: DetailPage links for New Shelf/Edit/Delete
+  cannot be hidden by correct buttons on ConfirmPage; Cancel on the wrong page does not count;
+  Page list, Chapter list, Favorite and Unfavorite on a sibling page cannot satisfy the target page.
+  A Node integration test repeats the wrong-link/correct-sibling-button case using actual parsed TSX.
+- Widgets have validated unique names and requirement owners, compiler-written null stubs, required
+  owner files, and explicit host/owner prompts. The host imports/mounts the component; the requirement
+  owner writes its UI or effect. Both see the page-bound original names and roles. Missing mounts are
+  attributed to the host; missing controls are attributed to the binding's owner.
+- Every complete, safe, allowed file block is written before requesting only missing/rejected files.
+  Saved-file manifests also survive the existing module retry after a provider failure. Repair collectors
+  preserve completed repair blocks within their retries. Rejected bodies are traced up to 4,096 characters.
+  Reasoning tokens are recorded per call and in totals as a subset of completion, never added twice.
+- Confirmed `project_en.pdf` permits an independently designed agent and requires the existing CLI,
+  output/deployment structure and injected model environment. No reference-agent architecture was adopted.
+
+### Paid runs and cost estimates
+
+All runs used `deepseek-flash`, Node 24, a temporary uv cache, unset SOCKS proxies and `ARC_KEEP_BUILD=1`.
+Generation inputs for the sample and dev benchmarks contained only requirements and reference images.
+The four small runs were launched concurrently, so their wall times include shared local contention.
+All generated apps and original assertions were left unchanged for evaluation.
+
+| Run | Wall s | Calls | Prompt | Completion | Cached prompt | Reasoning | Listed CNY estimate | Platform 2x/no-cache estimate |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| BookStack 1, stopped by checker bug | 326.4 | 31 | 151,755 | 124,481 | 58,112 | 71,949 | 0.5927 | 1.2994 |
+| BookStack 2 | 298.0 | 28 | 142,754 | 139,586 | 62,080 | 85,800 | 0.6403 | 1.4022 |
+| sample | 125.0 | 6 | 15,922 | 26,805 | 3,328 | 17,508 | 0.1199 | 0.2463 |
+| catalog-filter | 86.2 | 3 | 5,229 | 9,775 | 640 | 6,830 | 0.0437 | 0.0887 |
+| order-details | 59.2 | 3 | 5,803 | 6,720 | 640 | 3,229 | 0.0321 | 0.0654 |
+| profile-preferences | 60.6 | 3 | 5,209 | 6,753 | 640 | 3,795 | 0.0316 | 0.0644 |
+| Total | - | 74 | 326,672 | 314,120 | 125,440 | 189,111 | 1.4602 | 3.1663 |
+
+Total returned tokens: 640,792. All provider calls returned usage; reported failed requests: 0. Cost
+figures are estimates, not a verified bill. With prompt P, completion C and cached prompt K, listed cost
+is `(P - K + 0.02*K + 4*C)/1M`; the observed platform formula is `2*(P + 4*C)/1M`.
+The complete second BookStack run used 282,340 tokens; reasoning is already included in its 139,586
+completion tokens. Its summed parallel model-call duration was 954.280 s versus 298.0 s wall time.
+
+- BookStack 1: all 19 screenshots described, 10 modules/8 tables, all modules saved. The chapters response
+  lacked complete end delimiters; its second response succeeded. No complete chapter blocks were available
+  to salvage in that particular response; retention/recovery is demonstrated by the offline tests.
+  The role checker then crashed because native JSX entries have `import_path: null`. This was our checker
+  bug, not a provider or generated-app failure. The entry still exited 0 and wrote the report as required.
+  Fixed the null handling and added regression coverage before run 2. A no-model check on the preserved
+  app found four `useParams<T>` TypeScript errors; build exited 2. Those post-crash checks were not a resumed
+  paid repair and did not change the generated files. Evidence: `.arcgen/post-crash-checks.json`.
+- BookStack 2: first spec rejected duplicate widget component names, second spec accepted; 7 modules,
+  7 tables. All seven modules generated on their first response, typecheck `[0]`, build exit 0 and smoke
+  passed. No role/compile/build/smoke repair call. Screenshot-description reuse was intended but its
+  preparation command failed on uv cache permissions before copying; run 2 actually described all 19
+  images afresh. Both BookStack timings and costs therefore include vision calls, not a warm vision cache.
+- Successful-install durations, overlapped with model calls: BookStack 1, 8.4 s; BookStack 2, 27.2 s.
+
+| BookStack stage | Round 2 wall s | Round 3 run 1 wall s | Round 3 run 2 wall s | Run 2 calls | Run 2 prompt/completion |
+|---|---:|---:|---:|---:|---:|
+| Vision | 62.5 | 193.2 | 79.6 | 19 | 17,698 / 47,521 |
+| Spec | 52.5 | 62.4 | 96.0 | 2 | 46,819 / 17,705 |
+| Modules | 280.7 | 70.4 | 112.8 | 7 | 78,237 / 74,360 |
+| Role check | - | crashed | 0.5 | 0 | 0 / 0 |
+| Compile | 12.8 | not reached | 2.8 | 0 | 0 / 0 |
+| Build + smoke | 5.1 | not reached | 6.0 | 0 | 0 / 0 |
+| Final role check | - | not reached | 0.3 | 0 | 0 / 0 |
+| Whole run | 413.7 | 326.4, incomplete | 298.0 | 28 | 142,754 / 139,586 |
+
+This is an observed comparison, not a controlled speedup: module partitions, model outputs and provider
+latency differ. Run 1 stage usage: vision 17,610/48,611 tokens; spec 21,234/12,396; modules 112,911/63,474.
+
+### Role results, page audit and remaining defects
+
+- Extracted 97 BookStack annotations after YAML parsing. The earlier raw-text count was 96 because one
+  Page list annotation crosses a folded YAML line. Neither number is the hidden-test count of 35.
+- Historical module-scope counts, retained without relabeling them as final page-level results:
+
+  | Output | Present | Missing | Wrong role | Unverified | Missing declared widgets |
+  |---|---:|---:|---:|---:|---:|
+  | R2 local app, offline R3 audit | 72 | 15 | 1 | 9 | 0 |
+  | R3 run 1, post-crash audit | 87 | 0 | 0 | 10 | 0 |
+  | R3 run 2, before repair | 87 | 0 | 0 | 10 | 0 |
+  | R3 run 2, after build | 87 | 0 | 0 | 10 | 0 |
+
+  The module-scope checker made no repairs and was insufficient: a correct control on another page could
+  conceal a missing/wrong control on the target page. The user identified this flaw before commit.
+- Re-audited 15 targeted bindings on the unchanged second BookStack app using manually selected source
+  page locations and the final page-scope import traversal. **13 present, 2 missing**, a static audit only:
+
+  | Target | Finding |
+  |---|---|
+  | ShelfPage | New Shelf, Edit and Delete are native buttons with the exact names. |
+  | ShelfDeletePage | Cancel is a native button; Confirm Delete is also present and invokes deletion. |
+  | BookPage | Rendered content widgets provide New Page button, Page list region and Chapter list region. |
+  | ShelfPage, BookPage, ChapterPage | Rendered FavoriteButton helper supplies Favorite/Unfavorite; aria-pressed tracks the saved state and the owner calls persistence APIs. |
+  | PagePage, the reading view | Both favorite names are missing. The spec put PageFavoriteWidget on PageEditPage instead. This was invisible to the module-scope check. |
+  | Shelf visit recording | ShelfPage mounts ShelfVisitWidget; its hook waits for the authenticated user/id and posts to /api/recently-viewed. The backend replaces the same user/type/id visit before insertion; homepage widget loads the list. |
+
+  Page visit recording was likewise mounted on PageEditPage rather than the reading view. The final
+  prompt explicitly requires all applicable detail pages; a final page-binding generation has not yet
+  been measured. Effect placement without an annotated control still depends on correct spec widgets.
+  No generated app was hand-fixed to improve these reported findings.
+
+### Regression evaluation
+
+| Input | Previous result | R3 result | Evaluation s | Vision/spec/modules s | Roles/compile/build/final-check s |
+|---|---:|---:|---:|---|---|
+| sample | R1 6/6 | **2/6** | 46.531 | 31.5 / 25.8 / 56.3 | 0.6 / 3.7 / 6.7 / 0.3 |
+| catalog-filter | R2 4/4 | **4/4** | 24.253 | 10.1 / 9.8 / 58.2 | 0.4 / 2.2 / 5.2 / 0.2 |
+| order-details | R2 4/4 | **4/4** | 22.971 | 10.4 / 11.2 / 24.7 | 0.3 / 2.4 / 10.1 / 0.2 |
+| profile-preferences | R2 4/4 | **4/4** | 24.676 | 7.8 / 7.6 / 32.6 | 0.3 / 2.3 / 9.7 / 0.4 |
+
+- All four builds and smoke checks passed, typecheck histories `[0]`, no generation/repair retries or
+  failed model requests. Evaluation startup and no-op seeding passed with no test-runner errors. The
+  unchanged official tests used one worker, zero retries and fresh databases. These four requirements
+  contain no explicit quoted role annotations, so their role-check counts are all zero, not proof of UI
+  correctness. Overall regression result: 14/18, with the dev subset 12/12.
+- Sample's login success and wrong-password cases passed. All four other tests failed at the same
+  registration prerequisite: exact combobox name `Nationality` was absent because the generated FormRow
+  supplied `Nationality:`. Other field labels also included decorative colons. The requirement names
+  fields in prose rather than quoted role pairs, so the new extractor did not detect this mismatch.
+  Added a general convention that prose field names stay exact and screenshot punctuation/required
+  markers stay outside the accessible label unless part of the specified name. No benchmark-specific
+  field names were added to compiler prompts; no paid rerun or modified-app pass is claimed.
+- The platform's earlier 20 timeouts remain locator/action-wait hypotheses without per-step traces;
+  neither a timeout nor a static name match establishes a complete causal account or hidden pass rate.
+
+Evidence is under `outputs/r3-<run>/.arcgen/{report.json,trace.jsonl,contract*.json}`, the second BookStack
+`page-audit.json`, `outputs/r3-<small-input>-evaluation.json` and its `.playwright.json`, and
+`outputs/r3-offline-tests-final.log`. Output/QA files remain ignored. The connected browser host was
+unavailable when looking for the earlier Keep run link; no URL or new Keep score was inferred.
+- Final review: `git diff --check` passed. Scanned 108 changed source/test/doc and Round 3 evidence files;
+  no provider-key-shaped strings and no forbidden apostrophe/minus characters in changed tracked sources.
+  Package verification and the single Round 3 commit/push follow this review. The submission includes the
+  JSX scanner but no generated apps, test harnesses, `.env`, node_modules or formal requirement fixtures.

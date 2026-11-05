@@ -1,0 +1,123 @@
+"""Role contracts use original requirements, not generated specs or incidental source strings."""
+
+from pathlib import Path
+import unittest
+
+from arcgen import contract, requirements
+from arcgen.requirements import Requirement, Tree
+
+
+def tree_with(text):
+    return Tree('ROOT', {'ROOT': Requirement('ROOT', 'App', '', None, children=['FEATURE']),
+        'FEATURE': Requirement('FEATURE', 'Feature', text, 'ROOT')})
+
+
+class RoleContractTest(unittest.TestCase):
+    def test_extracts_roles_names_unicode_punctuation_and_steps(self):
+        tree = tree_with('Use "Create Group"(role=button), "Group list" (role=region), '
+            '\u201cTitle\u201d\uff08role=textbox\uff09; plain "not annotated" is ignored.')
+        tree.nodes['FEATURE'].scenarios = [{'steps': [{'Then': 'Display "Saved"(role=status).'}]}]
+        self.assertEqual([(p['name'], p['role']) for p in contract.extract(tree)],
+            [('Create Group', 'button'), ('Group list', 'region'), ('Title', 'textbox'), ('Saved', 'status')])
+        self.assertTrue(all(p['requirement'] == 'FEATURE' for p in contract.extract(tree)))
+
+    def test_sample_without_explicit_annotations_is_not_guessed(self):
+        tree = requirements.load(Path(__file__).resolve().parents[1] / 'input')
+        self.assertEqual(contract.extract(tree), [])
+
+    def test_parent_assignment_and_checklist_keep_exact_case(self):
+        tree = tree_with('"Create Group"(role=button) and "Create Group"(role=button)')
+        self.assertEqual(len(contract.extract(tree)), 2)
+        self.assertEqual(len(contract.for_module(tree, {'requirements': ['ROOT']})), 1)
+        self.assertIn('"Create Group" (role=button)', contract.checklist(tree, {'requirements': ['FEATURE']}))
+
+    def test_wrong_role_missing_and_dynamic_are_separate(self):
+        tree = tree_with('"Create Group"(role=button), "Group list"(role=region), '
+            '"Save"(role=button), "{group name}"(role=link)')
+        module = {'id': 'groups', 'requirements': ['FEATURE'], 'pages': [{'component': 'GroupPage',
+            'ui': {cid: 'groups' for cid in contract.index(tree)}}]}
+        evidence = [
+            {'file': 'frontend/src/pages/GroupPage.tsx', 'names': [], 'import_path': '../components/groups/Form'},
+            {'file': 'frontend/src/components/groups/Form.tsx', 'tag': 'Link', 'role': 'link', 'names': ['Create Group']},
+            {'file': 'frontend/src/components/groups/Form.tsx', 'tag': 'button', 'role': 'button', 'names': [], 'dynamic': True},
+            {'file': 'frontend/src/components/groups/Form.tsx', 'tag': 'Form', 'role': None, 'names': [], 'prop_names': ['Save']},
+            {'file': 'frontend/src/components/groups/Form.tsx', 'tag': 'Link', 'role': 'link', 'names': [], 'dynamic': True},
+            # An unrelated module cannot satisfy a missing region.
+            {'file': 'frontend/src/components/other/List.tsx', 'tag': 'section', 'role': 'region', 'names': ['Group list']},
+        ]
+        result = contract.evaluate({'modules': [module]}, tree, evidence)
+        self.assertEqual(result['counts'], {'pairs': 4, 'present': 0, 'missing': 1,
+            'wrong_role': 1, 'unverified': 2, 'unmapped': 0, 'missing_widgets': 0})
+        self.assertEqual(len(result['problems']['groups']), 2)
+
+    def test_shared_layout_names_are_not_duplicated_in_every_module(self):
+        tree = tree_with('"Sign in"(role=link)')
+        module = {'id': 'groups', 'requirements': ['FEATURE'], 'pages': [{'component': 'GroupPage',
+            'ui': {cid: 'groups' for cid in contract.index(tree)}}]}
+        result = contract.evaluate({'modules': [module]}, tree, [
+            {'file': 'frontend/src/components/Layout.tsx', 'role': 'link', 'names': ['Sign in']}])
+        self.assertEqual(result['counts']['present'], 1)
+
+    def test_rendered_widget_and_helper_count_only_on_their_host_page(self):
+        tree = tree_with('"Group list"(role=region)')
+        modules = [{'id': 'groups', 'requirements': ['FEATURE'], 'pages': []},
+            {'id': 'home', 'requirements': [], 'pages': [
+            {'component': 'HomePage', 'ui': {'FEATURE:1': 'groups'}, 'widgets': [
+                {'module': 'groups', 'component': 'GroupListWidget', 'requirements': ['FEATURE']}]},
+            {'component': 'OtherPage', 'ui': {'FEATURE:1': 'groups'}, 'widgets': [
+                {'module': 'groups', 'component': 'OtherListWidget', 'requirements': ['FEATURE']}]}]}]
+        evidence = [{'file': 'frontend/src/pages/HomePage.tsx', 'names': [],
+            'import_path': '../components/groups/GroupListWidget'},
+            {'file': 'frontend/src/components/groups/GroupListWidget.tsx', 'names': [],
+                'import_path': './List'},
+            {'file': 'frontend/src/components/groups/List.tsx', 'names': ['Group list'], 'role': 'region'}]
+        result = contract.evaluate({'modules': modules}, tree, evidence)
+        self.assertEqual(result['counts']['present'], 1)
+        self.assertEqual(result['counts']['missing'], 1)
+        self.assertEqual(result['counts']['missing_widgets'], 1)
+        self.assertIn('OtherPage', result['problems']['groups'][0])
+        result = contract.evaluate({'modules': modules}, tree, evidence[1:])
+        self.assertEqual(result['counts']['missing'], 2)
+
+    def test_sibling_confirmation_button_does_not_hide_wrong_detail_link(self):
+        tree = tree_with('"New Shelf"(role=button), "Edit"(role=button), '
+            '"Delete"(role=button), "Cancel"(role=button)')
+        pages = [{'component': 'DetailPage', 'ui': {f'FEATURE:{n}': 'groups' for n in [1, 2, 3]}},
+            {'component': 'ConfirmPage', 'ui': {'FEATURE:4': 'groups'}}]
+        module = {'id': 'groups', 'requirements': ['FEATURE'], 'pages': pages}
+        evidence = [{'file': 'frontend/src/pages/DetailPage.tsx', 'tag': 'Link', 'role': 'link', 'names': [name]}
+            for name in ['New Shelf', 'Edit', 'Delete']]
+        evidence += [{'file': 'frontend/src/pages/ConfirmPage.tsx', 'tag': 'button', 'role': 'button',
+            'names': ['New Shelf', 'Edit', 'Delete']},
+            {'file': 'frontend/src/pages/ConfirmPage.tsx', 'tag': 'Link', 'role': 'link', 'names': ['Cancel']},
+            {'file': 'frontend/src/pages/DetailPage.tsx', 'tag': 'button', 'role': 'button', 'names': ['Cancel']}]
+        result = contract.evaluate({'modules': [module]}, tree, evidence)
+        self.assertEqual(result['counts']['wrong_role'], 4)
+        self.assertEqual(result['counts']['present'], 0)
+
+    def test_lists_and_favorites_on_other_pages_do_not_count(self):
+        tree = tree_with('"Page list"(role=region), "Chapter list"(role=region), '
+            '"Favorite"(role=button), "Unfavorite"(role=button)')
+        module = {'id': 'entries', 'requirements': ['FEATURE'], 'pages': [
+            {'component': 'EntryPage', 'ui': {cid: 'entries' for cid in contract.index(tree)}},
+            {'component': 'OtherPage', 'ui': {}}]}
+        evidence = [{'file': 'frontend/src/pages/EntryPage.tsx', 'role': 'region', 'names': ['Pages']}]
+        evidence += [{'file': 'frontend/src/pages/OtherPage.tsx', 'role': p['role'], 'names': [p['name']]}
+            for p in contract.index(tree).values()]
+        result = contract.evaluate({'modules': [module]}, tree, evidence)
+        self.assertEqual(result['counts']['missing'], 4)
+
+    def test_binding_validation_rejects_unmapped_unknown_and_wrong_owner(self):
+        tree = tree_with('"Create Group"(role=button)')
+        page = {'component': 'HomePage'}
+        value = {'modules': [{'id': 'groups', 'requirements': ['FEATURE'], 'pages': []},
+            {'id': 'home', 'requirements': [], 'pages': [page]}]}
+        self.assertIn('not bound', contract.binding_problems(value, tree)[0])
+        page['ui'] = {'FEATURE:1': 'home', 'invented': 'home'}
+        errors = ' '.join(contract.binding_problems(value, tree))
+        self.assertIn('does not belong', errors)
+        self.assertIn('unknown contract', errors)
+        page['ui'] = {'FEATURE:1': 'groups'}
+        self.assertIn('needs a widget', contract.binding_problems(value, tree)[0])
+        page['widgets'] = [{'module': 'groups', 'component': 'CreateWidget', 'requirements': ['FEATURE']}]
+        self.assertEqual(contract.binding_problems(value, tree), [])

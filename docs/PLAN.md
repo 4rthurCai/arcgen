@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (Round 3: role contract, cross-module UI ownership, no discarded output)
 
+Status: Round 3 implementation and the authorized runs are complete; see `docs/LOG.md`. Do not repeat
+the paid runs. The final page-binding check and accessible-label convention were added after those runs
+and verified offline. Sample regressed to 2/6; BookStack has no new hidden-test score. Round 4 remains
+unstarted and needs a new instruction.
+
 Platform run `c47241e18a94` (`agent-51e4717.zip`, BookStack): 15/35 tests, 1.0589 CNY, 26 calls, 98,202 prompt +
 107,816 completion tokens, 0 cached, 6 modules, 155 s generation. Score 50.97. Every one of the 20 failures is a
 10 s test timeout, meaning a locator never matched. Passed: navigation, login, dashboard regions, shelf view and
@@ -27,10 +32,14 @@ the benchmark's general requirement format, and the hidden tests use these exact
      and accessible name: button -> `<button>`, link -> `<Link>`, region -> `<section aria-label>`, textbox
      -> labelled `<input>`/`<textarea>`, dialog -> `role="dialog"` with `aria-label`, and so on. A wrong
      element type is a failure even when the text is right.
-   - After codegen, run a static check over the frontend sources. A pair fails when its name string is
-     absent, or when it appears only in an element of the wrong kind (for example a button name only inside
-     `<Link>`). Send the failures to the owning module through the normal repair path, then rerun
-     typecheck. Record the counts (pairs, missing, wrong role) before and after repair in the report.
+   - Bind deterministic source IDs to pages in the spec: `page.ui = {"REQ-x:1": "owning_module"}`.
+     Every source ID must be bound; cross-module bindings require a widget on that page (or shared Layout).
+     The spec interprets the source's page/state meaning; names and roles come only from the source index.
+   - After codegen, check each binding on that page and its rendered component imports, including Layout.
+     A correct control on a sibling page never satisfies it. A pair fails when its accessible name is
+     absent or only has the wrong role. Send failures with the page/route to the declared owner through
+     the normal repair path, then rerun typecheck. Record present/missing/wrong-role/unverified/unmapped
+     counts before and after repair; dynamic names are not claimed as verified.
 2. **Widgets: the requirement owner implements its UI wherever it appears.**
    - Spec: pages may list `"widgets": [{"component": "PageListWidget", "module": "content", "purpose": "...",
      "requirements": ["REQ-..."]}]`. Spec prompt rule: when a requirement's UI appears on a page owned by
@@ -45,7 +54,7 @@ the benchmark's general requirement format, and the hidden tests use these exact
      role checklist. The page owner sees the import path and the purpose of each widget it hosts, and must
      render them.
    - Add the convention: requirement text wins over spec descriptions for visible names and roles.
-   - The role check from item 1 then counts widget files as the owner's files.
+   - The role check from item 1 follows rendered widget/helper imports from the bound page only.
    - Unit tests for validation, stubs, ownership and both prompt sides.
 3. **Stop discarding good output.**
    - Module responses: write every valid allowed block, then ask only for missing or rejected files

@@ -1,10 +1,11 @@
 """Parallel per-module generation and compile repair; every call shares one cacheable prefix."""
 
+import json
 from pathlib import Path
 
-from arcgen import files, llm, log, requirements, vision
+from arcgen import contract, files, llm, log, requirements, vision
 from arcgen.parallel import parallel_map
-from arcgen.spec import compact, module_files, owns
+from arcgen.spec import compact, module_files, owns, widgets_for
 
 CONVENTIONS = """You are one engineer on a team that generates a full-stack TypeScript web application in parallel.
 Write only the files assigned to you. Other engineers write the other modules at the same time.
@@ -36,9 +37,20 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   placeholders, keeping capitalization and punctuation. When the requirement quotes a name, use it verbatim.
 - Every input, select and textarea has a <label htmlFor> with the exact label text (or aria-label when nothing
   is visible). Date fields are <input type="text" placeholder="YYYY-MM-DD"> unless a picker is required.
+  Field names listed in requirement prose are exact accessible names too. Decorative colons/asterisks in
+  screenshots stay outside the accessible label (aria-hidden), unless the requirement includes them in
+  the field name. Do not append punctuation to the accessible name.
   Password fields are type="password". Dropdowns are native <select>. Radio groups are
   <div role="radiogroup" aria-label="..."> containing labelled radio inputs.
 - Navigation uses <Link to> (anchors with href); actions use <button type=...>.
+- Explicit requirement roles take priority: a navigation action annotated role=button MUST be a native
+  <button onClick={() => navigate(...)}>, not a Link. Requirement text wins over spec/screenshot prose
+  for exact visible names and roles. Do not invent alternate labels or change capitalization.
+- Implement your assigned widgets as default exports with no props. Read useParams/useSession/the API
+  inside them. Import and render EVERY widget hosted on your pages, at the location its purpose names.
+  The widget owner implements those controls/lists/effects; do not duplicate that UI in the host page.
+  A checklist can mention UI provided by another declared widget on the same host. Respect its owner;
+  keep that widget mounted instead of recreating its controls in your module.
 - Errors and validation messages render in an element with role="alert"; success notices use role="status".
 - Do not render two different controls with the same accessible name on one page.
 - While useSession().status is "loading", render neither signed-in nor signed-out controls.
@@ -65,12 +77,27 @@ def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
             stack.extend(tree.nodes[current].children)
     references = list(dict.fromkeys(image["reference"] for rid in expanded for ancestor in tree.lineage(rid)
         for image in tree.nodes[ancestor].images))
-    paths = "\n".join(f"- {path}" for path in module_files(module))
+    paths = "\n".join(f"- {path}" for path in module_files(module, spec))
+    widgets = [f"Implement {w['component']} (default export, no props), rendered on {w['page']} at "
+        f"{w['route']} by module {w['host']}: {w.get('purpose', '')}. Requirements: {w['requirements']}"
+        for w in widgets_for(spec, module)]
+    widgets += [f"On {page['component']} ({page['route']}), import {w['component']} from "
+        f"../components/{w['module']}/{w['component']} and render <{w['component']} />: {w.get('purpose', '')}"
+        for page in module.get("pages") or [] for w in page.get("widgets") or []]
+    index = contract.index(tree)
+    bindings = [f"On {page['component']} ({page['route']}): {cid} "
+        f"{json.dumps(index[cid]['name'])} (role={index[cid]['role']}), implemented by {owner}."
+        for host in spec['modules'] for page in host.get('pages') or []
+        for cid, owner in page.get('ui', {}).items() if cid in index
+        and (owner == module['id'] or host['id'] == module['id'])]
     shell = ("\nYou own the shared Layout: build the header/navigation/footer from the screenshots and the "
         "session display your requirements describe.\n" if module.get("layout") else "")
     return (f"Your module: {module['id']} - {module.get('summary', '')}\n{shell}"
         f"Write ALL of these files:\n{paths}\nYou may add helpers under frontend/src/components/{module['id']}/.\n\n"
         f"Your requirements:\n{requirements.render(tree, expanded)}\n"
+        f"Exact role/name checklist:\n{contract.checklist(tree, module)}\n"
+        f"Page-specific UI bindings (another page never counts):\n{chr(10).join(bindings) or '(none)'}\n"
+        f"Widget contracts:\n{chr(10).join(widgets) or '(none)'}\n"
         f"Reference screenshots:\n{vision.summary(descriptions, references) or '(none)'}\n")
 
 
@@ -86,12 +113,42 @@ def _parser(module: dict, required: bool):
     return parse
 
 
+class _Collector:
+    """Persist usable output before requesting missing blocks, including across module retries."""
+    def __init__(self, spec, module, output, required=True):
+        self.module, self.output = module, output
+        self.required = module_files(module, spec) if required else []
+        self.progress = output / ".arcgen" / "generated" / f"{module['id']}.json" if required else None
+        previous = json.loads(self.progress.read_text()) if self.progress and self.progress.exists() else []
+        self.saved = {path for path in previous if owns(module, path) and (output / path).is_file()}
+
+    def missing(self):
+        return sorted(set(self.required) - self.saved)
+
+    def __call__(self, text):
+        accepted, problems = files.collect_blocks(text, lambda path: owns(self.module, path))
+        fresh = {path: body for path, body in accepted.items() if path not in self.saved}
+        files.write(self.output, fresh)
+        self.saved.update(fresh)
+        if self.progress:
+            self.progress.parent.mkdir(parents=True, exist_ok=True)
+            self.progress.write_text(json.dumps(sorted(self.saved)), encoding="utf-8")
+        if self.missing():
+            problems.append(f"Missing required files; return only these files: {', '.join(self.missing())}")
+        if problems:
+            raise ValueError("\n".join(problems) + f"\nAlready saved (do not rewrite): {', '.join(sorted(self.saved))}")
+        return sorted(self.saved)
+
+
 def generate_module(spec: dict, module: dict, tree, descriptions: dict, output: Path) -> list[str]:
+    collect = _Collector(spec, module, output)
+    if not collect.missing():
+        return sorted(collect.saved)
     user = _prefix(spec) + _module_context(spec, module, tree, descriptions)
+    if collect.saved:
+        user += f"\nExisting files were saved. Return ONLY these missing files: {', '.join(collect.missing())}\n"
     log.record("module_prompt", module=module["id"], system=CONVENTIONS, user=user)
-    written = llm.ask_text(CONVENTIONS, user, f"module {module['id']}", _parser(module, required=True))
-    files.write(output, written)
-    return list(written)
+    return llm.ask_text(CONVENTIONS, user, f"module {module['id']}", collect, preserve_partial=True)
 
 
 def generate_all(spec: dict, tree, descriptions: dict, output: Path) -> dict:
@@ -113,12 +170,11 @@ def owner_of(spec: dict, path: str) -> dict | None:
 
 def repair_module(spec: dict, module: dict, tree, descriptions: dict, output: Path, problems: str, label: str) -> list[str]:
     """Send the module's current files plus problems; the model returns only files it changes."""
-    paths = module_files(module) + sorted(str(path.relative_to(output)) for path in
+    paths = module_files(module, spec) + sorted(str(path.relative_to(output)) for path in
         (output / f"frontend/src/components/{module['id']}").glob("**/*") if path.is_file())
-    current = files.format_blocks(files.read(output, paths))
+    current = files.format_blocks(files.read(output, dict.fromkeys(paths)))
     user = (_prefix(spec) + _module_context(spec, module, tree, descriptions)
         + f"\nCurrent files of your module:\n{current}\n\nProblems to fix:\n{problems}\n\n"
         "Return only the files you change, complete, in the block format.")
-    written = llm.ask_text(CONVENTIONS, user, f"{label} {module['id']}", _parser(module, required=False))
-    files.write(output, written)
-    return list(written)
+    return llm.ask_text(CONVENTIONS, user, f"{label} {module['id']}",
+        _Collector(spec, module, output, required=False), preserve_partial=True)

@@ -22,7 +22,7 @@ class Usage:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.totals = {"calls": 0, "failed": 0, "prompt_tokens": 0, "completion_tokens": 0,
-            "cached_prompt_tokens": 0, "seconds": 0.0}
+            "cached_prompt_tokens": 0, "reasoning_tokens": 0, "seconds": 0.0}
 
     def add(self, usage, seconds: float, failed: bool = False) -> None:
         with self.lock:
@@ -33,6 +33,13 @@ class Usage:
                 self.totals["prompt_tokens"] += getattr(usage, "prompt_tokens", 0) or 0
                 self.totals["completion_tokens"] += getattr(usage, "completion_tokens", 0) or 0
                 self.totals["cached_prompt_tokens"] += cached_tokens(usage)
+                self.totals["reasoning_tokens"] += reasoning_tokens(usage)
+
+
+def reasoning_tokens(usage) -> int:
+    details = getattr(usage, "completion_tokens_details", None)
+    return int((details.get("reasoning_tokens", 0) if isinstance(details, dict)
+        else getattr(details, "reasoning_tokens", 0)) or 0)
 
 
 def cached_tokens(usage) -> int:
@@ -108,6 +115,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True):
         prompt_tokens=getattr(response.usage, "prompt_tokens", None),
         completion_tokens=getattr(response.usage, "completion_tokens", None),
         cached_prompt_tokens=cached_tokens(response.usage) if response.usage is not None else None,
+        reasoning_tokens=reasoning_tokens(response.usage) if response.usage is not None else None,
         finish=getattr(choice, "finish_reason", None))
     return choice
 
@@ -127,6 +135,7 @@ def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 
             return validate(value) if validate else value
         except (ValueError, KeyError, TypeError) as caught:
             error = caught
+            log.record("rejected_response", label=label, attempt=attempt, error=str(caught), body=content[:4096])
             log.info(f"{label}: response rejected ({caught}); repairing")
             messages = [*messages[:2], {"role": "assistant", "content": content[:20000]},
                 {"role": "user", "content": f"Your previous response was rejected: {caught}\n"
@@ -134,7 +143,7 @@ def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 
     raise ModelError(f"{label}: no acceptable response after {attempts} attempts: {error}")
 
 
-def ask_text(system: str, user, label: str, parse, attempts: int = 2):
+def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_partial: bool = False):
     """Ask for free text (e.g. file blocks); `parse` raises ValueError to request a repair."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     error = None
@@ -142,12 +151,18 @@ def ask_text(system: str, user, label: str, parse, attempts: int = 2):
         choice = _complete(messages, f"{label} #{attempt}", json_mode=False)
         content = (choice.message.content or "") if choice else ""
         try:
-            if choice is not None and choice.finish_reason == "length":
+            if choice is not None and choice.finish_reason == "length" and not preserve_partial:
                 raise ValueError("The response was truncated; split large files and keep code concise")
             return parse(content)
         except ValueError as caught:
             error = caught
+            log.record("rejected_response", label=label, attempt=attempt, error=str(caught), body=content[:4096])
             log.info(f"{label}: response rejected ({caught}); repairing")
+            if preserve_partial:
+                messages = [*messages[:2], {"role": "user", "content":
+                    f"Completed allowed files were saved. {caught}\n"
+                    "Return only the requested missing/corrected files. Do not repeat saved files."}]
+                continue
             messages = [*messages[:2], {"role": "assistant", "content": content[:40000]},
                 {"role": "user", "content": f"Your previous response was rejected: {caught}\n"
                     "Return the complete corrected response in the required format."}]

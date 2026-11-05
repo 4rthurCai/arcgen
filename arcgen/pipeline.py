@@ -8,8 +8,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from arcgen import checks, codegen, llm, log, requirements, scaffold, spec as specs, vision
-from arcgen.config import COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS
+from arcgen import checks, codegen, contract, llm, log, requirements, scaffold, spec as specs, vision
+from arcgen.config import COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS, ROLE_REPAIR_ROUNDS
 from arcgen.parallel import parallel_map
 
 TEMPLATE = Path(__file__).parent / "template"
@@ -83,6 +83,20 @@ def _compile(spec, tree, descriptions, output) -> dict:
     return {"errors_per_round": history, "remaining": {path: messages[:5] for path, messages in errors.items()}}
 
 
+def _roles(spec, tree, descriptions, output) -> dict:
+    history, repairs = [], []
+    for attempt in range(ROLE_REPAIR_ROUNDS + 1):
+        result = contract.check(output, spec, tree)
+        history.append(result["counts"])
+        log.info(f"role check round {attempt}: {result['counts']}")
+        (output / ".arcgen" / "contract.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        if result.get("checker_error") or not result["problems"] or attempt == ROLE_REPAIR_ROUNDS or remaining() < 300:
+            break
+        repairs.append(_repair_round(spec, tree, descriptions, output, result["problems"], f"role-fix{attempt + 1}"))
+    return {"history": history, "repairs": repairs, "remaining": result["problems"],
+        "extracted_pairs": result.get("extracted_pairs", 0), "checker_error": result.get("checker_error")}
+
+
 def _build_and_smoke(spec, tree, descriptions, output) -> dict:
     result = {}
     for attempt in range(2):
@@ -122,6 +136,7 @@ def run(requirements_dir: Path, output: Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     log.configure(output)
     shutil.copytree(TEMPLATE, output, dirs_exist_ok=True)
+    shutil.rmtree(output / ".arcgen" / "generated", ignore_errors=True)
     scaffold.write(output, scaffold.EMPTY_SPEC)  # a buildable shell even if everything below fails
     report = Report(output)
     try:
@@ -155,5 +170,9 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
     if install_code != 0:
         report.stage("install", exit=install_code, log=install_log)
         return
+    report.stage("roles", **_roles(spec, tree, descriptions, output))
     report.stage("compile", **_compile(spec, tree, descriptions, output))
     report.stage("build", **_build_and_smoke(spec, tree, descriptions, output))
+    final_roles = contract.check(output, spec, tree)
+    (output / ".arcgen" / "contract-final.json").write_text(json.dumps(final_roles, indent=2), encoding="utf-8")
+    report.stage("roles_final", counts=final_roles["counts"], checker_error=final_roles.get("checker_error"))

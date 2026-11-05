@@ -1,0 +1,133 @@
+// Parse source with the generated app's pinned TypeScript. Never execute generated code.
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(process.argv[2]);
+const ts = require(path.join(root, 'node_modules/typescript'));
+const result = [];
+const UNKNOWN = '\u0000';
+const normalize = s => s.replace(/\s+/g, ' ').trim();
+const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_, n) =>
+  n[0] === '#' ? String.fromCodePoint(parseInt(n.slice(n[1] === 'x' ? 2 : 1), n[1] === 'x' ? 16 : 10))
+    : ({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '})[n]);
+const combine = (a, b) => [...new Set(a.flatMap(x => b.map(y => x + y)))].slice(0, 64);
+
+function inspect(filename) {
+  const source = fs.readFileSync(filename, 'utf8');
+  const sf = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const variables = new Map(), imports = new Map(), elements = [];
+  const tagOf = node => node.openingElement || node;
+  const tagName = node => tagOf(node).tagName.getText(sf);
+  function values(node, seen = new Set()) {
+    if (!node) return [''];
+    if (ts.isStringLiteralLike(node) || ts.isNumericLiteral(node)) return [decode(node.text)];
+    if (ts.isJsxText(node)) return [decode(node.text.replace(/\s+/g, ' '))];
+    if (ts.isJsxExpression(node)) return node.expression ? values(node.expression, seen) : [''];
+    if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return values(node.expression, seen);
+    if (ts.isConditionalExpression(node)) return [...values(node.whenTrue, seen), ...values(node.whenFalse, seen)];
+    if (ts.isTemplateExpression(node)) {
+      let out = [node.head.text];
+      for (const span of node.templateSpans) out = combine(combine(out, values(span.expression, seen)), [span.literal.text]);
+      return out;
+    }
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)
+      return combine(values(node.left, seen), values(node.right, seen));
+    if (ts.isIdentifier(node) && variables.has(node.text) && !seen.has(node.text))
+      return values(variables.get(node.text), new Set([...seen, node.text]));
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      if (attribute(node, 'aria-hidden').includes('true')) return [''];
+      return children(node);
+    }
+    if (ts.isJsxFragment(node)) return node.children.reduce((a, b) => combine(a, values(b, seen)), ['']);
+    return [UNKNOWN];
+  }
+  function attribute(node, name) {
+    const item = tagOf(node).attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.text === name);
+    return item ? (item.initializer ? values(item.initializer) : ['true']) : [];
+  }
+  function children(node) {
+    return (node.children || []).reduce((a, b) => combine(a, values(b)), ['']);
+  }
+  function visit(node) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer)
+      variables.set(node.name.text, node.initializer);
+    if (ts.isImportDeclaration(node) && node.importClause && ts.isStringLiteral(node.moduleSpecifier)) {
+      if (node.importClause.name) imports.set(node.importClause.name.text, node.moduleSpecifier.text);
+      const bindings = node.importClause.namedBindings;
+      if (bindings && ts.isNamedImports(bindings)) for (const x of bindings.elements)
+        imports.set(x.name.text, node.moduleSpecifier.text);
+    }
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) elements.push(node);
+    ts.forEachChild(node, visit);
+  }
+  visit(sf);
+  function role(node) {
+    const explicit = attribute(node, 'role')[0];
+    if (explicit && explicit !== UNKNOWN) return explicit;
+    const tag = tagName(node), type = attribute(node, 'type')[0] || 'text';
+    if (tag === 'button') return 'button';
+    if (tag === 'Link' || (tag === 'a' && attribute(node, 'href').length)) return 'link';
+    if (tag === 'input') return ({checkbox:'checkbox',radio:'radio',number:'spinbutton',range:'slider',
+      submit:'button',button:'button',reset:'button',hidden:null})[type] ?? (type === 'hidden' ? null : 'textbox');
+    if (tag === 'textarea') return 'textbox';
+    if (tag === 'select') return attribute(node, 'multiple').length ? 'listbox' : 'combobox';
+    if (tag === 'section' && (attribute(node, 'aria-label').length || attribute(node, 'aria-labelledby').length)) return 'region';
+    if (tag === 'dialog') return 'dialog';
+    if (/^h[1-6]$/.test(tag)) return 'heading';
+    return ({img:'img',option:'option',nav:'navigation',main:'main'})[tag] || null;
+  }
+  function names(node, actualRole) {
+    let out = attribute(node, 'aria-label');
+    if (out.length) return out;
+    const ids = attribute(node, 'aria-labelledby')[0];
+    if (ids && !ids.includes(UNKNOWN)) {
+      out = [''];
+      for (const id of ids.split(/\s+/)) {
+        const label = elements.find(e => attribute(e, 'id').includes(id));
+        out = combine(out, label ? children(label).map(s => s + ' ') : [UNKNOWN]);
+      }
+      return out;
+    }
+    const tag = tagName(node);
+    if (['input', 'textarea', 'select'].includes(tag)) {
+      const id = attribute(node, 'id')[0];
+      const label = elements.find(e => tagName(e) === 'label' && id && attribute(e, 'htmlFor').includes(id));
+      if (label) return children(label);
+      let parent = node.parent;
+      while (parent && !ts.isFunctionLike(parent)) {
+        if (ts.isJsxElement(parent) && tagName(parent) === 'label') return children(parent);
+        parent = parent.parent;
+      }
+      return actualRole === 'button' ? attribute(node, 'value') : [];
+    }
+    if (tag === 'img') return attribute(node, 'alt');
+    if (['region', 'dialog', 'navigation', 'main'].includes(actualRole)) return [];
+    return children(node);
+  }
+  for (const node of elements) {
+    let parent = node, hidden = false;
+    while (parent) {
+      if ((ts.isJsxElement(parent) || ts.isJsxSelfClosingElement(parent)) &&
+          (attribute(parent, 'aria-hidden').includes('true') || attribute(parent, 'hidden').includes('true')))
+        hidden = true;
+      parent = parent.parent;
+    }
+    if (hidden) continue;
+    const actualRole = role(node), candidates = names(node, actualRole).map(normalize);
+    const props = tagOf(node).attributes.properties.filter(ts.isJsxAttribute)
+      .flatMap(p => values(p.initializer)).filter(s => s && !s.includes(UNKNOWN));
+    result.push({file:path.relative(root, filename).split(path.sep).join('/'),
+      line:sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, tag:tagName(node), role:actualRole,
+      names:[...new Set(candidates.filter(s => s && !s.includes(UNKNOWN)))],
+      dynamic:candidates.some(s => s.includes(UNKNOWN)), prop_names:props,
+      import_path:imports.get(tagName(node)) || null});
+  }
+}
+function walk(directory) {
+  for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
+    const filename = path.join(directory, entry.name);
+    if (entry.isDirectory()) walk(filename);
+    else if (/\.[jt]sx$/.test(entry.name)) inspect(filename);
+  }
+}
+walk(path.join(root, 'frontend/src'));
+process.stdout.write(JSON.stringify(result));
