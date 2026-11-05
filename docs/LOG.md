@@ -665,7 +665,7 @@ packaging are recorded below. Round 5 was not started.
 
 ## Platform run dbf804b2bf73 (2026-11-05, Keep, agent 78f9a3e)
 
-- 4/33 passed, 1.4143 CNY, 584 s, 323,019 tokens. Score about 12.6 (E = 1.6, b > E, g = 0.2).
+- 4/33 passed, 1.4143 CNY, 584 s, 323,019 tokens. Score about 12.3 (E = 1.6, ratio 0.884, g = 0.1).
 - Spec: `shell` (layout; REQ-1.1, 3.x, 4.1, 5.1, 5.2), `notes` (2.1-2.4, 2.6-2.9) and `trash` (2.5).
 - The post-test database has labels but no notes: note creation never worked. "Take a note" is a REQ-1.1
   pair bound to `shell` and a REQ-2.2 pair bound to `notes` on the same page. Under "do not duplicate a
