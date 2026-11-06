@@ -1045,3 +1045,16 @@ pipeline stopped and only the template deployed. Fix: `_complete(slow_retries=n)
 504 / 408 / timeout after 15 s; `ask_json` (spec, vision) uses 2, repair-loop turns use 1. Callers that can
 shrink (module generation, acceptance units) keep 0 and shrink instead. One offline test added; full suite
 passes with Node 24 and `ARC_NODE_TESTS=1`. No paid run.
+
+## Retry policy modeled on deepseek-harness (2026-11-06)
+
+dsh (`packages/llm/llm/src/retry-policy.ts`, `packages/llm/llm-retry`) retries EMPTY_RESPONSE, RATE_LIMIT,
+SERVER, TIMEOUT and TRANSPORT failures up to 5 times with exponential backoff (0.5 s doubling, 10 s cap,
++/-10% jitter) and honors a provider Retry-After within the cap. Adopted in `llm._complete`:
+- up to 5 retries for 429/5xx/connection failures that fail within 90 s, backoff 1, 2, 4, 8, 16 s (+/-10%,
+  capped at 20 s, Retry-After honored up to 20 s); platform 502 bursts lasted over a minute on 2026-11-06;
+- an empty response (no choice, or no content and no tool call without a length stop) is retried; before,
+  an empty repair-loop turn ended the loop as "model_finished";
+- kept from our design: a slow 502/timeout is a size limit, so shrinkable callers split instead of resending,
+  while JSON calls and repair-loop turns retry it (2 and 1 times).
+Tests updated (backoff sequence, Retry-After, exhaustion count, empty response); 111/111 with Node 24.

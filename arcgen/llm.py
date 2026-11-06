@@ -2,6 +2,7 @@
 
 import json
 import os
+import random
 import re
 import threading
 import time
@@ -22,11 +23,40 @@ class CapacityError(ModelError):
     """A slow proxy 502 or a timeout: the request is too large, so callers shrink it instead of resending."""
 
 
-# A 502/503/429 or dropped connection that fails fast is transient (the teammate's harness sees the same and
-# retries the identical request); one that fails after a long wait is a size/timeout limit, so we shrink.
+# Retry policy modeled on deepseek-harness (llm/src/retry-policy.ts): retry empty responses, rate limits,
+# server errors and dropped connections up to 5 times with exponential backoff, symmetric jitter and a capped
+# provider Retry-After. Platform 502s come in bursts of a minute or more, so our delays are 1-16 s, capped at 20 s.
+# A failure after a long wait is a size/timeout limit: callers that can shrink do that instead (slow_retries=0).
 TRANSIENT_STATUS = {429, 500, 502, 503, 504}
 QUICK_FAILURE_SECONDS = 90
-RETRY_DELAYS = (3, 10)
+MAX_RETRIES = 5
+BACKOFF_INITIAL, BACKOFF_MAX, BACKOFF_JITTER = 1.0, 20.0, 0.1
+
+
+def _retry_after(error) -> float | None:
+    headers = getattr(getattr(error, 'response', None), 'headers', None)
+    try:
+        return float(headers.get('retry-after')) if headers is not None else None
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def _backoff(retry: int, error=None) -> float:
+    after = _retry_after(error)
+    if after is not None and 0 <= after <= BACKOFF_MAX:
+        return after
+    delay = min(BACKOFF_INITIAL * 2 ** (retry - 1), BACKOFF_MAX)
+    return min(delay * (1 - BACKOFF_JITTER + 2 * BACKOFF_JITTER * random.random()), BACKOFF_MAX)
+
+
+def _empty(response) -> bool:
+    """No choice, or no content and no tool call without a length stop: the provider dropped the answer."""
+    choice = response.choices[0] if getattr(response, 'choices', None) else None
+    if choice is None:
+        return True
+    message = getattr(choice, 'message', None)
+    return (getattr(choice, 'finish_reason', None) != 'length' and not getattr(message, 'content', None)
+        and not getattr(message, 'tool_calls', None))
 # A call that cannot be made smaller (the spec, a screenshot, one repair turn) also retries a slow 502 or a
 # timeout: on 2026-11-06 a Keep run lost everything when the spec's first attempt got a 502 after 180 s.
 SLOW_RETRY_DELAY = 15
@@ -134,28 +164,33 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     if _reasoning["supported"]:
         options.update(reasoning_effort="low", extra_body={"thinking": {"type": "enabled"}})
     response = failure = None
-    fast, slow, attempt = list(RETRY_DELAYS), slow_retries, 0
+    retries, slow, attempt = 0, slow_retries, 0
     while True:
         attempt += 1
         started = time.monotonic()
         try:
             response = client().chat.completions.create(**options)
-            break
-        except OpenAIError as error:
-            seconds = time.monotonic() - started
-            if fast and _transient(error, seconds):
-                delay = fast.pop(0)
+            if not _empty(response) or retries >= MAX_RETRIES:
+                break
+            USAGE.add(response.usage, time.monotonic() - started)  # an empty answer still used tokens
+            retries, reason, seconds, error = retries + 1, 'empty response', time.monotonic() - started, None
+            delay = _backoff(retries)
+        except OpenAIError as caught:
+            error, seconds = caught, time.monotonic() - started
+            if retries < MAX_RETRIES and _transient(error, seconds):
+                retries += 1
+                delay = _backoff(retries, error)
             elif slow and _capacity(error):
                 slow, delay = slow - 1, SLOW_RETRY_DELAY
             else:
                 failure = error
                 break
             USAGE.add(None, seconds, failed=True)
-            log.record('model_retry', label=label, attempt=attempt, delay=delay, seconds=round(seconds, 1),
-                error=str(error)[:500])
-            log.info(f'{label}: provider error ({getattr(error, "status_code", type(error).__name__)}) after '
-                f'{seconds:.0f}s; retrying in {delay}s')
-            time.sleep(delay)
+            reason = f'provider error {getattr(error, "status_code", type(error).__name__)}'
+        log.record('model_retry', label=label, attempt=attempt, delay=round(delay, 1), seconds=round(seconds, 1),
+            reason=reason, error=str(error)[:500] if error else None)
+        log.info(f'{label}: {reason} after {seconds:.0f}s; retrying in {delay:.1f}s')
+        time.sleep(delay)
     if failure is not None:
         error = failure
         bad_request = getattr(error, 'status_code', None) in {400, 422}

@@ -20,9 +20,9 @@ class ModelRepairTest(unittest.TestCase):
             patcher = patch.object(llm, name, return_value=value) if name == 'client' else patch.object(llm, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
-        patcher = patch.object(llm.log, 'record')
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for target in (patch.object(llm.log, 'record'), patch.object(llm.time, 'sleep')):
+            target.start()
+            self.addCleanup(target.stop)
 
     def test_json_repairs_truncation_parse_and_validation_errors(self):
         self.client.chat.completions.create.side_effect = [response('{}', 'length'), response('{broken'),
@@ -121,21 +121,36 @@ class CapacityTest(unittest.TestCase):
             llm.ask_json('system', 'user', 'spec')
         self.assertEqual(client.chat.completions.create.call_count, 3)
 
-    def test_fast_transient_errors_retry_the_same_request(self):
+    def test_fast_transient_errors_retry_with_exponential_backoff(self):
         from openai import APIStatusError
         request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
-        def failure(status):
-            return APIStatusError('proxy', response=SimpleNamespace(status_code=status, request=request, headers={}), body=None)
-        answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop')])
+        def failure(status, headers=None):
+            return APIStatusError('proxy', response=SimpleNamespace(status_code=status, request=request,
+                headers=headers or {}), body=None)
+        answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+            message=SimpleNamespace(content='ok', tool_calls=None))])
         client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
-            create=Mock(side_effect=[failure(502), failure(429), answer]))))
-        with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep') as sleep:
+            create=Mock(side_effect=[failure(502), failure(503), failure(429, {'retry-after': '7'}), answer]))))
+        with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep') as sleep, \
+                patch.object(llm.random, 'random', return_value=0.5):
             self.assertIs(llm._complete([], 'transient-test'), answer.choices[0])
-        self.assertEqual(client.chat.completions.create.call_count, 3)
-        self.assertEqual([c.args[0] for c in sleep.call_args_list], list(llm.RETRY_DELAYS))
-        # Still failing fast after the retries: callers get a CapacityError and shrink the scope.
+        # 1 s, 2 s, then the provider's Retry-After (7 s) because it is within the 20 s cap.
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [1.0, 2.0, 7.0])
+        # Still failing fast after five retries: callers get a CapacityError and shrink the scope.
         client.chat.completions.create = Mock(side_effect=failure(502))
-        with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep'), \
+        with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep') as sleep, \
                 self.assertRaises(llm.CapacityError):
             llm._complete([], 'transient-test')
-        self.assertEqual(client.chat.completions.create.call_count, 3)
+        self.assertEqual(client.chat.completions.create.call_count, 1 + llm.MAX_RETRIES)
+        self.assertTrue(all(0 < c.args[0] <= llm.BACKOFF_MAX for c in sleep.call_args_list))
+
+    def test_empty_response_is_retried_instead_of_ending_the_caller(self):
+        empty = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+            message=SimpleNamespace(content='', tool_calls=None))])
+        answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='tool_calls',
+            message=SimpleNamespace(content=None, tool_calls=[{'id': 'call'}]))])
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+            create=Mock(side_effect=[SimpleNamespace(usage=None, choices=[]), empty, answer]))))
+        with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep') as sleep:
+            self.assertIs(llm._complete([], 'empty-test'), answer.choices[0])
+        self.assertEqual(sleep.call_count, 2)

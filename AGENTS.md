@@ -66,9 +66,10 @@ Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and comman
 `e2e/*.spec.ts`, `acceptance-*.json` (Playwright evidence), `agent.json`, `agent/spill/`, and `report.json`
 (stage timings, usage, remaining errors). Browser coverage counts are not scenario scores.
 `.arcgen/generated/*-requests.json` remembers capacity failures so pipeline retries do not repeat failed
-request scopes. SDK automatic retries are disabled. `llm._complete` retries a fast 429/5xx/connection failure twice
-(3 s, 10 s); a slow 502 or a timeout raises `CapacityError` and callers shrink the request instead.
-Calls that cannot shrink retry slow failures too: JSON calls (spec, vision) twice, repair-loop turns once.
+request scopes. SDK automatic retries are disabled. `llm._complete` follows the deepseek-harness retry policy: empty
+responses and fast 429/5xx/connection failures retry up to 5 times (exponential 1-16 s, 10% jitter,
+Retry-After honored up to 20 s). A slow 502 or a timeout raises `CapacityError` so callers shrink the
+request; calls that cannot shrink retry it too (JSON calls for spec/vision twice, repair-loop turns once).
 Acceptance tests are written in units of at most 8 scenarios and split per requirement after a 502.
 
 ## Local environment
