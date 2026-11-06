@@ -164,6 +164,17 @@ class ToolsTest(unittest.TestCase):
         self.assertNotIn('reasoning_content',histories[2][2])
         self.assertTrue(all('reasoning_content' not in m for m in histories[-1]))
 
+    def test_assistant_turn_without_reasoning_keeps_an_empty_field(self):
+        histories = []
+        def model(messages,*a,**kw):
+            histories.append(copy.deepcopy(messages))
+            reply = turn('run_tests')
+            dump = reply.message.model_dump
+            reply.message.model_dump = lambda **kw: {k: v for k, v in dump().items() if k != 'reasoning_content'}
+            return reply
+        self.run_loop(model)
+        self.assertEqual(histories[1][2]['reasoning_content'], '')
+
     def test_initial_pass_needs_no_model(self):
         with patch.object(llm,'_complete') as model:
             report = agent.run(self.out,self.spec,self.tree,result(10),{},lambda:1000)

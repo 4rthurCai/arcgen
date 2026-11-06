@@ -1086,3 +1086,15 @@ The course quota on the old local key ran out; local runs now use the school gat
 sets neither, so its behavior is unchanged: `ARC_MODEL` (default `deepseek-flash`) and `ARC_RPM` (default 0 =
 unlimited), a sliding 60 s window of request starts shared by all threads, applied before every attempt
 including retries and outside the slow-failure timing. One unit test added.
+
+## Platform Keep run with efb7a94: streaming works (2026-11-06)
+
+Keep b8bcf90a41bf: **33/33**, 2.1393 CNY, score 119.96, 21m00s. Streaming got past the proxy's 180 s cut:
+spec 189.7 s, `module notes components` 235.9 s, an acceptance unit 235.6 s and another module 182.0 s all
+succeeded. Two streams broke after about 85 s with a JSON decode error inside the SDK's stream parser; both were
+retried as fast transport failures and recovered. The repair loop went 31/33 -> 33/33 in 40 steps (0.29 CNY).
+
+At step 38 DeepSeek returned 400 "The `reasoning_content` in the thinking mode must be passed back to the API":
+step 37's assistant turn had no reasoning text, so the field was missing. The without-reasoning fallback
+recovered but resent the history without any reasoning (one cache miss). Fix: while reasoning is kept, an
+assistant turn without reasoning text stores `reasoning_content: ''`. One unit test added.

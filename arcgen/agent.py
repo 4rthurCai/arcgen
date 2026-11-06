@@ -71,6 +71,8 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
             message = {k:v for k,v in message.items() if k in {'role','content','tool_calls','reasoning_content'}}
             if not keep_reasoning:
                 message.pop('reasoning_content', None)
+            else:  # DeepSeek thinking mode rejects history whose assistant turns lack the field (Keep b8bcf90a41bf)
+                message.setdefault('reasoning_content', '')
             messages.append(message)
             log.record('agent_turn', step=step, message=message)
             calls = message.get('tool_calls', [])
