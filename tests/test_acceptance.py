@@ -139,7 +139,7 @@ class UnitTest(unittest.TestCase):
 
 class AcceptanceFixtureTest(unittest.TestCase):
     def test_click_flow_failure_evidence_and_fixed_rerun(self):
-        fixed={'value':False}
+        fixed={'value':False,'duplicate':False}
         class Handler(BaseHTTPRequestHandler):
             def log_message(self,*args):pass
             def do_GET(self):
@@ -147,9 +147,10 @@ class AcceptanceFixtureTest(unittest.TestCase):
                     self.send_response(200 if fixed['value'] else 503)
                     self.end_headers();self.wfile.write(b'fixture backend unavailable');return
                 self.send_response(200);self.send_header('Content-Type','text/html');self.end_headers()
+                extra=b'<a href="/open">Open</a><button>Open</button>' if fixed['duplicate'] else b''
                 self.wfile.write(b'''<button onclick="save()">Create item</button><div id="items"></div>
                   <script>async function save(){let r=await fetch('/api/save');
-                  if(r.ok) document.getElementById('items').innerHTML='<section aria-label="Created item">Saved</section>';
+                  if(r.ok) document.getElementById('items').innerHTML='<section aria-label="Created item">Saved'''+extra+b'''</section>';
                   else console.error('fixture save failed');}</script>''')
         http=ThreadingHTTPServer(('127.0.0.1',0),Handler)
         thread=Thread(target=http.serve_forever,daemon=True);thread.start()
@@ -188,5 +189,10 @@ test('FLOW-1 create item',async({page})=>{
                 fixed['value']=True
                 after=acceptance.run(out,tree,'after',rebuild=False)
                 self.assertEqual(after['passed'],1,after)
-                self.assertEqual(constructor.call_count,2)
+                fixed['duplicate']=True  # a link and a button named Open in one section: graders find two
+                hazard=acceptance.run(out,tree,'hazard',rebuild=False)
+                self.assertEqual(hazard['passed'],0,hazard)
+                self.assertIn('Strict-mode hazard',json.dumps(hazard['errors']))
+                self.assertIn('Names: Open',json.dumps(hazard['errors']))
+                self.assertEqual(constructor.call_count,3)
         finally:http.shutdown();http.server_close();thread.join()

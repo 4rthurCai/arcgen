@@ -26,7 +26,8 @@ def _braces(glob):
 
 
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
-DIGEST_CHARS = 12000
+DIGEST_CHARS = 20000
+SNAPSHOT_GROUPS, SNAPSHOT_CHARS = 6, 1500
 
 
 SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description, 'parameters':{
@@ -52,12 +53,14 @@ class Tools:
         path = (self.output / relative).resolve()
         if name.is_absolute() or '..' in name.parts or '\\' in relative or not path.is_relative_to(self.output) or str(path.relative_to(self.output)) != relative:
             raise ValueError('Path escapes output')
-        allowed = (relative.startswith(('frontend/src/', 'backend/src/', '.arcgen/e2e/', '.arcgen/agent/spill/'))
+        # The acceptance tests stay unreadable, as the graders' are: a loop that reads them bends the app to their
+        # guesses (Lite d85fbf30d62a added a same-named button per search result to satisfy one).
+        allowed = (relative.startswith(('frontend/src/', 'backend/src/', '.arcgen/agent/spill/'))
             or relative in {'.arcgen/spec.json', '.arcgen/vision.json', 'package.json', 'frontend/package.json', 'backend/package.json'})
         if relative.startswith('src/'):
             raise ValueError(f'Paths start at the app root: frontend/{relative} or backend/{relative}')
         if not allowed or '.env' in name.parts or 'node_modules' in name.parts:
-            raise ValueError('Only app source, generated tests, spec and spill files are readable')
+            raise ValueError('Only app source, spec, vision and spill files are readable; the UI tests are hidden')
         if write and (relative in self.compiler or not any(specs.owns(m, relative) for m in self.spec['modules'])):
             raise ValueError('Read-only path: writes require model ownership')
         return path
@@ -87,7 +90,7 @@ class Tools:
         except re.error:  # e.g. an unbalanced `api\\(`; search the text literally instead
             regex = re.compile(re.escape(pattern))
         globs, matches = _braces(glob), []
-        for root in ['frontend/src', 'backend/src', '.arcgen/e2e']:
+        for root in ['frontend/src', 'backend/src']:
             for path in (self.output / root).rglob('*'):
                 if not path.is_file() or not any(fnmatch.fnmatch(str(path.relative_to(self.output)),g) for g in globs):
                     continue
@@ -150,13 +153,18 @@ class Tools:
                  f"snapshot at failure, console/API errors): {self.write_spill(json.dumps(result, ensure_ascii=False, indent=2))}"]
         if result.get('server_log'):
             lines.append('Server log tail:\n' + result['server_log'][-800:])
-        lines.append('Distinct errors:')
-        lines += [f'[{key}] ' + ANSI.sub('', message)[:500] for key, message in result.get('errors', {}).items()]
-        lines.append('Failing tests:')
-        for name, test in result['tests'].items():
-            if not test.get('passed'):
+        failing = [(name, test) for name, test in result['tests'].items() if not test.get('passed')]
+        groups = {}
+        for name, test in failing:
+            groups.setdefault(test.get('error'), []).append((name, test))
+        lines.append('Failures grouped by error, largest group first (one fix may clear a group):')
+        for rank, (key, members) in enumerate(sorted(groups.items(), key=lambda item: -len(item[1]))):
+            lines.append(f"\n[{key}] {len(members)} test(s): " + ANSI.sub('', result.get('errors', {}).get(key, ''))[:500])
+            for name, test in members:
                 step = next((s.get('title', '') for s in test.get('steps', []) if s.get('error')), '')
-                lines.append(f"- {name} [error {test.get('error')}] at: {step[:160]} (url {test.get('url', '')})")
+                lines.append(f"- {name} at: {step[:160]} (url {test.get('url', '')})")
+            if rank < SNAPSHOT_GROUPS and members[0][1].get('aria'):
+                lines.append('Page at failure:\n' + members[0][1]['aria'][:SNAPSHOT_CHARS])
         return '\n'.join(lines)
 
     def dispute_test(self, name, reason):

@@ -59,8 +59,10 @@ declared in `url_state` and uses the router query parameters. Model-owned fronte
 events, dispatchEvent, MutationObserver or document.querySelector; the collector rejects these before
 overwriting files. Ordinary modules have at most 6 leaf requirements. An explicitly justified cohesive
 card/menu/editor surface may have up to 12 and must use staged generation.
-The final repair loop can edit the union of module-owned paths. Compiler-owned files and `.arcgen/e2e/`
-are read-only. It has no shell, no access outside the output and no access to independent repro scripts.
+The final repair loop can edit the union of module-owned paths. Compiler-owned files are read-only and
+`.arcgen/e2e/` is hidden from it (as the graders' tests are); it gets failures grouped by error with the page at failure.
+Every passing own test also fails when its final page has a link and a button sharing a name in one section, or a
+field label equal to a container aria-label (fixture strict-mode guard); actions time out after 5 s. It has no shell, no access outside the output and no access to independent repro scripts.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
 

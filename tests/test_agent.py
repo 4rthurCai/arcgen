@@ -55,7 +55,9 @@ class ToolsTest(unittest.TestCase):
             self.state.write_file('frontend/src/pages/A.tsx','new CustomEvent("guess")')
         with self.assertRaises(ValueError):
             self.state.read_file('../scripts/repro_keep.py')
-        self.assertIn('original',self.state.read_file('.arcgen/e2e/a.spec.ts'))
+        with self.assertRaisesRegex(ValueError, 'hidden'):
+            self.state.read_file('.arcgen/e2e/a.spec.ts')
+        self.assertEqual(self.state.search('original', '**/*.spec.ts'), '')
         (self.out/'.arcgen/vision.json').write_text('{"source":"radio"}')
         self.assertIn('radio',self.state.read_file('.arcgen/vision.json'))
         with self.assertRaises(ValueError):
@@ -69,9 +71,10 @@ class ToolsTest(unittest.TestCase):
         with patch.object(acceptance, 'run', return_value=full):
             text = self.state.dispatch('run_tests', {})
         self.assertTrue(text.startswith('passed 1 of 2. Full evidence'))
-        self.assertIn('[1] Error: locator.click: Log in', text)
-        self.assertIn('- SCN-2 login [error 1] at: When: Click Log in (url /login)', text)
-        self.assertNotIn('xxxx', text)
+        self.assertIn('[1] 1 test(s): Error: locator.click: Log in', text)
+        self.assertIn('- SCN-2 login at: When: Click Log in (url /login)', text)
+        self.assertIn('Page at failure:\n' + 'x' * 1500 + '\n', text + '\n')  # snapshot kept short
+        self.assertNotIn('x' * 1501, text)
         spill = text.split('errors): ')[1].split('\n')[0]
         self.assertEqual((self.out / spill).read_text().count('x'), 5000)  # full evidence kept
 
@@ -189,15 +192,14 @@ class ToolsTest(unittest.TestCase):
         self.assertIn('No tool was called', seen[1]['content'])
         self.assertEqual(self.run_loop(lambda *a, **kw: words)['reason'], 'model_finished')
 
-    def test_first_message_lists_editable_files_and_tests(self):
+    def test_first_message_lists_editable_files_but_no_tests(self):
         seen = []
         def model(messages, *a, **kw):
             seen.append(messages[1]['content'])
             raise llm.ToolsUnsupported('stop')
         self.run_loop(model)
         listing = seen[0].split('Editable files (paths from the app root):\n')[1].split('\nInitial failures:')[0]
-        self.assertEqual(listing.splitlines(), ['frontend/src/pages/A.tsx', 'frontend/src/pages/B.tsx',
-                                                'Tests (read-only):', '.arcgen/e2e/a.spec.ts'])
+        self.assertEqual(listing.splitlines(), ['frontend/src/pages/A.tsx', 'frontend/src/pages/B.tsx'])
 
     def test_budget_and_step_limit(self):
         def expensive(*a,**kw):

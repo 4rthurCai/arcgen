@@ -41,7 +41,9 @@ def run(output, spec, tree, initial, evidence, remaining):
     started, usage, step, last_prune, last_prompt = time.monotonic(), llm.usage_summary(), 0, -20, 0
     assumed = 0  # prefix-cache tokens the provider did not report (ARC_ASSUME_PREFIX_CACHE, local only)
     messages = [{'role':'system', 'content':codegen.CONVENTIONS + '\nGlobal spec:\n' + json.dumps(spec) + '''
-Repair the whole app using tools. Tests and compiler-owned files are immutable. Prefer edit_file over
+Repair the whole app using tools. Compiler-owned files are immutable. The UI tests are hidden from you, as the
+graders' tests are: you get each failure's error, the failing source step and the page at failure. Make the app
+match the source requirements, not a guess about a test's code. Prefer edit_file over
 write_file. Fix causes, not assertions. Read failure evidence and implicated source, then execute the UI tests.
 Use run_tests without grep for a full-suite checkpoint; subset runs do not establish a new best version.
 Never add a second control with the same name beside an existing one to satisfy a test (graders use strict
@@ -52,9 +54,7 @@ Original screenshot facts are readable in .arcgen/vision.json. Check them before
 to satisfy a test's assumption. They are source evidence, not observations of the generated app.
 Stop as soon as all non-disputed tests pass; finish with any remaining blockers. No shell is available.''',
         }, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree) + '\nEditable files (paths from the app '
-            'root):\n' + '\n'.join(sorted(state.snapshot())) + '\nTests (read-only):\n' + '\n'.join(
-            sorted(str(p.relative_to(state.output)) for p in (state.output / '.arcgen/e2e').glob('*.spec.ts')))
-            + '\nInitial failures:\n'
+            'root):\n' + '\n'.join(sorted(state.snapshot())) + '\nInitial failures:\n'
             + state.spill(state.digest(initial)) + '\nChecks and browser evidence:\n' + state.spill(evidence)}]
     reason, keep_reasoning, nudges = 'step_limit', True, 0
     for step in range(1, max_steps + 1):
