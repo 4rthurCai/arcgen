@@ -1,6 +1,7 @@
 """Chat client for JSON and multi-file text responses, with repair, usage totals and tracing."""
 
 from collections import deque
+from datetime import datetime, timezone
 import json
 import os
 import random
@@ -45,8 +46,19 @@ def _retry_after(error) -> float | None:
         return None
 
 
+RATE_LIMIT_WAIT = 65  # a per-minute quota (school gateway: 300K tokens) needs up to a full window
+RESETS_AT = re.compile(r'resets at:?\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})\s*UTC', re.I)
+
+
 def _backoff(retry: int, error=None) -> float:
     after = _retry_after(error)
+    if getattr(error, 'status_code', None) == 429:
+        reset = RESETS_AT.search(str(error))
+        if reset:
+            moment = datetime.fromisoformat(reset[1].replace(' ', 'T')).replace(tzinfo=timezone.utc)
+            after = (moment - datetime.now(timezone.utc)).total_seconds() + 1
+        if after is not None:
+            return min(max(after, 1.0), RATE_LIMIT_WAIT)
     if after is not None and 0 <= after <= BACKOFF_MAX:
         return after
     delay = min(BACKOFF_INITIAL * 2 ** (retry - 1), BACKOFF_MAX)
@@ -195,9 +207,10 @@ def _client() -> OpenAI:
 
 
 _shared: OpenAI | None = None
-_reasoning = {"supported": True}
-_json_mode = {"supported": True}
-_stream = {"supported": STREAM}
+# Provider compatibility per model (model -> False once rejected), so one model's limits never disable another's.
+_reasoning: dict = {}
+_json_mode: dict = {}
+_stream: dict = {}
 
 
 def client() -> OpenAI:
@@ -220,17 +233,18 @@ def parse_json(text: str) -> dict:
 
 
 def _complete(messages: list[dict], label: str, json_mode: bool = True, max_tokens=None, tools=None, timeout=None,
-        slow_retries: int = 0):
-    options = {"model": MODEL, "messages": messages, "max_tokens": max_tokens or MAX_OUTPUT_TOKENS}
+        slow_retries: int = 0, model: str | None = None):
+    model = model or MODEL
+    options = {"model": model, "messages": messages, "max_tokens": max_tokens or MAX_OUTPUT_TOKENS}
     if tools:
         options['tools'] = tools
     if timeout is not None:
         options['timeout'] = timeout
-    if json_mode and _json_mode["supported"]:
+    if json_mode and _json_mode.get(model, True):
         options["response_format"] = {"type": "json_object"}
-    if _reasoning["supported"]:
+    if _reasoning.get(model, True):
         options.update(reasoning_effort="low", extra_body={"thinking": {"type": "enabled"}})
-    if _stream["supported"]:
+    if _stream.get(model, STREAM):
         options.update(stream=True, stream_options={"include_usage": True})
     response = failure = None
     retries, slow, attempt = 0, slow_retries, 0
@@ -248,7 +262,8 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             delay = _backoff(retries)
         except (OpenAIError, StreamInterrupted) as caught:
             error, seconds = caught, time.monotonic() - started
-            if retries < MAX_RETRIES and _transient(error, seconds):
+            limit = MAX_RETRIES + (3 if getattr(error, 'status_code', None) == 429 else 0)
+            if retries < limit and _transient(error, seconds):
                 retries += 1
                 delay = _backoff(retries, error)
             elif slow and _capacity(error):
@@ -272,16 +287,16 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             log.record('model_error', label=label, error=str(error))
             raise kind(str(error)) from error
         if bad_request and options.get("stream") and "stream" in str(error).lower():
-            _stream["supported"] = False  # a provider without streaming still works, just without its benefit
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries)
+            _stream[model] = False  # a provider without streaming still works, just without its benefit
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model)
         rejected = getattr(error, "status_code", None) in {400, 422} and any(
             word in str(error).lower() for word in ("reasoning", "thinking"))
-        if rejected and _reasoning["supported"]:
-            _reasoning["supported"] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries)
+        if rejected and _reasoning.get(model, True):
+            _reasoning[model] = False
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model)
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
-            _json_mode["supported"] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries)
+            _json_mode[model] = False
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model)
         USAGE.add(None, time.monotonic() - started, failed=True)
         log.record("model_error", label=label, error=str(error))
         if _capacity(error):
@@ -290,7 +305,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     seconds = time.monotonic() - started
     USAGE.add(response.usage, seconds)
     choice = response.choices[0] if response.choices else None
-    log.record("model_call", label=label, seconds=round(seconds, 2),
+    log.record("model_call", label=label, model=model, seconds=round(seconds, 2),
         prompt_tokens=getattr(response.usage, "prompt_tokens", None),
         completion_tokens=getattr(response.usage, "completion_tokens", None),
         cached_prompt_tokens=cached_tokens(response.usage) if response.usage is not None else None,
@@ -299,13 +314,13 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     return choice
 
 
-def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 3) -> dict:
+def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 3, model: str | None = None) -> dict:
     """Ask for a JSON object; parse or validation errors are sent back for repair."""
     messages = [{"role": "system", "content": system.rstrip() + "\n" + JSON_RULE},
         {"role": "user", "content": user}]
     error = None
     for attempt in range(1, attempts + 1):
-        choice = _complete(messages, f"{label} #{attempt}", slow_retries=2)  # JSON calls cannot be shrunk
+        choice = _complete(messages, f"{label} #{attempt}", slow_retries=2, model=model)  # JSON calls cannot shrink
         content = (choice.message.content or "") if choice else ""
         try:
             if choice is not None and choice.finish_reason == "length":

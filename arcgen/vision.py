@@ -8,6 +8,7 @@ from pathlib import Path
 from PIL import Image
 
 from arcgen import llm, log
+from arcgen.config import VISION_MODEL
 from arcgen.parallel import parallel_map
 
 PROMPT = """Describe this web page screenshot as evidence for rebuilding its UI.
@@ -38,7 +39,8 @@ def describe(directory: Path, references: list[str], cache: Path) -> dict:
     def one(reference):
         content = [{"type": "text", "text": PROMPT},
             {"type": "image_url", "image_url": {"url": encode(directory / reference), "detail": "high"}}]
-        return llm.ask_json("You extract exact visible UI evidence from screenshots.", content, f"vision {reference}")
+        return llm.ask_json("You extract exact visible UI evidence from screenshots.", content, f"vision {reference}",
+            model=VISION_MODEL)
 
     for reference, result in zip(pending, parallel_map(one, pending)):
         if isinstance(result, Exception):

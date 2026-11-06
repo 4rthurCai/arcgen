@@ -1098,3 +1098,18 @@ At step 38 DeepSeek returned 400 "The `reasoning_content` in the thinking mode m
 step 37's assistant turn had no reasoning text, so the field was missing. The without-reasoning fallback
 recovered but resent the history without any reasoning (one cache miss). Fix: while reasoning is kept, an
 assistant turn without reasoning text stores `reasoning_content: ''`. One unit test added.
+
+## Local vision model and quota-aware 429 waits (2026-11-06)
+
+A local stackoverflow probe on the school gateway failed in vision: `deepseek-chat` answers 400 "dsv4 is not a
+multimodal model", and the image requests also hit the 300K tokens/min quota (429, "Limit type: tokens").
+- `ARC_VISION_MODEL` (local only; defaults to the main model, so the platform is unchanged) sends screenshots to
+  another model. The gateway's `qwen` reads them: login 20 elements, tags page 105 elements, about 1.6K prompt
+  tokens per image. Streaming, JSON mode and the thinking parameter were all accepted.
+- Provider compatibility flags (reasoning, JSON mode, streaming) are now per model, so one model's rejection
+  never disables a feature for another model. The model name is in each `model_call` trace record.
+- A 429 waits until the quota window resets: the time from "Limit resets at: ... UTC" in the message, or
+  Retry-After, capped at 65 s, with 3 extra retries for 429.
+- The gateway ignored the thinking parameter for `deepseek-chat` (0 reasoning tokens); `deepseek-reasoner` is the
+  closer match to the platform's `deepseek-flash` with thinking.
+Tests pass with Node 24 and `ARC_NODE_TESTS=1`. No platform-visible behavior change.

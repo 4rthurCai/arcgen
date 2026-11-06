@@ -16,7 +16,7 @@ class ModelRepairTest(unittest.TestCase):
     def setUp(self):
         self.client = Mock()
         for name, value in [('client', self.client), ('USAGE', llm.Usage()),
-                            ('_reasoning', {'supported': True}), ('_json_mode', {'supported': True})]:
+                            ('_reasoning', {}), ('_json_mode', {})]:
             patcher = patch.object(llm, name, return_value=value) if name == 'client' else patch.object(llm, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -210,7 +210,7 @@ class StreamTest(unittest.TestCase):
         state = {'supported': True}
         with patch.object(llm, 'client', return_value=client), patch.object(llm, '_stream', state):
             self.assertIs(llm._complete([], 'stream-test', json_mode=False), answer.choices[0])
-        self.assertFalse(state['supported'])
+        self.assertFalse(state[llm.MODEL])
         self.assertNotIn('stream', client.chat.completions.create.call_args.kwargs)
 
 
@@ -228,3 +228,43 @@ class RateLimitTest(unittest.TestCase):
             limit.wait()  # third start in the window waits until 60 s after the first
             self.assertAlmostEqual(clock['now'], 160.05)
         self.assertIsNone(llm.RateLimit(0).wait())  # unlimited on the platform
+
+
+class PerModelTest(unittest.TestCase):
+    def test_vision_model_and_per_model_reasoning_fallback(self):
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        rejected = APIStatusError('thinking is not supported', response=SimpleNamespace(status_code=400,
+            request=request, headers={}), body=None)
+        answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+            message=SimpleNamespace(content='{"ok": 1}', tool_calls=None))])
+        create = Mock(side_effect=[rejected, answer, answer])
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+        with patch.object(llm, 'client', return_value=client), patch.object(llm, '_reasoning', {}), \
+                patch.object(llm, '_stream', {}), patch.object(llm, '_json_mode', {}):
+            llm.ask_json('s', 'u', 'vision x', model='vision-model')
+            llm.ask_json('s', 'u', 'spec', model='text-model')
+            self.assertEqual(llm._reasoning, {'vision-model': False})
+        models = [call.kwargs['model'] for call in create.call_args_list]
+        self.assertEqual(models, ['vision-model', 'vision-model', 'text-model'])
+        self.assertNotIn('extra_body', create.call_args_list[1].kwargs)
+        self.assertIn('extra_body', create.call_args_list[2].kwargs)  # the text model keeps reasoning
+
+
+class RateLimitResponseTest(unittest.TestCase):
+    def test_429_waits_until_the_quota_window_resets(self):
+        from datetime import datetime, timedelta, timezone
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        reset = (datetime.now(timezone.utc) + timedelta(seconds=30)).strftime('%Y-%m-%d %H:%M:%S')
+        error = APIStatusError(f'Rate limit exceeded. Limit type: tokens. Limit resets at: {reset} UTC',
+            response=SimpleNamespace(status_code=429, request=request, headers={}), body=None)
+        self.assertTrue(29 <= llm._backoff(1, error) <= 32)
+        far = APIStatusError('Rate limit exceeded. Limit resets at: 2099-01-01 00:00:00 UTC',
+            response=SimpleNamespace(status_code=429, request=request, headers={}), body=None)
+        self.assertEqual(llm._backoff(1, far), llm.RATE_LIMIT_WAIT)
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=Mock(side_effect=error))))
+        with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep'), \
+                patch.object(llm, '_stream', {}), self.assertRaises(llm.ModelError):
+            llm._complete([], 'rate-test')
+        self.assertEqual(client.chat.completions.create.call_count, 1 + llm.MAX_RETRIES + 3)

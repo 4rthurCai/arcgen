@@ -85,7 +85,8 @@ Acceptance tests are written in units of at most 8 scenarios and split per requi
   that runs the agent: `set -a; . ./.env; set +a; uv run python main.py input --output-dir outputs/<run>`.
 - Local runs use the school gateway (since 2026-11-06), not the platform proxy: `.env` sets
   `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `ARC_MODEL=deepseek-chat` (DeepSeek V4 Flash; the platform's name is
-  `deepseek-flash`) and `ARC_RPM=10`. The gateway allows 10 requests and 300K tokens per minute per key, so
+  `deepseek-flash`; the gateway ignores the thinking parameter, `deepseek-reasoner` thinks), `ARC_VISION_MODEL=qwen`
+  (the gateway's deepseek models reject images) and `ARC_RPM=10`. The gateway allows 10 requests and 300K tokens per minute per key, so
   run one local generation at a time (each process has its own limiter). Its timeouts and failures say
   nothing about the platform proxy, which cuts requests at about 180 s.
 - Local scoring: `uv run python scripts/evaluate.py --app <out> --tests input/tests --seed benchmarks/catalog-filter/seed.py`

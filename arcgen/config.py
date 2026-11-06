@@ -5,6 +5,8 @@ import os
 # The platform injects no model name: it always uses deepseek-flash. ARC_MODEL is only for local testing
 # against another OpenAI-compatible endpoint (e.g. deepseek-chat on a school gateway).
 MODEL = os.getenv("ARC_MODEL", "deepseek-flash")
+# Screenshots go to this model; locally the school gateway's deepseek-chat has no vision, its qwen does.
+VISION_MODEL = os.getenv("ARC_VISION_MODEL", "") or MODEL
 # Client-side request starts per minute; 0 = unlimited (platform). Local gateways may allow only 10.
 REQUESTS_PER_MINUTE = int(os.getenv("ARC_RPM", "0"))
 # Model calls are I/O bound, so independent files are generated concurrently.
