@@ -1284,3 +1284,21 @@ REQ-1.1 failed differently: the loop had added a same-named button beside each s
 test, and the hidden strict locator found several. Fixes: a named area without a role marker is a region named
 exactly so (codegen conventions and the test writer), and the loop is told never to add a second control with
 the same name to satisfy a test. On the full version these regions are explicit in the source.
+
+## Borrowed from cirno (2026-11-06)
+
+Read github.com/kkoishichan/cirno (one DeepSeek Harness session per app, rules in the system prompt, about 2100 lines;
+hidden 94-97% on full ctrip, prestashop and stackoverflow). Taken over, in that order:
+- 5d153ea: our tests are hidden from the repair loop (it bent the app to them); failures come grouped by error with
+  the page at failure. A fixture guard fails a passing test whose final page has a link and a button sharing a
+  name in one section, or a field label equal to a container aria-label. Actions time out after 5 s.
+- The requirement clock: `clock.extract` reads it in every phrasing of the six tasks (stackoverflow "fixed UTC
+  time ... evaluator", 12306 "start at", ctrip and prestashop "shared application/evaluator clock", BookStack
+  "shared clock" in leaves; Keep has none). Before, only BookStack's form was recognised, by the test fixture
+  alone, and every generated server used the real time. Now the compiler-owned `lib/clock.ts` replaces the server
+  `Date` (frozen for "fixed", running from the start otherwise), `/api/clock.js` hands the same clock to the
+  browser before the bundle, and the fixture installs it. Dry scaffold with a fixed clock: `/api/clock.js` and the
+  page's `Date.now()` both give 2026-07-21T12:02:00Z; explicit dates parse unchanged.
+Not taken: the single-session architecture. Still to consider: cirno's vocabulary check (names after click/open/
+select, "X list returns" headings, region phrases) and a few rules (empty regions keep a minimum height; no list,
+count or empty message before the first fetch; values a test reads by exact text in their own element).

@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from arcgen import acceptance, agent, browser_check, checks, codegen, files, llm, log, requirements, scaffold, spec as specs, vision
+from arcgen import acceptance, agent, browser_check, checks, clock, codegen, files, llm, log, requirements, scaffold, spec as specs, vision
 from arcgen.config import COMPILE_EXTRA_ROUNDS, COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS
 from arcgen.parallel import parallel_map
 
@@ -163,6 +163,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         descriptions = vision.describe(requirements_dir, references, output / ".arcgen" / "vision.json")
         report.stage("vision", images=len(references), described=len(descriptions))
         spec = specs.generate(tree, requirements.render(tree), vision.summary(descriptions, references))
+        spec["clock"] = clock.extract(tree)  # deterministic: the server, the browser and our tests follow it
         (output / ".arcgen" / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
         scaffold.write(output, spec)
         report.stage("spec", modules=len(spec["modules"]), tables=len(spec["tables"]))

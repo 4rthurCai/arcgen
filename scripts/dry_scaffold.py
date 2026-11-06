@@ -50,6 +50,7 @@ def main(out: Path) -> int:
         specs.validate(bad, tree)
     except ValueError as e:
         print("expected rejection:", str(e).replace("\n", " | "))
+    spec["clock"] = {"start": "2026-07-21T12:02:00Z", "mode": "fixed"}  # exercise the compiler-owned clock
     scaffold.write(out, spec)
     print((out / "backend/src/db/tables/seed.json").read_text()[:120].replace("\n", " "))
     code, text = checks.npm_install(out); print("install", code)
@@ -57,7 +58,13 @@ def main(out: Path) -> int:
     errors = checks.typecheck(out); print("typecheck", errors)
     code, text = checks.build(out); print("build", code, "" if code == 0 else text[-1500:])
     smoke = checks.smoke(out, spec); print("smoke", smoke)
-    return 0 if not errors and code == 0 and smoke["ok"] else 1
+    with checks.Server(out, "dry-clock") as server:
+        server.start(timeout=30)
+        status, script = checks._get(server.url + "/api/clock.js")
+        _, page = checks._get(server.url + "/")
+    clocked = status == 200 and '"now":1784635320000' in script and '/api/clock.js' in page
+    print("clock", clocked, script[:80])
+    return 0 if not errors and code == 0 and smoke["ok"] and clocked else 1
 
 
 if __name__ == "__main__":

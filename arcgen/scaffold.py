@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from arcgen import files
+from arcgen import clock, files
 from arcgen.spec import module_files
 
 TS_TYPES = {"TEXT": "string", "INTEGER": "number", "REAL": "number"}
@@ -269,6 +269,7 @@ def owned(spec: dict) -> dict[str, str]:
         "backend/src/lib/types.ts": types_ts(spec, frontend=False),
         "frontend/src/lib/types.ts": types_ts(spec, frontend=True),
         "frontend/src/App.tsx": app_tsx(spec),
+        "backend/src/lib/clock-config.ts": clock.config_ts(spec.get("clock")),
     }
     if spec.get("auth"):
         generated["backend/src/lib/session.ts"] = session_backend(spec["auth"])

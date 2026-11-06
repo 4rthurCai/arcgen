@@ -7,7 +7,7 @@ import shutil
 import time
 from pathlib import Path
 
-from arcgen import checks, contract, llm, log, requirements, vision
+from arcgen import checks, clock, contract, llm, log, requirements, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -203,12 +203,12 @@ def run(output, tree, serial, grep=None, rebuild=True, timeout=600):
         if code:
             return {'passed': 0, 'tests': {}, 'build_error': text}
     target = output / '.arcgen' / f'acceptance-{serial}.json'
-    clocks = re.findall(r'shared clock (\d{4}-\d{2}-\d{2}T[\d:]+Z)', requirements.render(tree))
+    stated = clock.extract(tree)
     with checks.Server(output, f'acceptance-{serial}') as server:
         if not server.start(timeout=max(1,min(30,deadline-time.monotonic()))):
             return {'passed': 0, 'tests': {}, 'server_error': server.log_tail()}
         code, text = command(output, ['--grep', grep] if grep else [], target,
-            {'ARC_TEST_URL': server.url, 'ARC_TEST_CLOCK': clocks[0] if clocks else ''}, max(1,deadline-time.monotonic()))
+            {'ARC_TEST_URL': server.url, 'ARC_TEST_CLOCK': stated['start'] if stated else ''}, max(1,deadline-time.monotonic()))
         raw = json.loads(target.read_text()) if target.exists() else {}
         result, errors = {}, {}
         for spec in specs(raw):

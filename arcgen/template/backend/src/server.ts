@@ -1,3 +1,4 @@
+import "./lib/clock.js"; // first: every later module sees the requirement clock
 import { createApp } from "./app.js";
 import { createDatabaseClient } from "./db/client.js";
 import { initializeDatabase } from "./db/initialize.js";

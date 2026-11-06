@@ -27,6 +27,8 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
 - src/lib/router.tsx: Link({to, ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams();
   useSearchParams() returns URLSearchParams itself (not a [params, setParams] tuple); useLocation()
 - src/lib/session.tsx (only when spec.auth): useSession() -> {user, status: "loading" | "ready", refresh(), setUser(user), logout()}
+- Dates: server and browser Date already follow the requirement clock (src/lib/clock.ts). Use new Date()
+  and Date.now() normally; never hardcode today's date or read the time any other way.
 - src/lib/types.ts: the same Row types (without the password column) and User
 - src/App.tsx renders every route inside components/Layout.tsx (`export default function Layout({ children })`)
   and renders pages/<Component>.tsx (`export default function <Component>()`) for its route.

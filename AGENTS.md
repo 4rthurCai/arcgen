@@ -42,6 +42,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
 | `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files when model files are collected |
 | `forms.py` | adds `noValidate` to collected JSX forms so the app's own validation messages render |
+| `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
 | `agent.py` / `agent_tools.py` | whole-app function-calling repair, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
 | `pipeline.py` | background installs, parallel module/test generation, compile repair (a module whose repair adds errors is restored), test-gated repair, final build/smoke, report, cleanup |
