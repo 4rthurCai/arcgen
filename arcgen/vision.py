@@ -39,8 +39,10 @@ def describe(directory: Path, references: list[str], cache: Path) -> dict:
     def one(reference):
         content = [{"type": "text", "text": PROMPT},
             {"type": "image_url", "image_url": {"url": encode(directory / reference), "detail": "high"}}]
+        # Transcription needs no reasoning: in Keep b8bcf90a41bf, 33K of the 42K output tokens of 20 vision
+        # calls were thinking (0.34 of 2.14 CNY).
         return llm.ask_json("You extract exact visible UI evidence from screenshots.", content, f"vision {reference}",
-            model=VISION_MODEL)
+            model=VISION_MODEL, thinking=False)
 
     for reference, result in zip(pending, parallel_map(one, pending)):
         if isinstance(result, Exception):

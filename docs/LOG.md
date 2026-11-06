@@ -1243,3 +1243,13 @@ The loop ran 51 steps (median call 13 s, but several 200-460 s on the gateway) w
 run and no edit: it did not know where the sources were (`src/components/Layout.tsx` without `frontend/`, `search('.*')`)
 and spent 23 steps finding them. 903833c lists the editable files and the tests in the loop's first message and answers
 a `src/...` path with the app-root form.
+
+## Cost structure versus cirno (2026-11-06)
+
+Platform runs, both Keep 33/33. cirno 371ffe210558: 62K uncached input, 10.88M cache reads, 143K output, 2.11 CNY.
+Ours b8bcf90a41bf (efb7a94): 165K uncached, 1.63M cached, 218K output of which 164K reasoning, 2.14 CNY. Cache reads cost
+1/50 of uncached input, so cirno's 11M tokens are cheap; our cost is output, mostly thinking. Our stages: acceptance 0.75
+CNY (69K reasoning), modules 0.56 (39K), vision 0.34 (33K of 42K output), repair loop 0.29 (95% cached), spec 0.21.
+Every call had thinking enabled, vision included. Vision now sends `thinking: disabled` (a provider that rejects the
+field falls back to no reasoning parameters, as before); about 0.3 CNY per Keep-sized run. Acceptance and module
+thinking stay on until a paid comparison shows the quality holds without it.

@@ -237,7 +237,7 @@ def parse_json(text: str) -> dict:
 
 
 def _complete(messages: list[dict], label: str, json_mode: bool = True, max_tokens=None, tools=None, timeout=None,
-        slow_retries: int = 0, model: str | None = None):
+        slow_retries: int = 0, model: str | None = None, thinking: bool = True):
     model = model or MODEL
     options = {"model": model, "messages": messages, "max_tokens": max_tokens or MAX_OUTPUT_TOKENS}
     if tools:
@@ -246,8 +246,10 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         options['timeout'] = timeout
     if json_mode and _json_mode.get(model, True):
         options["response_format"] = {"type": "json_object"}
-    if _reasoning.get(model, True):
+    if _reasoning.get(model, True) and thinking:
         options.update(reasoning_effort="low", extra_body={"thinking": {"type": "enabled"}})
+    elif _reasoning.get(model, True):
+        options.update(extra_body={"thinking": {"type": "disabled"}})
     if _stream.get(model, STREAM):
         options.update(stream=True, stream_options={"include_usage": True})
     response = failure = None
@@ -292,15 +294,15 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             raise kind(str(error)) from error
         if bad_request and options.get("stream") and "stream" in str(error).lower():
             _stream[model] = False  # a provider without streaming still works, just without its benefit
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking)
         rejected = getattr(error, "status_code", None) in {400, 422} and any(
             word in str(error).lower() for word in ("reasoning", "thinking"))
         if rejected and _reasoning.get(model, True):
             _reasoning[model] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking)
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
             _json_mode[model] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking)
         USAGE.add(None, time.monotonic() - started, failed=True)
         log.record("model_error", label=label, error=str(error))
         if _capacity(error):
@@ -318,13 +320,14 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     return choice
 
 
-def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 3, model: str | None = None) -> dict:
+def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 3, model: str | None = None,
+        thinking: bool = True) -> dict:
     """Ask for a JSON object; parse or validation errors are sent back for repair."""
     messages = [{"role": "system", "content": system.rstrip() + "\n" + JSON_RULE},
         {"role": "user", "content": user}]
     error = None
     for attempt in range(1, attempts + 1):
-        choice = _complete(messages, f"{label} #{attempt}", slow_retries=2, model=model)  # JSON calls cannot shrink
+        choice = _complete(messages, f"{label} #{attempt}", slow_retries=2, model=model, thinking=thinking)  # cannot shrink
         content = (choice.message.content or "") if choice else ""
         try:
             if choice is not None and choice.finish_reason == "length":

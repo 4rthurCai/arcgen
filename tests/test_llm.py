@@ -262,6 +262,25 @@ class PerModelTest(unittest.TestCase):
         self.assertNotIn('extra_body', create.call_args_list[1].kwargs)
         self.assertIn('extra_body', create.call_args_list[2].kwargs)  # the text model keeps reasoning
 
+    def test_vision_turns_thinking_off_and_other_calls_keep_it(self):
+        answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+            message=SimpleNamespace(content='{"elements": []}', tool_calls=None))])
+        create = Mock(return_value=answer)
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from PIL import Image
+        from arcgen import vision
+        with TemporaryDirectory() as directory, patch.object(llm, 'client', return_value=client), \
+                patch.object(llm, '_reasoning', {}), patch.object(llm, '_stream', {}), patch.object(llm, '_json_mode', {}):
+            Image.new('RGB', (4, 4)).save(Path(directory) / 'a.png')
+            vision.describe(Path(directory), ['a.png'], Path(directory) / 'cache.json')
+            llm.ask_json('s', 'u', 'spec')
+        first, second = (call.kwargs for call in create.call_args_list)
+        self.assertEqual(first['extra_body'], {'thinking': {'type': 'disabled'}})
+        self.assertNotIn('reasoning_effort', first)
+        self.assertEqual((second['extra_body'], second['reasoning_effort']), ({'thinking': {'type': 'enabled'}}, 'low'))
+
 
 class RateLimitResponseTest(unittest.TestCase):
     def test_429_waits_until_the_quota_window_resets(self):
