@@ -27,6 +27,13 @@ class CapacityError(ModelError):
 TRANSIENT_STATUS = {429, 500, 502, 503, 504}
 QUICK_FAILURE_SECONDS = 90
 RETRY_DELAYS = (3, 10)
+# A call that cannot be made smaller (the spec, a screenshot, one repair turn) also retries a slow 502 or a
+# timeout: on 2026-11-06 a Keep run lost everything when the spec's first attempt got a 502 after 180 s.
+SLOW_RETRY_DELAY = 15
+
+
+def _capacity(error) -> bool:
+    return getattr(error, 'status_code', None) in {408, 502, 504} or isinstance(error, APITimeoutError)
 
 
 def _transient(error, seconds: float) -> bool:
@@ -115,7 +122,8 @@ def parse_json(text: str) -> dict:
     return value
 
 
-def _complete(messages: list[dict], label: str, json_mode: bool = True, max_tokens=None, tools=None, timeout=None):
+def _complete(messages: list[dict], label: str, json_mode: bool = True, max_tokens=None, tools=None, timeout=None,
+        slow_retries: int = 0):
     options = {"model": MODEL, "messages": messages, "max_tokens": max_tokens or MAX_OUTPUT_TOKENS}
     if tools:
         options['tools'] = tools
@@ -126,19 +134,27 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     if _reasoning["supported"]:
         options.update(reasoning_effort="low", extra_body={"thinking": {"type": "enabled"}})
     response = failure = None
-    for attempt, delay in enumerate((*RETRY_DELAYS, None), start=1):
+    fast, slow, attempt = list(RETRY_DELAYS), slow_retries, 0
+    while True:
+        attempt += 1
         started = time.monotonic()
         try:
             response = client().chat.completions.create(**options)
             break
         except OpenAIError as error:
-            if delay is None or not _transient(error, time.monotonic() - started):
+            seconds = time.monotonic() - started
+            if fast and _transient(error, seconds):
+                delay = fast.pop(0)
+            elif slow and _capacity(error):
+                slow, delay = slow - 1, SLOW_RETRY_DELAY
+            else:
                 failure = error
                 break
-            USAGE.add(None, time.monotonic() - started, failed=True)
-            log.record('model_retry', label=label, attempt=attempt, delay=delay, error=str(error)[:500])
-            log.info(f'{label}: transient provider error ({getattr(error, "status_code", type(error).__name__)}); '
-                f'retrying in {delay}s')
+            USAGE.add(None, seconds, failed=True)
+            log.record('model_retry', label=label, attempt=attempt, delay=delay, seconds=round(seconds, 1),
+                error=str(error)[:500])
+            log.info(f'{label}: provider error ({getattr(error, "status_code", type(error).__name__)}) after '
+                f'{seconds:.0f}s; retrying in {delay}s')
             time.sleep(delay)
     if failure is not None:
         error = failure
@@ -153,13 +169,13 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             word in str(error).lower() for word in ("reasoning", "thinking"))
         if rejected and _reasoning["supported"]:
             _reasoning["supported"] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries)
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
             _json_mode["supported"] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries)
         USAGE.add(None, time.monotonic() - started, failed=True)
         log.record("model_error", label=label, error=str(error))
-        if getattr(error, 'status_code', None) in {408, 502, 504} or isinstance(error, APITimeoutError):
+        if _capacity(error):
             raise CapacityError(f'{label}: proxy capacity/timeout: {error}') from error
         raise ModelError(f"{label}: request failed: {error}") from error
     seconds = time.monotonic() - started
@@ -180,7 +196,7 @@ def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 
         {"role": "user", "content": user}]
     error = None
     for attempt in range(1, attempts + 1):
-        choice = _complete(messages, f"{label} #{attempt}")
+        choice = _complete(messages, f"{label} #{attempt}", slow_retries=2)  # JSON calls cannot be shrunk
         content = (choice.message.content or "") if choice else ""
         try:
             if choice is not None and choice.finish_reason == "length":

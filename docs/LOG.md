@@ -1035,3 +1035,13 @@ Fixes (no paid run):
   module checklists, static/browser checks and the acceptance prompt as exact contracts.
 - `agent_tools.run_tests`: only full-suite runs that do not improve the best count toward the stall stop.
 Tests 109/109 with Node 24 and `ARC_NODE_TESTS=1`.
+
+## Platform Keep run with cfac0d6 lost to a slow spec 502 (2026-11-06)
+
+The proxy was unstable: vision hit five fast 502/503s, all recovered by the new retries (20/20 described).
+Then the spec's first attempt returned 502 after about 180 s. A slow 502 counted as a capacity limit, so
+`_complete` raised `CapacityError` at once; `ask_json` does not catch it and the spec cannot be split, so the
+pipeline stopped and only the template deployed. Fix: `_complete(slow_retries=n)` also retries a slow 502 /
+504 / 408 / timeout after 15 s; `ask_json` (spec, vision) uses 2, repair-loop turns use 1. Callers that can
+shrink (module generation, acceptance units) keep 0 and shrink instead. One offline test added; full suite
+passes with Node 24 and `ARC_NODE_TESTS=1`. No paid run.

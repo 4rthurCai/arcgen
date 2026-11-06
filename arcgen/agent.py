@@ -60,12 +60,12 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
         try:
             cap = min(12000, max(512, int((budget-cost(used)) / .000008)))
             try:
-                choice = llm._complete(messages, f'agent:{step}', False, cap, SCHEMA, timeout=min(600,remaining()-10))
+                choice = llm._complete(messages, f'agent:{step}', False, cap, SCHEMA, timeout=min(600,remaining()-10), slow_retries=1)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(600,remaining()-10)))
+                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(600,remaining()-10)), slow_retries=1)
             last_prompt = llm.usage_summary()['prompt_tokens'] - before['prompt_tokens']
             message = choice.message.model_dump(exclude_none=True)
             message = {k:v for k,v in message.items() if k in {'role','content','tool_calls','reasoning_content'}}

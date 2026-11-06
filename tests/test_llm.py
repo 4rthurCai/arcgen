@@ -104,6 +104,23 @@ class CapacityTest(unittest.TestCase):
             self.assertEqual(client.chat.completions.create.call_count, 1)
             sleep.assert_not_called()
 
+    def test_json_calls_retry_a_slow_502_because_they_cannot_shrink(self):
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        slow = APIStatusError('proxy', response=SimpleNamespace(status_code=502, request=request, headers={}), body=None)
+        answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+            message=SimpleNamespace(content='{"ok": true}'))])
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=Mock(side_effect=[slow, answer]))))
+        with patch.object(llm, 'client', return_value=client), patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), \
+                patch.object(llm.time, 'sleep') as sleep:
+            self.assertEqual(llm.ask_json('system', 'user', 'spec'), {'ok': True})
+        sleep.assert_called_once_with(llm.SLOW_RETRY_DELAY)
+        client.chat.completions.create = Mock(side_effect=slow)
+        with patch.object(llm, 'client', return_value=client), patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), \
+                patch.object(llm.time, 'sleep'), self.assertRaises(llm.CapacityError):
+            llm.ask_json('system', 'user', 'spec')
+        self.assertEqual(client.chat.completions.create.call_count, 3)
+
     def test_fast_transient_errors_retry_the_same_request(self):
         from openai import APIStatusError
         request = SimpleNamespace(url='https://fixture.invalid/chat/completions')

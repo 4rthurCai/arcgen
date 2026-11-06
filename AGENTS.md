@@ -68,6 +68,7 @@ Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and comman
 `.arcgen/generated/*-requests.json` remembers capacity failures so pipeline retries do not repeat failed
 request scopes. SDK automatic retries are disabled. `llm._complete` retries a fast 429/5xx/connection failure twice
 (3 s, 10 s); a slow 502 or a timeout raises `CapacityError` and callers shrink the request instead.
+Calls that cannot shrink retry slow failures too: JSON calls (spec, vision) twice, repair-loop turns once.
 Acceptance tests are written in units of at most 8 scenarios and split per requirement after a 502.
 
 ## Local environment
