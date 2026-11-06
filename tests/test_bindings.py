@@ -38,7 +38,7 @@ class AutobindTest(unittest.TestCase):
         self.assertEqual([w['module'] for w in widgets], ['stars'])
         self.assertTrue(widgets[0]['component'].endswith('Widget'))
 
-    def test_generate_falls_back_after_two_rejected_specs(self):
+    def test_generate_falls_back_after_one_rejected_repair(self):
         requirements = tree()
         calls = []
 
@@ -53,7 +53,7 @@ class AutobindTest(unittest.TestCase):
 
         with patch('arcgen.llm.ask_json', side_effect=fake_ask_json):
             value = specs.generate(requirements, 'text', '')
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 2)
         self.assertNotIn('_autobind', value)
         specs.validate(value, requirements)
 

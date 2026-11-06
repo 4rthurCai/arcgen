@@ -225,24 +225,40 @@ def generate(tree: Tree, requirements_text: str, images_text: str) -> dict:
     attempts = {"count": 0}
 
     def check(value: dict) -> dict:
-        # Two model repairs for bindings; then bind deterministically so the app is never lost to them.
+        # One model repair; after that, fix structure and bindings in code so the app is never lost to them.
         attempts["count"] += 1
         from arcgen import page_contract
         page_contract.normalize(value, tree)
-        if attempts["count"] < 3:
+        try:
             return validate(value, tree)
-        from arcgen import bindings
-        validate(value, tree, bindings=False, strict=False)
-        notes = bindings.autobind(value, tree)
-        value["_autobind"] = notes
-        return value
+        except ValueError as error:
+            log.record("spec_candidate", attempt=attempts["count"], spec=value)
+            if attempts["count"] < 2:
+                raise
+            return _repaired(value, tree, error)
 
-    spec = llm.ask_json(SYSTEM, user, "spec", validate=check, attempts=4)
-    notes = spec.pop("_autobind", None)
-    if notes:
-        log.info(f"spec: {len(notes)} UI bindings repaired deterministically")
-        log.record("autobind", notes=notes)
+    spec = llm.ask_json(SYSTEM, user, "spec", validate=check, attempts=3)
+    for key, what in (("_doctor", "structural problems"), ("_autobind", "UI bindings")):
+        notes = spec.pop(key, None)
+        if notes:
+            log.info(f"spec: {len(notes)} {what} repaired deterministically")
+            log.record(key.lstrip("_"), notes=notes)
     return spec
+
+
+def _repaired(value: dict, tree: Tree, error: ValueError) -> dict:
+    """Deterministic fallback after a rejected repair; the model's own error is re-raised if it fails."""
+    from arcgen import bindings, page_contract, spec_doctor
+    try:
+        repaired, fixes = spec_doctor.repair(value, tree)
+        page_contract.normalize(repaired, tree)
+        validate(repaired, tree, bindings=False, strict=False)
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError) as remaining:
+        log.record("spec_doctor_failed", error=f"{type(remaining).__name__}: {remaining}")
+        raise error from remaining
+    repaired["_autobind"] = bindings.autobind(repaired, tree)
+    repaired["_doctor"] = fixes
+    return repaired
 
 
 def compact(spec: dict) -> str:

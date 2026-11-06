@@ -41,6 +41,18 @@ class ModelRepairTest(unittest.TestCase):
         self.assertEqual(llm.usage_summary()['prompt_tokens'], 40)
         self.assertEqual(llm.usage_summary()['completion_tokens'], 20)
 
+    def test_json_repair_sends_the_whole_previous_object(self):
+        large = '{"items": [' + ','.join(['"' + 'x' * 90 + '"'] * 400) + ']}'
+        self.client.chat.completions.create.side_effect = [response(large), response('{"valid": true}')]
+        def validate(value):
+            if not value.get('valid'):
+                raise ValueError('valid is required')
+            return value
+        llm.ask_json('system', 'user', 'fake', validate, attempts=2)
+        repair = self.client.chat.completions.create.call_args_list[1].kwargs['messages']
+        self.assertGreater(len(large), 20000)
+        self.assertEqual(repair[2]['content'], large)
+
     def test_json_exhaustion_and_non_object(self):
         self.client.chat.completions.create.return_value = response('[]')
         with self.assertRaisesRegex(llm.ModelError, 'after 2 attempts.*JSON object'):

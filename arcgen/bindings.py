@@ -32,6 +32,10 @@ def _home_page(module: dict, spec: dict) -> dict | None:
     pages = module.get("pages") or []
     if pages:
         return pages[0]
+    hosting = next((page for host in spec["modules"] for page in host.get("pages") or []
+        if any(widget["module"] == module["id"] for widget in page.get("widgets") or [])), None)
+    if hosting is not None:  # a widget-only module's UI goes where its widget already renders
+        return hosting
     layout = next((m for m in spec["modules"] if m.get("layout") and m.get("pages")), None)
     return layout["pages"][0] if layout else next((p for m in spec["modules"] for p in m.get("pages") or []), None)
 
@@ -65,9 +69,14 @@ def autobind(spec: dict, tree) -> list[str]:
             continue
         host = next(module for module in spec["modules"] if page in (module.get("pages") or []))
         if owner["id"] not in {host["id"], layout}:
-            name = f"{_pascal(owner['id'])}Auto{len(page['widgets']) + 1}Widget"
-            page["widgets"].append({"component": name, "module": owner["id"], "purpose": "requirement UI",
-                "requirements": [pairs[cid]["requirement"]]})
+            requirement = pairs[cid]["requirement"]
+            widget = next((w for w in page["widgets"] if w["module"] == owner["id"]), None)
+            if widget is None:
+                name = f"{_pascal(owner['id'])}Auto{len(page['widgets']) + 1}Widget"
+                page["widgets"].append({"component": name, "module": owner["id"], "purpose": "requirement UI",
+                    "requirements": [requirement]})
+            elif requirement not in widget["requirements"]:
+                widget["requirements"] = [*widget["requirements"], requirement]
         page["ui"][cid] = owner["id"]
         notes.append(f"bound {cid} to {page['component']} for {owner['id']}")
     page_contract.normalize(spec, tree)

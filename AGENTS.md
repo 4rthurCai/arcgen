@@ -36,6 +36,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `module_budget.py` / `split_generation.py` | module size limits, components-before-entry generation, smaller requests after 502/timeout |
 | `browser_check.py` / `browser_data.py` / `browser_*.cjs` | optional Chromium harness, API login/fixtures, exact runtime names and item-region scope, bounded repair evidence |
 | `spec.py` | global spec prompt + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
+| `spec_doctor.py` / `bindings.py` | after one rejected model repair: mechanical fixes of structure (id keys, seed columns, reserved/duplicate endpoints, double owners, a second page owner becomes a widget, unassigned leaves, one layout), then UI autobind |
 | `scaffold.py` | compiler-owned code from the spec: schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
 | `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
@@ -65,6 +66,7 @@ Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and comman
 `vision.json`, `browser-*.json` (observations), `acceptance-generation.json` (including dropped groups),
 `e2e/*.spec.ts`, `acceptance-*.json` (Playwright evidence), `agent.json`, `agent/spill/`, and `report.json`
 (stage timings, usage, remaining errors). Browser coverage counts are not scenario scores.
+Rejected spec candidates are in the trace (`spec_candidate`), with the deterministic fixes (`doctor`, `autobind`).
 `.arcgen/generated/*-requests.json` remembers capacity failures so pipeline retries do not repeat failed
 request scopes. Model calls stream by default (`ARC_STREAM=0` disables; a provider that rejects streaming falls back) and
 are reassembled into the normal response shape. SDK automatic retries are disabled. `llm._complete`

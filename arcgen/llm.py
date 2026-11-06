@@ -79,6 +79,7 @@ def _empty(response) -> bool:
 # A call that cannot be made smaller (the spec, a screenshot, one repair turn) also retries a slow 502 or a
 # timeout: on 2026-11-06 a Keep run lost everything when the spec's first attempt got a 502 after 180 s.
 SLOW_RETRY_DELAY = 15
+JSON_REPAIR_CHARS = 200_000  # about 60K tokens; a large spec is about 30K characters
 
 
 def _capacity(error) -> bool:
@@ -334,7 +335,8 @@ def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 
             error = caught
             log.record("rejected_response", label=label, attempt=attempt, error=str(caught), body=content[:4096])
             log.info(f"{label}: response rejected ({caught}); repairing")
-            messages = [*messages[:2], {"role": "assistant", "content": content[:20000]},
+            # The whole previous object: a truncated one makes the model rewrite it and add new mistakes.
+            messages = [*messages[:2], {"role": "assistant", "content": content[:JSON_REPAIR_CHARS]},
                 {"role": "user", "content": f"Your previous response was rejected: {caught}\n"
                     "Return the complete corrected JSON object."}]
     raise ModelError(f"{label}: no acceptable response after {attempts} attempts: {error}")

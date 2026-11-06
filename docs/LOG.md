@@ -1116,3 +1116,27 @@ Tests pass with Node 24 and `ARC_NODE_TESTS=1`. No platform-visible behavior cha
 - Follow-up: the gateway's "Limit resets at ... UTC" is Beijing time (it read 11:46:11 while UTC was 03:46),
   so every wait hit the 65 s cap. A computed wait outside (0, 65] s is now taken modulo one hour, which removes
   any whole-hour timezone offset. Unit test added.
+
+## Local stackoverflow probe: the spec never converged (2026-11-06)
+
+School gateway (`deepseek-chat`, no thinking; `qwen` for screenshots), commit 77c160d, deadline 180 min.
+Vision 825 s for 15 images (gateway token quota 429s and two 600 s timeouts; not a platform concern). The
+spec then failed four times and the run ended with no app: prompt 71.6-79.8K tokens, completion 8.4-9.6K,
+248-350 s per call, 0.9 CNY at platform prices for the four spec calls. Every attempt had a different set of
+problems (attempt 1: 150 unbound UI pairs, 18 unassigned leaves; attempt 3: only six structural problems;
+attempt 4: eight new ones), so the repairs did not converge. Causes in our code:
+- `ask_json` sent back only the first 20,000 characters of the previous spec (about 30K characters), so the
+  model rewrote the whole object and made new mistakes each time.
+- After the bindings fallback, structural problems still rejected the spec, although each one is mechanical:
+  a join table without `id`, a seed column the table lacks, `GET /api/session` and `POST /api/logout`
+  declared again, a requirement in two modules, several modules claiming `/questions/:id` or
+  `/users/:username` instead of providing widgets, leaves left out, zero or two layout modules.
+Fix: the repair message carries the whole previous object (up to 200K characters). After one rejected model
+repair, `spec_doctor.repair` fixes structure in code (feature modules claim contested requirements and
+endpoints before the layout; a second owner of a route becomes a widget with its bound requirements; an
+unassigned leaf joins the module owning most leaves under its nearest ancestor), then the lenient
+validation and `bindings.autobind` run as before; a widget-only module's UI is bound on the page hosting
+its widget instead of the first layout page. At most three spec calls instead of four; every rejected
+candidate and every fix is in the trace. Offline tests rebuild these mistakes; 127 tests pass with Node 24.
+Not yet verified on a real large spec.
+
