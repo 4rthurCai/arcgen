@@ -1058,3 +1058,23 @@ SERVER, TIMEOUT and TRANSPORT failures up to 5 times with exponential backoff (0
 - kept from our design: a slow 502/timeout is a size limit, so shrinkable callers split instead of resending,
   while JSON calls and repair-loop turns retry it (2 and 1 times).
 Tests updated (backoff sequence, Retry-After, exhaustion count, empty response); 111/111 with Node 24.
+
+## Spec lost to a 180 s proxy cut twice; streaming (2026-11-06)
+
+Platform Keep runs with cfac0d6 (3dd0d498a8f8, 0/33) and 64e8cb4 (82a017753748) deployed only the template:
+the spec call returned 502 at exactly 180 s on every attempt (3 attempts with 64e8cb4). Platform traces:
+since 2026-11-05 every successful call finished in under 180 s (spec 122-146 s, largest module 169 s),
+while d643f68571b2 on 2026-11-05 had a 351 s call succeed. So the platform proxy now appears to cut a request
+at 180 s, and the model was slower that morning, so the spec no longer fit. Identical retries cannot help.
+
+First step (user's choice): stream every call. `llm._complete` sends `stream=True` with
+`stream_options.include_usage` and reassembles content, `reasoning_content`, tool-call deltas, finish reason
+and usage into the non-streaming `ChatCompletion` shape, so callers are unchanged. A stream that breaks or ends
+without a finish reason is `StreamInterrupted`: fast ones retry as transport errors, slow ones are capacity
+errors. A provider that rejects `stream` falls back to non-streaming. `ARC_STREAM=0` disables it.
+
+Local probe (paid, about 0.4 CNY): the local `.env` endpoint is a different relay, not the platform proxy; it
+cut both a streamed and a non-streamed 30K-token request at 160 s, so the platform behavior is still unknown.
+A tiny real streamed JSON call worked end to end (content, reasoning tokens and usage present).
+If streaming does not get past 180 s on the platform, the next step is splitting the spec into two calls and
+capping text calls at about 16K output tokens. Tests 114/114 with Node 24 and `ARC_NODE_TESTS=1`.

@@ -154,3 +154,61 @@ class CapacityTest(unittest.TestCase):
         with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep') as sleep:
             self.assertIs(llm._complete([], 'empty-test'), answer.choices[0])
         self.assertEqual(sleep.call_count, 2)
+
+
+def chunk(content=None, reasoning=None, calls=None, finish=None, usage=None):
+    delta = SimpleNamespace(content=content, reasoning_content=reasoning, tool_calls=calls)
+    return SimpleNamespace(choices=[SimpleNamespace(delta=delta, finish_reason=finish)] if usage is None else [],
+        usage=usage)
+
+
+class StreamTest(unittest.TestCase):
+    def call(self, index, id=None, name=None, arguments=None):
+        return SimpleNamespace(index=index, id=id, function=SimpleNamespace(name=name, arguments=arguments))
+
+    def client(self, side_effect):
+        return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=Mock(side_effect=side_effect))))
+
+    def test_stream_is_assembled_into_the_non_streaming_shape(self):
+        usage = SimpleNamespace(prompt_tokens=10, completion_tokens=5, prompt_cache_hit_tokens=4)
+        stream = iter([chunk(reasoning='think '), chunk(reasoning='more'), chunk(content='Hel'), chunk(content='lo'),
+            chunk(calls=[self.call(0, 'call_a', 'read_file', '{"pa')]), chunk(calls=[self.call(0, arguments='th":1}')]),
+            chunk(finish='tool_calls'), chunk(usage=usage)])
+        client = self.client([stream])
+        with patch.object(llm, 'client', return_value=client), patch.object(llm, '_stream', {'supported': True}):
+            choice = llm._complete([], 'stream-test', tools=[{'type': 'function'}])
+        self.assertTrue(client.chat.completions.create.call_args.kwargs['stream'])
+        self.assertEqual(choice.finish_reason, 'tool_calls')
+        message = choice.message.model_dump(exclude_none=True)
+        self.assertEqual(message['content'], 'Hello')
+        self.assertEqual(message['reasoning_content'], 'think more')
+        self.assertEqual(message['tool_calls'][0]['function'], {'name': 'read_file', 'arguments': '{"path":1}'})
+
+    def test_interrupted_stream_retries_fast_and_shrinks_when_slow(self):
+        def broken():
+            yield chunk(content='partial')
+            raise OSError('connection reset')
+        good = iter([chunk(content='ok'), chunk(finish='stop')])
+        client = self.client([broken(), iter([chunk(content='no finish')]), good])
+        with patch.object(llm, 'client', return_value=client), patch.object(llm, '_stream', {'supported': True}), \
+                patch.object(llm.time, 'sleep') as sleep:
+            self.assertEqual(llm._complete([], 'stream-test').message.content, 'ok')
+        self.assertEqual(sleep.call_count, 2)
+        client = self.client([broken()])
+        with patch.object(llm, 'client', return_value=client), patch.object(llm, '_stream', {'supported': True}), \
+                patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), self.assertRaises(llm.CapacityError):
+            llm._complete([], 'stream-test')
+
+    def test_provider_without_streaming_falls_back(self):
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        rejected = APIStatusError('stream is not supported', response=SimpleNamespace(status_code=400,
+            request=request, headers={}), body=None)
+        answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+            message=SimpleNamespace(content='ok', tool_calls=None))])
+        client = self.client([rejected, answer])
+        state = {'supported': True}
+        with patch.object(llm, 'client', return_value=client), patch.object(llm, '_stream', state):
+            self.assertIs(llm._complete([], 'stream-test', json_mode=False), answer.choices[0])
+        self.assertFalse(state['supported'])
+        self.assertNotIn('stream', client.chat.completions.create.call_args.kwargs)

@@ -9,6 +9,8 @@ WORKERS = int(os.getenv("ARC_WORKERS", "8"))
 CHECK_SLOTS = int(os.getenv("ARC_CHECK_SLOTS", "3"))
 MAX_OUTPUT_TOKENS = 64000
 REQUEST_TIMEOUT = 600
+# Stream responses so the proxy sees data while a long answer is generated (deepseek-harness streams too).
+STREAM = os.getenv("ARC_STREAM", "1") != "0"
 # Whole-run wall clock budget; repair rounds stop starting new work after it.
 DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "100")) * 60
 COMPILE_REPAIR_ROUNDS = int(os.getenv("ARC_COMPILE_ROUNDS", "3"))

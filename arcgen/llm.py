@@ -8,9 +8,12 @@ import threading
 import time
 
 from openai import APIConnectionError, APITimeoutError, OpenAI, OpenAIError
+from openai.types.chat import ChatCompletionMessage, ChatCompletionMessageToolCall
+from openai.types.chat.chat_completion import ChatCompletion, Choice
+from openai.types.chat.chat_completion_message_tool_call import Function
 
 from arcgen import log
-from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT
+from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT, STREAM
 
 JSON_RULE = "Return exactly one JSON object and nothing else (no Markdown fences)."
 
@@ -63,7 +66,8 @@ SLOW_RETRY_DELAY = 15
 
 
 def _capacity(error) -> bool:
-    return getattr(error, 'status_code', None) in {408, 502, 504} or isinstance(error, APITimeoutError)
+    return (getattr(error, 'status_code', None) in {408, 502, 504}
+        or isinstance(error, (APITimeoutError, StreamInterrupted)))
 
 
 def _transient(error, seconds: float) -> bool:
@@ -72,7 +76,47 @@ def _transient(error, seconds: float) -> bool:
     status = getattr(error, 'status_code', None)
     if status == 429:
         return True
-    return (status in TRANSIENT_STATUS or isinstance(error, APIConnectionError)) and seconds < QUICK_FAILURE_SECONDS
+    return ((status in TRANSIENT_STATUS or isinstance(error, (APIConnectionError, StreamInterrupted)))
+        and seconds < QUICK_FAILURE_SECONDS)
+
+
+def _collect(stream) -> ChatCompletion:
+    """Assemble streamed chunks into the non-streaming response shape the callers use."""
+    content, reasoning, calls, finish, usage = [], [], {}, None, None
+    try:
+        for chunk in stream:
+            usage = getattr(chunk, 'usage', None) or usage
+            for choice in getattr(chunk, 'choices', None) or []:
+                delta = choice.delta
+                if delta is not None:
+                    if delta.content:
+                        content.append(delta.content)
+                    if getattr(delta, 'reasoning_content', None):
+                        reasoning.append(delta.reasoning_content)
+                    for call in delta.tool_calls or []:
+                        slot = calls.setdefault(call.index, {'id': None, 'name': '', 'arguments': ''})
+                        slot['id'] = call.id or slot['id']
+                        if call.function is not None:
+                            slot['name'] += call.function.name or ''
+                            slot['arguments'] += call.function.arguments or ''
+                finish = choice.finish_reason or finish
+    except Exception as error:  # noqa: BLE001 - transport errors surface from the HTTP library mid-stream
+        raise StreamInterrupted(f'stream interrupted: {type(error).__name__}: {error}') from error
+    finally:
+        getattr(stream, 'close', lambda: None)()
+    if finish is None:
+        raise StreamInterrupted('stream ended without a finish reason')
+    tools = [ChatCompletionMessageToolCall.model_construct(id=slot['id'] or f'call_{index}', type='function',
+        function=Function.model_construct(name=slot['name'], arguments=slot['arguments']))
+        for index, slot in sorted(calls.items())]
+    message = ChatCompletionMessage.model_construct(role='assistant', content=''.join(content) or None,
+        tool_calls=tools or None, **({'reasoning_content': ''.join(reasoning)} if reasoning else {}))
+    return ChatCompletion.model_construct(id='stream', object='chat.completion', created=0, model=MODEL,
+        choices=[Choice.model_construct(index=0, finish_reason=finish, message=message)], usage=usage)
+
+
+class StreamInterrupted(RuntimeError):
+    """The connection dropped mid-stream, or the stream ended without a finish reason."""
 
 
 class ToolsUnsupported(ModelError):
@@ -131,6 +175,7 @@ def _client() -> OpenAI:
 _shared: OpenAI | None = None
 _reasoning = {"supported": True}
 _json_mode = {"supported": True}
+_stream = {"supported": STREAM}
 
 
 def client() -> OpenAI:
@@ -163,19 +208,22 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         options["response_format"] = {"type": "json_object"}
     if _reasoning["supported"]:
         options.update(reasoning_effort="low", extra_body={"thinking": {"type": "enabled"}})
+    if _stream["supported"]:
+        options.update(stream=True, stream_options={"include_usage": True})
     response = failure = None
     retries, slow, attempt = 0, slow_retries, 0
     while True:
         attempt += 1
         started = time.monotonic()
         try:
-            response = client().chat.completions.create(**options)
+            raw = client().chat.completions.create(**options)
+            response = raw if hasattr(raw, 'choices') else _collect(raw)
             if not _empty(response) or retries >= MAX_RETRIES:
                 break
             USAGE.add(response.usage, time.monotonic() - started)  # an empty answer still used tokens
             retries, reason, seconds, error = retries + 1, 'empty response', time.monotonic() - started, None
             delay = _backoff(retries)
-        except OpenAIError as caught:
+        except (OpenAIError, StreamInterrupted) as caught:
             error, seconds = caught, time.monotonic() - started
             if retries < MAX_RETRIES and _transient(error, seconds):
                 retries += 1
@@ -200,6 +248,9 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             kind = ReasoningRejected if 'reasoning_content' in str(error).lower() else ToolsUnsupported
             log.record('model_error', label=label, error=str(error))
             raise kind(str(error)) from error
+        if bad_request and options.get("stream") and "stream" in str(error).lower():
+            _stream["supported"] = False  # a provider without streaming still works, just without its benefit
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries)
         rejected = getattr(error, "status_code", None) in {400, 422} and any(
             word in str(error).lower() for word in ("reasoning", "thinking"))
         if rejected and _reasoning["supported"]:
