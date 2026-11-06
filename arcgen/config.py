@@ -20,4 +20,9 @@ STREAM = os.getenv("ARC_STREAM", "1") != "0"
 # Whole-run wall clock budget; repair rounds stop starting new work after it.
 DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "100")) * 60
 COMPILE_REPAIR_ROUNDS = int(os.getenv("ARC_COMPILE_ROUNDS", "3"))
+# Further rounds only while every round still lowers the error count (43 -> 7 -> 5 -> 1 left one error).
+COMPILE_EXTRA_ROUNDS = int(os.getenv("ARC_COMPILE_EXTRA_ROUNDS", "2"))
+# Local gateways may report no cache hits; 1 makes the repair budget count the append-only history
+# as cached, as the platform does, so local repair loops are not cut short. Never set on the platform.
+ASSUME_PREFIX_CACHE = os.getenv("ARC_ASSUME_PREFIX_CACHE", "0") == "1"
 COMMAND_TIMEOUT = 900

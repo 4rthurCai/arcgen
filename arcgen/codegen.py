@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from arcgen import contract, files, imports, lint, llm, log, requirements, vision
+from arcgen import contract, files, forms, imports, lint, llm, log, requirements, vision
 from arcgen.parallel import parallel_map
 from arcgen.spec import compact, module_files, owns, widgets_for
 
@@ -74,6 +74,8 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   Menu/dialog openers expose aria-haspopup="menu"/"dialog" and aria-expanded where appropriate;
   toggle buttons expose aria-pressed. Keep the menu trigger inside its owning item's region.
 - Errors and validation messages render in an element with role="alert"; success notices use role="status".
+- Validate in the submit handler and render the exact source message. Every <form> gets noValidate, so
+  never rely on native required/type="email" bubbles; empty and malformed input reach your handler.
   Playwright never names status, alert, region, dialog, group, navigation or menu elements from their
   text: when the requirement names one ("Note deleted"(role=status)), set aria-label to that exact name
   and also show the text. Render the actions offered with a notice or dialog (Undo, Dismiss, Confirm)
@@ -192,7 +194,7 @@ class _Collector:
             (self.allowed_paths is None or path in self.allowed_paths) and
             (not self.components_only or path.startswith(f"frontend/src/components/{self.module['id']}/")))
         for path, body in list(accepted.items()):
-            body = accepted[path] = imports.fix_lib_imports(path, body, self.output)
+            body = accepted[path] = forms.add_no_validate(path, imports.fix_lib_imports(path, body, self.output))
             if path.startswith('frontend/') and Path(path).suffix in {'.ts', '.tsx', '.js', '.jsx'}:
                 invalid = lint.interop_problems(body, path)
                 if invalid:

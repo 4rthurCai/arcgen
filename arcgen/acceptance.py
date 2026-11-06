@@ -95,6 +95,32 @@ def units(tree):
     return ([(tree.root, [tree.root])] if root.scenarios else []) + [u for c in root.children for u in split(c)]
 
 
+FORBIDDEN = (r'\b(?:require|fetch|eval)\s*\(|\.(?:request|evaluate|waitForTimeout|setTimeout)\b'
+    r'|test\.(?:skip|fixme|only|fail|setTimeout)\b')
+TEST = re.compile(r'''test\s*\(\s*['"`]([^\s'"`]+)''')  # captures the scenario id that starts the title
+
+
+def without_bypasses(text: str) -> tuple[str, list[str]] | None:
+    """Drop top-level tests that contain a forbidden call; None if shared code has one or no test is left."""
+    lines = text.splitlines(keepends=True)
+    starts = [i for i, line in enumerate(lines) if line.strip() and line[0] not in ' \t})]']
+    if not starts:
+        return None
+    blocks = [''.join(lines[:starts[0]])] + [''.join(lines[a:b]) for a, b in zip(starts, starts[1:] + [len(lines)])]
+    kept, removed = [], []
+    for block in blocks:
+        test = TEST.match(block)
+        if not re.search(FORBIDDEN, block):
+            kept.append(block)
+        elif test:
+            removed.append(test.group(1))
+        else:
+            return None
+    if not removed or not any(TEST.match(block) for block in kept):
+        return None
+    return ''.join(kept), removed
+
+
 def generate(tree, output, installed, descriptions=None):
     started = time.monotonic()
     setup(output)
@@ -110,12 +136,18 @@ def generate(tree, output, installed, descriptions=None):
         if not ids:
             return {'scenarios': 0, 'listed': 0}
         path = output / '.arcgen/e2e' / (re.sub(r'[^\w.-]', '_', group) + '.spec.ts')
+        removed, attempt = [], [0]
 
         def validate(text):
+            attempt[0] += 1
+            removed.clear()
             text = re.sub(r'^```(?:typescript|ts)?\s*|\s*```$', '', text.strip())
-            forbidden = r'\b(?:require|fetch|eval)\s*\(|\.(?:request|evaluate|waitForTimeout|setTimeout)\b|test\.(?:skip|fixme|only|fail|setTimeout)\b'
             imports = re.findall(r'\bfrom\s+[\'\"]([^\'\"]+)', text)
-            found = sorted({match.group(0) for match in re.finditer(forbidden, text)})
+            found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
+            if found and attempt[0] > 1 and (kept := without_bypasses(text)):
+                # A second bypass loses only the offending tests, not the whole group (Lite REQ-3: 8 scenarios).
+                text, removed[:] = kept
+                found = []
             if found or imports != ['../harness/acceptance_fixture.cjs']:
                 raise ValueError('Use only the fixture import and real UI actions; no test bypasses or API shortcuts. '
                     + (f'Remove {found} (each test must finish within the default 10 s). ' if found else '')
@@ -129,15 +161,16 @@ def generate(tree, output, installed, descriptions=None):
             code, error = command(output, [only, '--list'], target, timeout=60)
             listed = list(specs(json.loads(target.read_text()))) if target.exists() else []
             titles = [s['title'].split(' ', 1)[0] for s in listed]
-            if code or sorted(titles) != sorted(ids):
-                raise ValueError(f'--list failed or scenario coverage mismatch: expected {ids}, got {titles}. {error[-4000:]}')
+            expected = [i for i in ids if i not in removed]
+            if code or sorted(titles) != sorted(expected):
+                raise ValueError(f'--list failed or scenario coverage mismatch: expected {expected}, got {titles}. {error[-4000:]}')
             return len(listed)
 
         try:
             pairs = [p for p in contract.index(tree).values() if p['requirement'] in {n.id for n in nodes}]
             count = llm.ask_text(system, f'Assigned group {group}; scenario IDs: {ids}\nExact contracts:\n'
                 + json.dumps(pairs, ensure_ascii=False), f'acceptance:{group}', validate, attempts=2)
-            return {'scenarios': len(ids), 'listed': count}
+            return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except llm.CapacityError as error:
             path.unlink(missing_ok=True)
             owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]

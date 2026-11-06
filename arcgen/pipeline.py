@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from arcgen import acceptance, agent, browser_check, checks, codegen, files, llm, log, requirements, scaffold, spec as specs, vision
-from arcgen.config import COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS
+from arcgen.config import COMPILE_EXTRA_ROUNDS, COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS
 from arcgen.parallel import parallel_map
 
 TEMPLATE = Path(__file__).parent / "template"
@@ -72,14 +72,17 @@ def _repair_round(spec, tree, descriptions, output, grouped: dict[str, list[str]
 
 def _compile(spec, tree, descriptions, output) -> dict:
     history, errors, before, restored = [], {}, None, []
-    for attempt in range(COMPILE_REPAIR_ROUNDS + 1):
+    for attempt in range(COMPILE_REPAIR_ROUNDS + COMPILE_EXTRA_ROUNDS + 1):
         errors = checks.typecheck(output)
         if before is not None:
             errors, undone = _keep_progress(spec, output, before, errors)
             restored += [f"round {attempt}: {mid}" for mid in undone]
         history.append(_count(errors))
         log.info(f"typecheck round {attempt}: {history[-1]} errors in {len(errors)} files")
-        if not errors or attempt == COMPILE_REPAIR_ROUNDS or remaining() < 300:
+        # Past the regular rounds, continue only while the previous round lowered the count.
+        improving = len(history) > 1 and history[-1] < history[-2]
+        if not errors or remaining() < 300 or attempt == COMPILE_REPAIR_ROUNDS + COMPILE_EXTRA_ROUNDS or (
+                attempt >= COMPILE_REPAIR_ROUNDS and not improving):
             break
         grouped = _attribute(spec, errors)
         if not grouped:

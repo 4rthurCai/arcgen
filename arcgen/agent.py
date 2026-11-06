@@ -3,12 +3,18 @@
 import json
 import time
 
-from arcgen import codegen, llm, log, requirements
+from arcgen import codegen, config, llm, log, requirements
 from arcgen.agent_tools import SCHEMA, Tools
 
 
 def cost(usage):
     return 2 * (usage['prompt_tokens'] - .98 * usage['cached_prompt_tokens'] + 4 * usage['completion_tokens']) / 1_000_000
+
+
+def _spent(start, assumed=0):
+    used = {k:llm.usage_summary()[k]-v for k,v in start.items()}
+    used['cached_prompt_tokens'] += assumed
+    return used
 
 
 def prune(messages):
@@ -33,6 +39,7 @@ def run(output, spec, tree, initial, evidence, remaining):
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     budget, max_steps = .06 * scenarios, min(100, 20 + 2 * scenarios)
     started, usage, step, last_prune, last_prompt = time.monotonic(), llm.usage_summary(), 0, -20, 0
+    assumed = 0  # prefix-cache tokens the provider did not report (ARC_ASSUME_PREFIX_CACHE, local only)
     messages = [{'role':'system', 'content':codegen.CONVENTIONS + '\nGlobal spec:\n' + json.dumps(spec) + '''
 Repair the whole app using tools. Tests and compiler-owned files are immutable. Prefer edit_file over
 write_file. Fix causes, not assertions. Read failure evidence and implicated source, then execute the UI tests.
@@ -46,14 +53,15 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
             + state.spill(initial) + '\nChecks and browser evidence:\n' + state.spill(evidence)}]
     reason, keep_reasoning = 'step_limit', True
     for step in range(1, max_steps + 1):
-        used = {k:llm.usage_summary()[k]-v for k,v in usage.items()}
+        used = _spent(usage, assumed)
         reason = ('passed' if state.passed() else 'stalled' if state.stalled >= 3 else
             'finished' if state.finished else 'deadline' if remaining() < 60 else
             'budget' if cost(used) >= budget - .008 else '')
         if reason:
             step -= 1
             break
-        if last_prompt > 120000 and step - last_prune >= 20:
+        pruned = last_prompt > 120000 and step - last_prune >= 20
+        if pruned:
             prune(messages)
             last_prune = step
         before = llm.usage_summary()
@@ -66,7 +74,11 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
                 for message in messages:
                     message.pop('reasoning_content', None)
                 choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(600,remaining()-10)), slow_retries=1)
-            last_prompt = llm.usage_summary()['prompt_tokens'] - before['prompt_tokens']
+            after = llm.usage_summary()
+            prompt = after['prompt_tokens'] - before['prompt_tokens']
+            if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
+                assumed += min(prompt, last_prompt)  # the previous request is a prefix of this one
+            last_prompt = prompt
             message = choice.message.model_dump(exclude_none=True)
             message = {k:v for k,v in message.items() if k in {'role','content','tool_calls','reasoning_content'}}
             if not keep_reasoning:
@@ -102,7 +114,8 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
     if state.passed():
         reason = 'passed'
     used = {k:llm.usage_summary()[k]-v for k,v in usage.items()}
-    report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'usage':used, 'estimated_cny':cost(used),
+    report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'usage':used,
+        'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)),
         'budget_cny':budget, 'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
         'total':state.latest.get('total',initial.get('total',0)), 'disputes':state.disputed, 'restored':restored,
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}

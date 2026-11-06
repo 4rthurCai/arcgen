@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from arcgen import imports, pipeline
+from arcgen import agent, forms, imports, llm, pipeline
 
 
 class LibImportTest(unittest.TestCase):
@@ -62,6 +62,7 @@ class CompileProgressTest(unittest.TestCase):
             with patch.object(pipeline.checks, 'typecheck', side_effect=rounds), \
                     patch.object(pipeline, '_repair_round', side_effect=repair), \
                     patch.object(pipeline, 'COMPILE_REPAIR_ROUNDS', 1), \
+                    patch.object(pipeline, 'COMPILE_EXTRA_ROUNDS', 0), \
                     patch.object(pipeline, 'remaining', return_value=10_000):
                 result = pipeline._compile(spec, None, {}, out)
             self.assertEqual(result['errors_per_round'], [3, 2])
@@ -69,6 +70,62 @@ class CompileProgressTest(unittest.TestCase):
             self.assertEqual((out / 'backend/src/routes/a.ts').read_text(), 'v1')
             self.assertEqual((out / 'backend/src/routes/b.ts').read_text(), 'fixed')  # b improved: kept
             self.assertFalse((out / 'frontend/src/components/a/New.tsx').exists())
+
+
+    def test_extra_rounds_only_while_the_count_falls(self):
+        spec = {'modules': [{'id': 'a', 'pages': [{'route': '/', 'component': 'APage'}]}]}
+        for counts, expected in (([4, 3, 1, 0], [4, 3, 1, 0]), ([4, 3, 3, 3], [4, 3, 3])):
+            errors = [{'backend/src/routes/a.ts': [f'e{i}' for i in range(n)]} for n in counts]
+            with TemporaryDirectory() as directory, self.subTest(counts=counts), \
+                    patch.object(pipeline.checks, 'typecheck', side_effect=errors), \
+                    patch.object(pipeline, '_repair_round'), \
+                    patch.object(pipeline, 'COMPILE_REPAIR_ROUNDS', 1), \
+                    patch.object(pipeline, 'COMPILE_EXTRA_ROUNDS', 2), \
+                    patch.object(pipeline, 'remaining', return_value=10_000):
+                result = pipeline._compile(spec, None, {}, Path(directory))
+            self.assertEqual(result['errors_per_round'], expected)
+
+
+class FormTest(unittest.TestCase):
+    def test_native_validation_is_disabled_on_generated_forms(self):
+        body = '<form onSubmit={save}>\n<input required /></form><formula />'
+        self.assertEqual(forms.add_no_validate('frontend/src/pages/LoginPage.tsx', body),
+                         '<form noValidate onSubmit={save}>\n<input required /></form><formula />')
+        for path, text in (('frontend/src/pages/A.tsx', '<form noValidate>'), ('backend/src/routes/a.ts', '<form>')):
+            self.assertEqual(forms.add_no_validate(path, text), text)
+
+
+class LocalCacheBudgetTest(unittest.TestCase):
+    def test_unreported_prefix_cache_counts_only_when_enabled(self):
+        totals = {'calls': 0, 'failed': 0, 'prompt_tokens': 0, 'completion_tokens': 0,
+                  'cached_prompt_tokens': 0, 'reasoning_tokens': 0, 'seconds': 0}
+
+        def complete(messages, *args, **kwargs):
+            totals['prompt_tokens'] += 100_000
+            return type('Choice', (), {'message': type('M', (), {'model_dump': lambda self, **kw: {
+                'role': 'assistant', 'content': '', 'tool_calls': [{'id': 'c', 'type': 'function',
+                'function': {'name': 'read_file', 'arguments': '{"path": "x"}'}}]}})()})()
+
+        class Tools:
+            def __init__(self, *args):
+                self.calls, self.history, self.disputed, self.dirty, self.partial = {}, [], 0, False, False
+                self.latest, self.best_score, self.stalled, self.finished = {'passed': 0, 'total': 1}, 0, 0, False
+            passed = lambda self: False
+            spill = lambda self, value: ''
+            dispatch = lambda self, name, args: 'ok'
+
+        for enabled, steps in ((False, 2), (True, 24)):
+            totals.update(prompt_tokens=0)
+            with TemporaryDirectory() as directory, self.subTest(enabled=enabled), \
+                    patch.object(agent.config, 'ASSUME_PREFIX_CACHE', enabled), \
+                    patch.object(agent, 'Tools', Tools), patch.object(llm, '_complete', side_effect=complete), \
+                    patch.object(llm, 'usage_summary', side_effect=lambda: dict(totals)), \
+                    patch.object(agent.requirements, 'render', return_value=''), patch('arcgen.log.record'):
+                (Path(directory) / '.arcgen').mkdir()
+                tree = type('T', (), {'nodes': {'A': type('N', (), {'scenarios': [1, 2, 3, 4, 5]})()}})()
+                report = agent.run(Path(directory), {}, tree, {'passed': 0, 'total': 1}, {}, lambda: 10_000)
+            # 0.30 CNY budget: uncached 100K prompts cost 0.20 each, a cached repeat 0.004.
+            self.assertEqual(report['steps'], steps)
 
 
 if __name__ == '__main__':

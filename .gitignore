@@ -8,4 +8,5 @@ output/
 outputs/
 dist/
 benchmarks/formal/
+benchmarks/lite/
 *.pdf

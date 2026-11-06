@@ -72,6 +72,35 @@ class CoverageTest(unittest.TestCase):
             acceptance.generate(tree,Path(directory),SimpleNamespace(result=lambda:{'ok':True}))
         self.assertIn("Remove ['test.setTimeout']",errors[0])
 
+    def test_a_repeated_bypass_drops_only_the_offending_test(self):
+        tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Fixture','',None,scenarios=[{'id':'A-1'},{'id':'A-2'}])})
+        body=("import {test,expect} from '../harness/acceptance_fixture.cjs';\n\n"
+              "test('A-1 reads', async ({page}) => {\n  await page.goto('/');\n});\n\n"
+              "test('A-2 peeks', async ({page}) => {\n  await page.evaluate(() => 1);\n});\n")
+        listed=[]
+        def command(output,extra,target,**kw):
+            listed.append(Path(output/'.arcgen/e2e/ROOT.spec.ts').read_text())
+            target.write_text(json.dumps({'suites':[{'specs':[{'title':'A-1 reads'}]}]}))
+            return 0,''
+        def model(system,user,label,parse,attempts):
+            for i in range(attempts):
+                try:
+                    return parse(body)
+                except ValueError:
+                    if i==attempts-1:raise
+        with TemporaryDirectory() as directory, patch.object(acceptance,'command',side_effect=command), \
+                patch.object(llm,'ask_text',side_effect=model):
+            report=acceptance.generate(tree,Path(directory),SimpleNamespace(result=lambda:{'ok':True}))
+        self.assertEqual(report['groups']['ROOT'],{'scenarios':2,'listed':1,'removed':['A-2']})
+        self.assertNotIn('evaluate',listed[0])
+        self.assertIn("test('A-1 reads'",listed[0])
+
+    def test_bypass_in_shared_code_or_every_test_is_not_stripped(self):
+        head="import {test} from '../harness/acceptance_fixture.cjs';\n"
+        self.assertIsNone(acceptance.without_bypasses(head+"const peek = (p) => p.evaluate(() => 1);\n"
+            "test('A-1 x', async () => {\n  await peek();\n});\n"))
+        self.assertIsNone(acceptance.without_bypasses(head+"test('A-1 x', async ({page}) => {\n  await page.evaluate(() => 1);\n});\n"))
+
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
