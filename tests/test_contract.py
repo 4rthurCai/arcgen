@@ -32,6 +32,16 @@ class RoleContractTest(unittest.TestCase):
         self.assertIn('"{title}"(role=region) from FEATURE: EVERY module', context)
         self.assertEqual(contract.shared_context(tree_with('"Save"(role=button)')), '(none)')
 
+    def test_unannotated_flow_destination_becomes_a_verbatim_heading_after_quoted_pairs(self):
+        tree = tree_with('"Cancel"(role=button) returns to Recipez without saving. "Save"(role=button) returns to '
+            '"Item list"(role=region). Logging out returns to Global navigation, "Global navigation" stays.')
+        tree.nodes['FEATURE'].scenarios = [{'steps': [{'Then': 'Recipez list returns with no entry.'}]}]
+        pairs = contract.index(tree)
+        self.assertEqual([(p['id'], p['name'], p['role']) for p in pairs.values()], [
+            ('FEATURE:1', 'Cancel', 'button'), ('FEATURE:2', 'Save', 'button'),
+            ('FEATURE:3', 'Item list', 'region'), ('FEATURE:4', 'Recipez', 'heading')])
+        self.assertIn('spell it exactly as the source', contract.checklist(tree, {'requirements': ['FEATURE']}))
+
     def test_sample_without_explicit_annotations_is_not_guessed(self):
         tree = requirements.load(Path(__file__).resolve().parents[1] / 'input')
         self.assertEqual(contract.extract(tree), [])

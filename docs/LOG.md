@@ -1011,3 +1011,27 @@ Fixes (no paid run):
   code convention gives that page exactly that heading, keeping the source's spelling.
 - Playwright `--list` file filters are anchored and escaped (they are regular expressions).
 Tests 107/107 with Node 24 and `ARC_NODE_TESTS=1`.
+
+## Platform runs with 686ca1a and follow-up fixes (2026-11-05)
+
+| Task | Run | Passed | Cost CNY | Score | Time |
+|---|---|---:|---:|---:|---|
+| Keep | f822c58ef754 | 32/33 | 2.5633 | 113.89 | 19m28s |
+| BookStack | bbc29ee6fa2d | 33/35 | 2.1258 | 113.18 | 6m11s |
+
+- Keep: all 33 scenarios were listed this time (unit split worked). Own suite 27/33, loop to 32/33, then it
+  stopped as "stalled" at 39 steps and 0.44 of 1.98 CNY. Cause: every `run_tests`, including diagnostic
+  subset runs, incremented the stall counter; history was three subset runs, then the exit full run. Hidden
+  failure moved from 2.7 to 3.3 (rename a label). Cost rose with the larger suite and a 352 s module stage.
+- BookStack: own suite 35/35 at first build, loop skipped; hidden 4.3 and 4.4 still fail. The list page heading
+  was still "Shelves": the prose rule in the test and code prompts did not survive, and our own tests did not
+  assert the heading either.
+
+Fixes (no paid run):
+- `contract.extract` derives a `heading` pair for a capitalized destination after "returns to X" / "X list returns"
+  when X is not already quoted anywhere in the source. Derived pairs are appended after quoted pairs, so existing
+  IDs do not shift, and carry a note (bind on the destination page, keep the source spelling). Across the six
+  formal inputs only BookStack gets new pairs (REQ-4.3:7 and REQ-4.4:5, "Shelfs"). They reach the spec binding,
+  module checklists, static/browser checks and the acceptance prompt as exact contracts.
+- `agent_tools.run_tests`: only full-suite runs that do not improve the best count toward the stall stop.
+Tests 109/109 with Node 24 and `ARC_NODE_TESTS=1`.

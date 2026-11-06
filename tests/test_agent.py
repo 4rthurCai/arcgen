@@ -113,6 +113,17 @@ class ToolsTest(unittest.TestCase):
         with patch.object(acceptance,'run',return_value=result(10)):
             self.state.run_tests('selected')
         self.assertEqual(self.state.best_score,0)
+
+    def test_diagnostic_subset_runs_never_count_as_a_stall(self):
+        # Keep f822c58ef754 stopped as "stalled" after three subset runs with most of its budget left.
+        with patch.object(acceptance,'run',return_value=result(1)):
+            for _ in range(5):
+                self.state.run_tests('SCN-REQ-3')
+        self.assertEqual(self.state.stalled,0)
+        with patch.object(acceptance,'run',return_value=result(0)):
+            for _ in range(3):
+                self.state.run_tests()
+        self.assertEqual(self.state.stalled,3)
         self.assertFalse(self.state.passed())
 
     def test_unbuildable_final_edit_restores_even_with_zero_initial_passes(self):

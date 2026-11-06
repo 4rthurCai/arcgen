@@ -103,8 +103,8 @@ class Tools:
         result = acceptance.run(self.output, self.tree, self.serial, grep, self.dirty, max(1,min(600,self.remaining()-10)))
         self.dirty = bool(result.get('build_error'))
         self.partial = bool(grep)
-        self.stalled += 1
-        if not grep:
+        if not grep:  # only full-suite runs that fail to improve the best count as a stall
+            self.stalled += 1
             self.latest = result
             if result.get('passed', 0) > self.best_score and not result.get('runner_error'):
                 self.best_score, self.best, self.best_result = result['passed'], self.snapshot(), result
