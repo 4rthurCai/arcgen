@@ -1263,3 +1263,24 @@ aria-label "Main") but no tool call, which ended the loop with no edit after 42 
 now gets up to two prompts to apply the fix before the loop ends. The compact test digest (afee26d) was not in this
 rerun. Local loop turns took up to several minutes on the gateway and the local model does not think, so the
 platform remains the real test of the loop.
+
+## Platform Lite stackoverflow d85fbf30d62a (afee26d): hidden 6/27 (2026-11-06)
+
+2780 s, 3.30 CNY (6.59M prompt, 6.17M cached, 277K completion of which 192K reasoning). Spec 5 modules, compile 0 errors
+at round 0, build and smoke green, all 27 scenarios listed. Own tests 9/27 initially; the loop (72 steps, 13 edits,
+0.74 CNY) reached 27/27. Hidden tests: 6/27. The six passes are the login rejections, password toggle and duplicate
+email; 20 of the 21 failures are "Test timeout of 10000ms exceeded" without a step, in every flow after a successful
+login or through the question feed, including the anonymous REQ-3.1.
+
+Reproduction: the run's sources (63 files) rebuilt in `outputs/platform-d85fbf30d62a`; its own suite passes locally
+plain, with the fixed clock installed and with 4 workers, so neither parallel logins nor the clock explain it. cirno's
+full stackoverflow app (376e9951b0aa, hidden 65/66) renders `role="region" aria-label="Question feed"`, summary
+regions `Question <title>`, "Main navigation" and a "Search results" region. The full source states these
+(`"Question feed"(role=region)`, "summary regions named Question <title>"); Lite dropped that REQ-1.1 text and
+only says "Question feed appears", but the hidden tests evidently still scope into the region, so every action
+inside it waits until the test times out. Our app had only a heading "Question feed".
+
+REQ-1.1 failed differently: the loop had added a same-named button beside each search result link to satisfy our own
+test, and the hidden strict locator found several. Fixes: a named area without a role marker is a region named
+exactly so (codegen conventions and the test writer), and the loop is told never to add a second control with
+the same name to satisfy a test. On the full version these regions are explicit in the source.

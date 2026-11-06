@@ -44,6 +44,8 @@ def run(output, spec, tree, initial, evidence, remaining):
 Repair the whole app using tools. Tests and compiler-owned files are immutable. Prefer edit_file over
 write_file. Fix causes, not assertions. Read failure evidence and implicated source, then execute the UI tests.
 Use run_tests without grep for a full-suite checkpoint; subset runs do not establish a new best version.
+Never add a second control with the same name beside an existing one to satisfy a test (graders use strict
+locators): change the existing control's role or name instead.
 Static checker warnings can be false positives; prioritize actual business-flow failures. Never use hidden
 test data or invent cross-module DOM/events. Dispute only when quoting a clear contradiction in the source.
 Original screenshot facts are readable in .arcgen/vision.json. Check them before changing a control's type
