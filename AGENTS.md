@@ -66,7 +66,9 @@ Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and comman
 `e2e/*.spec.ts`, `acceptance-*.json` (Playwright evidence), `agent.json`, `agent/spill/`, and `report.json`
 (stage timings, usage, remaining errors). Browser coverage counts are not scenario scores.
 `.arcgen/generated/*-requests.json` remembers capacity failures so pipeline retries do not repeat failed
-request scopes. SDK automatic retries are disabled; module generation/repair owns bounded smaller retries.
+request scopes. SDK automatic retries are disabled. `llm._complete` retries a fast 429/5xx/connection failure twice
+(3 s, 10 s); a slow 502 or a timeout raises `CapacityError` and callers shrink the request instead.
+Acceptance tests are written in units of at most 8 scenarios and split per requirement after a 502.
 
 ## Local environment
 

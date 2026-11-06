@@ -23,6 +23,8 @@ Use reference screenshot facts for control types omitted from prose (radio choic
 Explicit requirement role/name markers take priority over screenshot decoration. Do not copy decorative
 asterisks/colons into labels or impose a control type unsupported by either source.
 Do not invent requirements beyond the source; do not weaken source assertions to accommodate an app.
+When a step names the page or list a flow returns to ("returns to Recipez", "Recipez list returns"),
+assert that page's visible heading with exactly that word as the source spells it, even if it looks misspelled.
 Each test has 10 seconds, one worker, zero retries, fresh browser context; database is fresh per suite.
 Clock from source is installed by the fixture. Shared database means each test must create its own mutable
 prerequisites via UI, not depend on another test. No API requests, fetch, evaluate, app source reads, require,
@@ -60,20 +62,50 @@ def error_key(message):
     return re.split(r'\n\s*(?:>?\s*\d+\s*\||at )', clean, maxsplit=1)[0].strip()
 
 
+UNIT_SCENARIOS = 8
+
+
+def units(tree):
+    """Test-writing units of at most about 8 scenarios: a large group splits by child requirement,
+    because one call for a 21-scenario group hit the platform proxy's 502 and lost the whole group."""
+    def split(rid):
+        node = tree.nodes[rid]
+        nodes = [n.id for n in tree.nodes.values() if rid in tree.lineage(n.id)]
+        if sum(len(tree.nodes[n].scenarios) for n in nodes) <= UNIT_SCENARIOS or not node.children:
+            return [(rid, nodes)]
+        return ([(rid, [rid])] if node.scenarios else []) + pack([u for child in node.children for u in split(child)])
+
+    def size(unit):
+        return sum(len(tree.nodes[rid].scenarios) for rid in unit[1])
+
+    def pack(parts):
+        """Merge adjacent small sibling units back up to the limit, so splitting stays proportional."""
+        merged = []
+        for unit in parts:
+            if merged and size(merged[-1]) + size(unit) <= UNIT_SCENARIOS:
+                first = merged[-1][0].split('..')[0]
+                merged[-1] = (f'{first}..{unit[0]}', merged[-1][1] + unit[1])
+            else:
+                merged.append(unit)
+        return merged
+    root = tree.nodes[tree.root]
+    if not root.children:
+        return [(tree.root, [tree.root])]
+    # A root may itself have scenarios; include them without duplicating its descendants.
+    return ([(tree.root, [tree.root])] if root.scenarios else []) + [u for c in root.children for u in split(c)]
+
+
 def generate(tree, output, installed, descriptions=None):
     started = time.monotonic()
     setup(output)
-    groups = tree.nodes[tree.root].children or [tree.root]
-    # A root may itself have scenarios; include them without duplicating its descendants.
-    if tree.nodes[tree.root].scenarios and groups != [tree.root]:
-        groups = [tree.root, *groups]
+    groups = units(tree)
     source = requirements.render(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
 
-    def one(group):
-        nodes = [n for n in tree.nodes.values() if n.id == group or
-            (group != tree.root and group in tree.lineage(n.id))]
+    def one(unit):
+        group, node_ids = unit
+        nodes = [tree.nodes[rid] for rid in node_ids]
         ids = [s['id'] for n in nodes for s in n.scenarios]
         if not ids:
             return {'scenarios': 0, 'listed': 0}
@@ -89,7 +121,9 @@ def generate(tree, output, installed, descriptions=None):
             if not installed.result().get('ok'):
                 raise ValueError('Playwright unavailable')
             target = output / '.arcgen' / f'{path.stem}-list.json'
-            code, error = command(output, [path.name, '--list'], target, timeout=60)
+            # Playwright file filters are regular expressions; unit names contain dots.
+            only = '(^|/)' + re.escape(path.name).replace('\\-', '-') + '$'
+            code, error = command(output, [only, '--list'], target, timeout=60)
             listed = list(specs(json.loads(target.read_text()))) if target.exists() else []
             titles = [s['title'].split(' ', 1)[0] for s in listed]
             if code or sorted(titles) != sorted(ids):
@@ -101,11 +135,20 @@ def generate(tree, output, installed, descriptions=None):
             count = llm.ask_text(system, f'Assigned group {group}; scenario IDs: {ids}\nExact contracts:\n'
                 + json.dumps(pairs, ensure_ascii=False), f'acceptance:{group}', validate, attempts=2)
             return {'scenarios': len(ids), 'listed': count}
+        except llm.CapacityError as error:
+            path.unlink(missing_ok=True)
+            owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
+            if len(owners) < 2:
+                return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
+            # Never resend an identical scope after a proxy limit: one smaller call per requirement.
+            parts = {rid: one((rid, [rid])) for rid in owners}
+            return {'scenarios': len(ids), 'listed': sum(part['listed'] for part in parts.values()),
+                'split_after': str(error)[:300], 'parts': parts}
         except Exception as error:  # invalid groups must not block deployment
             path.unlink(missing_ok=True)
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
-    result = dict(zip(groups, parallel_map(one, groups)))
+    result = dict(zip([name for name, _ in groups], parallel_map(one, groups)))
     report = {'groups': result, 'scenarios': sum(v['scenarios'] for v in result.values()),
         'listed': sum(v['listed'] for v in result.values()), 'seconds': round(time.monotonic() - started, 1)}
     (output / '.arcgen/acceptance-generation.json').write_text(json.dumps(report, indent=2))

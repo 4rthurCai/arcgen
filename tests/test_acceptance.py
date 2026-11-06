@@ -40,7 +40,7 @@ class CoverageTest(unittest.TestCase):
             'A':Requirement('A','A','', 'ROOT',scenarios=[{'id':'A-1'}]),
             'B':Requirement('B','B','', 'ROOT',scenarios=[{'id':'B-1'}])})
         def command(output,extra,target,**kw):
-            title='A-1 flow' if extra[0]=='A.spec.ts' else 'wrong flow'
+            title='A-1 flow' if extra[0]==r'(^|/)A\.spec\.ts$' else 'wrong flow'
             target.write_text(json.dumps({'suites':[{'specs':[{'title':title}]}]}))
             return 0,''
         def model(system,user,label,parse,attempts):
@@ -61,6 +61,40 @@ class CoverageTest(unittest.TestCase):
 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
+class UnitTest(unittest.TestCase):
+    def tree(self):
+        nodes = {'ROOT': Requirement('ROOT', 'App', '', None, children=['BIG', 'SMALL'])}
+        nodes['BIG'] = Requirement('BIG', 'Big', '', 'ROOT', children=[f'BIG.{i}' for i in range(5)])
+        for i in range(5):
+            nodes[f'BIG.{i}'] = Requirement(f'BIG.{i}', 'Leaf', '', 'BIG',
+                scenarios=[{'id': f'B{i}-{j}'} for j in range(3)])
+        nodes['SMALL'] = Requirement('SMALL', 'Small', '', 'ROOT', scenarios=[{'id': 'S-1'}])
+        return Tree('ROOT', nodes)
+
+    def test_large_group_splits_by_child_and_packs_small_siblings(self):
+        units = acceptance.units(self.tree())
+        self.assertEqual([name for name, _ in units], ['BIG.0..BIG.1', 'BIG.2..BIG.3', 'BIG.4', 'SMALL'])
+        self.assertTrue(all(sum(len(self.tree().nodes[r].scenarios) for r in ids) <= 8 for _, ids in units))
+
+    def test_capacity_error_retries_once_per_requirement(self):
+        tree = self.tree()
+        def command(output, extra, target, **kw):
+            name = extra[0].split('/)')[1].replace('\\', '').removesuffix('.spec.ts$')
+            ids = [s['id'] for rid in name.split('..') for s in tree.nodes[rid].scenarios] if '..' not in name else []
+            target.write_text(json.dumps({'suites': [{'specs': [{'title': f'{i} flow'} for i in ids]}]}))
+            return 0, ''
+        def model(system, user, label, parse, attempts):
+            if '..' in label:
+                raise llm.CapacityError('proxy 502')
+            return parse("import {test,expect} from '../harness/acceptance_fixture.cjs';")
+        with TemporaryDirectory() as directory, patch.object(acceptance, 'command', side_effect=command), \
+                patch.object(llm, 'ask_text', side_effect=model) as calls:
+            report = acceptance.generate(tree, Path(directory), SimpleNamespace(result=lambda: {'ok': True}))
+        self.assertEqual((report['scenarios'], report['listed']), (16, 16))
+        self.assertEqual(sorted(report['groups']['BIG.0..BIG.1']['parts']), ['BIG.0', 'BIG.1'])
+        self.assertEqual(calls.call_count, 8)  # 4 units, 2 of them split into 2 single-requirement calls
+
+
 class AcceptanceFixtureTest(unittest.TestCase):
     def test_click_flow_failure_evidence_and_fixed_rerun(self):
         fixed={'value':False}

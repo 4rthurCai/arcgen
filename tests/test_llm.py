@@ -89,14 +89,36 @@ class CapacityTest(unittest.TestCase):
             llm._client()
         self.assertEqual(constructor.call_args.kwargs['max_retries'], 0)
 
-    def test_502_and_timeout_are_typed_without_identical_retry(self):
+    def test_slow_502_and_timeout_are_typed_without_identical_retry(self):
         from openai import APIStatusError, APITimeoutError
         request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
         errors = [APIStatusError('proxy capacity', response=SimpleNamespace(status_code=status, request=request, headers={}), body=None)
             for status in [408, 502, 504]] + [APITimeoutError(request=request)]
         for error in errors:
             client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=Mock(side_effect=error))))
-            with patch.object(llm, 'client', return_value=client):
+            # A slow failure means a size/timeout limit: shrink the request instead of resending it.
+            with patch.object(llm, 'client', return_value=client), patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), \
+                    patch.object(llm.time, 'sleep') as sleep:
                 with self.assertRaises(llm.CapacityError):
                     llm._complete([], 'capacity-test')
             self.assertEqual(client.chat.completions.create.call_count, 1)
+            sleep.assert_not_called()
+
+    def test_fast_transient_errors_retry_the_same_request(self):
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        def failure(status):
+            return APIStatusError('proxy', response=SimpleNamespace(status_code=status, request=request, headers={}), body=None)
+        answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop')])
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+            create=Mock(side_effect=[failure(502), failure(429), answer]))))
+        with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep') as sleep:
+            self.assertIs(llm._complete([], 'transient-test'), answer.choices[0])
+        self.assertEqual(client.chat.completions.create.call_count, 3)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], list(llm.RETRY_DELAYS))
+        # Still failing fast after the retries: callers get a CapacityError and shrink the scope.
+        client.chat.completions.create = Mock(side_effect=failure(502))
+        with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep'), \
+                self.assertRaises(llm.CapacityError):
+            llm._complete([], 'transient-test')
+        self.assertEqual(client.chat.completions.create.call_count, 3)

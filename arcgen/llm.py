@@ -6,7 +6,7 @@ import re
 import threading
 import time
 
-from openai import OpenAI, OpenAIError, APITimeoutError
+from openai import APIConnectionError, APITimeoutError, OpenAI, OpenAIError
 
 from arcgen import log
 from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT
@@ -19,7 +19,23 @@ class ModelError(RuntimeError):
 
 
 class CapacityError(ModelError):
-    """A proxy 502 or timeout requires a smaller generation request, never an identical retry."""
+    """A slow proxy 502 or a timeout: the request is too large, so callers shrink it instead of resending."""
+
+
+# A 502/503/429 or dropped connection that fails fast is transient (the teammate's harness sees the same and
+# retries the identical request); one that fails after a long wait is a size/timeout limit, so we shrink.
+TRANSIENT_STATUS = {429, 500, 502, 503, 504}
+QUICK_FAILURE_SECONDS = 90
+RETRY_DELAYS = (3, 10)
+
+
+def _transient(error, seconds: float) -> bool:
+    if isinstance(error, APITimeoutError):
+        return False
+    status = getattr(error, 'status_code', None)
+    if status == 429:
+        return True
+    return (status in TRANSIENT_STATUS or isinstance(error, APIConnectionError)) and seconds < QUICK_FAILURE_SECONDS
 
 
 class ToolsUnsupported(ModelError):
@@ -109,10 +125,23 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         options["response_format"] = {"type": "json_object"}
     if _reasoning["supported"]:
         options.update(reasoning_effort="low", extra_body={"thinking": {"type": "enabled"}})
-    started = time.monotonic()
-    try:
-        response = client().chat.completions.create(**options)
-    except OpenAIError as error:
+    response = failure = None
+    for attempt, delay in enumerate((*RETRY_DELAYS, None), start=1):
+        started = time.monotonic()
+        try:
+            response = client().chat.completions.create(**options)
+            break
+        except OpenAIError as error:
+            if delay is None or not _transient(error, time.monotonic() - started):
+                failure = error
+                break
+            USAGE.add(None, time.monotonic() - started, failed=True)
+            log.record('model_retry', label=label, attempt=attempt, delay=delay, error=str(error)[:500])
+            log.info(f'{label}: transient provider error ({getattr(error, "status_code", type(error).__name__)}); '
+                f'retrying in {delay}s')
+            time.sleep(delay)
+    if failure is not None:
+        error = failure
         bad_request = getattr(error, 'status_code', None) in {400, 422}
         if tools and bad_request and ('reasoning_content' in str(error).lower() or
                 any(word in str(error).lower() for word in ('tools', 'function calling', 'tool_choice'))):

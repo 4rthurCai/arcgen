@@ -980,3 +980,34 @@ passed 9/9 on the first build, so the repair loop ran 0 steps. The generated reg
 (`input/tests`, fresh database, unchanged): **6/6**. 12 model calls, 49,949 prompt / 19,200 cached /
 65,784 completion tokens, about 0.59 CNY by the platform formula, 295 s. The Round 6 sample regression
 (2/6) is resolved for this input; one run is not proof that test generation never misreads a control.
+
+## Platform runs with 34ded03 and follow-up fixes (2026-11-05)
+
+| Task | Run | Passed | Cost CNY | Score | Time |
+|---|---|---:|---:|---:|---|
+| Keep | 41d3857b715c | 32/33 | 1.3325 | 121.59 | 7m09s |
+| BookStack | d53e9b15f2ea | 33/35 | 2.1737 | 112.92 | 8m41s |
+
+Keep is the team's best Keep score (cirno 33/33 at 2.2-4.6 CNY, about 115). Teammate's cirno submission15
+ran all six tasks (12306 137/142, ctrip 140/152, prestashop 81/86, stackoverflow 54/66, Keep 33/33,
+BookStack 31/35; about 44.9 CNY in total).
+
+- Keep: the only failure is 2.7 "Color an existing note" (not yet analyzed). The own acceptance suite had only
+  12 tests: the REQ-2 group (21 scenarios in one call) got a proxy 502 on its first attempt and was dropped,
+  so the repair loop ran 0 steps and the score came from the first draft.
+- BookStack: 4.3 Cancel new shelf and 4.4 Confirm deletion failed again (every run so far). Both Then steps say
+  the flow "returns to Shelfs"; cirno's 35/35 app has `<h1>Shelfs</h1>` on the list page. The word comes from
+  the requirement text itself, so following it verbatim is source fidelity, not hidden-test data. Our own
+  tests did not assert that heading.
+
+Fixes (no paid run):
+- `acceptance.units`: test-writing units of at most 8 scenarios; a large group splits by child requirement and
+  small siblings are packed back together (Keep 7 units, BookStack 10, ctrip 25, 12306 27). A `CapacityError`
+  on a multi-requirement unit retries once per requirement instead of dropping the unit.
+- `llm._complete`: a 429/5xx/connection error that fails within 90 s is retried twice with the identical
+  request (3 s, 10 s); the teammate's harness retries the same way and its REQ-9 test call recovered. Slow
+  502s and timeouts still raise `CapacityError` so callers shrink the request.
+- Prompts: when a step names the page a flow returns to, the test asserts that page's heading verbatim and the
+  code convention gives that page exactly that heading, keeping the source's spelling.
+- Playwright `--list` file filters are anchored and escaped (they are regular expressions).
+Tests 107/107 with Node 24 and `ARC_NODE_TESTS=1`.
