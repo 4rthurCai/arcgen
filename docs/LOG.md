@@ -971,3 +971,12 @@ and packaged from that commit with the archive content/secret checks.
 `git diff --check` passed; the final scan covered 15 changed source/test/doc files and 68 run-evidence files,
 with no provider-key-shaped strings or forbidden apostrophe/minus characters in changed files. Review
 summary: `outputs/r6-security-review.json`.
+
+## Sample rerun with 34ded03 (2026-11-05, user-approved paid run)
+
+One sample generation to verify the screenshot-evidence fix for test fidelity. Own acceptance tests
+passed 9/9 on the first build, so the repair loop ran 0 steps. The generated registration test now uses
+`getByRole('radio', {name: ...}).check()` for Gender instead of `selectOption`. Official sample tests
+(`input/tests`, fresh database, unchanged): **6/6**. 12 model calls, 49,949 prompt / 19,200 cached /
+65,784 completion tokens, about 0.59 CNY by the platform formula, 295 s. The Round 6 sample regression
+(2/6) is resolved for this input; one run is not proof that test generation never misreads a control.
