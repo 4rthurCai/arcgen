@@ -107,10 +107,12 @@ class LocalCacheBudgetTest(unittest.TestCase):
                 'function': {'name': 'read_file', 'arguments': '{"path": "x"}'}}]}})()})()
 
         class Tools:
-            def __init__(self, *args):
+            def __init__(self, output, *args):
+                self.output = output
                 self.calls, self.history, self.disputed, self.dirty, self.partial = {}, [], 0, False, False
                 self.latest, self.best_score, self.stalled, self.finished = {'passed': 0, 'total': 1}, 0, 0, False
             passed = lambda self: False
+            snapshot = lambda self: {}
             spill = lambda self, value: ''
             dispatch = lambda self, name, args: 'ok'
 
