@@ -1253,3 +1253,13 @@ CNY (69K reasoning), modules 0.56 (39K), vision 0.34 (33K of 42K output), repair
 Every call had thinking enabled, vision included. Vision now sends `thinking: disabled` (a provider that rejects the
 field falls back to no reasoning parameters, as before); about 0.3 CNY per Keep-sized run. Acceptance and module
 thinking stay on until a paid comparison shows the quality holds without it.
+
+## Local repair-only rerun on Lite run 3 (2026-11-06)
+
+Same output as run 3, only the loop, code 803cee5 (file list in the first message), 60 minutes. The loop found
+`frontend/src/components/Layout.tsx` at step 1 instead of step 23, read all tests and sources, ran the suite twice
+(0/27) and then answered with a correct plan ("Log in" and "Sign up" must be buttons, the navigation needs
+aria-label "Main") but no tool call, which ended the loop with no edit after 42 steps. A reply without a tool call
+now gets up to two prompts to apply the fix before the loop ends. The compact test digest (afee26d) was not in this
+rerun. Local loop turns took up to several minutes on the gateway and the local model does not think, so the
+platform remains the real test of the loop.

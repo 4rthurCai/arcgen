@@ -54,7 +54,7 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
             sorted(str(p.relative_to(state.output)) for p in (state.output / '.arcgen/e2e').glob('*.spec.ts')))
             + '\nInitial failures:\n'
             + state.spill(state.digest(initial)) + '\nChecks and browser evidence:\n' + state.spill(evidence)}]
-    reason, keep_reasoning = 'step_limit', True
+    reason, keep_reasoning, nudges = 'step_limit', True, 0
     for step in range(1, max_steps + 1):
         used = _spent(usage, assumed)
         reason = ('passed' if state.passed() else 'stalled' if state.stalled >= 3 else
@@ -92,6 +92,12 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
             log.record('agent_turn', step=step, message=message)
             calls = message.get('tool_calls', [])
             if not calls:
+                # A reply that only describes a fix ended Lite run 3's loop with no edit; ask twice for the tool call.
+                if nudges < 2 and not state.passed():
+                    nudges += 1
+                    messages.append({'role':'user', 'content':'No tool was called. Apply the fix you described with '
+                        'edit_file now, then run_tests. Call finish only when you are done.'})
+                    continue
                 reason = 'model_finished'
                 break
             for call in calls:

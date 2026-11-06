@@ -178,6 +178,17 @@ class ToolsTest(unittest.TestCase):
         model.assert_not_called()
         self.assertEqual(report['reason'],'deadline')
 
+    def test_a_reply_without_tool_calls_is_nudged_twice(self):
+        words = SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw: {'role':'assistant', 'content':'I would fix Layout.'}))
+        seen = []
+        def model(messages, *a, **kw):
+            seen.append(messages[-1])
+            return words if len(seen) < 3 else turn('finish', summary='blocked')
+        report = self.run_loop(model)
+        self.assertEqual(report['steps'], 3)
+        self.assertIn('No tool was called', seen[1]['content'])
+        self.assertEqual(self.run_loop(lambda *a, **kw: words)['reason'], 'model_finished')
+
     def test_first_message_lists_editable_files_and_tests(self):
         seen = []
         def model(messages, *a, **kw):
