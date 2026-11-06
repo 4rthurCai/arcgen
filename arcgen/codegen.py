@@ -23,9 +23,9 @@ backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js
   Use db.prepare(sql).get/all/run with ? parameters; exact spec column names; the schema and seed rows exist
   at startup. Validate input and answer {"error": message} with 400/401/403/404/409. Never return passwords.
 frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension):
-- src/lib/api.ts: api<T>(method, path, body?) -> Promise<{ok, status, data}> (data is parsed JSON; on errors data.error)
+- src/lib/api.ts: api<T>(method, path, body?) -> Promise<{ok, status, data, error?}> (data is parsed JSON; error = data.error)
 - src/lib/router.tsx: Link({to, ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams();
-  useSearchParams(); useLocation()
+  useSearchParams() returns URLSearchParams itself (not a [params, setParams] tuple); useLocation()
 - src/lib/session.tsx (only when spec.auth): useSession() -> {user, status: "loading" | "ready", refresh(), setUser(user), logout()}
 - src/lib/types.ts: the same Row types (without the password column) and User
 - src/App.tsx renders every route inside components/Layout.tsx (`export default function Layout({ children })`)

@@ -35,8 +35,8 @@ export function matchRoute(pattern: string, pathname: string): Record<string, st
 
 const ParamsContext = createContext<Record<string, string>>({});
 
-export function useParams(): Record<string, string> {
-  return useContext(ParamsContext);
+export function useParams<T extends Record<string, string> = Record<string, string>>(): T {
+  return useContext(ParamsContext) as T;
 }
 
 export function Link({ to, onClick, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) {

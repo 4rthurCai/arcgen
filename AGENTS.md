@@ -41,6 +41,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
 | `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
 | `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files when model files are collected |
+| `forms.py` | adds `noValidate` to collected JSX forms so the app's own validation messages render |
 | `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
 | `agent.py` / `agent_tools.py` | whole-app function-calling repair, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
 | `pipeline.py` | background installs, parallel module/test generation, compile repair (a module whose repair adds errors is restored), test-gated repair, final build/smoke, report, cleanup |
@@ -90,7 +91,9 @@ Acceptance tests are written in units of at most 8 scenarios and split per requi
   `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `ARC_MODEL=deepseek-chat` (DeepSeek V4 Flash; the platform's name is
   `deepseek-flash`; the gateway ignores the thinking parameter, `deepseek-reasoner` thinks), `ARC_VISION_MODEL=qwen`
   (the gateway's deepseek models reject images) and `ARC_RPM=10`. The gateway allows 10 requests and 300K tokens per minute per key, so
-  run one local generation at a time (each process has its own limiter). Its timeouts and failures say
+  run one local generation at a time (each process has its own limiter). The gateway reports no cache hits;
+  run with `ARC_ASSUME_PREFIX_CACHE=1` so the repair loop's budget counts its append-only history as cached,
+  as on the platform (never set it there). Its timeouts and failures say
   nothing about the platform proxy, which cuts requests at about 180 s.
 - Local scoring: `uv run python scripts/evaluate.py --app <out> --tests input/tests --seed benchmarks/catalog-filter/seed.py`
   (that seed script is a no-op; the app seeds itself).
@@ -98,7 +101,9 @@ Acceptance tests are written in units of at most 8 scenarios and split per requi
 ## Rules
 
 - Paid model runs only as section 0 authorizes; report tokens, time and pass rate from `report.json` in the log.
-- Never run `benchmarks/formal/` (git-ignored, large) unless section 0 says so explicitly.
+- Never run `benchmarks/formal/` (git-ignored, large) unless section 0 says so explicitly. Test on
+  `benchmarks/lite/` (git-ignored): the platform's "ARC-Bench Lite" packs, about a third of each formal task
+  (182 tests instead of 515), as the TA recommends. Platform runs are paid from the old course key.
 - Keep files small and focused; prefer deterministic code over prompts for anything checkable.
 - Do not add npm dependencies to the template or Python dependencies without a PLAN entry.
 - No real names, student IDs or keys in code, tests, fixtures or logs. Check logs for `sk-` before sharing.

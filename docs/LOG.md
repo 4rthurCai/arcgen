@@ -1171,3 +1171,37 @@ Findings and fixes:
   screenshot facts (shared prefix, cached on the platform). Revisit only if the platform bill shows no cache hits.
 132 offline tests pass with Node 24.
 
+
+## Local Lite stackoverflow run 1 (2026-11-06)
+
+The platform has an "ARC-Bench Lite: Web Application" competition (`arc-bench-lite`, 182 tests) next to the full
+one we used so far (`arc-bench-web`, 515 tests). The TA recommends testing on Lite. Packs (yaml plus reference
+screenshots) come from `/api/requirements/arc-bench-lite--<task>?catalog=competition` and
+`.../references/<file>`; they are in `benchmarks/lite/` (git-ignored). Lite stackoverflow has 17 leaves and
+28 tests (full: 52 and 67); its 10 screenshots are byte-identical to the full ones, so vision was reused.
+
+Commit 372a3da, school gateway. 1269 s, 70 calls (16 gateway 429 retries), 1.45M prompt and 89K completion
+tokens, 0 cached: 3.6 CNY at platform prices without cache.
+
+| Stage | Result |
+|---|---|
+| spec | 2 calls; the doctor fixed 4 structural problems, autobind 16 bindings; 6 modules, 8 tables |
+| modules | 6/6 ok |
+| acceptance tests | 19 of 27 scenarios listed; REQ-3.1..3.6 (8) dropped after `.evaluate` twice |
+| compile repair | tsc errors 43 -> 7 -> 5 -> 1; build failed on `result.questions` of an `ApiResult` |
+| repair loop | fixed the build with 1 edit, 24 reads; budget stop after 25 steps (no reported cache); own tests 2/19 |
+
+The own-test failures were mostly real app problems: native `required` inputs blocked the submit, so "Email cannot
+be empty" never rendered; "Forgot password?" was not a button; no "Search suggestions" region; login did not
+show "Stack User". Several tests did not scope duplicates the source itself has (the banner "Log in" button and
+the form's submit "Log in", "Password" vs "Confirm password"); the hidden tests probably scope to the form region.
+
+Fixes (65a28fe):
+- `forms.add_no_validate` adds `noValidate` to collected JSX forms; the conventions say to validate in the submit
+  handler and render the source message.
+- Compile repair may run up to two more rounds while each round still lowers the error count.
+- After a repeated bypass, only the offending top-level tests are removed (`removed` in the group report);
+  shared code with a bypass, or no test left, still drops the group.
+- `ARC_ASSUME_PREFIX_CACHE=1` (local only) counts each request's previous prompt as cached in the repair budget.
+  On the platform the cache is real: Keep b8bcf90a41bf reported 1.63M of 1.79M prompt tokens cached.
+137 offline tests pass with Node 24.
