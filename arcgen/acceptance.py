@@ -17,7 +17,10 @@ Given/When/Then, including UI-created prerequisites, via real browser actions; u
 step ID and Given/When/Then text. Helpers stay in this file. Start each test with page.goto('/').
 Use unique suffixes for UI-created entities. Existing Given accounts/data are already seeded by the app.
 Use exact source names with getByRole/getByLabel/getByPlaceholder({exact:true}); resolve dynamic names
-from the scenario data, scope item controls inside the named item. status/alert/region/dialog names require
+from the scenario data, scope item controls inside the named item. The same name often appears twice: a
+banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
+Scope every action to the container the step names (getByRole('banner'), the named region/form/dialog,
+getByRole('navigation', {name})), never .first()/.nth(). status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).
 Explicit requirement role/name markers take priority over screenshot decoration. Do not copy decorative

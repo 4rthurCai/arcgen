@@ -1205,3 +1205,27 @@ Fixes (65a28fe):
 - `ARC_ASSUME_PREFIX_CACHE=1` (local only) counts each request's previous prompt as cached in the repair budget.
   On the platform the cache is real: Keep b8bcf90a41bf reported 1.63M of 1.79M prompt tokens cached.
 137 offline tests pass with Node 24.
+
+## Local Lite stackoverflow run 2 (2026-11-06)
+
+Commit 65a28fe, school gateway, `ARC_ASSUME_PREFIX_CACHE=1`. 5993 s (deadline), 109 calls (19 gateway 429 retries),
+3.15M prompt and 161K completion tokens. Spec 2 calls (doctor 5, autobind 18), 6/6 modules, all 27 scenarios
+listed (no bypass this time). Compile 46 -> 34 -> 23 -> 17 -> 8 -> 8 (two extra rounds, one rollback); every
+error left was a fetch-style `api(path, {method, body})` call in the questions module. The build failed, so no
+test ran; the loop (53 steps, 39 reads, 13 searches, 8 edits, deadline) never got the build green and restored
+the unbuildable start. Locally each loop turn took 3-4 minutes on the gateway.
+
+Fixes:
+- fc3ec09: the compiler-owned `api` accepts the fetch-style call, exposes `error` and payload fields on the
+  result, and `useParams<T>()` is generic. On a copy of this frontend tsc went from 22 to 2 errors.
+- Type errors no longer block deployment: the frontend builds with `vite build` only and the backend's tsc
+  errors are reported but not fatal (tsc still emits). Typecheck stays a separate pipeline check, so the
+  acceptance tests and the repair loop get real results even when a few type errors remain. With both fixes
+  this run's app builds and passes 2 of its own 27 tests.
+- Most remaining failures came from the tests: unscoped `Log in`, `Sign up` and `Questions` locators hit the
+  banner and the form or page at once (the source has both). The test writer is now told to scope actions to
+  the banner, the named region/form/dialog or the named navigation. App failures left: no "Stack User" after
+  login, no "Forgot password?" button, three timeouts.
+- Repair loop tools: an invalid regex searches literally, globs accept `{ts,tsx}`, and while the last run could
+  not build, every write reports what tsc still says (or that tests can run now).
+139 tests pass (Node 24, `ARC_NODE_TESTS=1`).

@@ -17,6 +17,14 @@ PARAMS = {
     'dispute_test': ('Exclude a test only with a precise quoted source contradiction. Maximum 10% of tests.', {'name':'string','reason':'string'}, ['name','reason']),
     'finish': ('Finish after full tests pass, or explain the remaining blocker.', {'summary':'string'}, ['summary']),
 }
+def _braces(glob):
+    """fnmatch has no {a,b}; expand it (`frontend/**/*.{ts,tsx}`)."""
+    match = re.search(r'\{([^{}]*)\}', glob)
+    if not match:
+        return [glob]
+    return [g for part in match.group(1).split(',') for g in _braces(glob[:match.start()] + part + glob[match.end():])]
+
+
 SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description, 'parameters':{
     'type':'object', 'properties':{k:{'type':v} for k,v in params.items()}, 'required':required,
     'additionalProperties':False}}} for name,(description,params,required) in PARAMS.items()]
@@ -68,10 +76,14 @@ class Tools:
         return '\n'.join(f'{i+1}: {line}' for i,line in enumerate(lines) if max(0,offset) <= i < max(0,offset)+min(500,limit))
 
     def search(self, pattern, glob='**/*'):
-        regex, matches = re.compile(pattern), []
+        try:
+            regex = re.compile(pattern)
+        except re.error:  # e.g. an unbalanced `api\\(`; search the text literally instead
+            regex = re.compile(re.escape(pattern))
+        globs, matches = _braces(glob), []
         for root in ['frontend/src', 'backend/src', '.arcgen/e2e']:
             for path in (self.output / root).rglob('*'):
-                if not path.is_file() or not fnmatch.fnmatch(str(path.relative_to(self.output)),glob):
+                if not path.is_file() or not any(fnmatch.fnmatch(str(path.relative_to(self.output)),g) for g in globs):
                     continue
                 relative = str(path.relative_to(self.output))
                 for i,line in enumerate(self.path(relative).read_text().splitlines()):
@@ -87,7 +99,16 @@ class Tools:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content)
         self.dirty = True
-        return f'{path}: {len(content.splitlines())} lines written'
+        return f'{path}: {len(content.splitlines())} lines written' + self._compile_note()
+
+    def _compile_note(self):
+        """While the last run could not build, each write reports tsc, so the loop knows when tests can run."""
+        if not self.latest.get('build_error'):
+            return ''
+        messages = [m for found in checks.typecheck(self.output).values() for m in found]
+        if not messages:
+            return '\nTypecheck is clean now: run_tests without grep to get test results.'
+        return f'\nTypecheck still reports {len(messages)} errors:\n' + '\n'.join(messages[:5])
 
     def edit_file(self, path, old, new):
         content = self.path(path, write=True).read_text()

@@ -77,6 +77,18 @@ class ToolsTest(unittest.TestCase):
         self.assertIn('nested match',self.state.search('nested','frontend/src/**/*.tsx'))
         self.assertIn('Unknown tool',self.state.dispatch('bash',{}))
 
+    def test_search_survives_bad_regex_and_brace_globs(self):
+        (self.out/'frontend/src/pages/A.tsx').write_text('await api(x);\n')
+        self.assertIn('A.tsx:1', self.state.search('api(', 'frontend/**/*.{ts,tsx}'))  # unbalanced: literal
+        self.assertEqual(self.state.search('api', '*.{css,json}'), '')
+
+    def test_writes_report_typecheck_while_the_build_is_broken(self):
+        self.assertNotIn('Typecheck', self.state.write_file('frontend/src/pages/A.tsx','x'))  # build was fine
+        self.state.latest = {**result(), 'build_error':'tsc failed'}
+        with patch('arcgen.checks.typecheck', side_effect=[{'frontend/src/pages/A.tsx':['A.tsx:1 TS2554 x']}, {}]):
+            self.assertIn('still reports 1 errors:\nA.tsx:1 TS2554', self.state.write_file('frontend/src/pages/A.tsx','y'))
+            self.assertIn('clean now: run_tests', self.state.write_file('frontend/src/pages/A.tsx','z'))
+
     def test_spill_verbatim_and_read_range(self):
         source = '\n'.join(f'line{i}: ' + 'x'*40 for i in range(200))
         clipped = self.state.spill(source)
