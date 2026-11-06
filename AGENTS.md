@@ -100,3 +100,6 @@ Acceptance tests are written in units of at most 8 scenarios and split per requi
 - No real names, student IDs or keys in code, tests, fixtures or logs. Check logs for `sk-` before sharing.
 - One commit per round (`<type>: <description>`), committed with the repo's git identity. Push to origin is
   fine; never force-push.
+- Clean up at the end of every round: keep only the newest 1-2 zips in `dist/` (the current package and the
+  last one verified on the platform) and move earlier rounds' `outputs/` to the Trash. Inside outputs you keep,
+  delete `node_modules` and `.arcgen/harness` (they reinstall). Never touch a run that is still in progress.
