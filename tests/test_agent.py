@@ -61,6 +61,12 @@ class ToolsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.state.write_file('.arcgen/vision.json','changed')
 
+    def test_absolute_path_inside_output_is_accepted(self):
+        absolute = f'{self.state.output}/frontend/src/pages/A.tsx'
+        self.assertIn('original', self.state.read_file(absolute))
+        with self.assertRaises(ValueError):
+            self.state.read_file(f'{self.state.output}/../escape.ts')
+
     def test_exact_edit_and_dispatch(self):
         with self.assertRaises(ValueError):
             self.state.edit_file('frontend/src/pages/A.tsx','original','x')

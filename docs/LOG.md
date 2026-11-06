@@ -1140,3 +1140,34 @@ its widget instead of the first layout page. At most three spec calls instead of
 candidate and every fix is in the trace. Offline tests rebuild these mistakes; 127 tests pass with Node 24.
 Not yet verified on a real large spec.
 
+## Local stackoverflow probe 2: spec passes, compile repair regresses (2026-11-06)
+
+Commit 03c1869, school gateway, vision reused from probe 1. 3291 s, 170 calls (79 extra retries, all gateway
+429s), 4.54M prompt and 258K completion tokens, 0 cached (the gateway reports no cache), so 11.2 CNY at platform
+prices without cache. The build failed, so no acceptance test ran.
+
+| Stage | Result | Time | Calls | Prompt / completion |
+|---|---|---:|---:|---:|
+| spec | 2 calls, both rejected; the doctor fixed 22 structural problems, autobind 321 bindings; 12 modules, 12 tables | 650 s | 2 | 159K / 21K |
+| modules | 12/12 ok | 538 s | 19 | 549K / 62K |
+| acceptance tests | 58 of 66 scenarios listed; REQ-4.1..4.5 dropped | 885 s | 17 | 1,058K / 57K |
+| compile repair | tsc errors 95 -> 36 -> 7 -> 13 | 1291 s | 23 | 751K / 111K |
+| repair loop | 30 steps, budget stop (4.10 > 3.96 CNY estimate), 25 reads, 2 edits, then restored | 805 s | 30 | 2,024K / 6K |
+
+Findings and fixes:
+- The third compile repair rewrote whole files and added errors: `currentUser(req)` five times (the conventions say
+  `currentUser(db, request)`) and `../../lib/router|api|session` in a file under `pages/`. Now each repair round
+  is checked: a module whose own errors rose, or every repaired module if the total rose, gets its previous files
+  back (files the repair created are removed) before the next round. `restored` is in the compile report.
+- Wrong-depth imports of compiler-owned `src/lib/*` files are corrected when model files are collected
+  (`imports.fix_lib_imports`; backend imports keep `.js`). On this output it changes exactly the failing page.
+- The REQ-4.1..4.5 test unit was rejected twice with "no test bypasses or API shortcuts" without saying what
+  matched; it was `test.setTimeout` (and `.evaluate` in REQ-7). The message now names the matches and the 10 s limit.
+- The loop's first call used absolute paths inside the output and got "Path escapes output"; those are now
+  accepted. The loop otherwise read slowly (non-thinking local model); without a successful build it had no test
+  feedback. Its budget stop is a local artifact: the estimate uses cached tokens, which the gateway never reports,
+  while the loop's append-only prompt (56-82K tokens per step) caches on the platform.
+- Acceptance prompts are about 62K tokens each because the system prompt carries the full requirements and all
+  screenshot facts (shared prefix, cached on the platform). Revisit only if the platform bill shows no cache hits.
+132 offline tests pass with Node 24.
+

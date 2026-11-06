@@ -40,9 +40,10 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `scaffold.py` | compiler-owned code from the spec: schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
 | `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
+| `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files when model files are collected |
 | `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
 | `agent.py` / `agent_tools.py` | whole-app function-calling repair, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
-| `pipeline.py` | background installs, parallel module/test generation, compile repair, test-gated repair, final build/smoke, report, cleanup |
+| `pipeline.py` | background installs, parallel module/test generation, compile repair (a module whose repair adds errors is restored), test-gated repair, final build/smoke, report, cleanup |
 | `template/` | fixed app skeleton; dependency versions are pinned |
 
 Ownership rules: compiler-owned files (`scaffold.owned`) are never written by the model. A module may write

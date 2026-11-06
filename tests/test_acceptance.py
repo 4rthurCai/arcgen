@@ -60,6 +60,19 @@ class CoverageTest(unittest.TestCase):
             self.assertEqual(calls.call_count,2)
 
 
+    def test_bypass_rejection_names_what_to_remove(self):
+        tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Fixture','',None,scenarios=[{'id':'A-1'}])})
+        errors=[]
+        def model(system,user,label,parse,attempts):
+            try:
+                parse("import {test} from '../harness/acceptance_fixture.cjs';\ntest.setTimeout(30000);")
+            except ValueError as error:
+                errors.append(str(error)); raise
+        with TemporaryDirectory() as directory, patch.object(llm,'ask_text',side_effect=model):
+            acceptance.generate(tree,Path(directory),SimpleNamespace(result=lambda:{'ok':True}))
+        self.assertIn("Remove ['test.setTimeout']",errors[0])
+
+
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
     def tree(self):

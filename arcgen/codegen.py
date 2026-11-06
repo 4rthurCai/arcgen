@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from arcgen import contract, files, lint, llm, log, requirements, vision
+from arcgen import contract, files, imports, lint, llm, log, requirements, vision
 from arcgen.parallel import parallel_map
 from arcgen.spec import compact, module_files, owns, widgets_for
 
@@ -192,6 +192,7 @@ class _Collector:
             (self.allowed_paths is None or path in self.allowed_paths) and
             (not self.components_only or path.startswith(f"frontend/src/components/{self.module['id']}/")))
         for path, body in list(accepted.items()):
+            body = accepted[path] = imports.fix_lib_imports(path, body, self.output)
             if path.startswith('frontend/') and Path(path).suffix in {'.ts', '.tsx', '.js', '.jsx'}:
                 invalid = lint.interop_problems(body, path)
                 if invalid:
@@ -238,10 +239,15 @@ def owner_of(spec: dict, path: str) -> dict | None:
     return next((module for module in spec["modules"] if owns(module, path)), None)
 
 
+def module_paths(spec: dict, module: dict, output: Path) -> list[str]:
+    """The module's declared files plus everything currently in its components folder."""
+    return module_files(module, spec) + sorted(str(path.relative_to(output)) for path in
+        (output / f"frontend/src/components/{module['id']}").glob("**/*") if path.is_file())
+
+
 def repair_module(spec: dict, module: dict, tree, descriptions: dict, output: Path, problems: str, label: str) -> list[str]:
     """Send the module's current files plus problems; the model returns only files it changes."""
-    paths = module_files(module, spec) + sorted(str(path.relative_to(output)) for path in
-        (output / f"frontend/src/components/{module['id']}").glob("**/*") if path.is_file())
+    paths = module_paths(spec, module, output)
     current = files.format_blocks(files.read(output, dict.fromkeys(paths)))
     user = (_prefix(spec) + _module_context(spec, module, tree, descriptions)
         + f"\nCurrent files of your module:\n{current}\n\nProblems to fix:\n{problems}\n\n"

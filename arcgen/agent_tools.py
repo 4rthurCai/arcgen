@@ -34,6 +34,8 @@ class Tools:
         self.best_score = initial.get('passed', 0)
 
     def path(self, relative, write=False):
+        prefix = f'{self.output}/'
+        relative = relative[len(prefix):] if isinstance(relative, str) and relative.startswith(prefix) else relative
         name = PurePosixPath(relative)
         path = (self.output / relative).resolve()
         if name.is_absolute() or '..' in name.parts or '\\' in relative or not path.is_relative_to(self.output) or str(path.relative_to(self.output)) != relative:

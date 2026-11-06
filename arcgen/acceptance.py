@@ -115,8 +115,11 @@ def generate(tree, output, installed, descriptions=None):
             text = re.sub(r'^```(?:typescript|ts)?\s*|\s*```$', '', text.strip())
             forbidden = r'\b(?:require|fetch|eval)\s*\(|\.(?:request|evaluate|waitForTimeout|setTimeout)\b|test\.(?:skip|fixme|only|fail|setTimeout)\b'
             imports = re.findall(r'\bfrom\s+[\'\"]([^\'\"]+)', text)
-            if re.search(forbidden, text) or imports != ['../harness/acceptance_fixture.cjs']:
-                raise ValueError('Use only the fixture import and real UI actions; no test bypasses or API shortcuts')
+            found = sorted({match.group(0) for match in re.finditer(forbidden, text)})
+            if found or imports != ['../harness/acceptance_fixture.cjs']:
+                raise ValueError('Use only the fixture import and real UI actions; no test bypasses or API shortcuts. '
+                    + (f'Remove {found} (each test must finish within the default 10 s). ' if found else '')
+                    + (f"Imports must be exactly ['../harness/acceptance_fixture.cjs'], not {imports}." if imports != ['../harness/acceptance_fixture.cjs'] else ''))
             path.write_text(text + '\n')
             if not installed.result().get('ok'):
                 raise ValueError('Playwright unavailable')

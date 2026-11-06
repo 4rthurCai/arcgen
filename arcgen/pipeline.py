@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from arcgen import acceptance, agent, browser_check, checks, codegen, llm, log, requirements, scaffold, spec as specs, vision
+from arcgen import acceptance, agent, browser_check, checks, codegen, files, llm, log, requirements, scaffold, spec as specs, vision
 from arcgen.config import COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS
 from arcgen.parallel import parallel_map
 
@@ -71,18 +71,47 @@ def _repair_round(spec, tree, descriptions, output, grouped: dict[str, list[str]
 
 
 def _compile(spec, tree, descriptions, output) -> dict:
-    history, errors = [], {}
+    history, errors, before, restored = [], {}, None, []
     for attempt in range(COMPILE_REPAIR_ROUNDS + 1):
         errors = checks.typecheck(output)
-        history.append(sum(len(messages) for messages in errors.values()))
+        if before is not None:
+            errors, undone = _keep_progress(spec, output, before, errors)
+            restored += [f"round {attempt}: {mid}" for mid in undone]
+        history.append(_count(errors))
         log.info(f"typecheck round {attempt}: {history[-1]} errors in {len(errors)} files")
         if not errors or attempt == COMPILE_REPAIR_ROUNDS or remaining() < 300:
             break
         grouped = _attribute(spec, errors)
         if not grouped:
             break
+        modules = {module["id"]: module for module in spec["modules"]}
+        before = (grouped, _count(errors), {mid: files.read(output, codegen.module_paths(spec, modules[mid], output))
+            for mid in grouped})
         _repair_round(spec, tree, descriptions, output, grouped, f"compile-fix{attempt + 1}")
-    return {"errors_per_round": history, "remaining": {path: messages[:5] for path, messages in errors.items()}}
+    return {"errors_per_round": history, "restored": restored,
+        "remaining": {path: messages[:5] for path, messages in errors.items()}}
+
+
+def _count(errors: dict[str, list[str]]) -> int:
+    return sum(len(messages) for messages in errors.values())
+
+
+def _keep_progress(spec, output, before, errors) -> tuple[dict, list[str]]:
+    """Undo a repair that made a module worse (or every repair if the total rose); whole-file rewrites regress."""
+    grouped, total, snapshot = before
+    after = _attribute(spec, errors)
+    worse = list(grouped) if _count(errors) > total else [mid for mid in grouped
+        if len(after.get(mid, [])) > len(grouped[mid])]
+    if not worse:
+        return errors, []
+    modules = {module["id"]: module for module in spec["modules"]}
+    for mid in worse:
+        for path in codegen.module_paths(spec, modules[mid], output):
+            if path not in snapshot[mid]:
+                (output / path).unlink(missing_ok=True)
+        files.write(output, snapshot[mid])
+    log.info(f"compile repair made {', '.join(worse)} worse; restored their previous files")
+    return checks.typecheck(output), worse
 
 
 def _guarded(function, *args) -> dict:
