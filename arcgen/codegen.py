@@ -85,6 +85,9 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - A page area the source names without a role marker ("Order list appears", "Follow Help in Site
   navigation") is still a named container: role="region" (a <nav> for navigation) with aria-label set to
   exactly that name, wrapping the area's heading and content. Tests scope their queries inside it.
+- A status/region named as a metric (its name ends in count, score, votes, reputation or total, or the source
+  calls it numeric) holds ONLY the number: <span role="status" aria-label="Item count">42</span>, with any words
+  ("views", "Viewed ... times") outside it. Only text the source quotes for that element may sit inside.
 - Do not duplicate a control. When two features need it, its owner renders it once.
   Page-specific UI bindings override the original requirement module for duplicated name/role pairs.
   A shared non-navigation action belongs to the feature that implements its behavior, not Layout.

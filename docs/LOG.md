@@ -1302,3 +1302,14 @@ hidden 94-97% on full ctrip, prestashop and stackoverflow). Taken over, in that 
 Not taken: the single-session architecture. Still to consider: cirno's vocabulary check (names after click/open/
 select, "X list returns" headings, region phrases) and a few rules (empty regions keep a minimum height; no list,
 count or empty message before the first fetch; values a test reads by exact text in their own element).
+
+## Platform Lite stackoverflow fa313fc65975 (c768fe0): hidden 26/27 (2026-11-06)
+
+1916 s, 2.44 CNY (5.44M prompt, 5.16M cached, 209K completion of which 133K reasoning); score about 111
+(E = 10.4 CNY, b/E = 0.23). Previous run d85fbf30d62a: 6/27, 3.30 CNY. Vision took 84 s instead of 366 s
+without thinking. Spec 5 modules, compile 0 errors, 27/27 scenarios listed; own tests 9 -> 25/27 in 74 steps (step
+limit; 28 edits, 5 full runs, best restored after a dip to 14). The only hidden failure: "View count"(role=status)
+showed "Viewed 45 times" where the graders read a plain integer. The full source says status metrics expose plain
+numeric text; Lite dropped that sentence again. Codegen and the test writer now say a status named as a metric
+(count, score, votes, reputation, total, or called numeric) holds only its number unless the source quotes its text
+(prestashop's "Stock" quotes "Available stock: 2").

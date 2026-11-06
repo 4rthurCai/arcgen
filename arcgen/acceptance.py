@@ -21,7 +21,9 @@ from the scenario data, scope item controls inside the named item. The same name
 banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
 Scope every action to the container the step names (getByRole('banner'), the named region/form/dialog,
 getByRole('navigation', {name})), never .first()/.nth(). A named area without a role marker ("Order
-list appears") is getByRole('region', {name}) (navigation for navigations). status/alert/region/dialog names require
+list appears") is getByRole('region', {name}) (navigation for navigations). A status named as a count/score/
+votes/reputation/total holds only its number: assert it with toHaveText(/^-?\\d+$/) or the exact number.
+status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).
 Explicit requirement role/name markers take priority over screenshot decoration. Do not copy decorative
