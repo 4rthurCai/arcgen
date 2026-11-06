@@ -1113,3 +1113,6 @@ multimodal model", and the image requests also hit the 300K tokens/min quota (42
 - The gateway ignored the thinking parameter for `deepseek-chat` (0 reasoning tokens); `deepseek-reasoner` is the
   closer match to the platform's `deepseek-flash` with thinking.
 Tests pass with Node 24 and `ARC_NODE_TESTS=1`. No platform-visible behavior change.
+- Follow-up: the gateway's "Limit resets at ... UTC" is Beijing time (it read 11:46:11 while UTC was 03:46),
+  so every wait hit the 65 s cap. A computed wait outside (0, 65] s is now taken modulo one hour, which removes
+  any whole-hour timezone offset. Unit test added.

@@ -260,7 +260,13 @@ class RateLimitResponseTest(unittest.TestCase):
         error = APIStatusError(f'Rate limit exceeded. Limit type: tokens. Limit resets at: {reset} UTC',
             response=SimpleNamespace(status_code=429, request=request, headers={}), body=None)
         self.assertTrue(29 <= llm._backoff(1, error) <= 32)
-        far = APIStatusError('Rate limit exceeded. Limit resets at: 2099-01-01 00:00:00 UTC',
+        # The gateway labels Beijing time (UTC+8) as UTC: a reset 20 s away reads as 8 h 20 s.
+        mislabeled = (datetime.now(timezone.utc) + timedelta(hours=8, seconds=20)).strftime('%Y-%m-%d %H:%M:%S')
+        shifted = APIStatusError(f'Rate limit exceeded. Limit resets at: {mislabeled} UTC',
+            response=SimpleNamespace(status_code=429, request=request, headers={}), body=None)
+        self.assertTrue(19 <= llm._backoff(1, shifted) <= 22)
+        odd = (datetime.now(timezone.utc) + timedelta(minutes=30)).strftime('%Y-%m-%d %H:%M:%S')
+        far = APIStatusError(f'Rate limit exceeded. Limit resets at: {odd} UTC',
             response=SimpleNamespace(status_code=429, request=request, headers={}), body=None)
         self.assertEqual(llm._backoff(1, far), llm.RATE_LIMIT_WAIT)
         client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=Mock(side_effect=error))))

@@ -57,6 +57,9 @@ def _backoff(retry: int, error=None) -> float:
         if reset:
             moment = datetime.fromisoformat(reset[1].replace(' ', 'T')).replace(tzinfo=timezone.utc)
             after = (moment - datetime.now(timezone.utc)).total_seconds() + 1
+            if not 0 < after <= RATE_LIMIT_WAIT:
+                # The school gateway labels Beijing time as UTC; any whole-hour offset leaves the true wait.
+                after %= 3600
         if after is not None:
             return min(max(after, 1.0), RATE_LIMIT_WAIT)
     if after is not None and 0 <= after <= BACKOFF_MAX:
