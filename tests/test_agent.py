@@ -61,6 +61,10 @@ class ToolsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.state.write_file('.arcgen/vision.json','changed')
 
+    def test_src_relative_path_gets_an_app_root_hint(self):
+        with self.assertRaisesRegex(ValueError, 'frontend/src/components/Layout.tsx'):
+            self.state.read_file('src/components/Layout.tsx')
+
     def test_absolute_path_inside_output_is_accepted(self):
         absolute = f'{self.state.output}/frontend/src/pages/A.tsx'
         self.assertIn('original', self.state.read_file(absolute))
@@ -159,6 +163,16 @@ class ToolsTest(unittest.TestCase):
             report=agent.run(self.out,self.spec,self.tree,result(),{},lambda:0)
         model.assert_not_called()
         self.assertEqual(report['reason'],'deadline')
+
+    def test_first_message_lists_editable_files_and_tests(self):
+        seen = []
+        def model(messages, *a, **kw):
+            seen.append(messages[1]['content'])
+            raise llm.ToolsUnsupported('stop')
+        self.run_loop(model)
+        listing = seen[0].split('Editable files (paths from the app root):\n')[1].split('\nInitial failures:')[0]
+        self.assertEqual(listing.splitlines(), ['frontend/src/pages/A.tsx', 'frontend/src/pages/B.tsx',
+                                                'Tests (read-only):', '.arcgen/e2e/a.spec.ts'])
 
     def test_budget_and_step_limit(self):
         def expensive(*a,**kw):

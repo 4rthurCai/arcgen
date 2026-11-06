@@ -50,6 +50,8 @@ class Tools:
             raise ValueError('Path escapes output')
         allowed = (relative.startswith(('frontend/src/', 'backend/src/', '.arcgen/e2e/', '.arcgen/agent/spill/'))
             or relative in {'.arcgen/spec.json', '.arcgen/vision.json', 'package.json', 'frontend/package.json', 'backend/package.json'})
+        if relative.startswith('src/'):
+            raise ValueError(f'Paths start at the app root: frontend/{relative} or backend/{relative}')
         if not allowed or '.env' in name.parts or 'node_modules' in name.parts:
             raise ValueError('Only app source, generated tests, spec and spill files are readable')
         if write and (relative in self.compiler or not any(specs.owns(m, relative) for m in self.spec['modules'])):

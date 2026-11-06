@@ -49,7 +49,10 @@ test data or invent cross-module DOM/events. Dispute only when quoting a clear c
 Original screenshot facts are readable in .arcgen/vision.json. Check them before changing a control's type
 to satisfy a test's assumption. They are source evidence, not observations of the generated app.
 Stop as soon as all non-disputed tests pass; finish with any remaining blockers. No shell is available.''',
-        }, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree) + '\nInitial failures:\n'
+        }, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree) + '\nEditable files (paths from the app '
+            'root):\n' + '\n'.join(sorted(state.snapshot())) + '\nTests (read-only):\n' + '\n'.join(
+            sorted(str(p.relative_to(state.output)) for p in (state.output / '.arcgen/e2e').glob('*.spec.ts')))
+            + '\nInitial failures:\n'
             + state.spill(initial) + '\nChecks and browser evidence:\n' + state.spill(evidence)}]
     reason, keep_reasoning = 'step_limit', True
     for step in range(1, max_steps + 1):
