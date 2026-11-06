@@ -1,5 +1,6 @@
 """Chat client for JSON and multi-file text responses, with repair, usage totals and tracing."""
 
+from collections import deque
 import json
 import os
 import random
@@ -13,7 +14,7 @@ from openai.types.chat.chat_completion import ChatCompletion, Choice
 from openai.types.chat.chat_completion_message_tool_call import Function
 
 from arcgen import log
-from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT, STREAM
+from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT, REQUESTS_PER_MINUTE, STREAM
 
 JSON_RULE = "Return exactly one JSON object and nothing else (no Markdown fences)."
 
@@ -165,6 +166,27 @@ def cached_tokens(usage) -> int:
 USAGE = Usage()
 
 
+class RateLimit:
+    """Sliding 60 s window of request starts shared by all threads; retries count as requests too."""
+    def __init__(self, per_minute: int) -> None:
+        self.per_minute, self.lock, self.starts = per_minute, threading.Lock(), deque()
+
+    def wait(self) -> None:
+        while self.per_minute > 0:
+            with self.lock:
+                now = time.monotonic()
+                while self.starts and now - self.starts[0] >= 60:
+                    self.starts.popleft()
+                if len(self.starts) < self.per_minute:
+                    self.starts.append(now)
+                    return
+                delay = 60 - (now - self.starts[0]) + 0.05
+            time.sleep(delay)
+
+
+RATE = RateLimit(REQUESTS_PER_MINUTE)
+
+
 def _client() -> OpenAI:
     key, base = os.environ.get("OPENAI_API_KEY"), os.environ.get("OPENAI_BASE_URL")
     if not key or not base:
@@ -214,6 +236,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     retries, slow, attempt = 0, slow_retries, 0
     while True:
         attempt += 1
+        RATE.wait()  # outside the timing, so waiting for the rate limit is not a slow failure
         started = time.monotonic()
         try:
             raw = client().chat.completions.create(**options)

@@ -212,3 +212,19 @@ class StreamTest(unittest.TestCase):
             self.assertIs(llm._complete([], 'stream-test', json_mode=False), answer.choices[0])
         self.assertFalse(state['supported'])
         self.assertNotIn('stream', client.chat.completions.create.call_args.kwargs)
+
+
+class RateLimitTest(unittest.TestCase):
+    def test_sliding_window_waits_for_the_oldest_start_to_expire(self):
+        clock = {'now': 100.0}
+        def sleep(seconds):
+            clock['now'] += seconds
+        limit = llm.RateLimit(2)
+        with patch.object(llm.time, 'monotonic', side_effect=lambda: clock['now']), \
+                patch.object(llm.time, 'sleep', side_effect=sleep) as slept:
+            limit.wait(); limit.wait()
+            self.assertEqual(slept.call_count, 0)
+            clock['now'] += 10
+            limit.wait()  # third start in the window waits until 60 s after the first
+            self.assertAlmostEqual(clock['now'], 160.05)
+        self.assertIsNone(llm.RateLimit(0).wait())  # unlimited on the platform

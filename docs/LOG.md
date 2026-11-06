@@ -1078,3 +1078,11 @@ cut both a streamed and a non-streamed 30K-token request at 160 s, so the platfo
 A tiny real streamed JSON call worked end to end (content, reasoning tokens and usage present).
 If streaming does not get past 180 s on the platform, the next step is splitting the spec into two calls and
 capping text calls at about 16K output tokens. Tests 114/114 with Node 24 and `ARC_NODE_TESTS=1`.
+
+## Local endpoint switch (2026-11-06)
+
+The course quota on the old local key ran out; local runs now use the school gateway (DeepSeek V4 Flash as
+`deepseek-chat`, 10 requests/min, 300K tokens/min). Added two local-only environment overrides; the platform
+sets neither, so its behavior is unchanged: `ARC_MODEL` (default `deepseek-flash`) and `ARC_RPM` (default 0 =
+unlimited), a sliding 60 s window of request starts shared by all threads, applied before every attempt
+including retries and outside the slow-failure timing. One unit test added.
