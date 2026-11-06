@@ -25,6 +25,10 @@ def _braces(glob):
     return [g for part in match.group(1).split(',') for g in _braces(glob[:match.start()] + part + glob[match.end():])]
 
 
+ANSI = re.compile(r'\x1b\[[0-9;]*m')
+DIGEST_CHARS = 12000
+
+
 SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description, 'parameters':{
     'type':'object', 'properties':{k:{'type':v} for k,v in params.items()}, 'required':required,
     'additionalProperties':False}}} for name,(description,params,required) in PARAMS.items()]
@@ -135,7 +139,25 @@ class Tools:
                 self.best_score, self.best, self.best_result = result['passed'], self.snapshot(), result
                 self.stalled = 0
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':grep})
-        return result
+        return self.digest(result)
+
+    def digest(self, result):
+        """Distinct errors and each failing test's step first; the full evidence (steps, aria snapshots,
+        console/API errors, about 5K characters per test) goes to a spill file the loop can page through."""
+        if not result.get('tests'):
+            return result
+        lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. Full evidence per test (steps, aria "
+                 f"snapshot at failure, console/API errors): {self.write_spill(json.dumps(result, ensure_ascii=False, indent=2))}"]
+        if result.get('server_log'):
+            lines.append('Server log tail:\n' + result['server_log'][-800:])
+        lines.append('Distinct errors:')
+        lines += [f'[{key}] ' + ANSI.sub('', message)[:500] for key, message in result.get('errors', {}).items()]
+        lines.append('Failing tests:')
+        for name, test in result['tests'].items():
+            if not test.get('passed'):
+                step = next((s.get('title', '') for s in test.get('steps', []) if s.get('error')), '')
+                lines.append(f"- {name} [error {test.get('error')}] at: {step[:160]} (url {test.get('url', '')})")
+        return '\n'.join(lines)
 
     def dispute_test(self, name, reason):
         if name not in self.initial.get('tests', {}) or name in self.disputed:
@@ -159,12 +181,16 @@ class Tools:
         text = value if isinstance(value,str) else json.dumps(value, ensure_ascii=False, indent=2)
         if len(text) <= 4000:
             return text
+        relative = self.write_spill(text)
+        return f'Full result: {relative} ({len(text)} characters; read_file for ranges)\n{text[:1800]}\n...\n{text[-1800:]}'
+
+    def write_spill(self, text):
         self.spills += 1
         relative = f'.arcgen/agent/spill/{self.spills:03}.txt'
         path = self.output / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-        return f'Full result: {relative} ({len(text)} characters; read_file for ranges)\n{text[:1800]}\n...\n{text[-1800:]}'
+        return relative
 
     def dispatch(self, name, args):
         self.calls[name] = self.calls.get(name, 0) + 1
@@ -174,6 +200,7 @@ class Tools:
             value = getattr(self, name)(**args)
         except Exception as error:
             value = {'error':f'{type(error).__name__}: {error}'}
-        result = self.spill(value)
+        # A test digest stays inline (it is already compact); anything else long goes to a spill file.
+        result = value if name == 'run_tests' and isinstance(value, str) and len(value) <= DIGEST_CHARS else self.spill(value)
         log.record('agent_tool', name=name, arguments=args, result=result)
         return result

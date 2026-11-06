@@ -61,6 +61,20 @@ class ToolsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.state.write_file('.arcgen/vision.json','changed')
 
+    def test_test_results_come_back_as_a_compact_digest(self):
+        full = {'passed':1, 'total':2, 'errors':{'1':'\x1b[31mError: locator.click: Log in\x1b[39m'}, 'tests':{
+            'SCN-1 ok':{'passed':True},
+            'SCN-2 login':{'passed':False, 'error':'1', 'url':'/login', 'aria':'x' * 5000,
+                'steps':[{'title':'Given: anonymous'}, {'title':'When: Click Log in', 'error':{'message':'m'}}]}}}
+        with patch.object(acceptance, 'run', return_value=full):
+            text = self.state.dispatch('run_tests', {})
+        self.assertTrue(text.startswith('passed 1 of 2. Full evidence'))
+        self.assertIn('[1] Error: locator.click: Log in', text)
+        self.assertIn('- SCN-2 login [error 1] at: When: Click Log in (url /login)', text)
+        self.assertNotIn('xxxx', text)
+        spill = text.split('errors): ')[1].split('\n')[0]
+        self.assertEqual((self.out / spill).read_text().count('x'), 5000)  # full evidence kept
+
     def test_src_relative_path_gets_an_app_root_hint(self):
         with self.assertRaisesRegex(ValueError, 'frontend/src/components/Layout.tsx'):
             self.state.read_file('src/components/Layout.tsx')

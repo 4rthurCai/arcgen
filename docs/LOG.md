@@ -1229,3 +1229,17 @@ Fixes:
 - Repair loop tools: an invalid regex searches literally, globs accept `{ts,tsx}`, and while the last run could
   not build, every write reports what tsc still says (or that tests can run now).
 139 tests pass (Node 24, `ARC_NODE_TESTS=1`).
+
+## Local Lite stackoverflow run 3 (2026-11-06)
+
+Commit 8863625, school gateway, `ARC_ASSUME_PREFIX_CACHE=1`. 6044 s, 92 calls (16 gateway 429 retries), 2.72M prompt
+and 85K completion tokens. Spec: 3 modules this time (6 in runs 1-2). Compile 9 -> 5 -> 1 -> 0 (one rollback of
+auth); the fetch-style `api` calls no longer count as errors. First green build of the three runs: build and smoke
+pass, all 27 scenarios listed, but the own tests started at 0/27. Most failures are app faults the loop should fix:
+the Layout renders "Log in" and "Sign up" as links although the source says role=button, the main navigation has no
+"Main" name, no "Search suggestions" region; six REQ-2.1 tests time out in `page.goto`.
+
+The loop ran 51 steps (median call 13 s, but several 200-460 s on the gateway) with 45 reads, 17 searches, one test
+run and no edit: it did not know where the sources were (`src/components/Layout.tsx` without `frontend/`, `search('.*')`)
+and spent 23 steps finding them. 903833c lists the editable files and the tests in the loop's first message and answers
+a `src/...` path with the app-root form.

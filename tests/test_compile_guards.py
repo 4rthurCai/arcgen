@@ -113,6 +113,7 @@ class LocalCacheBudgetTest(unittest.TestCase):
                 self.latest, self.best_score, self.stalled, self.finished = {'passed': 0, 'total': 1}, 0, 0, False
             passed = lambda self: False
             snapshot = lambda self: {}
+            digest = lambda self, value: value
             spill = lambda self, value: ''
             dispatch = lambda self, name, args: 'ok'
 

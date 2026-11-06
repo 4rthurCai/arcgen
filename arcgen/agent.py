@@ -53,7 +53,7 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
             'root):\n' + '\n'.join(sorted(state.snapshot())) + '\nTests (read-only):\n' + '\n'.join(
             sorted(str(p.relative_to(state.output)) for p in (state.output / '.arcgen/e2e').glob('*.spec.ts')))
             + '\nInitial failures:\n'
-            + state.spill(initial) + '\nChecks and browser evidence:\n' + state.spill(evidence)}]
+            + state.spill(state.digest(initial)) + '\nChecks and browser evidence:\n' + state.spill(evidence)}]
     reason, keep_reasoning = 'step_limit', True
     for step in range(1, max_steps + 1):
         used = _spent(usage, assumed)
