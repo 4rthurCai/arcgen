@@ -139,7 +139,7 @@ class UnitTest(unittest.TestCase):
 
 class AcceptanceFixtureTest(unittest.TestCase):
     def test_click_flow_failure_evidence_and_fixed_rerun(self):
-        fixed={'value':False,'duplicate':False}
+        fixed={'value':False,'duplicate':False,'header':False}
         class Handler(BaseHTTPRequestHandler):
             def log_message(self,*args):pass
             def do_GET(self):
@@ -148,7 +148,8 @@ class AcceptanceFixtureTest(unittest.TestCase):
                     self.end_headers();self.wfile.write(b'fixture backend unavailable');return
                 self.send_response(200);self.send_header('Content-Type','text/html');self.end_headers()
                 extra=b'<a href="/open">Open</a><button>Open</button>' if fixed['duplicate'] else b''
-                self.wfile.write(b'''<button onclick="save()">Create item</button><div id="items"></div>
+                header=b'<header><button>Sign in</button></header>' if fixed['header'] else b''
+                self.wfile.write(header+b'''<button onclick="save()">Create item</button><div id="items"></div>
                   <script>async function save(){let r=await fetch('/api/save');
                   if(r.ok) document.getElementById('items').innerHTML='<section aria-label="Created item">Saved'''+extra+b'''</section>';
                   else console.error('fixture save failed');}</script>''')
@@ -194,5 +195,10 @@ test('FLOW-1 create item',async({page})=>{
                 self.assertEqual(hazard['passed'],0,hazard)
                 self.assertIn('Strict-mode hazard',json.dumps(hazard['errors']))
                 self.assertIn('Names: Open',json.dumps(hazard['errors']))
-                self.assertEqual(constructor.call_count,3)
+                fixed['duplicate']=False;fixed['header']=True  # header Sign in beside a page SIGN IN button
+                (out/'.arcgen/e2e/flow.spec.ts').write_text((out/'.arcgen/e2e/flow.spec.ts').read_text().replace(
+                    "await page.goto('/');","await page.goto('/');await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<main><button>SIGN IN</button></main>'));"))
+                header=acceptance.run(out,tree,'header',rebuild=False)
+                self.assertIn('sign in (header and page)',json.dumps(header['errors']))
+                self.assertEqual(constructor.call_count,4)
         finally:http.shutdown();http.server_close();thread.join()

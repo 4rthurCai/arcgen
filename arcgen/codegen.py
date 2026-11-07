@@ -92,9 +92,15 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   Page-specific UI bindings override the original requirement module for duplicated name/role pairs.
   A shared non-navigation action belongs to the feature that implements its behavior, not Layout.
   Layout owns navigation/header/top-right/footer controls regardless of requirement ownership. Render
-  them on every route, subject only to the required session state, never hidden by pathname. Pages and
-  widgets never repeat Layout controls. Different controls may legitimately share a name; preserve
-  their required region/form context instead of hiding either feature.
+  them on every route, subject only to the required session state. Pages and widgets never repeat
+  Layout controls. Graders often locate by role and name without a scope, case-insensitively, so two
+  visible elements never share a role and name on one page, except per-item controls inside their own
+  named item. One exception to every-route: when a header control opens a page whose own control has the
+  same name (a header "Sign in" button and the sign-in form's "Sign in" submit), the header control is
+  not rendered on that page; a flow page (checkout) links to the header's action instead of adding a copy.
+- When the source allows alternatives ("X or Y", "may be links or buttons"), render exactly one of them.
+- An image the source names uses that name as alt on exactly one image; thumbnails and decorations get
+  other alt text (e.g. "NAME thumbnail 2") or alt="".
   Fix duplicate controls in the owning source component. Never use querySelector, MutationObserver,
   page-wide CSS or document event listeners to hide/rewrite another module's DOM to satisfy checks.
 - Cross-module state uses ONLY the declared url_state query parameters. The writer uses navigate();

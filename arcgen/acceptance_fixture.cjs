@@ -23,6 +23,20 @@ async function sharedNames(page) {
     }
     const found = [];
     byScope.forEach(names => names.forEach((roles, name) => { if (roles.size > 1) found.push(name); }));
+    // A header/navigation control and a page control with one role and name: graders that locate without a scope
+    // (case-insensitively) find both, e.g. a header "Sign in" beside the sign-in form's submit (Lite prestashop).
+    const chrome = 'header,[role=banner],nav,[role=navigation]';
+    const places = new Map();
+    for (const element of document.querySelectorAll('a[href],button,[role=link],[role=button]')) {
+      if (!element.getClientRects().length) continue;
+      const name = clean(element.getAttribute('aria-label') || element.textContent).toLowerCase();
+      if (!name) continue;
+      const key = (element.matches('[role=button],button') ? 'button:' : 'link:') + name;
+      const where = places.get(key) || new Set();
+      places.set(key, where);
+      where.add(element.closest(chrome) ? 'chrome' : 'page');
+    }
+    places.forEach((where, key) => { if (where.size > 1) found.push(key.replace(/^\w+:/, '') + ' (header and page)'); });
     const containers = [...document.querySelectorAll('[aria-label]')].filter(e => !e.matches('input,textarea,select'));
     for (const field of document.querySelectorAll('input,textarea,select')) {
       if (!field.getClientRects().length) continue;
@@ -48,8 +62,8 @@ const test = base.extend({
     if (info.status === 'passed' && !page.isClosed()) {
       const shared = await sharedNames(page).catch(() => []);
       if (shared.length) throw new Error('Strict-mode hazard on the final page: a link and a button share a name in one ' +
-        'section, or a field label equals a container aria-label. A grader accepting either role, or locating the field ' +
-        'by label, finds two elements. Keep one element per name. Names: ' + shared.slice(0, 5).join(' | '));
+        'section, a header control repeats a page control, or a field label equals a container aria-label. Graders ' +
+        'locating by role and name without a scope find two elements. Keep one element per name. Names: ' + shared.slice(0, 5).join(' | '));
     }
     if (info.status !== 'passed') {
       await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);

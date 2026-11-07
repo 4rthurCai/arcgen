@@ -1313,3 +1313,26 @@ showed "Viewed 45 times" where the graders read a plain integer. The full source
 numeric text; Lite dropped that sentence again. Codegen and the test writer now say a status named as a metric
 (count, score, votes, reputation, total, or called numeric) holds only its number unless the source quotes its text
 (prestashop's "Stock" quotes "Available stock: 2").
+
+## Platform Lite ctrip bb037a5210dc and prestashop 35f4678f8736 (0a10a79), 2026-11-06
+
+ctrip 37/50 (2.92 CNY, 1578 s, score 87.0); prestashop 9/32 (3.00 CNY, 1673 s, score 28.7). prestashop's own
+tests reached 32/32 (17 -> 32 in 61 steps) while hidden tests passed 9, so again the gap is what the graders
+expect, not the loop. Evidence from the hidden errors and from cirno's passing full prestashop app (e68c12b452e2):
+- The sign-in helper clicks `getByRole('button', {name: /^sign in$/i})` without a scope; our checkout page had
+  its own "Sign in" next to the header's, and the login page showed the header button beside the submit.
+  cirno hides the header "Sign in" on the login page and has none on checkout. Five REQ-5 tests failed on this.
+- ctrip's graders accept "Search flights" or "Update results"; our page rendered both, a strict-mode failure.
+- The Lite sources declare regions and amounts in sentences, not "Name"(role=x) markers: "exposes named Sale
+  price and Regular price amounts", "Cart rows expose named Unit price and Subtotal amounts", "Cart summary
+  exposes Items subtotal, Shipping, Total", "checkout steps ... are named regions", "numeric Product count
+  status". The app had some of them by chance; Unit price and Subtotal were missing.
+- "English action names are case-insensitive": graders use case-insensitive exact names.
+Fixes: `contract.prose_pairs` turns such sentences into contracts with notes (named regions, named statuses,
+named amounts, amounts listed after "exposes" where the passage speaks of amounts, "X region", "numeric X
+status"; clause words and bare state values are filtered); across the 12 packs it adds 0-13 pairs per task with
+no junk left. Codegen: no two visible elements share a role and name on one page (except per-item controls in
+their named item); a header control is not rendered on the page whose own control has its name; alternatives
+render once; a named image's name is the alt of exactly one image. The test writer uses a.or(b) for allowed
+alternatives. The fixture guard also fails a passing test whose header control repeats a page control's role
+and name (case-insensitive). Other ctrip/prestashop failures are bare timeouts without a step; not diagnosed.

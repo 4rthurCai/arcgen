@@ -36,6 +36,63 @@ def _texts(node) -> list[str]:
 
 
 DESTINATION = re.compile(r"\breturns? to (?:the )?([A-Z][A-Za-z]+)\b(?! list)|\b([A-Z][A-Za-z]+) list returns\b")
+# Regions and statuses the source declares in prose rather than as "Name"(role=x) (patterns from cirno's
+# vocabulary.py). Lite prestashop 35f4678f8736 passed 9/32 hidden tests: "named Sale price and Regular price
+# amounts", "checkout steps ... are named regions" and "Category description region" were never rendered.
+NAMED_REGIONS = re.compile(r"([^.;:\n]*?)\b(?:is a|are) named regions?\b(?: ([A-Z][\w-]*(?: [A-Z][\w-]*)*))?")
+NAMED_STATUS = re.compile(r"([^.;:\n]*?)\bis a named status\b")
+NAMED_AMOUNTS = re.compile(r"\bnamed ([A-Z][^.;:\n]*?) amounts\b")
+# Where a passage speaks of amounts, "Cart summary exposes Items subtotal, Shipping, Total" names amounts too.
+EXPOSES = re.compile(r"\bexposes? ([A-Z][^.;:\n]*)")
+# "Category description region", "My Recent Drafts region", "numeric Product count status". A plain "X status"
+# is usually a state value ("Delivered status"), so a suffixed status counts only when the source calls it numeric.
+SUFFIXED = re.compile(r"(?<![\w\"])(numeric )?([A-Z][\w-]*(?: [A-Za-z][\w-]*){0,3}) (region|status)\b(?!=)")
+# Words that make "X ... region" a clause, not a name ("Answers is a named region", "Hide fares closes that region").
+STOP = {"is", "are", "a", "an", "the", "that", "this", "these", "those", "named", "contains", "closes", "opens",
+    "shows", "displays", "exposes", "has", "have", "with", "and", "or", "of", "to", "in", "on", "for", "its", "their",
+    "each", "every", "becomes", "remains", "returns", "updates", "lists", "keeps"}
+LEADING = re.compile(r"^(?:The|A|An|Its|Each|Every|Their|This|That|Both|Any|All)\s+")
+AMOUNT_NOTE = ("named amount: the region holds only the number and currency marker, "
+    "e.g. <div role=\"region\" aria-label=\"NAME\">$24.00</div>, on every page that shows it")
+REGION_NOTE = "the source calls this a named region: <section aria-label=\"NAME\"> holding what the source lists for it"
+NUMERIC_NOTE = "numeric status: holds only the number, words outside it"
+
+
+def _listed(phrase: str) -> list[str]:
+    """Names in "A, b c D and E": each item from its first capital ("checkout steps Payment" names Payment)."""
+    names = []
+    for item in re.split(r",| and ", re.sub(r"\b(?:when|if|for|in|with)\b.*", "", phrase)):
+        item = re.sub(r"^.*\b[a-z][\w-]* (?=[A-Z])", "", item.strip())
+        found = re.search(r"\b[A-Z].*", item)
+        if found:
+            name = LEADING.sub("", found.group(0).strip())
+            if name[:1].isupper() and not re.search(r"[<{]", name):
+                names.append(name)
+    return names
+
+
+def prose_pairs(text: str) -> list[tuple[str, str, str]]:
+    """(name, role, note) for regions, amounts and statuses declared in prose."""
+    found = []
+    for subject, after in NAMED_REGIONS.findall(text):
+        found += [(name, "region", REGION_NOTE) for name in ([after] if after else _listed(subject))]
+    for subject in NAMED_STATUS.findall(text):
+        found += [(name, "status", "the source calls this a named status") for name in _listed(subject)[-1:]]
+    for phrase in NAMED_AMOUNTS.findall(text):
+        found += [(name, "region", AMOUNT_NOTE) for name in _listed(phrase)]
+    if re.search(r"\bamounts?\b", text):
+        for phrase in EXPOSES.findall(text):
+            if not phrase.startswith("named "):
+                found += [(name, "region", AMOUNT_NOTE) for name in _listed(phrase)]
+    for numeric, name, role in SUFFIXED.findall(PAIR.sub(" ", text)):
+        name = LEADING.sub("", name)
+        if role == "status" and not numeric:
+            continue
+        if (name[:1].isupper() and not LEADING.match(name + " ") and not re.search(r"[<{]", name)
+                and not STOP.intersection(name.lower().split()[1:])):
+            found.append((name, role, NUMERIC_NOTE if numeric else REGION_NOTE if role == "region" else
+                "the source names this status; aria-label=\"NAME\""))
+    return found
 
 
 def extract(tree) -> list[dict]:
@@ -55,6 +112,14 @@ def extract(tree) -> list[dict]:
                 "flow returns to (bind it on that page); spell it exactly as the source, even if it looks misspelled"}
                 for match in DESTINATION.finditer(text) for name in [match[1] or match[2]]
                 if name not in quoted and not any(q.startswith(name + " ") for q in quoted)]
+    declared = {(pair["name"], pair["role"]) for pair in pairs}
+    for rid, node in tree.nodes.items():
+        for text in _texts(node):
+            text = text.split("Seed prerequisites")[0]
+            for name, role, note in prose_pairs(text):
+                if (name, role) not in declared:
+                    declared.add((name, role))
+                    pairs.append({"requirement": rid, "name": name, "role": role, "note": note})
     return pairs
 
 

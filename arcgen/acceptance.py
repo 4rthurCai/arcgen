@@ -20,7 +20,8 @@ Use exact source names with getByRole/getByLabel/getByPlaceholder({exact:true});
 from the scenario data, scope item controls inside the named item. The same name often appears twice: a
 banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
 Scope every action to the container the step names (getByRole('banner'), the named region/form/dialog,
-getByRole('navigation', {name})), never .first()/.nth(). A named area without a role marker ("Order
+getByRole('navigation', {name})), never .first()/.nth(). Where the source allows alternatives ("X or Y",
+"links or buttons"), locate getByRole(a).or(getByRole(b)) so an app rendering both fails strict mode. A named area without a role marker ("Order
 list appears") is getByRole('region', {name}) (navigation for navigations). A status named as a count/score/
 votes/reputation/total holds only its number: assert it with toHaveText(/^-?\\d+$/) or the exact number.
 status/alert/region/dialog names require
