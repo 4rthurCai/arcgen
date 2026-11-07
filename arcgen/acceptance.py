@@ -24,6 +24,8 @@ getByRole('navigation', {name})), never .first()/.nth(). Where the source allows
 "links or buttons"), locate getByRole(a).or(getByRole(b)) so an app rendering both fails strict mode. A named area without a role marker ("Order
 list appears") is getByRole('region', {name}) (navigation for navigations). A status named as a count/score/
 votes/reputation/total holds only its number: assert it with toHaveText(/^-?\\d+$/) or the exact number.
+A message the source describes without quoting it ("an empty-list message", "a missing-title alert") is
+asserted by the description's own words (/empty/i, /missing|title/i), never by wording an app might choose.
 status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).

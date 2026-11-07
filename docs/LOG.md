@@ -1366,3 +1366,18 @@ Fixes: `locators.anchor` rewrites generated getByRole calls whose role and name 
 content-named rows, cells or list items) to /^name$/i before the tests are saved; codegen says a radio or
 checkbox label holds only its option name, details outside the label; build or server failures no longer count
 as a stall; write_file reports esbuild parse errors of a .ts/.tsx file at once.
+
+## Platform Lite prestashop 8d4f37c7410a (8886f7a): hidden 21/32 (2026-11-07)
+
+1944 s, 3.05 CNY (acceptance tests 1.02 with three stream breaks split and retried, repair loop 0.86, modules
+0.85, spec 0.23, vision 0.09). Own tests started at 11/32; the loop reached 32/32 in 58 steps and stopped as
+passed (0.86 of 1.92 CNY). The anchored locators were applied and the checkout radios are now named exactly
+"Home", "Delivery" and "Bank wire", but the graders still fail REQ-5.2 to 5.5, plus delete cart product (failed in
+the previous run too), browse Men and return with logo, reject quantity exceeding stock, and inspect cart row and
+totals (those three passed with the previous run's app). Graders' passing tests take 0.4 to 1.7 s and every
+failure runs to the 10 s test timeout with no step, so these are waits for elements the graders expect and the
+app lacks; the platform exposes nothing more. Three versions gave 22, 25 and 21: one run per version cannot
+separate changes of this size from generation variance.
+Change: both apps showed "There are no more items in your cart" for the source's "empty-cart message" and both
+failed delete cart product, so a message the source describes without quoting it now uses the description's own
+words (codegen), and our tests assert those words (acceptance prompt). Hypothesis, not verified.

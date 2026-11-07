@@ -53,6 +53,8 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - Text the requirements say is visibly displayed (the signed-in user's name, an item title, a count) is
   the whole text of its own element, e.g. <span>{user.name}</span>. Put avatar initials, icons and badges
   in SIBLING elements, never inside that element: tests match the exact text of one element.
+- A message the source describes without quoting it ("an empty-list message", "a missing-title alert") uses
+  the description's own words in its text ("The list is empty", "Missing title"), not wording of your own.
 - A page that requirement steps name as a destination ("returns to Recipez", "Recipez list returns") has
   a heading with exactly that word, spelled as in the source even if it looks misspelled.
 - State attributes use the exact value the source names: current=true means aria-current="true" (not
