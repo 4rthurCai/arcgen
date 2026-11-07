@@ -201,6 +201,17 @@ class ToolsTest(unittest.TestCase):
         listing = seen[0].split('Editable files (paths from the app root):\n')[1].split('\nInitial failures:')[0]
         self.assertEqual(listing.splitlines(), ['frontend/src/pages/A.tsx', 'frontend/src/pages/B.tsx'])
 
+    def test_edits_without_a_test_run_get_an_automatic_full_run(self):
+        runs = []
+        def tests(*args, **kwargs):
+            runs.append(kwargs.get('grep') if 'grep' in kwargs else args[3] if len(args) > 3 else None)
+            return result(passed=3)
+        steps = iter([turn('write_file', path='frontend/src/pages/A.tsx', content=f'v{i}') for i in range(12)]
+                     + [turn('finish', summary='done')])
+        report = self.run_loop(lambda *a, **kw: next(steps), tests)
+        self.assertEqual(len(runs), 2)  # automatic after 10 edit steps, then the final run of the last edits
+        self.assertEqual(report['history'][0]['passed'], 3)
+
     def test_budget_and_step_limit(self):
         def expensive(*a,**kw):
             llm.USAGE.add(SimpleNamespace(prompt_tokens=400000,completion_tokens=0),1)
@@ -209,7 +220,7 @@ class ToolsTest(unittest.TestCase):
         llm.USAGE = llm.Usage()
         report = self.run_loop(lambda *a,**kw:turn('read_file',path='frontend/src/pages/A.tsx'))
         self.assertEqual(report['reason'],'step_limit')
-        self.assertEqual(report['steps'],40)
+        self.assertEqual(report['steps'],60)  # 30 + 3 per scenario
 
     def test_reasoning_preserved_then_removed_after_rejection(self):
         histories = []

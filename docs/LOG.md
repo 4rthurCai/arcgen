@@ -1336,3 +1336,16 @@ their named item); a header control is not rendered on the page whose own contro
 render once; a named image's name is the alt of exactly one image. The test writer uses a.or(b) for allowed
 alternatives. The fixture guard also fails a passing test whose header control repeats a page control's role
 and name (case-insensitive). Other ctrip/prestashop failures are bare timeouts without a step; not diagnosed.
+
+## Platform Lite prestashop 537fd0a88308 (9ee5234): hidden 22/32 (2026-11-06)
+
+2015 s, 2.84 CNY. Up from 9/32: logo return, product details, variant price/stock, cart quantity, carried variant
+and the signed-in checkout steps now pass. Two earlier passes regressed (add default product, return to browsing);
+the remaining 10 failures (stock limit, cart row/totals/delete/direct edit, Delivery, placing and inspecting the
+order, reveal password and sign in) are bare timeouts. This generation started weaker: own tests 0/32 (hover
+timeouts on the category menu, 6 strict-mode guard failures, duplicate "Sign in"). The loop then used all 84 steps
+with 88 reads, 4 whole-file writes and a single test run at the very end (19/32): it paged through the spilled
+first digest (`001.txt`, 15 steps) and read sources 200 lines at a time. Fixes: the first digest stays inline up to
+20K characters, read_file returns 400 lines by default, a full-suite run happens automatically once edits are 10
+steps old without one (it also saves best snapshots), and the step cap is 30 + 3 per scenario (max 150); the
+budget and the deadline still bound the loop.

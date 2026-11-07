@@ -11,6 +11,15 @@ def cost(usage):
     return 2 * (usage['prompt_tokens'] - .98 * usage['cached_prompt_tokens'] + 4 * usage['completion_tokens']) / 1_000_000
 
 
+AUTO_TEST_STEPS = 10
+
+
+def _inline(state, digest):
+    """A test digest goes inline (paging a spilled first message cost Lite prestashop 15 steps)."""
+    from arcgen.agent_tools import DIGEST_CHARS
+    return digest if isinstance(digest, str) and len(digest) <= DIGEST_CHARS else state.spill(digest)
+
+
 def _spent(start, assumed=0):
     used = {k:llm.usage_summary()[k]-v for k,v in start.items()}
     used['cached_prompt_tokens'] += assumed
@@ -37,7 +46,9 @@ def prune(messages):
 def run(output, spec, tree, initial, evidence, remaining):
     state = Tools(output, spec, tree, initial, remaining)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
-    budget, max_steps = .06 * scenarios, min(100, 20 + 2 * scenarios)
+    # Steps are cheap once the history is cached; the budget and the deadline are the real limits
+    # (Lite prestashop 537fd0a88308 hit 84 steps with half its budget left).
+    budget, max_steps = .06 * scenarios, min(150, 30 + 3 * scenarios)
     started, usage, step, last_prune, last_prompt = time.monotonic(), llm.usage_summary(), 0, -20, 0
     assumed = 0  # prefix-cache tokens the provider did not report (ARC_ASSUME_PREFIX_CACHE, local only)
     messages = [{'role':'system', 'content':codegen.CONVENTIONS + '\nGlobal spec:\n' + json.dumps(spec) + '''
@@ -55,7 +66,8 @@ to satisfy a test's assumption. They are source evidence, not observations of th
 Stop as soon as all non-disputed tests pass; finish with any remaining blockers. No shell is available.''',
         }, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree) + '\nEditable files (paths from the app '
             'root):\n' + '\n'.join(sorted(state.snapshot())) + '\nInitial failures:\n'
-            + state.spill(state.digest(initial)) + '\nChecks and browser evidence:\n' + state.spill(evidence)}]
+            + _inline(state, state.digest(initial)) + '\nChecks and browser evidence:\n' + state.spill(evidence)}]
+    last_full = 0  # step of the latest full-suite run
     reason, keep_reasoning, nudges = 'step_limit', True, 0
     for step in range(1, max_steps + 1):
         used = _spent(usage, assumed)
@@ -109,6 +121,13 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
                 except (ValueError, TypeError) as error:
                     result = str(error)
                 messages.append({'role':'tool', 'tool_call_id':call['id'], 'content':result})
+                if call['function']['name'] == 'run_tests' and not json.loads(call['function']['arguments'] or '{}').get('grep'):
+                    last_full = step
+            # Edits without a test run leave the loop blind and save no checkpoint: run the suite for it.
+            if state.dirty and step - last_full >= AUTO_TEST_STEPS and remaining() > 120:
+                messages.append({'role':'user', 'content':'Automatic full-suite run after your recent edits:\n'
+                    + _inline(state, state.dispatch('run_tests', {}))})
+                last_full = step
         except Exception as error:
             reason = 'tools_unsupported' if isinstance(error,llm.ToolsUnsupported) else 'model_error'
             log.record('agent_stopped', reason=reason, error=str(error))

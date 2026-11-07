@@ -8,7 +8,7 @@ from pathlib import PurePosixPath
 from arcgen import acceptance, checks, contract, lint, log, scaffold, spec as specs
 
 PARAMS = {
-    'read_file': ('Read lines; zero-based offset, limit defaults to 200. Spill files wrap long lines into 1000-character segments for paging.', {'path':'string', 'offset':'integer', 'limit':'integer'}, ['path']),
+    'read_file': ('Read lines; zero-based offset, limit defaults to 400. Spill files wrap long lines into 1000-character segments for paging.', {'path':'string', 'offset':'integer', 'limit':'integer'}, ['path']),
     'search': ('Regex search readable source/test files; glob defaults to **/*.', {'pattern':'string', 'glob':'string'}, ['pattern']),
     'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
@@ -78,11 +78,11 @@ class Tools:
             self.path(path, write=True).write_text(content)
         self.dirty = True
 
-    def read_file(self, path, offset=0, limit=200):
+    def read_file(self, path, offset=0, limit=400):
         lines = self.path(path).read_text().splitlines()
         if path.startswith('.arcgen/agent/spill/'):
             lines = [line[i:i+1000] for line in lines for i in range(0,max(1,len(line)),1000)]
-        return '\n'.join(f'{i+1}: {line}' for i,line in enumerate(lines) if max(0,offset) <= i < max(0,offset)+min(500,limit))
+        return '\n'.join(f'{i+1}: {line}' for i,line in enumerate(lines) if max(0,offset) <= i < max(0,offset)+min(800,limit))
 
     def search(self, pattern, glob='**/*'):
         try:
