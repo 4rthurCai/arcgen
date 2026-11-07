@@ -108,6 +108,9 @@ class Tools:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content)
         self.dirty = True
+        broken = checks.syntax(self.output, str(target.relative_to(self.output)))
+        if broken:  # a full run would only report the build failure, a minute later
+            return f'{path}: written, but it does not parse; fix this before run_tests:\n{broken}'
         return f'{path}: {len(content.splitlines())} lines written' + self._compile_note()
 
     def _compile_note(self):
@@ -136,7 +139,10 @@ class Tools:
         self.dirty = bool(result.get('build_error'))
         self.partial = bool(grep)
         if not grep:  # only full-suite runs that fail to improve the best count as a stall
-            self.stalled += 1
+            # A build or server failure is a slip, not a failed approach (Lite prestashop f6b133755d03 stopped
+            # with two thirds of its budget left after one).
+            if not any(result.get(key) for key in ('build_error', 'server_error')):
+                self.stalled += 1
             self.latest = result
             if result.get('passed', 0) > self.best_score and not result.get('runner_error'):
                 self.best_score, self.best, self.best_result = result['passed'], self.snapshot(), result

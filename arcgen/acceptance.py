@@ -7,7 +7,7 @@ import shutil
 import time
 from pathlib import Path
 
-from arcgen import checks, clock, contract, llm, log, requirements, vision
+from arcgen import checks, clock, contract, llm, locators, log, requirements, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -136,6 +136,7 @@ def generate(tree, output, installed, descriptions=None):
     source = requirements.render(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
+    quoted = list(contract.index(tree).values())  # every source pair: tests reach other requirements' pages
 
     def one(unit):
         group, node_ids = unit
@@ -160,7 +161,7 @@ def generate(tree, output, installed, descriptions=None):
                 raise ValueError('Use only the fixture import and real UI actions; no test bypasses or API shortcuts. '
                     + (f'Remove {found} (each test must finish within the default 10 s). ' if found else '')
                     + (f"Imports must be exactly ['../harness/acceptance_fixture.cjs'], not {imports}." if imports != ['../harness/acceptance_fixture.cjs'] else ''))
-            path.write_text(text + '\n')
+            path.write_text(locators.anchor(text, quoted) + '\n')
             if not installed.result().get('ok'):
                 raise ValueError('Playwright unavailable')
             target = output / '.arcgen' / f'{path.stem}-list.json'

@@ -66,3 +66,9 @@ export default function Probe({marked}) { return <>
             self.assertIsNone(checked['checker_error'])
             self.assertEqual(checked['counts']['wrong_role'], 1)
             self.assertEqual(checked['counts']['present'], 0)
+            # A mismatched JSX tag fails vite's esbuild transform; the repair loop hears it at write time.
+            from arcgen import checks
+            (app / 'frontend/src/pages/BrokenPage.tsx').write_text(
+                'export default function BrokenPage() { return <section><p>x</p></div>; }')
+            self.assertIn('does not match', checks.syntax(app, 'frontend/src/pages/BrokenPage.tsx'))
+            self.assertEqual(checks.syntax(app, 'frontend/src/pages/SiblingPage.tsx'), '')

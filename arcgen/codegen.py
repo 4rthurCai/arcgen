@@ -46,7 +46,9 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   element OUTSIDE the <label> (not inside it, not even aria-hidden), because getByLabel matches the
   label's full text. Do not append punctuation to the accessible name.
   Password fields are type="password". Dropdowns are native <select>. Radio groups are
-  <div role="radiogroup" aria-label="..."> containing labelled radio inputs.
+  <div role="radiogroup" aria-label="..."> containing labelled radio inputs. A radio's or checkbox's
+  <label> holds only its option name (an address alias, a method name, "Terms and conditions"); its address,
+  price, description or link goes in a sibling outside the <label>, because tests match the whole name.
 - Navigation uses <Link to> (anchors with href); actions use <button type=...>.
 - Text the requirements say is visibly displayed (the signed-in user's name, an item title, a count) is
   the whole text of its own element, e.g. <span>{user.name}</span>. Put avatar initials, icons and badges

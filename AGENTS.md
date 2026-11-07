@@ -43,6 +43,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files when model files are collected |
 | `forms.py` | adds `noValidate` to collected JSX forms so the app's own validation messages render |
 | `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
+| `locators.py` | rewrites generated getByRole calls for source-quoted role/name pairs to whole-name, case-insensitive regexes, as graders match |
 | `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
 | `agent.py` / `agent_tools.py` | whole-app function-calling repair, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
 | `pipeline.py` | background installs, parallel module/test generation, compile repair (a module whose repair adds errors is restored), test-gated repair, final build/smoke, report, cleanup |
@@ -63,7 +64,8 @@ card/menu/editor surface may have up to 12 and must use staged generation.
 The final repair loop can edit the union of module-owned paths. Compiler-owned files are read-only and
 `.arcgen/e2e/` is hidden from it (as the graders' tests are); it gets failures grouped by error with the page at failure.
 Every passing own test also fails when its final page has a link and a button sharing a name in one section, or a
-field label equal to a container aria-label (fixture strict-mode guard); actions time out after 5 s. It has no shell, no access outside the output and no access to independent repro scripts.
+field label equal to a container aria-label (fixture strict-mode guard); actions time out after 5 s.
+A write reports esbuild parse errors at once; a full run that fails to build or start is not counted as a stall. It has no shell, no access outside the output and no access to independent repro scripts.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
 

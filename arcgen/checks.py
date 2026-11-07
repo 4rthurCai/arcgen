@@ -64,6 +64,15 @@ def typecheck(output: Path) -> dict[str, list[str]]:
     return dict(errors)
 
 
+def syntax(output: Path, relative: str) -> str:
+    """esbuild parse errors of one .ts/.tsx file (what fails the frontend build), '' when it parses or no esbuild."""
+    esbuild = output / "node_modules" / ".bin" / "esbuild"
+    if not relative.endswith((".ts", ".tsx")) or not esbuild.exists():
+        return ""
+    code, text = run([str(esbuild), relative, "--log-level=error", "--outfile=/dev/null"], output, timeout=30)
+    return "" if code == 0 else text.strip()[-1500:]
+
+
 def build(output: Path, timeout=COMMAND_TIMEOUT) -> tuple[int, str]:
     code, text = run(["npm", "run", "build"], output, timeout=timeout)
     return code, text[-6000:]

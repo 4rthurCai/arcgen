@@ -165,6 +165,17 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(self.state.stalled,3)
         self.assertFalse(self.state.passed())
 
+    def test_build_failures_are_no_stall_and_parse_errors_show_at_write(self):
+        # Lite prestashop f6b133755d03: one JSX slip cost a full run and a third of the stall allowance.
+        with patch.object(acceptance,'run',return_value={'passed':0,'tests':{},'build_error':'vite failed'}):
+            for _ in range(3):
+                self.state.run_tests()
+        self.assertEqual(self.state.stalled,0)
+        with patch('arcgen.checks.syntax',return_value='Unexpected closing "div" tag'):
+            note = self.state.write_file('frontend/src/pages/A.tsx','<section></div>')
+        self.assertIn('does not parse',note)
+        self.assertIn('closing "div"',note)
+
     def test_unbuildable_final_edit_restores_even_with_zero_initial_passes(self):
         page='frontend/src/pages/A.tsx'
         def runner(*a,**kw):

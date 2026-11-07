@@ -1349,3 +1349,20 @@ first digest (`001.txt`, 15 steps) and read sources 200 lines at a time. Fixes: 
 20K characters, read_file returns 400 lines by default, a full-suite run happens automatically once edits are 10
 steps old without one (it also saves best snapshots), and the step cap is 30 + 3 per scenario (max 150); the
 budget and the deadline still bound the loop.
+
+## Platform Lite prestashop f6b133755d03 (c30e035): hidden 25/32 (2026-11-06)
+
+2061 s, 2.65 CNY (acceptance tests 0.94, modules 0.79, repair loop 0.60, spec 0.25, vision 0.09; completion
+tokens are 77% of the cost, reasoning 71% of completion). Own tests started at 22/32. The loop edited the
+backend at step 23 (24/32, the best), then edited six files before one run: a JSX tag mismatch failed the build,
+the next run hit the strict-mode guard on 19 tests (a header "Sign in" button beside the link), and the third
+recovered to 21. Three non-improving full runs counted as a stall, so the loop stopped at step 43 with 0.60 of its
+1.92 CNY budget spent; the restored best gave 25 hidden passes.
+Hidden failures: delete cart product (own test passes; not diagnosed) and six checkout tests (REQ-5.2 to 5.5).
+The checkout radios wrapped alias, street and city, or method and price, in one <label>, so their names were
+"Home 1 Commerce Road 200000 Shanghai, China" and "Delivery $5.00". Graders match /^home$/i; our tests matched
+{name: /Home/} or 'Delivery' as substrings and passed.
+Fixes: `locators.anchor` rewrites generated getByRole calls whose role and name the source quotes (not
+content-named rows, cells or list items) to /^name$/i before the tests are saved; codegen says a radio or
+checkbox label holds only its option name, details outside the label; build or server failures no longer count
+as a stall; write_file reports esbuild parse errors of a .ts/.tsx file at once.
