@@ -1,10 +1,27 @@
 // Compiler-owned JSON client. Cookies travel with every same-origin request.
+import { useSyncExternalStore } from "react";
+
 // The documented form is api(method, path, body?). Generated code often calls it like fetch,
 // api(path, { method, body }), and reads result.error or payload fields on the result, so those
 // shapes work too instead of failing the build (Lite stackoverflow: 12 of 32 calls were fetch-style).
 export interface ApiResult<T = any> { ok: boolean; status: number; data: T & { error?: string }; error?: string }
 export type ApiResponse<T = any> = ApiResult<T> & (T extends readonly unknown[] ? unknown : T extends object ? T : unknown);
 export interface ApiOptions { method?: string; body?: unknown; headers?: Record<string, string> }
+
+// A shared header count must follow another module's change without polling timers (a 600 ms poll in
+// Lite prestashop 8d4f37c7410a) or custom events: every successful change request bumps a version.
+let version = 0;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** Increases after every successful POST/PUT/PATCH/DELETE made through api(). */
+export function useDataVersion(): number {
+  return useSyncExternalStore(subscribe, () => version);
+}
 
 export async function api<T = any>(path: string, options?: ApiOptions): Promise<ApiResponse<T>>;
 export async function api<T = any>(method: string, path: string, body?: unknown): Promise<ApiResponse<T>>;
@@ -29,5 +46,9 @@ export async function api<T = any>(first: string, second?: string | ApiOptions, 
   }
   const fields = data && typeof data === "object" && !Array.isArray(data) ? data : {};
   const error = typeof fields.error === "string" ? fields.error : undefined;
+  if (response.ok && method !== "GET") {
+    version += 1;
+    listeners.forEach((listener) => listener());
+  }
   return { ...fields, ok: response.ok, status: response.status, data, error } as ApiResponse<T>;
 }

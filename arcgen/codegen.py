@@ -24,6 +24,8 @@ backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js
   at startup. Validate input and answer {"error": message} with 400/401/403/404/409. Never return passwords.
 frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension):
 - src/lib/api.ts: api<T>(method, path, body?) -> Promise<{ok, status, data, error?}> (data is parsed JSON; error = data.error)
+  useDataVersion() increases after every successful change request; list it in the dependencies of an effect
+  that shows data another module changes (a header count) to refetch it, instead of polling.
 - src/lib/router.tsx: Link({to, ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams();
   useSearchParams() returns URLSearchParams itself (not a [params, setParams] tuple); useLocation()
 - src/lib/session.tsx (only when spec.auth): useSession() -> {user, status: "loading" | "ready", refresh(), setUser(user), logout()}
@@ -118,6 +120,40 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - Data must persist in SQLite through the API; never keep business state only in the browser.
 - Edit forms render their fields only after the saved record has loaded (show a loading text until then),
   so tests cannot type into empty fields that a late prefill then overwrites with the old values.
+
+How the graders run (these rules hold in every module)
+- All hidden tests run one after another against one server and one database that is never reset, and
+  tests repeat their set-up steps (the same account may create the same record again). Never assume a
+  table is empty; scope lists, counts and carts to the acting user; keep every seeded account reusable;
+  when an account repeats an identical order, return the existing order instead of adding a row.
+- Each test has 10 seconds for all its steps, and a missing element only shows as that timeout. No polling
+  timers, artificial delays, long animations or slow debounces. A control a scenario uses is reachable at
+  that step without opening anything the scenario does not open.
+- Multi-step flows (a wizard, a checkout): every visitor, signed in or not, starts at step 1 with its
+  control shown. Advance only when the user activates the current step's declared control; never skip a
+  step and never complete one automatically from defaults or saved data. "Continue if that step is not
+  already active" changes nothing: no later step is ever active in advance.
+- Until a list's first fetch finishes, render neither its region, its count nor its empty message (a test
+  may read 0). An empty named region keeps a minimum height, because an element with no size is hidden.
+- Whatever opens on hover also opens on keyboard focus and stays reachable with Tab. Keyboard steps are
+  literal: when Enter on a menu trigger reveals its submenu, Enter reveals it and stays on the page, even
+  if clicking the same trigger navigates. Popups close when focus leaves them as well as on outside clicks.
+- A value a scenario's Then names (a code, number, status, short phrase) is the whole text of its own
+  element; labels, units and separators sit in sibling elements: <span>Status</span> <span>Open</span>,
+  never "Status: Open". Words a Then attaches to a value ("including tax") are shown next to it. Keep the
+  source's case for state words. Named regions and amounts keep their own rule above.
+- A named region or amount is rendered everywhere its name applies: detail pages, dialogs, every card and
+  row. Everything the source lists for a page goes inside that page's region, not beside it.
+- A described message also writes a stated limit as words and digits ("eight (8) characters").
+- "Hidden" or "not shown" means not rendered, never CSS-hidden. Leave out optional extra dialogs ("if a
+  confirmation is offered") unless a scenario needs one; a confirmation appears before its action applies.
+- A rejected action changes nothing and creates no session. Every route works when opened directly and
+  after a reload; a successful flow ends on the page the scenario names.
+- Render only what the source names: no extra copy of a control just in case, and navigation that only a
+  screenshot shows is plain text unless the source gives it behaviour. Never give one element another
+  element's name through aria-label. A native <option>'s value equals its label.
+- Never correct a source spelling. Words such as list, page, section or dialog after a name are not part
+  of the name unless the source quotes the whole phrase. Screenshots show layout; stated text wins.
 Keep code compact and complete: no stub logic, no tests, no new npm dependencies.
 
 """ + files.FORMAT

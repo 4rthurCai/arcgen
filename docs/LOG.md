@@ -1381,3 +1381,19 @@ separate changes of this size from generation variance.
 Change: both apps showed "There are no more items in your cart" for the source's "empty-cart message" and both
 failed delete cart product, so a message the source describes without quoting it now uses the description's own
 words (codegen), and our tests assert those words (acceptance prompt). Hypothesis, not verified.
+
+## Rule parity with cirno's APP_RULES (2026-11-10, no run)
+
+Direction from the user: no hand-written local grader suite (still test-based); make the agent broadly robust.
+cirno (94-97% on full tasks) puts one rule set in front of its whole-app session. Its rules we lacked match our
+hidden losses: multi-step flows start at step 1 for every visitor and never skip or auto-complete a step (the
+8d4f app moved signed-in users straight to Addresses; the f6b1 app filled defaults and collapsed every step);
+graders run all tests on one never-reset database and repeat set-up steps; no polling (8d4f's header polled every
+600 ms). Ported in our own words into codegen CONVENTIONS (so module generation and the repair loop see them):
+shared database, 10 s budget and reachability, multi-step flows, no list/count/empty message before the first
+fetch, minimum height for empty named regions, hover also on focus and literal keyboard steps, values in their
+own elements with Then words beside them, named regions everywhere they apply, described limits in words and
+digits, hidden means not rendered, optional dialogs, rejected actions, routes after reload, nothing extra, no
+spelling fixes. Polling existed because modules had no sanctioned change signal (custom events are rejected), so
+the compiler-owned api.ts now bumps a version after every successful change request and exports
+useDataVersion() for effects that show data another module changes.

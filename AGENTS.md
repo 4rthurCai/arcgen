@@ -57,7 +57,8 @@ Keep a repeated card/row and all its actions in one module. Widgets provide whol
 controls, not separate copies of a list. Layout owns navigation on every route; fix duplicate body controls
 in the page owner's source, never by hiding another module's DOM.
 Shared non-navigation controls belong to the feature implementing the action. Cross-module state is
-declared in `url_state` and uses the router query parameters. Model-owned frontend code cannot use custom
+declared in `url_state` and uses the router query parameters. Data another module changes (a header count) is refetched
+when `useDataVersion()` from the compiler-owned `api.ts` changes (every successful change request bumps it), never by polling. Model-owned frontend code cannot use custom
 events, dispatchEvent, MutationObserver or document.querySelector; the collector rejects these before
 overwriting files. Ordinary modules have at most 6 leaf requirements. An explicitly justified cohesive
 card/menu/editor surface may have up to 12 and must use staged generation.
