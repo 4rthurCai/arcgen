@@ -18,7 +18,7 @@ class CoverageTest(unittest.TestCase):
         tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Choice','Choose a mode.',None,
             images=[{'reference':'reference/choice.png'}],scenarios=[{'id':'FLOW-1'}])})
         facts={'reference/choice.png':{'elements':['Radio group: Fast, Careful']}}
-        def model(system,user,label,parse,attempts):
+        def model(system,user,label,parse,attempts,**_):
             self.assertIn('Radio group: Fast, Careful',system)
             self.assertNotIn('IMPLEMENTATION_SHOULD_NOT_BE_READ',system)
             return 1
@@ -43,7 +43,7 @@ class CoverageTest(unittest.TestCase):
             title='A-1 flow' if extra[0]==r'(^|/)A\.spec\.ts$' else 'wrong flow'
             target.write_text(json.dumps({'suites':[{'specs':[{'title':title}]}]}))
             return 0,''
-        def model(system,user,label,parse,attempts):
+        def model(system,user,label,parse,attempts,**_):
             for i in range(attempts):
                 try:
                     return parse("import {test,expect} from '../harness/acceptance_fixture.cjs';")
@@ -63,7 +63,7 @@ class CoverageTest(unittest.TestCase):
     def test_bypass_rejection_names_what_to_remove(self):
         tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Fixture','',None,scenarios=[{'id':'A-1'}])})
         errors=[]
-        def model(system,user,label,parse,attempts):
+        def model(system,user,label,parse,attempts,**_):
             try:
                 parse("import {test} from '../harness/acceptance_fixture.cjs';\ntest.setTimeout(30000);")
             except ValueError as error:
@@ -82,7 +82,7 @@ class CoverageTest(unittest.TestCase):
             listed.append(Path(output/'.arcgen/e2e/ROOT.spec.ts').read_text())
             target.write_text(json.dumps({'suites':[{'specs':[{'title':'A-1 reads'}]}]}))
             return 0,''
-        def model(system,user,label,parse,attempts):
+        def model(system,user,label,parse,attempts,**_):
             for i in range(attempts):
                 try:
                     return parse(body)
@@ -130,7 +130,7 @@ class UnitTest(unittest.TestCase):
             ids = [s['id'] for rid in name.split('..') for s in tree.nodes[rid].scenarios] if '..' not in name else []
             target.write_text(json.dumps({'suites': [{'specs': [{'title': f'{i} flow'} for i in ids]}]}))
             return 0, ''
-        def model(system, user, label, parse, attempts):
+        def model(system, user, label, parse, attempts, **_):
             if '..' in label:
                 raise llm.CapacityError('proxy 502')
             return parse("import {test,expect} from '../harness/acceptance_fixture.cjs';")
@@ -140,6 +140,10 @@ class UnitTest(unittest.TestCase):
         self.assertEqual((report['scenarios'], report['listed']), (16, 16))
         self.assertEqual(sorted(report['groups']['BIG.0..BIG.1']['parts']), ['BIG.0', 'BIG.1'])
         self.assertEqual(calls.call_count, 8)  # 4 units, 2 of them split into 2 single-requirement calls
+        # A unit that can still be split shrinks after a broken stream; a single requirement retries it once.
+        retries = {call.args[2]: call.kwargs.get('slow_retries') for call in calls.call_args_list}
+        self.assertEqual(retries['acceptance:BIG.0..BIG.1'], 0)
+        self.assertEqual(retries['acceptance:BIG.0'], 1)
 
 
 class AcceptanceFixtureTest(unittest.TestCase):

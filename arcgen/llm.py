@@ -345,12 +345,14 @@ def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 
     raise ModelError(f"{label}: no acceptable response after {attempts} attempts: {error}")
 
 
-def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_partial: bool = False, max_tokens=None):
+def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_partial: bool = False, max_tokens=None,
+        slow_retries: int = 0):
     """Ask for free text (e.g. file blocks); `parse` raises ValueError to request a repair."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     error = None
     for attempt in range(1, attempts + 1):
-        choice = _complete(messages, f"{label} #{attempt}", json_mode=False, max_tokens=max_tokens)
+        choice = _complete(messages, f"{label} #{attempt}", json_mode=False, max_tokens=max_tokens,
+            slow_retries=slow_retries)
         content = (choice.message.content or "") if choice else ""
         try:
             if choice is not None and choice.finish_reason == "length" and not preserve_partial:

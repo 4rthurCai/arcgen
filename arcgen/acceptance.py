@@ -180,14 +180,16 @@ def generate(tree, output, installed, descriptions=None):
                 raise ValueError(f'--list failed or scenario coverage mismatch: expected {expected}, got {titles}. {error[-4000:]}')
             return len(listed)
 
+        owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
         try:
             pairs = [p for p in contract.index(tree).values() if p['requirement'] in {n.id for n in nodes}]
+            # A unit that cannot be split retries a broken stream once instead of losing its tests (local Lite REQ-2).
             count = llm.ask_text(system, f'Assigned group {group}; scenario IDs: {ids}\nExact contracts:\n'
-                + json.dumps(pairs, ensure_ascii=False), f'acceptance:{group}', validate, attempts=2)
+                + json.dumps(pairs, ensure_ascii=False), f'acceptance:{group}', validate, attempts=2,
+                slow_retries=0 if len(owners) > 1 else 1)
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except llm.CapacityError as error:
             path.unlink(missing_ok=True)
-            owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
             if len(owners) < 2:
                 return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
             # Never resend an identical scope after a proxy limit: one smaller call per requirement.

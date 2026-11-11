@@ -1407,3 +1407,5 @@ about 3.0 CNY estimated). The generated app followed the new rules: no polling t
 useDataVersion(), checkout starts at step 1 and advances only on Continue. Local runs on this key cost as much as
 platform runs and give no hidden score, so test on arc-bench; local runs only on the free gateway for build checks.
 Fix: punctuation after a scenario ID in a test title ("SCN-REQ-3.4-01:") is dropped before coverage validation.
+Also: an acceptance unit that cannot be split (one requirement) now retries a slow failure once instead of
+dropping its tests (the local run lost REQ-2 that way); units that can split still shrink at once.
