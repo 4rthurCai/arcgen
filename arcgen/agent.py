@@ -12,6 +12,29 @@ def cost(usage):
 
 
 AUTO_TEST_STEPS = 10
+REPAIR_RULES = """Repair the whole app using tools. Compiler-owned files are immutable. The UI tests are hidden from you, as the
+graders' tests are: you get each failure's error, the failing source step and the page at failure. Make the app
+match the source requirements, not a guess about a test's code. Prefer edit_file over
+write_file. Fix causes, not assertions. Read failure evidence and implicated source, then execute the UI tests.
+Use run_tests without grep for a full-suite checkpoint; subset runs do not establish a new best version.
+Never add a second control with the same name beside an existing one to satisfy a test (graders use strict
+locators): change the existing control's role or name instead.
+Static checker warnings can be false positives; prioritize actual business-flow failures. Never use hidden
+test data or invent cross-module DOM/events. Dispute only when quoting a clear contradiction in the source.
+Original screenshot facts are readable in .arcgen/vision.json. Check them before changing a control's type
+to satisfy a test's assumption. They are source evidence, not observations of the generated app.
+Stop as soon as all non-disputed tests pass; finish with any remaining blockers. No shell is available."""
+# Single-agent mode: one session writes every module file, then tests and repairs them (cirno's design: no
+# cross-module seams, and a broken stream loses one short turn instead of a whole module).
+SOLO = ('You are the only engineer on this full-stack TypeScript web application: you write every module file, '
+    'so keep pages, routes and shared state consistent with each other.\n\n' + codegen.CONVENTIONS.split('\n\n', 1)[1])
+BUILD_RULES = """Build the whole application with tools, module by module, starting with the shared Layout and
+the backend routes the pages call. Write each listed file with write_file, one or two files per turn, and keep
+each file under about 400 lines (move parts into helper components under that module's components folder).
+The UI tests run automatically once every file is written, so do not call run_tests while building. When all
+files are written, call check once, fix real errors it reports, then call finish."""
+BUILD_CNY_PER_SCENARIO = .04
+BUILD_RESERVE_SECONDS = 2700  # stop writing with 45 min left: initial tests and repair need that time
 
 
 def _inline(state, digest):
@@ -43,7 +66,7 @@ def prune(messages):
                     pass
 
 
-def run(output, spec, tree, initial, evidence, remaining):
+def run(output, spec, tree, initial, evidence, remaining, session=None):
     state = Tools(output, spec, tree, initial, remaining)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     # Steps are cheap once the history is cached; the budget and the deadline are the real limits
@@ -51,24 +74,20 @@ def run(output, spec, tree, initial, evidence, remaining):
     budget, max_steps = .06 * scenarios, min(150, 30 + 3 * scenarios)
     started, usage, step, last_prune, last_prompt = time.monotonic(), llm.usage_summary(), 0, -20, 0
     assumed = 0  # prefix-cache tokens the provider did not report (ARC_ASSUME_PREFIX_CACHE, local only)
-    messages = [{'role':'system', 'content':codegen.CONVENTIONS + '\nGlobal spec:\n' + json.dumps(spec) + '''
-Repair the whole app using tools. Compiler-owned files are immutable. The UI tests are hidden from you, as the
-graders' tests are: you get each failure's error, the failing source step and the page at failure. Make the app
-match the source requirements, not a guess about a test's code. Prefer edit_file over
-write_file. Fix causes, not assertions. Read failure evidence and implicated source, then execute the UI tests.
-Use run_tests without grep for a full-suite checkpoint; subset runs do not establish a new best version.
-Never add a second control with the same name beside an existing one to satisfy a test (graders use strict
-locators): change the existing control's role or name instead.
-Static checker warnings can be false positives; prioritize actual business-flow failures. Never use hidden
-test data or invent cross-module DOM/events. Dispute only when quoting a clear contradiction in the source.
-Original screenshot facts are readable in .arcgen/vision.json. Check them before changing a control's type
-to satisfy a test's assumption. They are source evidence, not observations of the generated app.
-Stop as soon as all non-disputed tests pass; finish with any remaining blockers. No shell is available.''',
-        }, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree) + '\nEditable files (paths from the app '
-            'root):\n' + '\n'.join(sorted(state.snapshot())) + '\nInitial failures:\n'
-            + _inline(state, state.digest(initial)) + '\nChecks and browser evidence:\n' + state.spill(evidence)}]
+    failures, findings = _inline(state, state.digest(initial)), state.spill(evidence)
+    if session and session.get('messages'):
+        # Single-agent mode: the session that wrote the app repairs it, keeping everything it learnt.
+        messages = session['messages']
+        messages.append({'role':'user', 'content':'The build phase is over: every file is written and the app is '
+            'built. ' + REPAIR_RULES + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings})
+    else:
+        messages = [{'role':'system', 'content':codegen.CONVENTIONS + '\nGlobal spec:\n' + json.dumps(spec) + '\n'
+            + REPAIR_RULES}, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree)
+            + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
+            + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
     last_full = 0  # step of the latest full-suite run
-    reason, keep_reasoning, nudges = 'step_limit', True, 0
+    reason, nudges = 'step_limit', 0
+    keep_reasoning = session.get('keep_reasoning', True) if session else True
     for step in range(1, max_steps + 1):
         used = _spent(usage, assumed)
         reason = ('passed' if state.passed() else 'stalled' if state.stalled >= 3 else
@@ -151,3 +170,84 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}
     (output / '.arcgen/agent.json').write_text(json.dumps(report, indent=2))
     return report
+
+
+def build(output, spec, tree, descriptions, remaining):
+    """Single-agent mode: one session writes every module file from the work orders; run() continues it."""
+    state = Tools(output, spec, tree, {'passed':0, 'total':0, 'tests':{}}, remaining)
+    scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
+    targets = state.placeholders()
+    budget, max_steps = BUILD_CNY_PER_SCENARIO * scenarios, 3 * len(targets) + 20
+    orders = '\n\n'.join(codegen._module_context(spec, module, tree, descriptions) for module in
+        sorted(spec['modules'], key=lambda module: not module.get('layout')))
+    messages = [{'role':'system', 'content':SOLO + '\nGlobal spec:\n' + json.dumps(spec) + '\n' + BUILD_RULES},
+        {'role':'user', 'content':'Work orders, one per module (each lists its files, requirements, exact names '
+            'and screenshot facts):\n\n' + orders + '\n\nFiles to write:\n' + '\n'.join(targets)}]
+    started, usage, keep_reasoning, nudges, last_prune, last_prompt = time.monotonic(), llm.usage_summary(), True, 0, -20, 0
+    reason, step = 'step_limit', 0
+    for step in range(1, max_steps + 1):
+        left = state.placeholders()
+        if state.finished:
+            if left and nudges < 3:  # finish with placeholders left: name them once more
+                nudges, state.finished = nudges + 1, False
+                messages.append({'role':'user', 'content':'These files are still placeholders; write them, then '
+                    'finish:\n' + '\n'.join(left)})
+            else:
+                reason, step = 'finished', step - 1
+                break
+        if remaining() < BUILD_RESERVE_SECONDS or cost(_spent(usage)) >= budget:
+            reason, step = ('deadline' if remaining() < BUILD_RESERVE_SECONDS else 'budget'), step - 1
+            break
+        pruned = last_prompt > 160000 and step - last_prune >= 20
+        if pruned:
+            prune(messages)
+            last_prune = step
+        before = llm.usage_summary()
+        try:
+            try:
+                choice = llm._complete(messages, f'build:{step}', False, 16000, SCHEMA,
+                    timeout=min(900, remaining() - 10), slow_retries=2)
+            except llm.ReasoningRejected:
+                keep_reasoning = False
+                for message in messages:
+                    message.pop('reasoning_content', None)
+                choice = llm._complete(messages, f'build:{step}:without-reasoning', False, 16000, SCHEMA,
+                    timeout=max(1, min(900, remaining() - 10)), slow_retries=2)
+        except Exception as error:  # noqa: BLE001 - the repair loop still gets the partial app
+            reason = 'tools_unsupported' if isinstance(error, llm.ToolsUnsupported) else 'model_error'
+            log.record('build_stopped', reason=reason, error=str(error))
+            break
+        last_prompt = llm.usage_summary()['prompt_tokens'] - before['prompt_tokens']
+        message = choice.message.model_dump(exclude_none=True)
+        message = {k:v for k,v in message.items() if k in {'role','content','tool_calls','reasoning_content'}}
+        if keep_reasoning:
+            message.setdefault('reasoning_content', '')
+        else:
+            message.pop('reasoning_content', None)
+        messages.append(message)
+        log.record('build_turn', step=step, message=message)
+        calls = message.get('tool_calls', [])
+        if not calls:
+            if left and nudges < 3:
+                nudges += 1
+                messages.append({'role':'user', 'content':'No tool was called. Write the remaining files with '
+                    'write_file:\n' + '\n'.join(left)})
+                continue
+            reason = 'model_finished'
+            break
+        for call in calls:
+            name = call['function']['name']
+            try:
+                args = json.loads(call['function']['arguments'] or '{}')
+                result = ('The UI tests run automatically once every file is written; write the remaining files first.'
+                    if name in ('run_tests', 'dispute_test') else state.dispatch(name, args))
+            except (ValueError, TypeError) as error:
+                result = str(error)
+            messages.append({'role':'tool', 'tool_call_id':call['id'], 'content':result})
+    left = state.placeholders()
+    report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'files':len(targets) - len(left),
+        'placeholders':left, 'estimated_cny':cost(_spent(usage)), 'budget_cny':budget,
+        'seconds':round(time.monotonic() - started, 1)}
+    (output / '.arcgen').mkdir(parents=True, exist_ok=True)
+    (output / '.arcgen/build.json').write_text(json.dumps(report, indent=2))
+    return {**report, 'messages':messages, 'keep_reasoning':keep_reasoning}

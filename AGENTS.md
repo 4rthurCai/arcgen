@@ -45,8 +45,8 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `locators.py` | rewrites generated getByRole calls for source-quoted role/name pairs to whole-name, case-insensitive regexes, as graders match |
 | `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
-| `agent.py` / `agent_tools.py` | whole-app function-calling repair, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
-| `pipeline.py` | background installs, parallel module/test generation, compile repair (a module whose repair adds errors is restored), test-gated repair, final build/smoke, report, cleanup |
+| `agent.py` / `agent_tools.py` | single-agent build (default, `ARC_SINGLE_AGENT=1`: one session writes every module file from per-module work orders) and whole-app function-calling repair continuing that session, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
+| `pipeline.py` | background installs, single-agent build or (`ARC_SINGLE_AGENT=0`) parallel module generation with compile repair, parallel test generation, test-gated repair, final build/smoke, report, cleanup |
 | `template/` | fixed app skeleton; dependency versions are pinned |
 
 Ownership rules: compiler-owned files (`scaffold.owned`) are never written by the model. A module may write

@@ -21,6 +21,8 @@ STREAM = os.getenv("ARC_STREAM", "1") != "0"
 # limit (cirno has none; its full runs take 85-92 min). Full prestashop c2dbad5266ca stopped its repair loop at
 # 100 min with 22 own failures, a full test run taking 4-7 min, and only 1.33 of its 5.16 CNY budget spent.
 DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "150")) * 60
+# One session writes every module file and then repairs (cirno's design); 0 restores parallel module codegen.
+SINGLE_AGENT = os.getenv("ARC_SINGLE_AGENT", "1") == "1"
 COMPILE_REPAIR_ROUNDS = int(os.getenv("ARC_COMPILE_ROUNDS", "3"))
 # Further rounds only while every round still lowers the error count (43 -> 7 -> 5 -> 1 left one error).
 COMPILE_EXTRA_ROUNDS = int(os.getenv("ARC_COMPILE_EXTRA_ROUNDS", "2"))

@@ -1431,3 +1431,21 @@ it before shrinking (a 17-min module answer is no longer lost whole); creating a
 the user already has updates it instead of adding a duplicate (codegen); our tests use the source's literal
 values instead of unique suffixes, so they reproduce the graders' repeated set-up; the deadline is 150 min (no
 platform limit is stated; cirno has none).
+
+## Platform full prestashop (b3ec25e): hidden 68/86 (2026-11-11)
+
+Reported by the user: 68/86, the run apparently reached the 150-min deadline. Details not read yet (the browser
+extension was disconnected). Up 2 from e53713a's 66/86.
+
+## Single-agent mode (2026-11-11, default on, not yet run)
+
+Agreed with the user after the b3ec25e result: one session writes every module file, as cirno's single session
+does, instead of parallel per-module requests. `agent.build` gives the session the per-module work orders (the
+same `_module_context` module generation used), the global spec and the conventions rewritten for a single
+engineer; the model writes files with the repair tools, one or two per turn (a broken stream loses one turn), is
+told which files are still scaffold placeholders when it stops early, and stops at 0.04 CNY per scenario or with
+45 min left. Tests are not run during the build. The pipeline then builds, runs the initial tests, and `agent.run`
+continues the same message history for repair (no per-module compile repair). ARC_SINGLE_AGENT=0 restores the
+module pipeline. Also: file reads stay inline up to 20K characters (a 400-line read used to be spilled and paged:
+127 reads on c2dbad5266ca), and the loop's writes get the import-depth and noValidate normalisation module
+generation applies. Expected risk: time, since one session writes about 90K code tokens at 20-25 tokens/s.

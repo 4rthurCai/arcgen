@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from arcgen import acceptance, agent, browser_check, checks, clock, codegen, files, llm, log, requirements, scaffold, spec as specs, vision
-from arcgen.config import COMPILE_EXTRA_ROUNDS, COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS
+from arcgen.config import COMPILE_EXTRA_ROUNDS, COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS, SINGLE_AGENT
 from arcgen.parallel import parallel_map
 
 TEMPLATE = Path(__file__).parent / "template"
@@ -168,19 +168,26 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         scaffold.write(output, spec)
         report.stage("spec", modules=len(spec["modules"]), tables=len(spec["tables"]))
         tests = background.submit(acceptance.generate, tree, output, browser_install, descriptions)
-        modules = codegen.generate_all(spec, tree, descriptions, output)
-        failed = [module for module in spec["modules"] if modules[module["id"]]["status"] != "ok"]
-        if failed and remaining() > 600:
-            retry = parallel_map(lambda module: codegen.generate_module(spec, module, tree, descriptions, output), failed)
-            for module, result in zip(failed, retry):
-                if not isinstance(result, Exception):
-                    modules[module["id"]] = {"status": "ok", "files": result, "retried": True}
-        report.stage("modules", status={key: value["status"] for key, value in modules.items()})
+        session = {}
+        if SINGLE_AGENT:
+            session = _guarded(agent.build, output, spec, tree, descriptions, remaining)
+            report.stage("modules", single_agent=True,
+                **{key: value for key, value in session.items() if key not in ("messages", "keep_reasoning")})
+        else:
+            modules = codegen.generate_all(spec, tree, descriptions, output)
+            failed = [module for module in spec["modules"] if modules[module["id"]]["status"] != "ok"]
+            if failed and remaining() > 600:
+                retry = parallel_map(lambda module: codegen.generate_module(spec, module, tree, descriptions, output), failed)
+                for module, result in zip(failed, retry):
+                    if not isinstance(result, Exception):
+                        modules[module["id"]] = {"status": "ok", "files": result, "retried": True}
+            report.stage("modules", status={key: value["status"] for key, value in modules.items()})
         install_code, install_log = install.result()
         if install_code != 0:
             report.stage("install", exit=install_code, log=install_log)
             return
-        report.stage("compile", **_compile(spec, tree, descriptions, output))
+        if not SINGLE_AGENT:  # the single agent fixes its own type errors (check tool, then the repair loop)
+            report.stage("compile", **_compile(spec, tree, descriptions, output))
         built = _build_and_smoke(output, spec)
         report.stage("build", **built)
         browser_ready = browser_install.result()
@@ -196,5 +203,5 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         evidence = {'checks':_guarded(checker.check)}
         if built['build_exit'] == 0 and remaining() > 90:
             evidence['browser'] = _guarded(browser_check.check, output, spec, tree, 'browser-initial', min(120,remaining()-30))
-        report.stage('agent', **_guarded(agent.run, output, spec, tree, initial, evidence, remaining))
+        report.stage('agent', **_guarded(agent.run, output, spec, tree, initial, evidence, remaining, session))
         report.stage('final', **_build_and_smoke(output, spec))

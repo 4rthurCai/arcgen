@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import PurePosixPath
 
-from arcgen import acceptance, checks, contract, lint, log, scaffold, spec as specs
+from arcgen import acceptance, checks, contract, forms, imports, lint, log, scaffold, spec as specs
 
 PARAMS = {
     'read_file': ('Read lines; zero-based offset, limit defaults to 400. Spill files wrap long lines into 1000-character segments for paging.', {'path':'string', 'offset':'integer', 'limit':'integer'}, ['path']),
@@ -102,6 +102,8 @@ class Tools:
 
     def write_file(self, path, content):
         target = self.path(path, write=True)
+        # The same normalisation module generation applies: compiler lib import depth, noValidate forms.
+        content = forms.add_no_validate(path, imports.fix_lib_imports(path, content, self.output))
         problems = lint.interop_problems(content, path)
         if problems:
             raise ValueError('\n'.join(problems))
@@ -191,6 +193,12 @@ class Tools:
         self.finished = True
         return summary
 
+    def placeholders(self):
+        """Module files still holding the scaffold stub, i.e. not written yet."""
+        stubs = scaffold.stubs(self.spec)
+        return sorted(path for path, stub in stubs.items() if path not in self.compiler
+            and (self.output / path).is_file() and (self.output / path).read_text() == stub)
+
     def spill(self, value):
         text = value if isinstance(value,str) else json.dumps(value, ensure_ascii=False, indent=2)
         if len(text) <= 4000:
@@ -214,7 +222,9 @@ class Tools:
             value = getattr(self, name)(**args)
         except Exception as error:
             value = {'error':f'{type(error).__name__}: {error}'}
-        # A test digest stays inline (it is already compact); anything else long goes to a spill file.
-        result = value if name == 'run_tests' and isinstance(value, str) and len(value) <= DIGEST_CHARS else self.spill(value)
+        # A test digest or a file read stays inline up to DIGEST_CHARS; anything else long goes to a spill file
+        # (spilling a 400-line read made full prestashop c2dbad5266ca page spill files in 127 reads).
+        inline = name in ('run_tests', 'read_file') and isinstance(value, str) and len(value) <= DIGEST_CHARS
+        result = value if inline else self.spill(value)
         log.record('agent_tool', name=name, arguments=args, result=result)
         return result

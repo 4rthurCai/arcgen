@@ -282,3 +282,64 @@ class PruningTest(unittest.TestCase):
         self.assertEqual(messages[-12:],before[-12:])
         self.assertIn('3 lines written',messages[2]['tool_calls'][0]['function']['arguments'])
         self.assertIn('pruned',messages[3]['content'])
+
+
+def calls(*pairs):
+    """One assistant turn with several tool calls, as a fake _complete result."""
+    value = {'role':'assistant', 'reasoning_content':'', 'tool_calls':[
+        {'id':f'call-{i}', 'type':'function', 'function':{'name':name, 'arguments':json.dumps(args)}}
+        for i, (name, args) in enumerate(pairs)]}
+    return SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw:copy.deepcopy(value)))
+
+
+class SingleAgentBuildTest(unittest.TestCase):
+    """One session writes every module file, then the same session repairs (single-agent mode)."""
+    def setUp(self):
+        from scripts.dry_scaffold import SAMPLE_SPEC
+        from arcgen import requirements, spec as specs
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name)
+        self.spec = copy.deepcopy(SAMPLE_SPEC)
+        self.tree = requirements.load(Path(__file__).resolve().parents[1] / 'input')
+        specs.validate(self.spec, self.tree)
+        scaffold.write(self.out, self.spec)
+        self.targets = sorted({p for m in self.spec['modules'] for p in specs.module_files(m, self.spec)})
+        patcher = patch.object(llm, 'USAGE', llm.Usage())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_writes_every_file_then_the_repair_loop_continues_the_session(self):
+        body = 'export default function Page() { return <form><input /></form>; }\n'
+        writes = [('write_file', {'path':path, 'content':body}) for path in self.targets]
+        script = [calls(*writes[:2]), calls(('run_tests', {})), calls(*writes[2:]), calls(('finish', {'summary':'done'}))]
+        with patch.object(llm, '_complete', side_effect=script), patch.object(acceptance, 'run') as tests:
+            session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
+        tests.assert_not_called()  # tests run after the build, not during it
+        self.assertEqual((session['reason'], session['placeholders'], session['files']), ('finished', [], len(self.targets)))
+        self.assertTrue(session['messages'][0]['content'].startswith('You are the only engineer'))
+        page = next(path for path in self.targets if path.endswith('.tsx'))
+        self.assertIn('noValidate', (self.out / page).read_text())  # same normalisation as module generation
+        with patch.object(llm, '_complete', return_value=calls(('finish', {'summary':'nothing left'}))):
+            agent.run(self.out, self.spec, self.tree, result(0, 2), {}, lambda: 10000, session)
+        self.assertIn('The build phase is over', session['messages'][-3]['content'])
+        self.assertTrue(session['messages'][0]['content'].startswith('You are the only engineer'))
+
+    def test_finish_with_placeholders_names_them_and_stops_before_the_reserve(self):
+        script = [calls(('finish', {'summary':'early'})), calls(('finish', {'summary':'early again'}))]
+        with patch.object(llm, '_complete', side_effect=script + [calls(('finish', {'summary':'x'}))] * 3):
+            session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
+        nudge = next(m['content'] for m in session['messages'][2:] if m['role'] == 'user')
+        self.assertIn('still placeholders', nudge)
+        self.assertIn(self.targets[0], nudge)
+        self.assertEqual(len(session['placeholders']), len(self.targets))
+        with patch.object(llm, '_complete') as model:
+            stopped = agent.build(self.out, self.spec, self.tree, {}, lambda: agent.BUILD_RESERVE_SECONDS - 1)
+        model.assert_not_called()
+        self.assertEqual(stopped['reason'], 'deadline')
+
+    def test_file_reads_stay_inline(self):
+        state = Tools(self.out, self.spec, self.tree, result(), lambda: 1000)
+        path = self.targets[0]
+        (self.out / path).write_text('const value = 1;\n' * 400)
+        self.assertNotIn('spill', state.dispatch('read_file', {'path':path}))
