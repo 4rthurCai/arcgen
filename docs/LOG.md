@@ -1449,3 +1449,16 @@ continues the same message history for repair (no per-module compile repair). AR
 module pipeline. Also: file reads stay inline up to 20K characters (a 400-line read used to be spilled and paged:
 127 reads on c2dbad5266ca), and the loop's writes get the import-depth and noValidate normalisation module
 generation applies. Expected risk: time, since one session writes about 90K code tokens at 20-25 tokens/s.
+
+## Why cirno needs about 90 minutes (2026-11-11, from platform records)
+
+b3ec25e on full prestashop (0276b5d1ef3d): 8978 s (our 150-min deadline), 6.14 CNY, 68/86. Modules took 62 min
+(checkout failed), own tests started at 6/86 and the loop reached 63/86 at the deadline.
+cirno on full prestashop: 6 runs, hidden 42/70/73/78/81/81 of 86, 53-87 min, 6.1-9.5 CNY. Run e68c12b452e2: 166
+steps, 396K output tokens in 86 min, own tests 72/86 after its first build, 84/86 after one repair round. Run
+650d193f1278: 257K output tokens in 53 min, own 63/87 -> 86/87 -> 87/87.
+Throughput: our spec call streamed alone at 184 tokens/s; module and test calls ran about 24 at a time and got
+17-28 tokens/s each, so each took 8-20 min and broke more often. cirno streams one session (about 2.4K tokens per
+step) with two test writers beside it. Its first build already passes most of its own tests, so it needs one to
+three repair rounds; ours started at 6-28/86 and needed the whole remaining time.
+Change: in single-agent mode, test generation runs two units at a time beside the build session.

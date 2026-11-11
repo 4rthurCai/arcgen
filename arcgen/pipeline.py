@@ -167,7 +167,10 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         (output / ".arcgen" / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
         scaffold.write(output, spec)
         report.stage("spec", modules=len(spec["modules"]), tables=len(spec["tables"]))
-        tests = background.submit(acceptance.generate, tree, output, browser_install, descriptions)
+        # The endpoint shares its bandwidth between concurrent streams: the spec alone streamed 184 tokens/s, while
+        # 24 concurrent module and test requests got 17-28 each (full prestashop 0276b5d1ef3d). Beside the single
+        # build session, two test writers at a time (as cirno runs) leave it most of the bandwidth.
+        tests = background.submit(acceptance.generate, tree, output, browser_install, descriptions, 2 if SINGLE_AGENT else None)
         session = {}
         if SINGLE_AGENT:
             session = _guarded(agent.build, output, spec, tree, descriptions, remaining)

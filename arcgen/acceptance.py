@@ -136,7 +136,7 @@ def without_bypasses(text: str) -> tuple[str, list[str]] | None:
     return ''.join(kept), removed
 
 
-def generate(tree, output, installed, descriptions=None):
+def generate(tree, output, installed, descriptions=None, workers=None):
     started = time.monotonic()
     setup(output)
     groups = units(tree)
@@ -203,7 +203,7 @@ def generate(tree, output, installed, descriptions=None):
             path.unlink(missing_ok=True)
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
-    result = dict(zip([name for name, _ in groups], parallel_map(one, groups)))
+    result = dict(zip([name for name, _ in groups], parallel_map(one, groups, workers)))
     report = {'groups': result, 'scenarios': sum(v['scenarios'] for v in result.values()),
         'listed': sum(v['listed'] for v in result.values()), 'seconds': round(time.monotonic() - started, 1)}
     (output / '.arcgen/acceptance-generation.json').write_text(json.dumps(report, indent=2))
