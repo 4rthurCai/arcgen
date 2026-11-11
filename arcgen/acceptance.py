@@ -107,6 +107,8 @@ def units(tree):
 
 FORBIDDEN = (r'\b(?:require|fetch|eval)\s*\(|\.(?:request|evaluate|waitForTimeout|setTimeout)\b'
     r'|test\.(?:skip|fixme|only|fail|setTimeout)\b')
+# 'SCN-1: name' fails coverage as 'SCN-1:' and costs a repair call (local Lite prestashop REQ-3.4).
+TITLE_PUNCTUATION = re.compile(r'''(\btest\s*\(\s*['"`][^\s'"`]+?)[:;,.]+(?=\s)''')
 TEST = re.compile(r'''test\s*\(\s*['"`]([^\s'"`]+)''')  # captures the scenario id that starts the title
 
 
@@ -153,6 +155,7 @@ def generate(tree, output, installed, descriptions=None):
             attempt[0] += 1
             removed.clear()
             text = re.sub(r'^```(?:typescript|ts)?\s*|\s*```$', '', text.strip())
+            text = TITLE_PUNCTUATION.sub(r'\1', text)
             imports = re.findall(r'\bfrom\s+[\'\"]([^\'\"]+)', text)
             found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
             if found and attempt[0] > 1 and (kept := without_bypasses(text)):

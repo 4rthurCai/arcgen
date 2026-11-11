@@ -1397,3 +1397,13 @@ digits, hidden means not rendered, optional dialogs, rejected actions, routes af
 spelling fixes. Polling existed because modules had no sanctioned change signal (custom events are rejected), so
 the compiler-owned api.ts now bumps a version after every successful change request and exports
 useDataVersion() for effects that show data another module changes.
+
+## Local Lite prestashop on the teammate key (6e66865, 2026-11-10, stopped)
+
+The key's endpoint serves deepseek-flash only; ARC_MODEL/ARC_VISION_MODEL from the school gateway gave
+"400 no provider selected", so the run used the defaults. Slow: spec 21 min after two broken streams, about 67
+min in total when stopped at agent step 81 (own tests 11 -> 23/27, one test group dropped after a broken stream,
+about 3.0 CNY estimated). The generated app followed the new rules: no polling timers, the layout refetches on
+useDataVersion(), checkout starts at step 1 and advances only on Continue. Local runs on this key cost as much as
+platform runs and give no hidden score, so test on arc-bench; local runs only on the free gateway for build checks.
+Fix: punctuation after a scenario ID in a test title ("SCN-REQ-3.4-01:") is dropped before coverage validation.
