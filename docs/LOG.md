@@ -1478,3 +1478,6 @@ Local smoke run of 32c8728 on the course sample (9 scenarios, teammate key): the
 own calls cost about 0.15 of 0.41 CNY). One turn spent 12.7K reasoning tokens on two route files; six turns
 read compiler files first. Fixes: per-thread usage for the build and repair budgets; the build is told to
 start writing in its first turn.
+Smoke run result (32c8728, before the per-thread budget fix): 825 s, 19 model calls, about 0.57 CNY. The build wrote
+2 of 6 files before the false budget stop; `agent.run` continued the same session, wrote the other 4 files in 4
+steps with one test run, own tests 0 -> 9/9 (0.11 CNY). Independent sample tests (`input/tests`): 6/6.
