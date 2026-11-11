@@ -34,7 +34,8 @@ each file under about 400 lines (move parts into helper components under that mo
 The UI tests run automatically once every file is written, so do not call run_tests while building. When all
 files are written, call check once, fix real errors it reports, then call finish."""
 BUILD_CNY_PER_SCENARIO = .04
-BUILD_RESERVE_SECONDS = 2700  # stop writing with 45 min left: initial tests and repair need that time
+# Stop writing with 30% of the run left (45 of 150 min): the initial tests and the repair need that time.
+BUILD_RESERVE_SECONDS = .3 * config.DEADLINE_SECONDS
 
 
 def _inline(state, digest):
