@@ -43,6 +43,31 @@ class PartialOutputTest(unittest.TestCase):
             self.assertNotIn('saved backend', feedback)
             self.assertTrue(any(c.args[0] == 'rejected_response' for c in trace.call_args_list))
 
+    def test_broken_stream_keeps_complete_files_before_shrinking(self):
+        # Full prestashop c2dbad5266ca lost two whole modules to streams broken after 8-17 minutes.
+        value = deepcopy(SAMPLE_SPEC)
+        module = value['modules'][1]
+        paths = spec.module_files(module, value)
+        broken = llm.CapacityError('stream interrupted')
+        broken.partial = files.format_blocks({paths[0]: 'saved before the drop'}) + f'\n=== FILE: {paths[1]}\nhalf'
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            collector = codegen._Collector(value, module, output)
+            with patch.object(llm, '_complete', side_effect=broken), self.assertRaises(llm.CapacityError):
+                llm.ask_text('system', 'user', 'broken', collector, preserve_partial=True)
+            self.assertEqual((output / paths[0]).read_text(), 'saved before the drop\n')
+            self.assertFalse((output / paths[1]).exists())
+            self.assertNotIn(paths[0], collector.missing())
+
+    def test_stream_drop_carries_the_text_received(self):
+        def chunks():
+            yield SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason=None,
+                delta=SimpleNamespace(content='=== FILE: a.ts\nx\n=== END FILE\n', tool_calls=None))])
+            raise ConnectionError('reset')
+        with self.assertRaises(llm.StreamInterrupted) as caught:
+            llm._collect(chunks())
+        self.assertIn('=== END FILE', caught.exception.partial)
+
     def test_provider_failure_then_module_retry_reuses_saved_files(self):
         value = deepcopy(SAMPLE_SPEC)
         module = value['modules'][1]

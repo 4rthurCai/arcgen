@@ -27,6 +27,8 @@ class ModelError(RuntimeError):
 class CapacityError(ModelError):
     """A slow proxy 502 or a timeout: the request is too large, so callers shrink it instead of resending."""
 
+    partial = ''  # text a broken stream delivered before failing
+
 
 # Retry policy modeled on deepseek-harness (llm/src/retry-policy.ts): retry empty responses, rate limits,
 # server errors and dropped connections up to 5 times with exponential backoff, symmetric jitter and a capped
@@ -118,11 +120,11 @@ def _collect(stream) -> ChatCompletion:
                             slot['arguments'] += call.function.arguments or ''
                 finish = choice.finish_reason or finish
     except Exception as error:  # noqa: BLE001 - transport errors surface from the HTTP library mid-stream
-        raise StreamInterrupted(f'stream interrupted: {type(error).__name__}: {error}') from error
+        raise StreamInterrupted(f'stream interrupted: {type(error).__name__}: {error}', ''.join(content)) from error
     finally:
         getattr(stream, 'close', lambda: None)()
     if finish is None:
-        raise StreamInterrupted('stream ended without a finish reason')
+        raise StreamInterrupted('stream ended without a finish reason', ''.join(content))
     tools = [ChatCompletionMessageToolCall.model_construct(id=slot['id'] or f'call_{index}', type='function',
         function=Function.model_construct(name=slot['name'], arguments=slot['arguments']))
         for index, slot in sorted(calls.items())]
@@ -134,6 +136,10 @@ def _collect(stream) -> ChatCompletion:
 
 class StreamInterrupted(RuntimeError):
     """The connection dropped mid-stream, or the stream ended without a finish reason."""
+
+    def __init__(self, message: str, partial: str = ''):
+        super().__init__(message)
+        self.partial = partial  # text received before the drop; complete file blocks in it are still usable
 
 
 class ToolsUnsupported(ModelError):
@@ -306,7 +312,9 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         USAGE.add(None, time.monotonic() - started, failed=True)
         log.record("model_error", label=label, error=str(error))
         if _capacity(error):
-            raise CapacityError(f'{label}: proxy capacity/timeout: {error}') from error
+            capacity = CapacityError(f'{label}: proxy capacity/timeout: {error}')
+            capacity.partial = getattr(error, 'partial', '')
+            raise capacity from error
         raise ModelError(f"{label}: request failed: {error}") from error
     seconds = time.monotonic() - started
     USAGE.add(response.usage, seconds)
@@ -351,8 +359,18 @@ def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_p
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     error = None
     for attempt in range(1, attempts + 1):
-        choice = _complete(messages, f"{label} #{attempt}", json_mode=False, max_tokens=max_tokens,
-            slow_retries=slow_retries)
+        try:
+            choice = _complete(messages, f"{label} #{attempt}", json_mode=False, max_tokens=max_tokens,
+                slow_retries=slow_retries)
+        except CapacityError as capacity:
+            # A broken 15-minute stream lost two whole modules on full prestashop c2dbad5266ca. Keep its
+            # complete file blocks, as for a truncated answer; the caller then asks only for what is missing.
+            if preserve_partial and capacity.partial:
+                try:
+                    parse(capacity.partial)
+                except ValueError:
+                    pass
+            raise
         content = (choice.message.content or "") if choice else ""
         try:
             if choice is not None and choice.finish_reason == "length" and not preserve_partial:

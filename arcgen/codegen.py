@@ -124,8 +124,10 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 How the graders run (these rules hold in every module)
 - All hidden tests run one after another against one server and one database that is never reset, and
   tests repeat their set-up steps (the same account may create the same record again). Never assume a
-  table is empty; scope lists, counts and carts to the acting user; keep every seeded account reusable;
-  when an account repeats an identical order, return the existing order instead of adding a row.
+  table is empty; scope lists, counts and carts to the acting user; keep every seeded account reusable.
+  When a user creates a record with the name of one they already have (an address alias, a list name) or
+  repeats an identical order, update and return the existing record instead of adding a second one, unless
+  the source says duplicates are rejected or allowed: two entries with one name fail every strict locator.
 - Each test has 10 seconds for all its steps, and a missing element only shows as that timeout. No polling
   timers, artificial delays, long animations or slow debounces. A control a scenario uses is reachable at
   that step without opening anything the scenario does not open.

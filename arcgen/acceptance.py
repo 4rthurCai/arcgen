@@ -15,7 +15,9 @@ Return only TypeScript. Import {test, expect} from '../harness/acceptance_fixtur
 Exactly one test per assigned scenario, title starts with its scenario ID and a space. Execute EVERY
 Given/When/Then, including UI-created prerequisites, via real browser actions; use test.step with the source
 step ID and Given/When/Then text. Helpers stay in this file. Start each test with page.goto('/').
-Use unique suffixes for UI-created entities. Existing Given accounts/data are already seeded by the app.
+Use the source's literal values for UI-created entities, as graders do: all tests share one database and
+repeat their set-up, so the same account may create the same record again. Existing Given accounts/data
+are already seeded by the app.
 Use exact source names with getByRole/getByLabel/getByPlaceholder({exact:true}); resolve dynamic names
 from the scenario data, scope item controls inside the named item. The same name often appears twice: a
 banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
@@ -34,7 +36,8 @@ asterisks/colons into labels or impose a control type unsupported by either sour
 Do not invent requirements beyond the source; do not weaken source assertions to accommodate an app.
 When a step names the page or list a flow returns to ("returns to Recipez", "Recipez list returns"),
 assert that page's visible heading with exactly that word as the source spells it, even if it looks misspelled.
-Each test has 10 seconds, one worker, zero retries, fresh browser context; database is fresh per suite.
+Each test has 10 seconds, one worker, zero retries, fresh browser context; the database is fresh per
+suite, not per test.
 Clock from source is installed by the fixture. Shared database means each test must create its own mutable
 prerequisites via UI, not depend on another test. No API requests, fetch, evaluate, app source reads, require,
 fixed sleeps, skip/fixme/only/fail, timeout overrides, or swallowed assertion failures.

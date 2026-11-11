@@ -82,6 +82,8 @@ follows the deepseek-harness retry policy: empty
 responses and fast 429/5xx/connection failures retry up to 5 times (exponential 1-16 s, 10% jitter,
 Retry-After honored up to 20 s). A slow 502 or a timeout raises `CapacityError` so callers shrink the
 request; calls that cannot shrink retry it too (JSON calls for spec/vision twice, repair-loop turns once).
+A broken stream keeps the text it delivered; file-generating calls save its complete file blocks before
+shrinking, so only missing files are requested again.
 Acceptance tests are written in units of at most 8 scenarios and split per requirement after a 502.
 
 ## Local environment
