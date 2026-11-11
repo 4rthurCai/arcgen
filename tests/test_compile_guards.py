@@ -122,7 +122,7 @@ class LocalCacheBudgetTest(unittest.TestCase):
             with TemporaryDirectory() as directory, self.subTest(enabled=enabled), \
                     patch.object(agent.config, 'ASSUME_PREFIX_CACHE', enabled), \
                     patch.object(agent, 'Tools', Tools), patch.object(llm, '_complete', side_effect=complete), \
-                    patch.object(llm, 'usage_summary', side_effect=lambda: dict(totals)), \
+                    patch.object(llm, 'thread_usage', side_effect=lambda: dict(totals)), \
                     patch.object(agent.requirements, 'render', return_value=''), patch('arcgen.log.record'):
                 (Path(directory) / '.arcgen').mkdir()
                 tree = type('T', (), {'nodes': {'A': type('N', (), {'scenarios': [1, 2, 3, 4, 5]})()}})()

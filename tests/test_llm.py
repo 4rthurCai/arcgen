@@ -305,3 +305,17 @@ class RateLimitResponseTest(unittest.TestCase):
                 patch.object(llm, '_stream', {}), self.assertRaises(llm.ModelError):
             llm._complete([], 'rate-test')
         self.assertEqual(client.chat.completions.create.call_count, 1 + llm.MAX_RETRIES + 3)
+
+
+class ThreadUsageTest(unittest.TestCase):
+    def test_background_calls_do_not_count_for_this_thread(self):
+        import threading
+        from types import SimpleNamespace
+        start = llm.thread_usage()
+        usage = SimpleNamespace(prompt_tokens=100, completion_tokens=10)
+        worker = threading.Thread(target=lambda: llm.USAGE.add(usage, 1.0))
+        worker.start()
+        worker.join()
+        self.assertEqual(llm.thread_usage()['prompt_tokens'], start['prompt_tokens'])
+        llm.USAGE.add(usage, 1.0)
+        self.assertEqual(llm.thread_usage()['prompt_tokens'], start['prompt_tokens'] + 100)

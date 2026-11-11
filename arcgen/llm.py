@@ -157,15 +157,35 @@ class Usage:
             "cached_prompt_tokens": 0, "reasoning_tokens": 0, "seconds": 0.0}
 
     def add(self, usage, seconds: float, failed: bool = False) -> None:
+        mine = _thread_totals()
         with self.lock:
-            self.totals["calls"] += 1
-            self.totals["failed"] += int(failed)
-            self.totals["seconds"] += seconds
-            if usage is not None:
-                self.totals["prompt_tokens"] += getattr(usage, "prompt_tokens", 0) or 0
-                self.totals["completion_tokens"] += getattr(usage, "completion_tokens", 0) or 0
-                self.totals["cached_prompt_tokens"] += cached_tokens(usage)
-                self.totals["reasoning_tokens"] += reasoning_tokens(usage)
+            for totals in (self.totals, mine):
+                totals["calls"] += 1
+                totals["failed"] += int(failed)
+                totals["seconds"] += seconds
+                if usage is not None:
+                    totals["prompt_tokens"] += getattr(usage, "prompt_tokens", 0) or 0
+                    totals["completion_tokens"] += getattr(usage, "completion_tokens", 0) or 0
+                    totals["cached_prompt_tokens"] += cached_tokens(usage)
+                    totals["reasoning_tokens"] += reasoning_tokens(usage)
+
+
+# Per-thread totals: a loop's budget must not pay for background work (local sample run 32c8728: the single-agent
+# build stopped on budget after two files because concurrent test writing counted against it).
+_THREAD = threading.local()
+
+
+def _thread_totals() -> dict:
+    if not hasattr(_THREAD, "totals"):
+        _THREAD.totals = {"calls": 0, "failed": 0, "prompt_tokens": 0, "completion_tokens": 0,
+            "cached_prompt_tokens": 0, "reasoning_tokens": 0, "seconds": 0.0}
+    return _THREAD.totals
+
+
+def thread_usage() -> dict:
+    """Usage of the model calls made by the current thread."""
+    with USAGE.lock:
+        return dict(_thread_totals())
 
 
 def reasoning_tokens(usage) -> int:

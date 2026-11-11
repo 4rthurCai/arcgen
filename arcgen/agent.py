@@ -28,7 +28,9 @@ Stop as soon as all non-disputed tests pass; finish with any remaining blockers.
 # cross-module seams, and a broken stream loses one short turn instead of a whole module).
 SOLO = ('You are the only engineer on this full-stack TypeScript web application: you write every module file, '
     'so keep pages, routes and shared state consistent with each other.\n\n' + codegen.CONVENTIONS.split('\n\n', 1)[1])
-BUILD_RULES = """Build the whole application with tools, module by module, starting with the shared Layout and
+BUILD_RULES = """The compiler-owned API is described above: start writing in your first turn, and read a
+compiler file only when you need an exact signature it does not give.
+Build the whole application with tools, module by module, starting with the shared Layout and
 the backend routes the pages call. Write each listed file with write_file, one or two files per turn, and keep
 each file under about 400 lines (move parts into helper components under that module's components folder).
 The UI tests run automatically once every file is written, so do not call run_tests while building. When all
@@ -45,7 +47,7 @@ def _inline(state, digest):
 
 
 def _spent(start, assumed=0):
-    used = {k:llm.usage_summary()[k]-v for k,v in start.items()}
+    used = {k:llm.thread_usage()[k]-v for k,v in start.items()}
     used['cached_prompt_tokens'] += assumed
     return used
 
@@ -73,7 +75,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     # Steps are cheap once the history is cached; the budget and the deadline are the real limits
     # (Lite prestashop 537fd0a88308 hit 84 steps with half its budget left).
     budget, max_steps = .06 * scenarios, min(150, 30 + 3 * scenarios)
-    started, usage, step, last_prune, last_prompt = time.monotonic(), llm.usage_summary(), 0, -20, 0
+    started, usage, step, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), 0, -20, 0
     assumed = 0  # prefix-cache tokens the provider did not report (ARC_ASSUME_PREFIX_CACHE, local only)
     failures, findings = _inline(state, state.digest(initial)), state.spill(evidence)
     if session and session.get('messages'):
@@ -101,7 +103,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         if pruned:
             prune(messages)
             last_prune = step
-        before = llm.usage_summary()
+        before = llm.thread_usage()
         try:
             cap = min(12000, max(512, int((budget-cost(used)) / .000008)))
             try:
@@ -111,7 +113,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
                 for message in messages:
                     message.pop('reasoning_content', None)
                 choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(600,remaining()-10)), slow_retries=1)
-            after = llm.usage_summary()
+            after = llm.thread_usage()
             prompt = after['prompt_tokens'] - before['prompt_tokens']
             if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
                 assumed += min(prompt, last_prompt)  # the previous request is a prefix of this one
@@ -163,7 +165,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         state.run_tests()
     if state.passed():
         reason = 'passed'
-    used = {k:llm.usage_summary()[k]-v for k,v in usage.items()}
+    used = {k:llm.thread_usage()[k]-v for k,v in usage.items()}
     report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'usage':used,
         'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)),
         'budget_cny':budget, 'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
@@ -184,7 +186,7 @@ def build(output, spec, tree, descriptions, remaining):
     messages = [{'role':'system', 'content':SOLO + '\nGlobal spec:\n' + json.dumps(spec) + '\n' + BUILD_RULES},
         {'role':'user', 'content':'Work orders, one per module (each lists its files, requirements, exact names '
             'and screenshot facts):\n\n' + orders + '\n\nFiles to write:\n' + '\n'.join(targets)}]
-    started, usage, keep_reasoning, nudges, last_prune, last_prompt = time.monotonic(), llm.usage_summary(), True, 0, -20, 0
+    started, usage, keep_reasoning, nudges, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), True, 0, -20, 0
     reason, step = 'step_limit', 0
     for step in range(1, max_steps + 1):
         left = state.placeholders()
@@ -203,7 +205,7 @@ def build(output, spec, tree, descriptions, remaining):
         if pruned:
             prune(messages)
             last_prune = step
-        before = llm.usage_summary()
+        before = llm.thread_usage()
         try:
             try:
                 choice = llm._complete(messages, f'build:{step}', False, 16000, SCHEMA,
@@ -218,7 +220,7 @@ def build(output, spec, tree, descriptions, remaining):
             reason = 'tools_unsupported' if isinstance(error, llm.ToolsUnsupported) else 'model_error'
             log.record('build_stopped', reason=reason, error=str(error))
             break
-        last_prompt = llm.usage_summary()['prompt_tokens'] - before['prompt_tokens']
+        last_prompt = llm.thread_usage()['prompt_tokens'] - before['prompt_tokens']
         message = choice.message.model_dump(exclude_none=True)
         message = {k:v for k,v in message.items() if k in {'role','content','tool_calls','reasoning_content'}}
         if keep_reasoning:

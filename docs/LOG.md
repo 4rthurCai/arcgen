@@ -1462,3 +1462,19 @@ Throughput: our spec call streamed alone at 184 tokens/s; module and test calls 
 step) with two test writers beside it. Its first build already passes most of its own tests, so it needs one to
 three repair rounds; ours started at 6-28/86 and needed the whole remaining time.
 Change: in single-agent mode, test generation runs two units at a time beside the build session.
+
+## Why our first version is weak, and a single-agent smoke run (2026-11-11)
+
+Initial own results before any repair: b3ec25e 6/86, e53713a 28/86 (cirno: 63-72 of 86/87). Grouped failures:
+- Whole modules missing after broken streams: e53713a's product module (24 tests could not open a product page,
+  9 more found no Add to cart) and checkout in both runs; everything downstream (cart, checkout) fails with them.
+- Seams between modules on shared controls: b3ec25e's tests found no Sign in button in Global navigation (16),
+  no Email field in the Sign in region (8), no Cart link in navigation; e53713a no Sign in in the banner (6).
+- Product pages that did not show the product heading (b3ec25e, 22 tests), strict-mode duplicates (9),
+  missing home regions (Popular Products, Carousel), non-numeric Product count.
+Single-agent mode addresses the first two directly.
+Local smoke run of 32c8728 on the course sample (9 scenarios, teammate key): the build stopped on budget after
+7 steps and 2 files, because its budget used global usage and concurrent test writing counted against it (its
+own calls cost about 0.15 of 0.41 CNY). One turn spent 12.7K reasoning tokens on two route files; six turns
+read compiler files first. Fixes: per-thread usage for the build and repair budgets; the build is told to
+start writing in its first turn.
