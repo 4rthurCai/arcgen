@@ -1,6 +1,6 @@
 # PLAN
 
-## 0. Current instruction (harness context and evidence, 2026-11-12)
+## 0. Current instruction (time for repair, 2026-11-12)
 
 Goal: a broadly high score on all six full tasks (the overall board scores one submission over all of them),
 from general rules and deterministic checks, never from task-specific test suites. The user runs the
@@ -13,6 +13,7 @@ Platform state (full tasks, `dist/` keeps the newest package and 4151db8):
 | 4151db8 | prestashop | 79/86 | 6.13 | 136 | fixed since: duplicate rows, headings, keyboard submenu |
 | 2877fa1 | stackoverflow | 31/66 | 6.45 | 84 | 25 tests: Layout region named like a form field (strict mode) |
 | 2877fa1 | ctrip | 70/152 | 10.48 | 123 | ~70 tests: password input without the declared textbox role |
+| ce95c02 | ctrip | 123/152 | 6.81 | 180 | repair stopped at the deadline after 38 steps; 23 timeouts in booking, contacts, invoices, vouchers |
 | cirno | ctrip / stackoverflow / prestashop | 148 / 65 / 81 | 5.9-6.3 | 87-92 | |
 
 Previous package 97ff152 (unmeasured) added, since 2877fa1:
@@ -23,19 +24,14 @@ Previous package 97ff152 (unmeasured) added, since 2877fa1:
 - the app session (build and repair) reasons at effort high, turns may use 32K tokens, the build budget is
   0.07 CNY per scenario and the deadline 180 min (97ff152).
 
-The user has not run the current package and authorized broad improvements before the next platform test,
-without being restricted to the earlier plan. This round: deduplicate the single-agent build prompt;
-preserve working state and recoverable history during compaction; recover from truncated responses and
-context overflow; detect ineffective repeated calls; fix evidence collisions, false stalls and cache-budget
-accounting. Preserve source scenarios, exact names, page/owner bindings and screenshot facts. Check offline,
-log and commit one round, then package.
-No paid model calls or formal benchmark execution are authorized for this round. Leave reasoning/budget
-settings unchanged so the next platform run measures the current settings plus these deterministic fixes.
+ce95c02 (context checkpoints, truncation recovery, deduplicated build prompt; LOG) ran full ctrip as
+809c8f847104: 123/152, 6.81 CNY, score 98.61. Time is now the limit: vision 7 min, spec 15, build 75 at high
+effort, first full suite 10 (575 s of a 600 s cap), then the repair ran 38 steps and 3 full suites before the
+180 min deadline. The current round gives repair time: deadline 240 min, 3 s action/assertion timeouts so a
+failing test costs less, and a 900 s suite cap. Settings for reasoning and budgets stay.
 
-After this round: read the user's next platform result. Check build time and cost against the deadline and
-budget, whether the build stopped early, and the largest failure groups. Use the new prompt-size, compaction,
-recovery and repeat-reminder counters when diagnosing time/cost. Compare with cirno. Not yet run with
-single-agent mode: 12306, bookstack, keep.
+Next: read the next platform result (repair steps, full-suite runs, stop reason, own vs hidden pass counts).
+Not yet run with single-agent mode: 12306, bookstack, keep.
 
 ## 1. Next rounds (draft; section 0 decides)
 

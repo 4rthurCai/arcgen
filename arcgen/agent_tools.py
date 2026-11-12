@@ -147,7 +147,7 @@ class Tools:
 
     def run_tests(self, grep=None):
         self.serial += 1
-        result = acceptance.run(self.output, self.tree, self.serial, grep, self.dirty, max(1,min(600,self.remaining()-10)))
+        result = acceptance.run(self.output, self.tree, self.serial, grep, self.dirty, max(1,min(acceptance.SUITE_SECONDS,self.remaining()-10)))
         self.dirty = bool(result.get('build_error'))
         self.partial = bool(grep)
         if not grep:  # only full-suite runs that fail to improve the best count as a stall

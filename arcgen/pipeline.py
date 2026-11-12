@@ -201,7 +201,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
             report.stage('agent', skipped=True, reason='no executable tests', install=browser_ready)
             return
         initial = acceptance.run(output, tree, 'initial', rebuild=built['build_exit'] != 0,
-            timeout=max(1,min(600,remaining()-20)))
+            timeout=max(1,min(acceptance.SUITE_SECONDS,remaining()-20)))
         report.stage('acceptance_initial', **initial)
         checker = agent.Tools(output, spec, tree, initial, remaining)
         evidence = {'checks':_guarded(checker.check)}

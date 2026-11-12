@@ -55,7 +55,7 @@ TURN_MAX_TOKENS = 32000
 # about 150K tokens and every prune breaks the prompt cache and makes the model re-read what it wrote.
 TURN_IDLE_SECONDS = 240
 BUILD_PRUNE_TOKENS = 400000
-# Stop writing with 30% of the run left (54 of 180 min): the initial tests and the repair need that time.
+# Stop writing with 30% of the run left (72 of 240 min): the initial tests and the repair need that time.
 BUILD_RESERVE_SECONDS = .3 * config.DEADLINE_SECONDS
 
 

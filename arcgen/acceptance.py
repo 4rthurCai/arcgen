@@ -50,15 +50,20 @@ fixed sleeps, skip/fixme/only/fail, timeout overrides, or swallowed assertion fa
 '''
 
 
+# Cap for one full-suite run: 152 ctrip tests needed 575 s with 5 s action timeouts.
+SUITE_SECONDS = 900
+
+
 def setup(output):
     harness, e2e = output / '.arcgen/harness', output / '.arcgen/e2e'
     harness.mkdir(parents=True, exist_ok=True)
     e2e.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(Path(__file__).with_name('acceptance_fixture.cjs'), harness / 'acceptance_fixture.cjs')
-    # actionTimeout: a missing element fails within 5 s naming its locator, instead of a bare 10 s test timeout.
+    # actionTimeout: a missing element fails within 3 s naming its locator, instead of a bare 10 s test timeout.
+    # 3 s, not 5: a full ctrip run with 79 failures took 575 of its 600 s cap, and the local app answers in ms.
     (harness / 'acceptance.config.cjs').write_text("module.exports = {testDir:'../e2e', timeout:10000, "
-        "expect:{timeout:5000}, workers:1, retries:0, fullyParallel:false, reporter:'json', "
-        "use:{baseURL:process.env.ARC_TEST_URL, headless:true, actionTimeout:5000}, outputDir:'../test-results'};\n")
+        "expect:{timeout:3000}, workers:1, retries:0, fullyParallel:false, reporter:'json', "
+        "use:{baseURL:process.env.ARC_TEST_URL, headless:true, actionTimeout:3000}, outputDir:'../test-results'};\n")
 
 
 def command(output, extra, target, env=None, timeout=600):

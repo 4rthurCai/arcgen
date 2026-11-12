@@ -68,7 +68,7 @@ The final repair loop can edit the union of module-owned paths. Compiler-owned f
 Every passing own test also fails when its final page, or any page it acted on (checked before every locator
 action), has a link and a button sharing a name in one section, a field label equal to a container aria-label,
 two named items with one name, or two regions with one name in one container (fixture strict-mode guard);
-actions time out after 5 s.
+actions and assertions time out after 3 s, and one full suite run may take 15 min.
 A write reports esbuild parse errors at once; a full run that fails to build, start or execute its test runner
 is not counted as a stall. Identical writes do not dirty a tested snapshot. It has no shell, no access outside
 the output and no access to independent repro scripts.

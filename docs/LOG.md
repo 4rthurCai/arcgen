@@ -1708,3 +1708,20 @@ initially blocked the localhost listener; the suite ran successfully outside it.
 run, no formal benchmark execution: real model tokens 0, cost 0 CNY; app-generation time and hidden pass rate
 not measured (no generation report.json). Package this commit with scripts/package_agent.py and retain it
 alongside the last platform-verified 4151db8 package; no generated outputs need cleanup.
+
+
+## Full ctrip with ce95c02: 123/152, 6.81 CNY, stopped at the deadline (2026-11-12)
+
+Run 809c8f847104: 123/152 (80.9%), score 98.61, 180 min, 38.4M tokens, 6.81 CNY (2877fa1: 70/152, 10.48 CNY).
+The package carried the password role, per-action guard, strict test locators, high effort and ce95c02's
+context work together, so the gain cannot be split between them.
+Stages: vision 419 s, spec done at 1305 s (one rejected candidate and a broken stream), build done at 5806 s
+(111 steps, 69 writes, 57 edits, estimated 2.95 CNY of 10.64), first full suite 73/152 at 6390 s (575 s, cap
+600 s), repair 38 steps / 3 full suites / 3106 s of model time, stopped by the deadline at 10792 s. Repair
+usage: 7.1M prompt tokens (7.0M cached), 40K completion: about 0.85 CNY for the whole loop.
+Hidden failures: 23 bare timeouts in booking (3.2, 3.8, 3.9, 3.10), contacts (5.6, 5.7, 5.12, 5.17), invoice
+titles (5.9, 5.13), traveler validation (5.3), status history (7.7), all of reimbursement (8.1-8.4) and the
+entry page (1.1); 5 textVisible misses (3.1, 4.4, 6.2, 6.3, 7.3); 1 strict-mode hit where Search flights and
+Update results were both visible for a "may be either" control (2.14).
+Changes: deadline 240 min (repair is cheap per minute), Playwright action and assertion timeouts 3 s (a
+failing test cost ~5 s each), suite cap 900 s in both the initial run and run_tests.

@@ -20,8 +20,9 @@ STREAM = os.getenv("ARC_STREAM", "1") != "0"
 # Whole-run wall clock budget; repair rounds stop starting new work after it. The platform states no time
 # limit (cirno has none; its full runs take 85-92 min). Full prestashop c2dbad5266ca stopped its repair loop at
 # 100 min with 22 own failures, a full test run taking 4-7 min, and only 1.33 of its 5.16 CNY budget spent.
-# 180 min since the app session thinks at high effort (2026-11-12); full runs so far took 84-150 min.
-DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "180")) * 60
+# 240 min: at high effort full ctrip 809c8f847104 built for 75 min and its repair stopped at the 180 min deadline
+# after 38 steps and 3 full test runs, while those 38 steps cost only about 0.85 CNY. The platform states no limit.
+DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "240")) * 60
 # Reasoning effort: the session that writes and repairs the app thinks hard, as cirno's does (dsh provider
 # `reasoningEfforts`); spec, vision and test authoring stay low.
 AGENT_REASONING = os.getenv("ARC_AGENT_REASONING", "high")
