@@ -1,0 +1,135 @@
+# 现有架构
+
+当前架构分为两层：Python 需求编译器，以及它生成的 React + Express + SQLite 应用。
+默认模式是一个 Agent 完成全部业务代码，并在同一会话中继续修复。
+
+## 编译器主流程
+
+主流程由 [main.py](../main.py) 和 [pipeline.py](../arcgen/pipeline.py) 编排。
+下图展示正常执行路径；依赖安装在后台进行，测试生成与业务代码生成并行。
+
+```mermaid
+flowchart TD
+    IN["输入目录<br/>requirements.yaml + 参考截图"]
+    ENTRY["main.py → pipeline.py<br/>初始化模板、编排流程"]
+
+    subgraph SPEC["1. 需求理解与契约"]
+        REQ["requirements.py<br/>加载需求树与场景"]
+        VIS["vision.py<br/>提取截图事实并缓存"]
+        SP["spec.py<br/>生成全局 Spec"]
+        VALID["确定性校验与修复<br/>contract / navigation / page_contract<br/>spec_doctor / bindings"]
+        CONTRACT["spec.json<br/>表结构、种子数据、模块归属<br/>页面、API、UI 绑定、URL 状态"]
+    end
+
+    subgraph GEN["2. 应用生成与测试生成并行"]
+        SCAF["scaffold.py + template/<br/>生成固定基础设施与业务占位文件"]
+        MODE{"ARC_SINGLE_AGENT"}
+        SOLO["默认 = 1：agent.build<br/>一个会话编写所有模块<br/>推理强度 high"]
+        MULTI["设为 0：codegen.py<br/>并行生成模块 + 编译修复"]
+        TESTGEN["acceptance.py + locators.py<br/>从需求与截图生成 Playwright 测试<br/>按声明角色和原文名字精确定位"]
+        NORM["写入时规范化<br/>imports / forms：noValidate、<br/>密码框 role=textbox；esbuild 语法检查"]
+    end
+
+    subgraph VERIFY["3. 验证与修复"]
+        BUILD["checks.py<br/>构建 + 启动冒烟检查"]
+        TEST["acceptance.run<br/>新数据库执行 UI 测试<br/>每步操作前检查重名冲突"]
+        EVIDENCE["失败证据<br/>失败步骤、页面快照、API 错误<br/>补充静态检查与浏览器检查"]
+        FIX["agent.run + agent_tools.py<br/>读取、搜索、编辑业务代码"]
+        STOP["结束修复<br/>通过 / 停滞 / 预算或时间限制等<br/>必要时恢复最佳版本"]
+    end
+
+    OUT["最终构建与冒烟检查<br/>输出可部署应用"]
+    LOG[".arcgen/<br/>Spec、测试、执行证据<br/>trace.jsonl、report.json"]
+
+    IN --> ENTRY --> REQ
+    REQ --> VIS
+    REQ --> SP
+    VIS --> SP
+    SP --> VALID --> CONTRACT
+    CONTRACT --> SCAF --> MODE
+    MODE --> SOLO
+    MODE --> MULTI
+    REQ --> TESTGEN
+    VIS --> TESTGEN
+    SOLO --> NORM
+    MULTI --> NORM
+    FIX -->|"写入修改，重建并复测"| NORM
+    NORM --> BUILD
+    BUILD --> TEST
+    TESTGEN --> TEST
+    TEST -->|"存在失败且仍可修复"| EVIDENCE
+    EVIDENCE --> FIX
+    TEST -->|"通过或满足停止条件"| STOP
+    STOP --> OUT
+    OUT --> LOG
+    SOLO -. "保留会话上下文" .-> FIX
+```
+
+所有模型调用统一经过 [llm.py](../arcgen/llm.py)，负责流式响应、重试、用量统计和调用记录；
+[config.py](../arcgen/config.py) 管理模型、推理强度、并发、时间及预算配置。
+写代码和修复的会话用推理强度 high（`ARC_AGENT_REASONING`），Spec、截图识别和写测试用 low（`ARC_REASONING`）；
+平台拒绝 high 时自动退回 low。整个运行的时限默认 180 分钟，写代码阶段最晚在剩余 30% 时停下。
+会话历史过长时会裁剪：旧的工具结果、文件内容、编辑参数和推理内容换成占位文字；进入修复阶段前先裁剪一次。
+日志和报告在执行过程中持续写入。没有可执行测试时会跳过修复；编译中途失败时保留部分应用，入口仍返回 0。
+
+## 生成应用的运行架构
+
+应用基础设施来自 [scaffold.py](../arcgen/scaffold.py) 和 [template/](../arcgen/template/)。
+蓝色节点是编译器生成或模板提供的基础设施，橙色节点是模型可编辑的业务代码。
+
+```mermaid
+flowchart LR
+    USER["浏览器"]
+    DEPLOY["deploy.sh<br/>安装依赖 → 构建 → 启动"]
+
+    subgraph FE["前端：React + TypeScript + Vite"]
+        APP["App.tsx + router<br/>页面路由与组件挂载"]
+        LAYOUT["Layout<br/>共享布局与导航"]
+        PAGE["业务 Pages / Widgets<br/>表单、列表、卡片及其操作"]
+        API["api.ts<br/>统一请求 + useDataVersion"]
+        APP --> LAYOUT
+        APP --> PAGE
+        LAYOUT --> API
+        PAGE --> API
+        API -. "写入成功后通知重新取数" .-> PAGE
+        API -. "同步共享数据" .-> LAYOUT
+    end
+
+    subgraph BE["后端：Node.js + Express"]
+        SERVER["server.ts / app.ts<br/>监听 PORT、托管前端静态文件"]
+        REGISTER["register.ts<br/>注册业务 API"]
+        ROUTES["routes/*.ts<br/>各模块业务逻辑"]
+        SESSION["session.ts<br/>按需生成认证支持"]
+        INIT["数据库初始化<br/>schema.sql + seed.json"]
+        SERVER --> REGISTER --> ROUTES
+        ROUTES --> SESSION
+        SERVER --> INIT
+    end
+
+    DB[("SQLite<br/>DATABASE_URL")]
+
+    USER --> APP
+    API -->|"同源 HTTP /api + Cookie"| SERVER
+    DEPLOY --> SERVER
+    SERVER -. "提供构建后的前端资源" .-> USER
+    ROUTES --> DB
+    INIT --> DB
+
+    classDef compiler fill:#e8f0fe,stroke:#4285f4,color:#174174;
+    classDef model fill:#fff3e0,stroke:#ef8c00,color:#763f00;
+    class APP,API,SERVER,REGISTER,SESSION,INIT,DEPLOY compiler;
+    class LAYOUT,PAGE,ROUTES model;
+```
+
+## 关键边界
+
+- **Spec 是跨模块契约**：共享状态通过声明的 URL 参数传递，数据变化通过 `useDataVersion()` 通知。
+- **文件归属明确**：模型只能编辑模块所属的页面、组件和后端路由；编译器拥有的文件不能被模型修改。
+- **测试与实现分别生成**：修复 Agent 看不到测试源码，只能读取失败证据；自生成测试通过不等于隐藏测试通过。
+- **自生成测试按最严格的评测写法定位**：需求写了 `"Name"(role=x)` 就只按这个角色找；原文名字用精确字符串，
+  不用正则；`.or()` 只用在需求允许两种角色的地方。测试每做一步操作前都会检查页面上的重名冲突
+  （同名链接和按钮、字段标签与区域同名、同名条目或区域），这类冲突在评测里会触发严格模式错误。
+- **能确定的事交给代码**：写入文件时自动给表单加 `noValidate`、给密码框加 `role="textbox"`、修正库文件的导入路径，
+  并立即报告语法错误；不依赖模型记住这些规则。
+- **全量测试决定最佳快照**：选定测试只提供诊断信息，预算、时间和停滞条件控制修复退出，必要时恢复最佳版本。
+- **输出可独立部署**：输出根目录包含 `package.json`、`deploy.sh`、`frontend/` 和 `backend/`；应用启动时自行初始化数据库并加载种子数据。
