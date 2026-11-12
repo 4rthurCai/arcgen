@@ -21,8 +21,9 @@ are already seeded by the app.
 Use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with exactly getByRole(x, {name, exact:true}), as graders do (a "Password"(role=textbox)
 field too), never by label, placeholder or text. Without a declared role, an entry in a navigation landmark, menu
-or dropdown that opens a page is a link, a control inside a record or a form is a button even if it opens a page,
-and a field is getByLabel. Resolve dynamic names from the scenario data, scope item controls inside the named item. The same name often appears twice: a
+or dropdown that opens a page is a link, every other control (Add item, View details, a record's actions) is a
+button even if it opens a page, and a field is getByLabel. A phrase a Then says is shown, quoted or not, is
+getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from the scenario data, scope item controls inside the named item. The same name often appears twice: a
 banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
 Scope every action to the container the step names (getByRole('banner'), the named region/form/dialog,
 getByRole('navigation', {name})), never .first()/.nth(). Where the source allows alternatives ("X or Y",

@@ -40,6 +40,29 @@ class LibImportTest(unittest.TestCase):
                 self.assertEqual(self.fix(path, body), body)
 
 
+    def test_used_but_unimported_lib_symbols_are_imported(self):
+        # Full ctrip 809c8f847104: ContactsPage rendered <Link> without importing it and crashed at runtime.
+        body = ('import { useEffect } from "react";\nimport { api, useDataVersion } from "../lib/api";\n\n'
+                'export default function A() {\n  const [x] = useState(0);\n  useEffect(() => navigate("/"), []);\n'
+                '  return <Link to="/new">Add</Link>;\n}\n')
+        fixed = imports.add_missing_lib_imports('frontend/src/pages/A.tsx', body, self.out)
+        self.assertIn('import { useEffect, useState } from "react";', fixed)
+        self.assertIn('import { Link, navigate } from "../lib/router";', fixed)
+        self.assertEqual(fixed.count('lib/api'), 1)  # already imported names are not repeated
+        self.assertEqual(imports.add_missing_lib_imports('frontend/src/pages/A.tsx', fixed, self.out), fixed)
+
+    def test_existing_lib_import_is_extended_and_local_names_are_left_alone(self):
+        body = ('import { navigate } from "../../lib/router";\nimport type { Row } from "../../lib/types";\n'
+                'function useSession() { return null; }\nconst x = obj.api(1);\n'
+                'export default function W() { useSession(); return <Link to="/">Home</Link>; }\n')
+        fixed = imports.add_missing_lib_imports('frontend/src/components/w/W.tsx', body, self.out)
+        self.assertIn('import { navigate, Link } from "../../lib/router";', fixed)
+        self.assertNotIn('lib/session', fixed)  # declared locally; and that lib file does not exist here
+        self.assertNotIn('import { api }', fixed)  # a method call is not the lib function
+        self.assertEqual(imports.add_missing_lib_imports('frontend/src/components/w/W.tsx', fixed, self.out), fixed)
+        self.assertEqual(imports.add_missing_lib_imports('backend/src/routes/a.ts', body, self.out), body)
+
+
 class CompileProgressTest(unittest.TestCase):
     def test_a_repair_that_adds_errors_is_undone(self):
         spec = {'modules': [{'id': 'a', 'pages': [{'route': '/', 'component': 'APage'}]},

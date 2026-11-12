@@ -52,11 +52,15 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   so no region, section or nav shown with a form (Layout's side widgets included) has a field's name.
   Password fields are type="password" with role="textbox" (sources declare them textboxes; a bare password
   input has no role). A field declared (role=textbox) is never type="number" (spinbutton) or type="search"
-  (searchbox); a (role=searchbox) field is type="search". Dropdowns are native <select>. Radio groups are
+  (searchbox); a (role=searchbox) field, or one the source calls a search box, is type="search". Dropdowns
+  are native <select>. Radio groups are
   <div role="radiogroup" aria-label="..."> containing labelled radio inputs. A radio's or checkbox's
   <label> holds only its option name (an address alias, a method name, "Terms and conditions"); its address,
   price, description or link goes in a sibling outside the <label>, because tests match the whole name.
-- Navigation uses <Link to> (anchors with href); actions use <button type=...>.
+- An entry in a navigation landmark, menu or dropdown that opens a page is a <Link to> (an anchor with
+  href). Every other control is a <button type=...>, even one that opens a page, form or dialog (Add item,
+  View details, Edit): <button onClick={() => navigate("/items/new")}>. Tests click page actions as buttons
+  and menu entries as links.
 - Text the requirements say is visibly displayed (the signed-in user's name, an item title, a count) is
   the whole text of its own element, e.g. <span>{user.name}</span>. Put avatar initials, icons and badges
   in SIBLING elements, never inside that element: tests match the exact text of one element.
@@ -141,7 +145,9 @@ How the graders run (these rules hold in every module)
   the source says duplicates are rejected or allowed: two entries with one name fail every strict locator.
 - Each test has 10 seconds for all its steps, and a missing element only shows as that timeout. No polling
   timers, artificial delays, long animations or slow debounces. A control a scenario uses is reachable at
-  that step without opening anything the scenario does not open.
+  that step without opening anything the scenario does not open. When one scenario opens an entry directly
+  ("Open Help and follow Contact") and another reaches it through a parent menu ("open Tools, then Help"),
+  the entry is top-level and always visible, and opening the parent does not hide it.
 - Multi-step flows (a wizard, a checkout): every visitor, signed in or not, starts at step 1 with its
   control shown. Advance only when the user activates the current step's declared control; never skip a
   step and never complete one automatically from defaults or saved data. "Continue if that step is not
@@ -155,8 +161,16 @@ How the graders run (these rules hold in every module)
   a route change caused by the same trigger). Popups close when focus leaves them as well as on outside clicks.
 - A value a scenario's Then names (a code, number, status, short phrase) is the whole text of its own
   element; labels, units and separators sit in sibling elements: <span>Status</span> <span>Open</span>,
-  never "Status: Open". Words a Then attaches to a value ("including tax") are shown next to it. Keep the
+  never "Status: Open", unless the source writes label and value as one phrase ("Seats: 2"), which is then
+  one element's whole text. Words a Then attaches to a value ("including tax") are shown next to it. Keep the
   source's case for state words. Named regions and amounts keep their own rule above.
+- A phrase a requirement says is shown, displayed, listed or visible, quoted or not ("displays Late fees and
+  Refund rules notices", "with Keep receipts"), is the whole text of one element, letter for letter: no added
+  period, never expanded into a sentence ("Late fees: charged after ..."); explanations go in a sibling
+  element. A control a step activates by its text ("activate Paris - Rome within Recent searches") has exactly
+  that text as its name, separators included.
+- A naming pattern the source gives records of a kind ("Record <name>", "Item <title>") applies to every list
+  showing those records, including selections, search results and summaries on other pages.
 - A named region or amount is rendered everywhere its name applies: detail pages, dialogs, every card and
   row. Everything the source lists for a page goes inside that page's region, not beside it. A control the
   source says a region exposes or offers, or that a step uses in it ("Click Oldest in Item list"), sits
@@ -265,7 +279,8 @@ class _Collector:
             (self.allowed_paths is None or path in self.allowed_paths) and
             (not self.components_only or path.startswith(f"frontend/src/components/{self.module['id']}/")))
         for path, body in list(accepted.items()):
-            body = accepted[path] = forms.add_no_validate(path, imports.fix_lib_imports(path, body, self.output))
+            body = accepted[path] = forms.add_no_validate(path, imports.add_missing_lib_imports(path,
+                imports.fix_lib_imports(path, body, self.output), self.output))
             if path.startswith('frontend/') and Path(path).suffix in {'.ts', '.tsx', '.js', '.jsx'}:
                 invalid = lint.interop_problems(body, path)
                 if invalid:

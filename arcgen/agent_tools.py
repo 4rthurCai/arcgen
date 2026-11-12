@@ -108,8 +108,9 @@ class Tools:
 
     def write_file(self, path, content):
         target = self.path(path, write=True)
-        # The same normalisation module generation applies: compiler lib import depth, noValidate forms.
-        content = forms.add_no_validate(path, imports.fix_lib_imports(path, content, self.output))
+        # The same normalisation module generation applies: lib import depth and missing lib imports, noValidate forms.
+        content = forms.add_no_validate(path, imports.add_missing_lib_imports(path,
+            imports.fix_lib_imports(path, content, self.output), self.output))
         problems = lint.interop_problems(content, path)
         if problems:
             raise ValueError('\n'.join(problems))

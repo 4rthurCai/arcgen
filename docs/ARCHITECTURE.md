@@ -27,7 +27,7 @@ flowchart TD
         SOLO["默认 = 1：agent.build<br/>一个会话编写所有模块<br/>推理强度 high"]
         MULTI["设为 0：codegen.py<br/>并行生成模块 + 编译修复"]
         TESTGEN["acceptance.py + locators.py<br/>从需求与截图生成 Playwright 测试<br/>按声明角色和原文名字精确定位"]
-        NORM["写入时规范化<br/>imports / forms：noValidate、<br/>密码框 role=textbox；esbuild 语法检查"]
+        NORM["写入时规范化<br/>imports：导入路径、补缺失导入<br/>forms：noValidate、密码框 role=textbox<br/>esbuild 语法检查"]
     end
 
     subgraph VERIFY["3. 验证与修复"]
@@ -133,7 +133,7 @@ flowchart LR
 - **自生成测试按最严格的评测写法定位**：需求写了 `"Name"(role=x)` 就只按这个角色找；原文名字用精确字符串，
   不用正则；`.or()` 只用在需求允许两种角色的地方。测试每做一步操作前都会检查页面上的重名冲突
   （同名链接和按钮、字段标签与区域同名、同名条目或区域），这类冲突在评测里会触发严格模式错误。
-- **能确定的事交给代码**：写入文件时自动给表单加 `noValidate`、给密码框加 `role="textbox"`、修正库文件的导入路径，
+- **能确定的事交给代码**：写入文件时自动给表单加 `noValidate`、给密码框加 `role="textbox"`、修正库文件的导入路径、补上漏掉的导入（Vite 构建不做类型检查，漏导入会让页面运行时白屏），
   并立即报告语法错误；不依赖模型记住这些规则。
 - **全量测试决定最佳快照**：选定测试只提供诊断信息，预算、时间和停滞条件控制修复退出，必要时恢复最佳版本。
   构建、启动和测试运行器错误不计作业务修复停滞，仍受总步数、预算和时间限制。

@@ -1746,3 +1746,32 @@ Shared helper conventions across tasks: field = getByLabel(name, exact); action 
 region/dialog/tab/radio/checkbox/status by role and exact name; named records ("Record <name>" as listitem,
 row or group in ctrip; "Product <name>" regions in prestashop); textVisible = visible getByText(exact) inside
 a region; alertText = role alert filtered by text.
+
+## ctrip 809c8f847104: the 29 hidden failures read against the public suite (2026-11-12)
+
+Each failing test was read in code-philia/arc-bench (ctrip/tests) and compared with the generated source via
+the run's workspace API. A bare "Test timeout" can also be an assertion that never holds: the official expect
+timeout equals the 10 s test timeout. Causes, grouped by what is general:
+- Missing import, page crashes at runtime (5: contacts 5.6, 5.7, 5.12 x2, 5.17). ContactsPage rendered <Link>
+  without importing it; Vite builds without a typecheck. Fix: imports.add_missing_lib_imports adds React hooks
+  and lib symbols a frontend file uses but never imports, on every write and edit (deterministic).
+- Page action rendered as a link (5: invoice titles 5.9 x3, 5.13 x2; contacts too): "Add invoice title" and
+  "Add contact" were <Link>s to form pages, the graders click button(page, 'Add ...'); "Add traveler" and "Add
+  address" were buttons and passed. Graders' convention in every helper: entries in a navigation landmark or
+  menu are links, every other control is a button even if it opens a page (cirno's test rule). CONVENTIONS
+  said "navigation uses Link", which the model read as "anything that navigates". Rule rewritten; the test
+  writer now says the same.
+- Menu entry reachable only through another menu (6: vouchers 8.1-8.4). "More services" lived inside the
+  Flights dropdown; the voucher helper clicks More services directly, the airport helper clicks Flights first.
+  Rule: an entry one scenario opens directly and another through a parent is top-level and always visible.
+- Phrase rendered as a sentence or with punctuation (5: 3.1 "Power banks: spare lithium ...", 3.8 and 4.4
+  "Unpaid orders are cancelled when the timer expires." with a period, 6.3, 7.3): the graders' textVisible is
+  getByText(exact) among visible elements. The source states these phrases unquoted ("displays Power banks and
+  Baggage allowance notices"). Rule: a phrase a requirement says is shown is one element's whole text, letter
+  for letter; a control activated by its text ("activate Shanghai - Beijing", 7.7) has exactly that name.
+- Record naming not applied to every list (2: 3.2, 3.10). Selected passengers were plain <li>; the source's
+  "Record <identity>" pattern applies there too ("contains exactly those two named records"). Rule added.
+- Search box missing (1: 1.1). The source says "a search box" in prose; the graders find
+  getByRole('searchbox'). Rule: a field the source calls a search box is type="search".
+- Not yet explained: 5.3 alert inside Add traveler, 3.9 flight number on the payment page, 6.2 values, 2.14
+  (Search flights and Update results both visible, existing one-alternative rule).

@@ -30,6 +30,11 @@ effort, first full suite 10 (575 s of a 600 s cap), then the repair ran 38 steps
 180 min deadline. The current round gives repair time: deadline 240 min, 3 s action/assertion timeouts so a
 failing test costs less, and a 900 s suite cap. Settings for reasoning and budgets stay.
 
+The hidden suites are public (code-philia/arc-bench). Use them to diagnose platform failures and turn each cause
+into a general rule or deterministic fix; never put task-specific test content into the agent. Check
+generalization on the extra tasks (github, sheet) only after all six tasks score well (user decision).
+ctrip's 29 failures came from six general causes (LOG); the current round fixes them.
+
 Next: read the next platform result (repair steps, full-suite runs, stop reason, own vs hidden pass counts).
 Not yet run with single-agent mode: 12306, bookstack, keep.
 
