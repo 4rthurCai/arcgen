@@ -243,6 +243,25 @@ class RateLimitTest(unittest.TestCase):
 
 
 class PerModelTest(unittest.TestCase):
+    def test_agent_effort_is_sent_and_a_rejected_effort_falls_back_to_the_default(self):
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        rejected = APIStatusError('unknown reasoning_effort high', response=SimpleNamespace(status_code=400,
+            request=request, headers={}), body=None)
+        answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+            message=SimpleNamespace(content='done', tool_calls=None))])
+        create = Mock(side_effect=[answer, rejected, answer, answer])
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+        with patch.object(llm, 'client', return_value=client), patch.object(llm, '_reasoning', {}), \
+                patch.object(llm, '_stream', {}), patch.object(llm, '_json_mode', {}), \
+                patch.object(llm, '_effort_rejected', set()):
+            llm._complete([{'role': 'user', 'content': 'x'}], 'agent:1', False, effort='max')
+            llm._complete([{'role': 'user', 'content': 'x'}], 'agent:2', False, effort='high')
+            llm._complete([{'role': 'user', 'content': 'x'}], 'agent:3', False, effort='high')
+            self.assertEqual(llm._reasoning, {})  # thinking stays on
+        efforts = [call.kwargs['reasoning_effort'] for call in create.call_args_list]
+        self.assertEqual(efforts, ['max', 'high', llm.REASONING, llm.REASONING])
+
     def test_vision_model_and_per_model_reasoning_fallback(self):
         from openai import APIStatusError
         request = SimpleNamespace(url='https://fixture.invalid/chat/completions')

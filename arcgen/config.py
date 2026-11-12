@@ -20,7 +20,12 @@ STREAM = os.getenv("ARC_STREAM", "1") != "0"
 # Whole-run wall clock budget; repair rounds stop starting new work after it. The platform states no time
 # limit (cirno has none; its full runs take 85-92 min). Full prestashop c2dbad5266ca stopped its repair loop at
 # 100 min with 22 own failures, a full test run taking 4-7 min, and only 1.33 of its 5.16 CNY budget spent.
-DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "150")) * 60
+# 180 min since the app session thinks at high effort (2026-11-12); full runs so far took 84-150 min.
+DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "180")) * 60
+# Reasoning effort: the session that writes and repairs the app thinks hard, as cirno's does (dsh provider
+# `reasoningEfforts`); spec, vision and test authoring stay low.
+AGENT_REASONING = os.getenv("ARC_AGENT_REASONING", "high")
+REASONING = os.getenv("ARC_REASONING", "low")
 # One session writes every module file and then repairs (cirno's design); 0 restores parallel module codegen.
 SINGLE_AGENT = os.getenv("ARC_SINGLE_AGENT", "1") == "1"
 COMPILE_REPAIR_ROUNDS = int(os.getenv("ARC_COMPILE_ROUNDS", "3"))

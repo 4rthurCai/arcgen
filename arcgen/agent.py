@@ -38,13 +38,17 @@ render the same rows, regions or controls twice: when a widget's requirement con
 lists, extend the host's single list instead (two copies fail every strict locator).
 The UI tests run automatically once every file is written, so do not call run_tests while building. When all
 files are written, call check once, fix real errors it reports, then call finish."""
-BUILD_CNY_PER_SCENARIO = .04
+# High-effort reasoning is billed as output; the low-effort full ctrip build spent 4.59 CNY of 6.08 (0.04/scenario),
+# and a budget stop leaves stub modules, so the build gets 0.07 per scenario.
+BUILD_CNY_PER_SCENARIO = .07
+# Reasoning counts toward max_tokens; at high effort a 16K cap could end a turn before its file is written.
+TURN_MAX_TOKENS = 32000
 # A stalled stream is abandoned after this many silent seconds and retried (full prestashop a6f40fcfa311 waited
 # 894 s for one build turn); history is pruned only past BUILD_PRUNE_TOKENS, since the first prompt is already
 # about 150K tokens and every prune breaks the prompt cache and makes the model re-read what it wrote.
 TURN_IDLE_SECONDS = 240
 BUILD_PRUNE_TOKENS = 400000
-# Stop writing with 30% of the run left (45 of 150 min): the initial tests and the repair need that time.
+# Stop writing with 30% of the run left (54 of 180 min): the initial tests and the repair need that time.
 BUILD_RESERVE_SECONDS = .3 * config.DEADLINE_SECONDS
 
 
@@ -126,14 +130,14 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             last_prune = step
         before = llm.thread_usage()
         try:
-            cap = min(12000, max(512, int((budget-cost(used)) / .000008)))
+            cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(used)) / .000008)))
             try:
-                choice = llm._complete(messages, f'agent:{step}', False, cap, SCHEMA, timeout=min(TURN_IDLE_SECONDS,remaining()-10), slow_retries=1)
+                choice = llm._complete(messages, f'agent:{step}', False, cap, SCHEMA, timeout=min(TURN_IDLE_SECONDS,remaining()-10), slow_retries=1, effort=config.AGENT_REASONING)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(TURN_IDLE_SECONDS,remaining()-10)), slow_retries=1)
+                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(TURN_IDLE_SECONDS,remaining()-10)), slow_retries=1, effort=config.AGENT_REASONING)
             after = llm.thread_usage()
             prompt = after['prompt_tokens'] - before['prompt_tokens']
             if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
@@ -229,14 +233,15 @@ def build(output, spec, tree, descriptions, remaining):
         before = llm.thread_usage()
         try:
             try:
-                choice = llm._complete(messages, f'build:{step}', False, 16000, SCHEMA,
-                    timeout=min(TURN_IDLE_SECONDS, remaining() - 10), slow_retries=2)
+                choice = llm._complete(messages, f'build:{step}', False, TURN_MAX_TOKENS, SCHEMA,
+                    timeout=min(TURN_IDLE_SECONDS, remaining() - 10), slow_retries=2, effort=config.AGENT_REASONING)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'build:{step}:without-reasoning', False, 16000, SCHEMA,
-                    timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), slow_retries=2)
+                choice = llm._complete(messages, f'build:{step}:without-reasoning', False, TURN_MAX_TOKENS, SCHEMA,
+                    timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), slow_retries=2,
+                    effort=config.AGENT_REASONING)
         except Exception as error:  # noqa: BLE001 - the repair loop still gets the partial app
             reason = 'tools_unsupported' if isinstance(error, llm.ToolsUnsupported) else 'model_error'
             log.record('build_stopped', reason=reason, error=str(error))

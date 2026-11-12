@@ -1589,3 +1589,12 @@ Differences and what changed:
 - Not adopted: cirno's agent has a persistent shell (npm build, curl, temporary Playwright specs during the
   build) plus dsh's todo list, background jobs and repeat-call reminders; dsh condenses old history into a
   summary instead of pruning. Our tools stay file-only with automatic test runs.
+
+## App session at reasoning effort high (2026-11-12, user decision)
+
+The user chose to try cirno's setting before the next platform run: the build and repair turns send
+reasoning_effort=high (config.AGENT_REASONING, ARC_AGENT_REASONING); spec, vision and test authoring stay low
+(ARC_REASONING). A provider that rejects the effort gets the default effort for that model instead of losing
+thinking. Because reasoning counts toward max_tokens and is billed as output, agent turns may use 32K tokens
+(build was 16K, repair 12K), the build budget is 0.07 CNY per scenario (was 0.04; a budget stop leaves stub
+modules), and the run deadline is 180 min (was 150; the build stops 54 min before it). Unmeasured.

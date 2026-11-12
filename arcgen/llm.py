@@ -15,7 +15,7 @@ from openai.types.chat.chat_completion import ChatCompletion, Choice
 from openai.types.chat.chat_completion_message_tool_call import Function
 
 from arcgen import log
-from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REQUEST_TIMEOUT, REQUESTS_PER_MINUTE, STREAM
+from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REASONING, REQUEST_TIMEOUT, REQUESTS_PER_MINUTE, STREAM
 
 JSON_RULE = "Return exactly one JSON object and nothing else (no Markdown fences)."
 
@@ -239,6 +239,7 @@ def _client() -> OpenAI:
 _shared: OpenAI | None = None
 # Provider compatibility per model (model -> False once rejected), so one model's limits never disable another's.
 _reasoning: dict = {}
+_effort_rejected: set = set()  # (model, effort) pairs the provider refused; those calls fall back to REASONING
 _json_mode: dict = {}
 _stream: dict = {}
 
@@ -263,8 +264,9 @@ def parse_json(text: str) -> dict:
 
 
 def _complete(messages: list[dict], label: str, json_mode: bool = True, max_tokens=None, tools=None, timeout=None,
-        slow_retries: int = 0, model: str | None = None, thinking: bool = True):
+        slow_retries: int = 0, model: str | None = None, thinking: bool = True, effort: str | None = None):
     model = model or MODEL
+    effort = REASONING if not effort or (model, effort) in _effort_rejected else effort
     options = {"model": model, "messages": messages, "max_tokens": max_tokens or MAX_OUTPUT_TOKENS}
     if tools:
         options['tools'] = tools
@@ -273,7 +275,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     if json_mode and _json_mode.get(model, True):
         options["response_format"] = {"type": "json_object"}
     if _reasoning.get(model, True) and thinking:
-        options.update(reasoning_effort="low", extra_body={"thinking": {"type": "enabled"}})
+        options.update(reasoning_effort=effort, extra_body={"thinking": {"type": "enabled"}})
     elif _reasoning.get(model, True):
         options.update(extra_body={"thinking": {"type": "disabled"}})
     if _stream.get(model, STREAM):
@@ -320,15 +322,19 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             raise kind(str(error)) from error
         if bad_request and options.get("stream") and "stream" in str(error).lower():
             _stream[model] = False  # a provider without streaming still works, just without its benefit
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking, effort)
         rejected = getattr(error, "status_code", None) in {400, 422} and any(
             word in str(error).lower() for word in ("reasoning", "thinking"))
+        if rejected and effort != REASONING:
+            _effort_rejected.add((model, effort))  # try the default effort before giving up thinking
+            log.record('model_retry', label=label, reason=f'reasoning effort {effort} rejected', error=str(error)[:300])
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking)
         if rejected and _reasoning.get(model, True):
             _reasoning[model] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking, effort)
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
             _json_mode[model] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking, effort)
         USAGE.add(None, time.monotonic() - started, failed=True)
         log.record("model_error", label=label, error=str(error))
         if _capacity(error):
