@@ -280,8 +280,19 @@ class PruningTest(unittest.TestCase):
         agent.prune(messages)
         self.assertEqual(messages[:2],before[:2])
         self.assertEqual(messages[-12:],before[-12:])
-        self.assertIn('3 lines written',messages[2]['tool_calls'][0]['function']['arguments'])
+        self.assertIn('3 lines',messages[2]['tool_calls'][0]['function']['arguments'])
         self.assertIn('pruned',messages[3]['content'])
+
+    def test_old_reasoning_and_edit_bodies_are_stubbed(self):
+        messages = [{'role':'system','content':'fixed'},{'role':'user','content':'fixed'}]
+        for i in range(10):
+            messages += [{**calls(('edit_file', {'path':'x', 'old':'a\nb', 'new':'c'})).message.model_dump(),
+                'reasoning_content':'long thoughts'}, {'role':'tool','tool_call_id':'call-0','content':'ok'}]
+        agent.prune(messages)
+        arguments = json.loads(messages[2]['tool_calls'][0]['function']['arguments'])
+        self.assertEqual((arguments['path'], arguments['old'], arguments['new']), ('x', '[2 lines]', '[1 lines]'))
+        self.assertEqual(messages[2]['reasoning_content'], '')
+        self.assertEqual(messages[-2]['reasoning_content'], 'long thoughts')
 
 
 def calls(*pairs):

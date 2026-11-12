@@ -18,13 +18,16 @@ step ID and Given/When/Then text. Helpers stay in this file. Start each test wit
 Use the source's literal values for UI-created entities, as graders do: all tests share one database and
 repeat their set-up, so the same account may create the same record again. Existing Given accounts/data
 are already seeded by the app.
-Use exact source names with getByRole/getByLabel/getByPlaceholder({exact:true}); a field the source declares with
-a role ("Password"(role=textbox)) is located by that role, as graders do. Resolve dynamic names
-from the scenario data, scope item controls inside the named item. The same name often appears twice: a
+Use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
+as "Name"(role=x) is located with exactly getByRole(x, {name, exact:true}), as graders do (a "Password"(role=textbox)
+field too), never by label, placeholder or text. Without a declared role, an entry in a navigation landmark, menu
+or dropdown that opens a page is a link, a control inside a record or a form is a button even if it opens a page,
+and a field is getByLabel. Resolve dynamic names from the scenario data, scope item controls inside the named item. The same name often appears twice: a
 banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
 Scope every action to the container the step names (getByRole('banner'), the named region/form/dialog,
 getByRole('navigation', {name})), never .first()/.nth(). Where the source allows alternatives ("X or Y",
-"links or buttons"), locate getByRole(a).or(getByRole(b)) so an app rendering both fails strict mode. A named area without a role marker ("Order
+"links or buttons"), locate getByRole(a).or(getByRole(b)) so an app rendering both fails strict mode; use .or() nowhere
+else. A value a Then names is getByText(value, {exact:true}) inside its region. A named area without a role marker ("Order
 list appears") is getByRole('region', {name}) (navigation for navigations). A status named as a count/score/
 votes/reputation/total holds only its number: assert it with toHaveText(/^-?\\d+$/) or the exact number.
 A message the source describes without quoting it ("an empty-list message", "a missing-title alert") is

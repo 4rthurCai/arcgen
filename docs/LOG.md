@@ -1567,3 +1567,25 @@ click getByRole('button', {name: /^sign in$/i}) then expect action(nav(page), 'M
 Pattern across stackoverflow and ctrip: one wrong shared element (a Layout region name, a password field role)
 breaks the graders' common helper, so dozens of tests fail at their first step while our own tests, written
 with looser locators, pass.
+
+## What cirno and deepseek-harness do that we do not (2026-11-12)
+
+Read cirno (github.com/kkoishichan/cirno, ~1800 lines) and deepseek-harness (dsh) source. Platform numbers:
+cirno ctrip 148/152 in 5369 s for 43.9M tokens and 5.93 CNY; stackoverflow 65/66, 47.0M, 5.94 CNY; prestashop
+81/86, 48.1M, 6.34 CNY. Ours with 2877fa1: ctrip 70/152, 89.1M tokens, 10.48 CNY (by our formula: 2.9 CNY
+uncached input, 3.5 cached input, 4.1 output); the repair loop alone sent 37.3M prompt tokens in 76 steps.
+Differences and what changed:
+- cirno's test author: a declared "Name"(role=x) is located with exactly that role; without a declared role a
+  navigation/menu entry is a link and a control in a record or form is a button; names are plain strings with
+  exact: true, never regexes; .or() only where the source allows either role. Our prompt allowed getByLabel /
+  getByPlaceholder for anything, so our tests found the ctrip password field by label while graders used the
+  role. Adopted. locators.anchor now rewrites quoted pairs to the source's exact, case-sensitive name instead of
+  /^name$/i (a case-insensitive suite let "stack overflow" pass).
+- Context: pruning now also empties old reasoning_content and stubs old edit_file bodies, and the repair loop
+  prunes the build history once before it starts.
+- Not changed: cirno runs the app session at reasoning effort high (dsh `reasoningEfforts`, `thinkingFormat:
+  deepseek`) and only the test author at low; every call of ours sends reasoning_effort=low. High would add
+  reasoning output (8 CNY/M by our formula) and build time against our 150 min deadline; it needs one A/B run.
+- Not adopted: cirno's agent has a persistent shell (npm build, curl, temporary Playwright specs during the
+  build) plus dsh's todo list, background jobs and repeat-call reminders; dsh condenses old history into a
+  summary instead of pruning. Our tools stay file-only with automatic test runs.

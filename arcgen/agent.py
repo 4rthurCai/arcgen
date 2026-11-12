@@ -60,6 +60,11 @@ def _spent(start, assumed=0):
     return used
 
 
+# Bulky arguments of older calls; the files hold the result. Full ctrip 44ed95c7fa57 sent ~490K prompt tokens per
+# repair step (37M in 76 steps) because old reasoning and edit bodies survived pruning.
+STUBBED_ARGUMENTS = {'write_file': ('content',), 'edit_file': ('old', 'new')}
+
+
 def prune(messages):
     turns = [i for i,m in enumerate(messages) if m['role'] == 'assistant']
     if len(turns) <= 6:
@@ -67,14 +72,20 @@ def prune(messages):
     for m in messages[2:turns[-6]]:
         if m['role'] == 'tool':
             m['content'] = '[Older tool result pruned; re-read files or rerun tests if needed.]'
+        if m.get('reasoning_content'):
+            m['reasoning_content'] = ''  # kept as a field: DeepSeek thinking mode requires it on assistant turns
         for call in m.get('tool_calls', []):
-            if call['function']['name'] == 'write_file':
-                try:
-                    args = json.loads(call['function']['arguments'])
-                    args['content'] = f'[{len(args.get("content", "").splitlines())} lines written]'
-                    call['function']['arguments'] = json.dumps(args)
-                except (ValueError, TypeError):
-                    pass
+            fields = STUBBED_ARGUMENTS.get(call['function']['name'], ())
+            if not fields:
+                continue
+            try:
+                args = json.loads(call['function']['arguments'])
+                for name in fields:
+                    if name in args:
+                        args[name] = f'[{len(str(args[name]).splitlines())} lines]'
+                call['function']['arguments'] = json.dumps(args)
+            except (ValueError, TypeError):
+                pass
 
 
 def run(output, spec, tree, initial, evidence, remaining, session=None):
@@ -89,6 +100,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     if session and session.get('messages'):
         # Single-agent mode: the session that wrote the app repairs it, keeping everything it learnt.
         messages = session['messages']
+        prune(messages)  # the build's file bodies and reasoning would otherwise ride along in every repair step
         messages.append({'role':'user', 'content':'The build phase is over: every file is written and the app is '
             'built. ' + REPAIR_RULES + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings})
     else:
@@ -96,6 +108,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             + REPAIR_RULES}, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree)
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
+    last_prune = 0 if session and session.get('messages') else last_prune
     last_full = 0  # step of the latest full-suite run
     reason, nudges = 'step_limit', 0
     keep_reasoning = session.get('keep_reasoning', True) if session else True
