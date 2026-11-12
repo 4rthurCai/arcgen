@@ -148,7 +148,7 @@ class UnitTest(unittest.TestCase):
 
 class AcceptanceFixtureTest(unittest.TestCase):
     def test_click_flow_failure_evidence_and_fixed_rerun(self):
-        fixed={'value':False,'duplicate':False,'header':False}
+        fixed={'value':False,'duplicate':False,'header':False,'rows':False}
         class Handler(BaseHTTPRequestHandler):
             def log_message(self,*args):pass
             def do_GET(self):
@@ -158,7 +158,10 @@ class AcceptanceFixtureTest(unittest.TestCase):
                 self.send_response(200);self.send_header('Content-Type','text/html');self.end_headers()
                 extra=b'<a href="/open">Open</a><button>Open</button>' if fixed['duplicate'] else b''
                 header=b'<header><button>Sign in</button></header>' if fixed['header'] else b''
-                self.wfile.write(header+b'''<button onclick="save()">Create item</button><div id="items"></div>
+                rows=(b'<div role="row" aria-label="A item"><section aria-label="Unit price">1</section></div>'
+                    b'<div role="row" aria-label="B item"><section aria-label="Unit price">2</section></div>'
+                    b'<div role="row" aria-label="A item"><section aria-label="Unit price">1</section></div>') if fixed['rows'] else b''
+                self.wfile.write(header+rows+b'''<button onclick="save()">Create item</button><div id="items"></div>
                   <script>async function save(){let r=await fetch('/api/save');
                   if(r.ok) document.getElementById('items').innerHTML='<section aria-label="Created item">Saved'''+extra+b'''</section>';
                   else console.error('fixture save failed');}</script>''')
@@ -209,5 +212,9 @@ test('FLOW-1 create item',async({page})=>{
                     "await page.goto('/');","await page.goto('/');await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<main><button>SIGN IN</button></main>'));"))
                 header=acceptance.run(out,tree,'header',rebuild=False)
                 self.assertIn('sign in (header and page)',json.dumps(header['errors']))
-                self.assertEqual(constructor.call_count,4)
+                fixed['header']=False;fixed['rows']=True  # a widget repeating its host's row (full prestashop REQ-4.1)
+                rows=json.dumps(acceptance.run(out,tree,'rows',rebuild=False)['errors'])
+                self.assertIn('A item (two items)',rows)
+                self.assertNotIn('Unit price',rows)  # one per row is per-item, not a duplicate
+                self.assertEqual(constructor.call_count,5)
         finally:http.shutdown();http.server_close();thread.join()

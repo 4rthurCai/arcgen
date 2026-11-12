@@ -1481,3 +1481,22 @@ start writing in its first turn.
 Smoke run result (32c8728, before the per-thread budget fix): 825 s, 19 model calls, about 0.57 CNY. The build wrote
 2 of 6 files before the false budget stop; `agent.run` continued the same session, wrote the other 4 files in 4
 steps with one test run, own tests 0 -> 9/9 (0.11 CNY). Independent sample tests (`input/tests`): 6/6.
+
+## Platform full prestashop a6f40fcfa311 (4151db8, single-agent mode): hidden 79/86, score 108.24 (2026-11-11)
+
+8157 s (136 min), 6.13 CNY, 35.4M tokens. Up from 68/86 (b3ec25e) and 66/86 (e53713a); cirno's six runs on this
+task scored 42-81. The build session wrote all 26 files in 87 steps (2.29 CNY) and stopped at the 30% reserve
+after 99 min; own tests started at 44/86 (6 and 28 with module generation). The repair loop continued the same
+session and passed 85/86 own tests (one disputed) in 61 steps and 27 min (1.54 CNY).
+Build time: 87 calls produced only 97K output tokens. Most turns took under 30 s, but a few waited 4-11 min for
+1-3K tokens, one call failed after 894 s and the next after 399 s. The first prompt was already 150K tokens
+(work orders), so pruning at 160K started at step 20, broke the cache and made the model re-read its files
+(53 reads during the build).
+Hidden failures: keyboard subcategory, page 2, details tab, enlarged image, cart row and totals, place order and
+inspect order. REQ-4.1 has failed in every run: here the cart page rendered its rows and the spec's
+VariantCartRowWidget (another module's widget on the same page) rendered every cart row again, so each product
+had two rows with one name; our fixture guard did not look at rows.
+Fixes: the guard also fails a passing test whose final page has two named items (row, list item, article) with
+one name or one container holding two regions with one name; the build is told that a widget never repeats its
+host's rows, regions or controls; model turns give up after 240 silent seconds instead of 600-900; the build
+prunes its history only past 400K tokens.

@@ -33,9 +33,17 @@ compiler file only when you need an exact signature it does not give.
 Build the whole application with tools, module by module, starting with the shared Layout and
 the backend routes the pages call. Write each listed file with write_file, one or two files per turn, and keep
 each file under about 400 lines (move parts into helper components under that module's components folder).
+The work orders come from a split into modules; you own all of them. A widget and the page hosting it never
+render the same rows, regions or controls twice: when a widget's requirement concerns items its host already
+lists, extend the host's single list instead (two copies fail every strict locator).
 The UI tests run automatically once every file is written, so do not call run_tests while building. When all
 files are written, call check once, fix real errors it reports, then call finish."""
 BUILD_CNY_PER_SCENARIO = .04
+# A stalled stream is abandoned after this many silent seconds and retried (full prestashop a6f40fcfa311 waited
+# 894 s for one build turn); history is pruned only past BUILD_PRUNE_TOKENS, since the first prompt is already
+# about 150K tokens and every prune breaks the prompt cache and makes the model re-read what it wrote.
+TURN_IDLE_SECONDS = 240
+BUILD_PRUNE_TOKENS = 400000
 # Stop writing with 30% of the run left (45 of 150 min): the initial tests and the repair need that time.
 BUILD_RESERVE_SECONDS = .3 * config.DEADLINE_SECONDS
 
@@ -107,12 +115,12 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         try:
             cap = min(12000, max(512, int((budget-cost(used)) / .000008)))
             try:
-                choice = llm._complete(messages, f'agent:{step}', False, cap, SCHEMA, timeout=min(600,remaining()-10), slow_retries=1)
+                choice = llm._complete(messages, f'agent:{step}', False, cap, SCHEMA, timeout=min(TURN_IDLE_SECONDS,remaining()-10), slow_retries=1)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(600,remaining()-10)), slow_retries=1)
+                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(TURN_IDLE_SECONDS,remaining()-10)), slow_retries=1)
             after = llm.thread_usage()
             prompt = after['prompt_tokens'] - before['prompt_tokens']
             if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
@@ -201,7 +209,7 @@ def build(output, spec, tree, descriptions, remaining):
         if remaining() < BUILD_RESERVE_SECONDS or cost(_spent(usage)) >= budget:
             reason, step = ('deadline' if remaining() < BUILD_RESERVE_SECONDS else 'budget'), step - 1
             break
-        pruned = last_prompt > 160000 and step - last_prune >= 20
+        pruned = last_prompt > BUILD_PRUNE_TOKENS and step - last_prune >= 20
         if pruned:
             prune(messages)
             last_prune = step
@@ -209,13 +217,13 @@ def build(output, spec, tree, descriptions, remaining):
         try:
             try:
                 choice = llm._complete(messages, f'build:{step}', False, 16000, SCHEMA,
-                    timeout=min(900, remaining() - 10), slow_retries=2)
+                    timeout=min(TURN_IDLE_SECONDS, remaining() - 10), slow_retries=2)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
                 choice = llm._complete(messages, f'build:{step}:without-reasoning', False, 16000, SCHEMA,
-                    timeout=max(1, min(900, remaining() - 10)), slow_retries=2)
+                    timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), slow_retries=2)
         except Exception as error:  # noqa: BLE001 - the repair loop still gets the partial app
             reason = 'tools_unsupported' if isinstance(error, llm.ToolsUnsupported) else 'model_error'
             log.record('build_stopped', reason=reason, error=str(error))

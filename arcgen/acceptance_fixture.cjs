@@ -43,6 +43,29 @@ async function sharedNames(page) {
       const label = clean(field.getAttribute('aria-label') || (field.labels && field.labels[0] && field.labels[0].textContent));
       if (label && containers.some(other => clean(other.getAttribute('aria-label')) === label)) found.push(label);
     }
+    // A second copy of a named item, or of a named region inside one container: a widget repeating its host page's
+    // cart rows (each with its own Unit price) failed REQ-4.1 on full prestashop a6f40fcfa311 while this suite passed.
+    const items = '[role=row][aria-label],[role=listitem][aria-label],[role=article][aria-label],article[aria-label],' +
+      'tr[aria-label],li[aria-label]';
+    const role = element => element.getAttribute('role') || ({TR: 'row', LI: 'listitem'})[element.tagName] || 'article';
+    const seen = new Set();
+    for (const element of document.querySelectorAll(items)) {
+      if (!element.getClientRects().length) continue;
+      const key = role(element) + ':' + clean(element.getAttribute('aria-label')).toLowerCase();
+      if (seen.has(key)) found.push(clean(element.getAttribute('aria-label')) + ' (two items)');
+      seen.add(key);
+    }
+    const named = items + ',[role=region][aria-label],section[aria-label],[role=dialog][aria-label]';
+    const containersOf = new Map();
+    for (const element of document.querySelectorAll('[role=region][aria-label],section[aria-label],[role=status][aria-label]')) {
+      if (!element.getClientRects().length) continue;
+      const owner = element.parentElement ? element.parentElement.closest(named) : null;
+      const names = containersOf.get(owner) || new Set();
+      containersOf.set(owner, names);
+      const key = (element.getAttribute('role') || 'region') + ':' + clean(element.getAttribute('aria-label')).toLowerCase();
+      if (names.has(key)) found.push(clean(element.getAttribute('aria-label')) + ' (twice in one container)');
+      names.add(key);
+    }
     return [...new Set(found)];
   }, SCOPES);
 }
@@ -62,8 +85,9 @@ const test = base.extend({
     if (info.status === 'passed' && !page.isClosed()) {
       const shared = await sharedNames(page).catch(() => []);
       if (shared.length) throw new Error('Strict-mode hazard on the final page: a link and a button share a name in one ' +
-        'section, a header control repeats a page control, or a field label equals a container aria-label. Graders ' +
-        'locating by role and name without a scope find two elements. Keep one element per name. Names: ' + shared.slice(0, 5).join(' | '));
+        'section, a header control repeats a page control, a field label equals a container aria-label, two items ' +
+        'share a name, or one container holds two regions with one name. Graders locating by role and name find ' +
+        'two elements. Keep one element per name. Names: ' + shared.slice(0, 5).join(' | '));
     }
     if (info.status !== 'passed') {
       await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
