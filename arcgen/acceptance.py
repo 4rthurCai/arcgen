@@ -34,8 +34,9 @@ Use reference screenshot facts for control types omitted from prose (radio choic
 Explicit requirement role/name markers take priority over screenshot decoration. Do not copy decorative
 asterisks/colons into labels or impose a control type unsupported by either source.
 Do not invent requirements beyond the source; do not weaken source assertions to accommodate an app.
-When a step names the page or list a flow returns to ("returns to Recipez", "Recipez list returns"),
-assert that page's visible heading with exactly that word as the source spells it, even if it looks misspelled.
+When a step names the page or list a flow returns to ("returns to Recipez", "Recipez list returns"), or a
+page that opens or appears by name ("Order confirmation opens"), assert that page's visible heading with exactly
+that name as the source spells it, even if it looks misspelled.
 Each test has 10 seconds, one worker, zero retries, fresh browser context; the database is fresh per
 suite, not per test.
 Clock from source is installed by the fixture. Shared database means each test must create its own mutable

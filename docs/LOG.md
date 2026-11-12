@@ -1500,3 +1500,20 @@ Fixes: the guard also fails a passing test whose final page has two named items 
 one name or one container holding two regions with one name; the build is told that a widget never repeats its
 host's rows, regions or controls; model turns give up after 240 silent seconds instead of 600-900; the build
 prunes its history only past 400K tokens.
+
+## The seven hidden failures of a6f40fcfa311: general or task-specific (2026-11-11)
+
+Compared with the source and with cirno's best run on this task (e68c12b452e2, 81/86, failed 1.7, 2.1, 3.4, 3.8, 5.4):
+- REQ-4.1 cart row: general (a widget repeating its host's rows); fixed in a22f7a6.
+- REQ-5.6 x2 place and inspect order: general. The step says "Order confirmation opens"; our page's heading was
+  "Your order is confirmed" with no "Order confirmation" anywhere, cirno's is <h1>Order confirmation</h1>. Our
+  destination-heading rule only covered "returns to X" / "X list returns". The phrase "X opens/appears" is too
+  noisy to extract deterministically ("Activating it opens", "An anonymous visitor opens"), so codegen and the
+  test writer now carry it as a rule: a page a step says opens or appears by name has an <h1> of that name.
+- REQ-1.2 keyboard submenu: general. The CLOTHES link navigated on Enter and the layout closed its submenu on the
+  route change, so the graders' Men link vanished; cirno intercepts Enter and only opens the submenu. Our rule
+  existed but was ignored; it now carries the onKeyDown pattern.
+- REQ-2.5 page 2: the source contradicts itself (REQ-2.1 "numeric Product count", REQ-2.5 "Product count displays
+  Showing <start>-<end> of <total> item(s)"); cirno shows the sentence and fails 2.1, we show the number and fail
+  2.5. Only prestashop states a format for a count status, so the number-only rule stays.
+- REQ-3.4 details tab, REQ-3.8 enlarged image: cirno fails both as well; not pursued.

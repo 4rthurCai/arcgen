@@ -58,7 +58,9 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - A message the source describes without quoting it ("an empty-list message", "a missing-title alert") uses
   the description's own words in its text ("The list is empty", "Missing title"), not wording of your own.
 - A page that requirement steps name as a destination ("returns to Recipez", "Recipez list returns") has
-  a heading with exactly that word, spelled as in the source even if it looks misspelled.
+  a heading with exactly that word, spelled as in the source even if it looks misspelled. So does a page a
+  step says opens or appears by name ("Order confirmation opens", "Saved items page appears"): its <h1> is
+  exactly that name, not a sentence of your own such as "Your order is confirmed".
 - State attributes use the exact value the source names: current=true means aria-current="true" (not
   "page"); current=page means aria-current="page". Toggles expose aria-pressed and disclosures
   aria-expanded as "true"/"false".
@@ -139,7 +141,9 @@ How the graders run (these rules hold in every module)
   may read 0). An empty named region keeps a minimum height, because an element with no size is hidden.
 - Whatever opens on hover also opens on keyboard focus and stays reachable with Tab. Keyboard steps are
   literal: when Enter on a menu trigger reveals its submenu, Enter reveals it and stays on the page, even
-  if clicking the same trigger navigates. Popups close when focus leaves them as well as on outside clicks.
+  if clicking the same trigger navigates: onKeyDown={e => { if (e.key === "Enter") { e.preventDefault();
+  setOpen(true); } }} on that link, and keep the submenu open while focus is inside it (do not close it on
+  a route change caused by the same trigger). Popups close when focus leaves them as well as on outside clicks.
 - A value a scenario's Then names (a code, number, status, short phrase) is the whole text of its own
   element; labels, units and separators sit in sibling elements: <span>Status</span> <span>Open</span>,
   never "Status: Open". Words a Then attaches to a value ("including tax") are shown next to it. Keep the
