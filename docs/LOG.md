@@ -1725,3 +1725,24 @@ entry page (1.1); 5 textVisible misses (3.1, 4.4, 6.2, 6.3, 7.3); 1 strict-mode 
 Update results were both visible for a "may be either" control (2.14).
 Changes: deadline 240 min (repair is cheap per minute), Playwright action and assertion timeouts 3 s (a
 failing test cost ~5 s each), suite cap 900 s in both the initial run and run_tests.
+
+## The hidden tests are public: github.com/code-philia/arc-bench (2026-11-12)
+
+The user pointed out that the benchmark's Playwright suites are open source (commit 4ea079a read): per task
+`requirements/` and `tests/` (helpers.ts, fixtures, one spec per requirement). requirements.yaml is
+byte-identical to our formal copies for ctrip, stackoverflow, prestashop, keep and 12306 (bookstack differs).
+The repo also has two tasks that are not on the platform, github and sheet (100 scenarios each).
+Official config: one worker, 10 s per test, expect 10 s, action 15 s, timezone Asia/Shanghai when the
+fixtures carry +08:00.
+
+Correction to "Full ctrip with 2877fa1" above: the ctrip login helper is
+`nav(page).getByRole('link', {name: 'Log in', exact: true})` and fills `getByLabel('Password', {exact: true})`.
+The ~70 sign-in failures came from our Global navigation rendering "Log in" as a button, not from the password
+input's missing role; getByLabel finds a bare password input. 12306's field helper even adds
+`input[type="password"]` because "native password/date inputs have no implicit ARIA role". The password
+textbox role (153a89f) is harmless but was not that run's fix. The likely fix is ab60d0b's test-writer rule that
+an undeclared entry in a navigation landmark is a link, which made our own suite demand the link.
+Shared helper conventions across tasks: field = getByLabel(name, exact); action = button or link (exact);
+region/dialog/tab/radio/checkbox/status by role and exact name; named records ("Record <name>" as listitem,
+row or group in ctrip; "Product <name>" regions in prestashop); textVisible = visible getByText(exact) inside
+a region; alertText = role alert filtered by text.
