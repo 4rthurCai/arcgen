@@ -3,8 +3,10 @@
 import json
 import time
 
-from arcgen import codegen, config, llm, log, requirements
+from arcgen import build_context, codegen, config, files, llm, log, requirements
+from arcgen.agent_context import prune
 from arcgen.agent_tools import SCHEMA, Tools
+from arcgen.agent_turns import TurnRunner
 
 
 def cost(usage):
@@ -23,11 +25,13 @@ Static checker warnings can be false positives; prioritize actual business-flow 
 test data or invent cross-module DOM/events. Dispute only when quoting a clear contradiction in the source.
 Original screenshot facts are readable in .arcgen/vision.json. Check them before changing a control's type
 to satisfy a test's assumption. They are source evidence, not observations of the generated app.
+Use remember to retain cross-file decisions, failed approaches and next steps across context compaction.
 Stop as soon as all non-disputed tests pass; finish with any remaining blockers. No shell is available."""
 # Single-agent mode: one session writes every module file, then tests and repairs them (cirno's design: no
 # cross-module seams, and a broken stream loses one short turn instead of a whole module).
 SOLO = ('You are the only engineer on this full-stack TypeScript web application: you write every module file, '
-    'so keep pages, routes and shared state consistent with each other.\n\n' + codegen.CONVENTIONS.split('\n\n', 1)[1])
+    'so keep pages, routes and shared state consistent with each other.\n\n'
+    + codegen.CONVENTIONS.split('\n\n', 1)[1].removesuffix(files.FORMAT))
 BUILD_RULES = """The compiler-owned API is described above: start writing in your first turn, and read a
 compiler file only when you need an exact signature it does not give.
 Build the whole application with tools, module by module, starting with the shared Layout and
@@ -36,8 +40,11 @@ each file under about 400 lines (move parts into helper components under that mo
 The work orders come from a split into modules; you own all of them. A widget and the page hosting it never
 render the same rows, regions or controls twice: when a widget's requirement concerns items its host already
 lists, extend the host's single list instead (two copies fail every strict locator).
-The UI tests run automatically once every file is written, so do not call run_tests while building. When all
-files are written, call check once, fix real errors it reports, then call finish."""
+The UI tests run automatically once every file is written, so do not call run_tests while building. Call
+check after a connected group of backend routes and pages is ready, and before finish. Fix real parse/type
+errors as you go; its unfinished_files list distinguishes unimplemented features from broken completed ones.
+Use remember to keep cross-file decisions, unsuccessful approaches and next steps current. These notes
+survive context compaction; file state and test evidence are tracked automatically."""
 # High-effort reasoning is billed as output; the low-effort full ctrip build spent 4.59 CNY of 6.08 (0.04/scenario),
 # and a budget stop leaves stub modules, so the build gets 0.07 per scenario.
 BUILD_CNY_PER_SCENARIO = .07
@@ -64,36 +71,9 @@ def _spent(start, assumed=0):
     return used
 
 
-# Bulky arguments of older calls; the files hold the result. Full ctrip 44ed95c7fa57 sent ~490K prompt tokens per
-# repair step (37M in 76 steps) because old reasoning and edit bodies survived pruning.
-STUBBED_ARGUMENTS = {'write_file': ('content',), 'edit_file': ('old', 'new')}
-
-
-def prune(messages):
-    turns = [i for i,m in enumerate(messages) if m['role'] == 'assistant']
-    if len(turns) <= 6:
-        return
-    for m in messages[2:turns[-6]]:
-        if m['role'] == 'tool':
-            m['content'] = '[Older tool result pruned; re-read files or rerun tests if needed.]'
-        if m.get('reasoning_content'):
-            m['reasoning_content'] = ''  # kept as a field: DeepSeek thinking mode requires it on assistant turns
-        for call in m.get('tool_calls', []):
-            fields = STUBBED_ARGUMENTS.get(call['function']['name'], ())
-            if not fields:
-                continue
-            try:
-                args = json.loads(call['function']['arguments'])
-                for name in fields:
-                    if name in args:
-                        args[name] = f'[{len(str(args[name]).splitlines())} lines]'
-                call['function']['arguments'] = json.dumps(args)
-            except (ValueError, TypeError):
-                pass
-
-
 def run(output, spec, tree, initial, evidence, remaining, session=None):
     state = Tools(output, spec, tree, initial, remaining)
+    turns = TurnRunner(state)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     # Steps are cheap once the history is cached; the budget and the deadline are the real limits
     # (Lite prestashop 537fd0a88308 hit 84 steps with half its budget left).
@@ -104,11 +84,13 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     if session and session.get('messages'):
         # Single-agent mode: the session that wrote the app repairs it, keeping everything it learnt.
         messages = session['messages']
-        prune(messages)  # the build's file bodies and reasoning would otherwise ride along in every repair step
-        messages.append({'role':'user', 'content':'The build phase is over: every file is written and the app is '
-            'built. ' + REPAIR_RULES + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings})
+        prune(messages, state)  # retain current state and evidence links instead of old file bodies
+        messages.append({'role':'user', 'content':'The build phase is over; continue with whole-app repair. '
+            + REPAIR_RULES + '\nBuild stop reason: ' + str(session.get('reason', 'unknown'))
+            + '\nFiles still holding scaffold placeholders:\n' + ('\n'.join(state.placeholders()) or '(none)')
+            + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings})
     else:
-        messages = [{'role':'system', 'content':codegen.CONVENTIONS + '\nGlobal spec:\n' + json.dumps(spec) + '\n'
+        messages = [{'role':'system', 'content':codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n'
             + REPAIR_RULES}, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree)
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
@@ -126,7 +108,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             break
         pruned = last_prompt > 120000 and step - last_prune >= 20
         if pruned:
-            prune(messages)
+            prune(messages, state)
             last_prune = step
         before = llm.thread_usage()
         try:
@@ -143,16 +125,11 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
                 assumed += min(prompt, last_prompt)  # the previous request is a prefix of this one
             last_prompt = prompt
-            message = choice.message.model_dump(exclude_none=True)
-            message = {k:v for k,v in message.items() if k in {'role','content','tool_calls','reasoning_content'}}
-            if not keep_reasoning:
-                message.pop('reasoning_content', None)
-            else:  # DeepSeek thinking mode rejects history whose assistant turns lack the field (Keep b8bcf90a41bf)
-                message.setdefault('reasoning_content', '')
-            messages.append(message)
-            log.record('agent_turn', step=step, message=message)
-            calls = message.get('tool_calls', [])
-            if not calls:
+            status, full = turns.apply(choice, messages, keep_reasoning, step)
+            if status == 'output_limit':
+                reason = status
+                break
+            if status == 'empty':
                 # A reply that only describes a fix ended Lite run 3's loop with no edit; ask twice for the tool call.
                 if nudges < 2 and not state.passed():
                     nudges += 1
@@ -161,20 +138,20 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
                     continue
                 reason = 'model_finished'
                 break
-            for call in calls:
-                try:
-                    args = json.loads(call['function']['arguments'])
-                    result = state.dispatch(call['function']['name'], args)
-                except (ValueError, TypeError) as error:
-                    result = str(error)
-                messages.append({'role':'tool', 'tool_call_id':call['id'], 'content':result})
-                if call['function']['name'] == 'run_tests' and not json.loads(call['function']['arguments'] or '{}').get('grep'):
-                    last_full = step
+            if full:
+                last_full = step
             # Edits without a test run leave the loop blind and save no checkpoint: run the suite for it.
             if state.dirty and step - last_full >= AUTO_TEST_STEPS and remaining() > 120:
                 messages.append({'role':'user', 'content':'Automatic full-suite run after your recent edits:\n'
                     + _inline(state, state.dispatch('run_tests', {}))})
                 last_full = step
+        except llm.ContextOverflow as error:
+            if turns.recover_context(messages):
+                last_prompt, last_prune = 0, step
+                continue
+            reason = 'context_limit'
+            log.record('agent_stopped', reason=reason, error=str(error))
+            break
         except Exception as error:
             reason = 'tools_unsupported' if isinstance(error,llm.ToolsUnsupported) else 'model_error'
             log.record('agent_stopped', reason=reason, error=str(error))
@@ -195,6 +172,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)),
         'budget_cny':budget, 'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
         'total':state.latest.get('total',initial.get('total',0)), 'disputes':state.disputed, 'restored':restored,
+        'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
+        'context_recoveries':turns.context_recoveries,
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}
     (output / '.arcgen/agent.json').write_text(json.dumps(report, indent=2))
     return report
@@ -203,15 +182,15 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
 def build(output, spec, tree, descriptions, remaining):
     """Single-agent mode: one session writes every module file from the work orders; run() continues it."""
     state = Tools(output, spec, tree, {'passed':0, 'total':0, 'tests':{}}, remaining)
+    turns = TurnRunner(state, building=True)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     targets = state.placeholders()
     budget, max_steps = BUILD_CNY_PER_SCENARIO * scenarios, 3 * len(targets) + 20
-    orders = '\n\n'.join(codegen._module_context(spec, module, tree, descriptions) for module in
-        sorted(spec['modules'], key=lambda module: not module.get('layout')))
     messages = [{'role':'system', 'content':SOLO + '\nGlobal spec:\n' + json.dumps(spec) + '\n' + BUILD_RULES},
-        {'role':'user', 'content':'Work orders, one per module (each lists its files, requirements, exact names '
-            'and screenshot facts):\n\n' + orders + '\n\nFiles to write:\n' + '\n'.join(targets)}]
+        {'role':'user', 'content':build_context.render(spec, tree, descriptions)}]
+    prompt_chars = sum(len(message['content']) for message in messages)
     started, usage, keep_reasoning, nudges, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), True, 0, -20, 0
+    assumed = 0
     reason, step = 'step_limit', 0
     for step in range(1, max_steps + 1):
         left = state.placeholders()
@@ -223,40 +202,47 @@ def build(output, spec, tree, descriptions, remaining):
             else:
                 reason, step = 'finished', step - 1
                 break
-        if remaining() < BUILD_RESERVE_SECONDS or cost(_spent(usage)) >= budget:
+        if remaining() < BUILD_RESERVE_SECONDS or cost(_spent(usage, assumed)) >= budget:
             reason, step = ('deadline' if remaining() < BUILD_RESERVE_SECONDS else 'budget'), step - 1
             break
         pruned = last_prompt > BUILD_PRUNE_TOKENS and step - last_prune >= 20
         if pruned:
-            prune(messages)
+            prune(messages, state)
             last_prune = step
         before = llm.thread_usage()
         try:
+            cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
             try:
-                choice = llm._complete(messages, f'build:{step}', False, TURN_MAX_TOKENS, SCHEMA,
+                choice = llm._complete(messages, f'build:{step}', False, cap, SCHEMA,
                     timeout=min(TURN_IDLE_SECONDS, remaining() - 10), slow_retries=2, effort=config.AGENT_REASONING)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'build:{step}:without-reasoning', False, TURN_MAX_TOKENS, SCHEMA,
+                choice = llm._complete(messages, f'build:{step}:without-reasoning', False, cap, SCHEMA,
                     timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), slow_retries=2,
                     effort=config.AGENT_REASONING)
+        except llm.ContextOverflow as error:
+            if turns.recover_context(messages):
+                last_prompt, last_prune = 0, step
+                continue
+            reason = 'context_limit'
+            log.record('build_stopped', reason=reason, error=str(error))
+            break
         except Exception as error:  # noqa: BLE001 - the repair loop still gets the partial app
             reason = 'tools_unsupported' if isinstance(error, llm.ToolsUnsupported) else 'model_error'
             log.record('build_stopped', reason=reason, error=str(error))
             break
-        last_prompt = llm.thread_usage()['prompt_tokens'] - before['prompt_tokens']
-        message = choice.message.model_dump(exclude_none=True)
-        message = {k:v for k,v in message.items() if k in {'role','content','tool_calls','reasoning_content'}}
-        if keep_reasoning:
-            message.setdefault('reasoning_content', '')
-        else:
-            message.pop('reasoning_content', None)
-        messages.append(message)
-        log.record('build_turn', step=step, message=message)
-        calls = message.get('tool_calls', [])
-        if not calls:
+        after = llm.thread_usage()
+        prompt = after['prompt_tokens'] - before['prompt_tokens']
+        if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
+            assumed += min(prompt, last_prompt)
+        last_prompt = prompt
+        status, _ = turns.apply(choice, messages, keep_reasoning, step)
+        if status == 'output_limit':
+            reason = status
+            break
+        if status == 'empty':
             if left and nudges < 3:
                 nudges += 1
                 messages.append({'role':'user', 'content':'No tool was called. Write the remaining files with '
@@ -264,19 +250,13 @@ def build(output, spec, tree, descriptions, remaining):
                 continue
             reason = 'model_finished'
             break
-        for call in calls:
-            name = call['function']['name']
-            try:
-                args = json.loads(call['function']['arguments'] or '{}')
-                result = ('The UI tests run automatically once every file is written; write the remaining files first.'
-                    if name in ('run_tests', 'dispute_test') else state.dispatch(name, args))
-            except (ValueError, TypeError) as error:
-                result = str(error)
-            messages.append({'role':'tool', 'tool_call_id':call['id'], 'content':result})
     left = state.placeholders()
     report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'files':len(targets) - len(left),
-        'placeholders':left, 'estimated_cny':cost(_spent(usage)), 'budget_cny':budget,
-        'seconds':round(time.monotonic() - started, 1)}
+        'placeholders':left, 'estimated_cny':cost(_spent(usage, assumed)), 'budget_cny':budget,
+        'usage':_spent(usage), 'assumed_cached_tokens':assumed,
+        'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
+        'context_recoveries':turns.context_recoveries,
+        'prompt_chars':prompt_chars, 'seconds':round(time.monotonic() - started, 1)}
     (output / '.arcgen').mkdir(parents=True, exist_ok=True)
     (output / '.arcgen/build.json').write_text(json.dumps(report, indent=2))
     return {**report, 'messages':messages, 'keep_reasoning':keep_reasoning}

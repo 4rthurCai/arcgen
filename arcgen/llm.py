@@ -30,6 +30,10 @@ class CapacityError(ModelError):
     partial = ''  # text a broken stream delivered before failing
 
 
+class ContextOverflow(ModelError):
+    """The provider rejected input size; compact history before any retry."""
+
+
 # Retry policy modeled on deepseek-harness (llm/src/retry-policy.ts): retry empty responses, rate limits,
 # server errors and dropped connections up to 5 times with exponential backoff, symmetric jitter and a capped
 # provider Retry-After. Platform 502s come in bursts of a minute or more, so our delays are 1-16 s, capped at 20 s.
@@ -314,6 +318,11 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     if failure is not None:
         error = failure
         bad_request = getattr(error, 'status_code', None) in {400, 422}
+        if getattr(error, 'status_code', None) in {400, 413, 422} and re.search(
+                r'context[_ -](?:length|window)|prompt.{0,40}too long|too many input tokens', str(error), re.I):
+            USAGE.add(None, time.monotonic() - started, failed=True)
+            log.record('model_error', label=label, error=str(error))
+            raise ContextOverflow(f'{label}: {error}') from error
         if tools and bad_request and ('reasoning_content' in str(error).lower() or
                 any(word in str(error).lower() for word in ('tools', 'function calling', 'tool_choice'))):
             USAGE.add(None, time.monotonic() - started, failed=True)

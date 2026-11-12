@@ -14,6 +14,7 @@ PARAMS = {
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
     'run_tests': ('Fresh database, rebuild changed sources, run UI tests. Omit grep for full-suite score/checkpoint.', {'grep':'string'}, []),
     'check': ('Typecheck and deterministic role/label/interop/ARIA checks; static warnings can be false positives.', {}, []),
+    'remember': ('Replace working notes: cross-file decisions, failed approaches and next steps. Notes survive context compaction. Maximum 8000 characters; file/test state is tracked automatically.', {'notes':'string'}, ['notes']),
     'dispute_test': ('Exclude a test only with a precise quoted source contradiction. Maximum 10% of tests.', {'name':'string','reason':'string'}, ['name','reason']),
     'finish': ('Finish after full tests pass, or explain the remaining blocker.', {'summary':'string'}, ['summary']),
 }
@@ -41,6 +42,10 @@ class Tools:
         self.initial = self.latest = self.best_result = initial
         self.dirty, self.partial, self.finished = False, False, False
         self.serial, self.stalled, self.spills, self.calls = 0, 0, 0, {}
+        self.revision, self.compactions = 0, 0
+        self.full_evidence, self.latest_evidence = None, None
+        notes = self.output / '.arcgen/agent/notes.txt'
+        self.notes = notes.read_text() if notes.is_file() else ''
         self.disputed, self.history = {}, []
         self.compiler = set(scaffold.owned(spec))
         self.best = self.snapshot()
@@ -56,7 +61,8 @@ class Tools:
         # The acceptance tests stay unreadable, as the graders' are: a loop that reads them bends the app to their
         # guesses (Lite d85fbf30d62a added a same-named button per search result to satisfy one).
         allowed = (relative.startswith(('frontend/src/', 'backend/src/', '.arcgen/agent/spill/'))
-            or relative in {'.arcgen/spec.json', '.arcgen/vision.json', 'package.json', 'frontend/package.json', 'backend/package.json'})
+            or relative in {'.arcgen/spec.json', '.arcgen/vision.json', '.arcgen/agent/notes.txt',
+                'package.json', 'frontend/package.json', 'backend/package.json'})
         if relative.startswith('src/'):
             raise ValueError(f'Paths start at the app root: frontend/{relative} or backend/{relative}')
         if not allowed or '.env' in name.parts or 'node_modules' in name.parts:
@@ -108,12 +114,15 @@ class Tools:
         if problems:
             raise ValueError('\n'.join(problems))
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content)
-        self.dirty = True
+        changed = not target.is_file() or target.read_text() != content
+        if changed:
+            target.write_text(content)
+            self.dirty = True
+            self.revision += 1
         broken = checks.syntax(self.output, str(target.relative_to(self.output)))
         if broken:  # a full run would only report the build failure, a minute later
             return f'{path}: written, but it does not parse; fix this before run_tests:\n{broken}'
-        return f'{path}: {len(content.splitlines())} lines written' + self._compile_note()
+        return (f'{path}: {len(content.splitlines())} lines written' if changed else f'{path}: unchanged') + self._compile_note()
 
     def _compile_note(self):
         """While the last run could not build, each write reports tsc, so the loop knows when tests can run."""
@@ -133,7 +142,8 @@ class Tools:
     def check(self):
         return {'tsc':checks.typecheck(self.output), 'roles':contract.check(self.output, self.spec, self.tree),
             'labels':lint.label_problems(self.output), 'interop':lint.interop_files(self.output),
-            'aria_current':lint.current_files(self.output, contract.state_values(self.tree).get('current', []))}
+            'aria_current':lint.current_files(self.output, contract.state_values(self.tree).get('current', [])),
+            'unfinished_files': self.placeholders()}
 
     def run_tests(self, grep=None):
         self.serial += 1
@@ -141,9 +151,9 @@ class Tools:
         self.dirty = bool(result.get('build_error'))
         self.partial = bool(grep)
         if not grep:  # only full-suite runs that fail to improve the best count as a stall
-            # A build or server failure is a slip, not a failed approach (Lite prestashop f6b133755d03 stopped
-            # with two thirds of its budget left after one).
-            if not any(result.get(key) for key in ('build_error', 'server_error')):
+            # Build/server/runner failures do not establish business-flow progress or lack of it.
+            # Retrying infrastructure is still bounded by the loop's step, cost and time limits.
+            if not any(result.get(key) for key in ('build_error', 'server_error', 'runner_error')):
                 self.stalled += 1
             self.latest = result
             if result.get('passed', 0) > self.best_score and not result.get('runner_error'):
@@ -155,10 +165,13 @@ class Tools:
     def digest(self, result):
         """Distinct errors and each failing test's step first; the full evidence (steps, aria snapshots,
         console/API errors, about 5K characters per test) goes to a spill file the loop can page through."""
+        self.latest_evidence = self.write_spill(json.dumps(result, ensure_ascii=False, indent=2))
+        if result is self.latest:
+            self.full_evidence = self.latest_evidence
         if not result.get('tests'):
-            return result
+            return {**result, 'evidence': self.latest_evidence}
         lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. Full evidence per test (steps, aria "
-                 f"snapshot at failure, console/API errors): {self.write_spill(json.dumps(result, ensure_ascii=False, indent=2))}"]
+                 f"snapshot at failure, console/API errors): {self.latest_evidence}"]
         if result.get('server_log'):
             lines.append('Server log tail:\n' + result['server_log'][-800:])
         failing = [(name, test) for name, test in result['tests'].items() if not test.get('passed')]
@@ -193,6 +206,35 @@ class Tools:
         self.finished = True
         return summary
 
+    def remember(self, notes):
+        if not isinstance(notes, str) or len(notes) > 8000:
+            raise ValueError('Working notes must be a string of at most 8000 characters')
+        path = self.output / '.arcgen/agent/notes.txt'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(notes, encoding='utf-8')
+        self.notes = notes
+        return 'Working notes saved; they will be included after context compaction.'
+
+    def context_snapshot(self):
+        """Facts come from tools; notes are the model's working hypotheses, never new source requirements."""
+        groups = {}
+        for name, test in self.latest.get('tests', {}).items():
+            if not test.get('passed'):
+                groups.setdefault(test.get('error'), []).append(name)
+        failures = [{'error': self.latest.get('errors', {}).get(key, '')[:600],
+            'count': len(names), 'examples': names[:3]}
+            for key, names in sorted(groups.items(), key=lambda item: -len(item[1]))[:6]]
+        return json.dumps({'working_notes': self.notes, 'files': sorted(self.snapshot()),
+            'placeholders': self.placeholders(), 'untested_changes': self.dirty,
+            'diagnostic_subset_since_full_suite': self.partial,
+            'best_full_suite': {'passed': self.best_score, 'total': self.best_result.get('total', 0)},
+            'latest_full_suite': {k: self.latest[k] for k in ('passed', 'total') if k in self.latest},
+            'execution_errors': {k: str(self.latest[k])[:1000] for k in
+                ('build_error', 'server_error', 'runner_error') if self.latest.get(k)},
+            'largest_failure_groups': failures,
+            'full_suite_evidence': self.full_evidence, 'latest_diagnostic_evidence': self.latest_evidence,
+            'disputes': self.disputed}, ensure_ascii=False, indent=2)
+
     def placeholders(self):
         """Module files still holding the scaffold stub, i.e. not written yet."""
         stubs = scaffold.stubs(self.spec)
@@ -207,12 +249,19 @@ class Tools:
         return f'Full result: {relative} ({len(text)} characters; read_file for ranges)\n{text[:1800]}\n...\n{text[-1800:]}'
 
     def write_spill(self, text):
-        self.spills += 1
-        relative = f'.arcgen/agent/spill/{self.spills:03}.txt'
-        path = self.output / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-        return relative
+        # Build, initial checks and repair use different Tools instances, but their evidence links live
+        # in one continued conversation. Exclusive creation also handles overlapping instances safely.
+        while True:
+            self.spills += 1
+            relative = f'.arcgen/agent/spill/{self.spills:03}.txt'
+            path = self.output / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with path.open('x', encoding='utf-8') as target:
+                    target.write(text)
+                return relative
+            except FileExistsError:
+                continue
 
     def dispatch(self, name, args):
         self.calls[name] = self.calls.get(name, 0) + 1

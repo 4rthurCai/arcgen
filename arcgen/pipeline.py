@@ -144,6 +144,7 @@ def run(requirements_dir: Path, output: Path) -> dict:
     log.configure(output)
     shutil.copytree(TEMPLATE, output, dirs_exist_ok=True)
     shutil.rmtree(output / ".arcgen" / "generated", ignore_errors=True)
+    (output / '.arcgen/agent/notes.txt').unlink(missing_ok=True)  # new compilation, not a resumed app session
     scaffold.write(output, scaffold.EMPTY_SPEC)  # a buildable shell even if everything below fails
     report = Report(output)
     try:

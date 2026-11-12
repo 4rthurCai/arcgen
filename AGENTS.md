@@ -45,7 +45,8 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `locators.py` | rewrites generated getByRole calls for source-quoted role/name pairs to the source's exact name (`exact: true`), the strictest form graders use |
 | `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
-| `agent.py` / `agent_tools.py` | single-agent build (default, `ARC_SINGLE_AGENT=1`: one session writes every module file from per-module work orders) and whole-app function-calling repair continuing that session, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
+| `agent.py` / `agent_tools.py` | single-agent build (default, `ARC_SINGLE_AGENT=1`: one session writes every module file from shared source and a file ownership index) and whole-app function-calling repair continuing that session, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
+| `build_context.py` / `agent_context.py` / `agent_turns.py` | deduplicated whole-app source, working-state checkpoints with archived history, bounded truncation/context recovery and repeated-call reminders |
 | `pipeline.py` | background installs, single-agent build or (`ARC_SINGLE_AGENT=0`) parallel module generation with compile repair, parallel test generation, test-gated repair, final build/smoke, report, cleanup |
 | `template/` | fixed app skeleton; dependency versions are pinned |
 
@@ -68,9 +69,15 @@ Every passing own test also fails when its final page, or any page it acted on (
 action), has a link and a button sharing a name in one section, a field label equal to a container aria-label,
 two named items with one name, or two regions with one name in one container (fixture strict-mode guard);
 actions time out after 5 s.
-A write reports esbuild parse errors at once; a full run that fails to build or start is not counted as a stall. It has no shell, no access outside the output and no access to independent repro scripts.
+A write reports esbuild parse errors at once; a full run that fails to build, start or execute its test runner
+is not counted as a stall. Identical writes do not dirty a tested snapshot. It has no shell, no access outside
+the output and no access to independent repro scripts.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
+Working notes saved through `remember` survive build/repair and compaction; a new compilation clears them.
+Compaction keeps source instructions, a factual checkpoint and six recent exchanges; older full exchanges
+remain in immutable spill files. A confirmed context overflow gets one smaller retry keeping one exchange.
+Output-limit stops get at most three consecutive recovery turns; incomplete tool arguments never execute.
 
 Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and command), `spec.json`,
 `vision.json`, `browser-*.json` (observations), `acceptance-generation.json` (including dropped groups),

@@ -1,6 +1,6 @@
 # PLAN
 
-## 0. Current instruction (full tasks: generalize like cirno, 2026-11-12)
+## 0. Current instruction (harness context and evidence, 2026-11-12)
 
 Goal: a broadly high score on all six full tasks (the overall board scores one submission over all of them),
 from general rules and deterministic checks, never from task-specific test suites. The user runs the
@@ -15,7 +15,7 @@ Platform state (full tasks, `dist/` keeps the newest package and 4151db8):
 | 2877fa1 | ctrip | 70/152 | 10.48 | 123 | ~70 tests: password input without the declared textbox role |
 | cirno | ctrip / stackoverflow / prestashop | 148 / 65 / 81 | 5.9-6.3 | 87-92 | |
 
-Current package 97ff152 (unmeasured) adds, since 2877fa1:
+Previous package 97ff152 (unmeasured) added, since 2877fa1:
 - the fixture strict-mode guard runs before every locator action, not only on the final page (cf04ede);
 - password inputs get role="textbox" at write time; role checks no longer excuse them (153a89f);
 - the test writer follows cirno's locator rules and quoted names are rewritten to exact source names (ab60d0b);
@@ -23,9 +23,19 @@ Current package 97ff152 (unmeasured) adds, since 2877fa1:
 - the app session (build and repair) reasons at effort high, turns may use 32K tokens, the build budget is
   0.07 CNY per scenario and the deadline 180 min (97ff152).
 
-Next: read the user's next platform result. Check build time and cost against the deadline and budget, whether
-the build stopped early, and the largest failure groups. Compare with cirno before changing anything.
-Not yet run with single-agent mode: 12306, bookstack, keep.
+The user has not run the current package and authorized broad improvements before the next platform test,
+without being restricted to the earlier plan. This round: deduplicate the single-agent build prompt;
+preserve working state and recoverable history during compaction; recover from truncated responses and
+context overflow; detect ineffective repeated calls; fix evidence collisions, false stalls and cache-budget
+accounting. Preserve source scenarios, exact names, page/owner bindings and screenshot facts. Check offline,
+log and commit one round, then package.
+No paid model calls or formal benchmark execution are authorized for this round. Leave reasoning/budget
+settings unchanged so the next platform run measures the current settings plus these deterministic fixes.
+
+After this round: read the user's next platform result. Check build time and cost against the deadline and
+budget, whether the build stopped early, and the largest failure groups. Use the new prompt-size, compaction,
+recovery and repeat-reminder counters when diagnosing time/cost. Compare with cirno. Not yet run with
+single-agent mode: 12306, bookstack, keep.
 
 ## 1. Next rounds (draft; section 0 decides)
 

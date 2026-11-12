@@ -1598,3 +1598,113 @@ reasoning_effort=high (config.AGENT_REASONING, ARC_AGENT_REASONING); spec, visio
 thinking. Because reasoning counts toward max_tokens and is billed as output, agent turns may use 32K tokens
 (build was 16K, repair 12K), the build budget is 0.07 CNY per scenario (was 0.04; a budget stop leaves stub
 modules), and the run deadline is 180 min (was 150; the build stops 54 min before it). Unmeasured.
+
+## Harness context and recovery improvements (no model run)
+
+User request: read the project documentation and compare the current agent with deepseek-harness and
+claude-code-best/claude-code. Reviewed PLAN, ARCHITECTURE, course guide, the run history, and the build,
+repair, tools, model client, prompt assembly and acceptance runner. The user subsequently confirmed there
+was no new platform run yet and authorized broad improvements now, without being restricted to the previous
+PLAN. Section 0 was updated to record this scope. No paid model run was requested.
+
+Reference snapshots inspected (implementation evidence, not ARC-Bench performance evidence):
+- [deepseek-harness e8f7b93](https://github.com/deepseek-ai/deepseek-harness/tree/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb):
+  `packages/compaction/compaction-basic/src/summarizer.ts`, the compaction-basic and tool-result-pruner
+  references, and `packages/guard/repeat-tool-reminder/src/index.ts`. It trims oversized results before
+  summary compaction, retains a recent tail, preserves tool-call/result boundaries, and uses the original
+  system/tools prefix for the summary request. Its repeat guard advises after identical calls at 3/5/8
+  repeats rather than treating every repeat as a reason to stop.
+- [CCB 963e001](https://github.com/claude-code-best/claude-code/tree/963e0013184ecc1521289a0fc7d5da4bb6e45356):
+  `src/query.ts` and `src/services/compact/{microCompact,autoCompact,reactiveCompact,prompt}.ts`.
+  This is a third-party reconstruction, not the official Anthropic implementation. It separates tool-result
+  reduction, summary compaction, context-overflow recovery and bounded output-limit continuation. Some
+  paths are provider/feature gated; its API cache-editing features are not portable to our DeepSeek client.
+
+Two deterministic defects reproduced with temporary files and a mocked acceptance runner, without a model:
+- `Tools.__init__` resets `spills` to zero. A build instance's first `write_spill` and a later repair
+  instance's first `write_spill` both return `.arcgen/agent/spill/001.txt`; reading the old reference then
+  returns the new evidence. The pipeline creates multiple Tools instances and retains build messages.
+  Fix candidate: collision-free immutable spill paths across all instances in one output directory.
+- `Tools.run_tests` excludes build/server errors from stalls, but not `runner_error`. Three mocked
+  runner failures raised `stalled` to 3, which makes `agent.run` exit. Fix candidate: classify runner
+  failures separately from completed suites without improvement; keep infrastructure retries bounded.
+Neither defect is established as the cause of a previously measured hidden-test loss.
+
+Priorities identified during source review:
+1. Fix those two state/evidence defects with offline regression tests; include the build-to-repair handoff.
+2. Give single-agent mode its own deduplicated prompt renderer. `agent.build` currently concatenates
+   `_module_context` for every module: ancestor requirements, delegated requirements, shared conventions
+   and screenshot facts repeat. `prune` always preserves the first two messages, so this bulk cannot be
+   removed later. Preserve every original scenario and exact role/name; include shared source once and
+   use IDs in the ownership/file index. Compare prompt size and source coverage without model calls first.
+3. Replace blind pruning with a bounded checkpoint: changed files, ownership decisions, verified failure
+   groups, attempted fixes, unresolved work and evidence paths, followed by recent tool exchanges. Prefer
+   deterministic state for facts; use a small summary only for reasoning/decisions that cannot be recovered
+   mechanically. Measure saved tokens, cache misses and rereads; compaction is not free. Reserve output
+   headroom and provide one bounded recovery for a confirmed context-overflow error. Fixed thresholds
+   alone do not account for the actual context window or the next tool result.
+4. Shorten the feedback delay during the build. `check` and write-time syntax checks already exist, but
+   `BUILD_RULES` and dispatch prohibit all UI tests until build handoff. Once a common flow and its tests
+   are ready, allow bounded diagnostic subsets or compiler-owned API/browser probes. Start with shared
+   login/navigation flows because previous losses propagated through them. Keep test source hidden and
+   full-suite checkpoints authoritative; an unfinished module must not cause a premature global failure.
+5. Recover deliberately from truncated turns and repeated ineffective calls. `llm._complete` records
+   `finish_reason`, but build/repair do not distinguish `length` from ordinary replies. A high-reasoning
+   turn can exhaust its cap before emitting valid tool JSON. Retry smaller work with bounded attempts and
+   budget; never execute incomplete arguments. Use source/evidence changes alongside call fingerprints
+   to distinguish useful retesting from a loop. Track failure-group changes as diagnostics, while keeping
+   actual full-suite pass count as the snapshot criterion.
+
+The exact-role, password-role and strict-mode fixes plus high reasoning remain unmeasured together;
+the old 31/66 and 70/152 scores do not describe the current package. Retain spec validation, compiler-owned
+infrastructure, ownership checks, hidden immutable tests and best-version restoration. Evaluate each later
+round by initial/hidden pass rates, build and repair time, prompt/cache/output/reasoning usage, rereads,
+full-suite runs and stop reason, rather than total tokens alone. This combined round is authorized, but
+its eventual platform score cannot isolate the effect of each change.
+
+Implemented:
+- `build_context.py` renders complete source once, one exact role/name index, one shared convention block
+  and one description per image, plus module files and explicit widget mounts. The complete global spec
+  still carries page/UI ownership, endpoints and URL state. Function-calling sessions no longer inherit
+  the conflicting instruction to emit text file blocks. Build-to-repair handoff now reports the actual
+  build stop reason and placeholders instead of claiming every file was written and built successfully.
+- `agent_context.py` replaces old exchanges with a factual checkpoint plus six recent exchanges, retaining
+  the original system/source prefix. Complete older exchanges are archived into immutable spill files,
+  not replaced by irrecoverable empty results. The checkpoint carries owned files, placeholders, best and
+  latest full-suite results, failure groups, diagnostic-subset status, disputes and evidence paths.
+  `remember` stores at most 8000 characters of working decisions/failed approaches/next steps across the
+  build/repair handoff. A new compilation clears those notes. Compaction makes no extra model call and
+  applies only when the replacement is smaller; reported counters and archived history make it auditable.
+- `agent_turns.py` shares dispatch between build and repair. Output-limit responses get up to three
+  consecutive recovery turns asking for smaller work. Complete sibling calls survive; malformed or
+  non-object tool arguments do not execute. Malformed run_tests arguments no longer abort the repair
+  loop through the second unguarded JSON parse. Provider-confirmed context overflow is classified before
+  tool-capability errors and gets one genuinely smaller retry, retaining one recent exchange; an oversized
+  indivisible prefix stops explicitly instead of resending it unchanged.
+- Repeated identical calls receive advisory reminders at 3/5/8 repeats. Successful source changes reset
+  the identity; bookkeeping does not hide a loop. A same-content write no longer dirties a tested snapshot
+  or forces another rebuild. Build guidance asks for intermediate checks of connected routes/pages, and
+  check results identify unfinished files. UI tests remain hidden and only full suites save checkpoints.
+- Exclusive spill creation fixes cross-instance evidence overwrites; runner errors no longer count as
+  business-flow stalls. Overall step, time and cost limits still bound infrastructure failures. Build now
+  applies the same opt-in local prefix-cache estimate as repair and caps turn output against remaining
+  budget. Actual usage remains separate from assumed cached tokens. Reports add initial message character
+  count, compactions, truncation/context recoveries and repeat reminders.
+
+Static prompt measurement against the pre-round renderer, with identical requirements and no vision facts:
+the validated course sample spec is 29387 -> 28717 message characters (-2.3%). For Lite sources partitioned
+into synthetic groups of at most six leaves (not generated specs/apps): 12306 -4.4%, bookstack -1.4%, ctrip
+-5.8%, keep +0.7%, prestashop -5.4%, stackoverflow -5.2%. The one-module Keep fixture saves little repetition
+and the new guidance adds some text. All original rendered source and exact contract rows were retained.
+These counts exclude tool schemas and are neither token measurements nor score/cost estimates; actual
+vision duplication and module decomposition will change the result.
+
+Validation: 183 tests discovered, 177 passed and 6 opt-in Node/Chromium integration tests skipped; 39.746 s.
+The default acceptance test did run Chromium against a localhost fixture, including failure evidence and
+strict-mode hazards. Regression coverage includes cross-instance and build/repair evidence continuity,
+notes persistence/reset, full-suite vs subset checkpoints, truncated calls, overflow recovery bounds,
+repeat reminders, no-op writes, local build cache accounting and source/role preservation. The sandbox
+initially blocked the localhost listener; the suite ran successfully outside it. No model calls, no paid
+run, no formal benchmark execution: real model tokens 0, cost 0 CNY; app-generation time and hidden pass rate
+not measured (no generation report.json). Package this commit with scripts/package_agent.py and retain it
+alongside the last platform-verified 4151db8 package; no generated outputs need cleanup.

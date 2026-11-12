@@ -85,6 +85,17 @@ class CachedTokensTest(unittest.TestCase):
 
 
 class CapacityTest(unittest.TestCase):
+    def test_context_overflow_is_not_a_tools_rejection_or_identical_retry(self):
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        for message in ['maximum context length exceeded by messages and tools', 'context_window_exceeded',
+                'prompt is too long', 'too many input tokens']:
+            error = APIStatusError(message, response=SimpleNamespace(status_code=400, request=request, headers={}), body=None)
+            client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=Mock(side_effect=error))))
+            with patch.object(llm, 'client', return_value=client), self.assertRaises(llm.ContextOverflow):
+                llm._complete([], 'fake-context', False, tools=[{'type': 'function'}])
+            self.assertEqual(client.chat.completions.create.call_count, 1)
+
     def test_tools_and_reasoning_content_rejections_are_distinct(self):
         from openai import APIStatusError
         request = SimpleNamespace(url='https://fixture.invalid/chat/completions')

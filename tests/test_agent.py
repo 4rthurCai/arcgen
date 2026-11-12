@@ -119,6 +119,18 @@ class ToolsTest(unittest.TestCase):
         self.state.spill('a'*5000+'b'*5000)
         self.assertEqual(self.state.read_file('.arcgen/agent/spill/002.txt',5,1),'6: '+'b'*1000)
 
+    def test_spill_references_survive_overlapping_tool_instances_and_restart(self):
+        other = Tools(self.out, self.spec, self.tree, result(), lambda: 1000)
+        saved = {}
+        for state, body in [(self.state, 'build evidence'), (other, 'initial checks'),
+                (self.state, 'more build evidence'), (other, 'repair evidence'),
+                (Tools(self.out, self.spec, self.tree, result(), lambda: 1000), 'resumed evidence')]:
+            path = state.write_spill(body)
+            self.assertNotIn(path, saved)
+            saved[path] = body
+        for path, body in saved.items():
+            self.assertEqual((self.out / path).read_text(), body)
+
     def test_dispute_cap_and_gate(self):
         self.state.latest = result(9)
         self.state.dispute_test('test 9','REQ-1 explicitly requires a button; this generated test instead demands a link.')
@@ -176,6 +188,23 @@ class ToolsTest(unittest.TestCase):
         self.assertIn('does not parse',note)
         self.assertIn('closing "div"',note)
 
+    def test_runner_failures_neither_stall_nor_replace_best_and_repair_can_continue(self):
+        page = 'frontend/src/pages/A.tsx'
+        self.state.best_score = 5
+        self.state.stalled = 1
+        failed = {**result(9), 'runner_error': 'runner interrupted'}
+        with patch.object(acceptance, 'run', return_value=failed):
+            for _ in range(3):
+                self.state.run_tests()
+        self.assertEqual(self.state.stalled, 1)
+        self.assertEqual(self.state.best_score, 5)
+        self.assertFalse(self.state.passed())
+        reports = iter([failed] * 3 + [result(10)])
+        report = self.run_loop([turn('run_tests')] * 4, lambda *a, **kw: next(reports))
+        self.assertEqual(report['reason'], 'passed')
+        self.assertEqual(report['after'], 10)
+        self.assertEqual((self.out / page).read_text(), 'original\noriginal\n')
+
     def test_unbuildable_final_edit_restores_even_with_zero_initial_passes(self):
         page='frontend/src/pages/A.tsx'
         def runner(*a,**kw):
@@ -191,6 +220,21 @@ class ToolsTest(unittest.TestCase):
             report=agent.run(self.out,self.spec,self.tree,result(),{},lambda:0)
         model.assert_not_called()
         self.assertEqual(report['reason'],'deadline')
+
+    def test_context_overflow_compacts_then_continues_and_length_stops_are_bounded(self):
+        large = turn('read_file', path='frontend/src/pages/A.tsx')
+        dump = large.message.model_dump
+        large.message.model_dump = lambda **kw: {**dump(), 'reasoning_content': 'old reasoning ' * 2000}
+        report = self.run_loop([large, large, llm.ContextOverflow('context length exceeded'),
+            turn('finish', summary='Remaining behavior needs investigation')])
+        self.assertEqual(report['reason'], 'finished')
+        self.assertEqual(report['context_recoveries'], 1)
+        self.assertEqual(report['compactions'], 1)
+        truncated = SimpleNamespace(finish_reason='length', message=SimpleNamespace(
+            model_dump=lambda **kw: {'role': 'assistant', 'reasoning_content': 'unfinished'}))
+        report = self.run_loop([truncated] * 4)
+        self.assertEqual(report['reason'], 'output_limit')
+        self.assertEqual(report['truncation_recoveries'], 3)
 
     def test_a_reply_without_tool_calls_is_nudged_twice(self):
         words = SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw: {'role':'assistant', 'content':'I would fix Layout.'}))
@@ -264,6 +308,13 @@ class ToolsTest(unittest.TestCase):
 
 
 class PruningTest(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name)
+        self.state = Tools(self.out, scaffold.EMPTY_SPEC,
+            Tree('ROOT', {'ROOT': Requirement('ROOT', 'Fixture', '', None)}), result(), lambda: 1000)
+
     def test_parallel_work_duration_does_not_override_stage_wall_time(self):
         with TemporaryDirectory() as directory, patch.object(pipeline.time,'monotonic',side_effect=[100,101,101,101]):
             report=pipeline.Report(Path(directory))
@@ -277,22 +328,52 @@ class PruningTest(unittest.TestCase):
             messages += [turn('write_file',path='x',content='a\nb\nc').message.model_dump(),
                 {'role':'tool','tool_call_id':'call-1','content':'huge output'}]
         before = copy.deepcopy(messages)
-        agent.prune(messages)
+        self.assertTrue(agent.prune(messages, self.state))
         self.assertEqual(messages[:2],before[:2])
         self.assertEqual(messages[-12:],before[-12:])
-        self.assertIn('3 lines',messages[2]['tool_calls'][0]['function']['arguments'])
-        self.assertIn('pruned',messages[3]['content'])
+        self.assertEqual(len(messages), 15)
+        self.assertIn('Earlier exchanges were compacted', messages[2]['content'])
+        self.assertEqual(json.loads((self.out / '.arcgen/agent/spill/001.txt').read_text()), before[2:-12])
 
-    def test_old_reasoning_and_edit_bodies_are_stubbed(self):
+    def test_old_reasoning_and_edit_bodies_are_archived_and_working_notes_survive(self):
         messages = [{'role':'system','content':'fixed'},{'role':'user','content':'fixed'}]
         for i in range(10):
             messages += [{**calls(('edit_file', {'path':'x', 'old':'a\nb', 'new':'c'})).message.model_dump(),
-                'reasoning_content':'long thoughts'}, {'role':'tool','tool_call_id':'call-0','content':'ok'}]
-        agent.prune(messages)
-        arguments = json.loads(messages[2]['tool_calls'][0]['function']['arguments'])
-        self.assertEqual((arguments['path'], arguments['old'], arguments['new']), ('x', '[2 lines]', '[1 lines]'))
-        self.assertEqual(messages[2]['reasoning_content'], '')
-        self.assertEqual(messages[-2]['reasoning_content'], 'long thoughts')
+                'reasoning_content':'long thoughts' * 500}, {'role':'tool','tool_call_id':'call-0','content':'ok'}]
+        self.state.remember('The header reads the count from the shared API; fix the writer next.')
+        self.assertTrue(agent.prune(messages, self.state))
+        archive = json.loads((self.out / '.arcgen/agent/spill/001.txt').read_text())
+        self.assertEqual(json.loads(archive[0]['tool_calls'][0]['function']['arguments'])['old'], 'a\nb')
+        self.assertEqual(archive[0]['reasoning_content'], 'long thoughts' * 500)
+        self.assertIn('fix the writer next', messages[2]['content'])
+        self.assertEqual(messages[-2]['reasoning_content'], 'long thoughts' * 500)
+        resumed = Tools(self.out, scaffold.EMPTY_SPEC, self.state.tree, result(), lambda: 1000)
+        self.assertEqual(resumed.notes, self.state.notes)
+        with self.assertRaises(ValueError):
+            resumed.remember('x' * 8001)
+        self.assertEqual(resumed.notes, self.state.notes)
+
+    def test_checkpoint_keeps_full_suite_evidence_separate_from_diagnostics(self):
+        full, subset = result(3), result(1, 1)
+        with patch.object(acceptance, 'run', side_effect=[full, subset]):
+            self.state.run_tests()
+            self.state.run_tests('selected')
+        snapshot = json.loads(self.state.context_snapshot())
+        self.assertEqual(snapshot['latest_full_suite'], {'passed': 3, 'total': 10})
+        self.assertEqual(snapshot['best_full_suite'], {'passed': 3, 'total': 10})
+        self.assertTrue(snapshot['diagnostic_subset_since_full_suite'])
+        self.assertNotEqual(snapshot['full_suite_evidence'], snapshot['latest_diagnostic_evidence'])
+        self.assertEqual(json.loads((self.out / snapshot['full_suite_evidence']).read_text()), full)
+
+    def test_new_compilation_clears_old_notes_but_keeps_archived_evidence(self):
+        self.state.remember('A decision from an earlier application.')
+        archived = self.state.write_spill('Earlier evidence')
+        def compile_app(requirements_dir, output, report):
+            fresh = Tools(output, scaffold.EMPTY_SPEC, self.state.tree, result(), lambda: 1000)
+            self.assertEqual(fresh.notes, '')
+            self.assertEqual((output / archived).read_text(), 'Earlier evidence')
+        with patch.object(pipeline, '_run', side_effect=compile_app), patch.object(pipeline.log, 'configure'):
+            pipeline.run(Path('unused'), self.out)
 
 
 def calls(*pairs):
@@ -323,18 +404,28 @@ class SingleAgentBuildTest(unittest.TestCase):
     def test_writes_every_file_then_the_repair_loop_continues_the_session(self):
         body = 'export default function Page() { return <form><input /></form>; }\n'
         writes = [('write_file', {'path':path, 'content':body}) for path in self.targets]
-        script = [calls(*writes[:2]), calls(('run_tests', {})), calls(*writes[2:]), calls(('finish', {'summary':'done'}))]
-        with patch.object(llm, '_complete', side_effect=script), patch.object(acceptance, 'run') as tests:
+        script = [calls(*writes[:2]), calls(('run_tests', {})), calls(*writes[2:]),
+            calls(('check', {})), calls(('finish', {'summary':'done'}))]
+        with patch.object(llm, '_complete', side_effect=script), patch.object(acceptance, 'run') as tests, \
+                patch.object(Tools, 'check', return_value={'evidence': 'build finding ' * 1000}):
             session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
         tests.assert_not_called()  # tests run after the build, not during it
         self.assertEqual((session['reason'], session['placeholders'], session['files']), ('finished', [], len(self.targets)))
         self.assertTrue(session['messages'][0]['content'].startswith('You are the only engineer'))
+        from arcgen import files, requirements
+        self.assertNotIn(files.FORMAT, session['messages'][0]['content'])
+        self.assertIn(json.dumps(self.spec), session['messages'][0]['content'])  # all UI/URL ownership retained
+        self.assertIn(requirements.render(self.tree), session['messages'][1]['content'])
+        self.assertEqual(session['prompt_chars'], sum(len(m['content']) for m in session['messages'][:2]))
         page = next(path for path in self.targets if path.endswith('.tsx'))
         self.assertIn('noValidate', (self.out / page).read_text())  # same normalisation as module generation
+        evidence = {p: p.read_text() for p in (self.out / '.arcgen/agent/spill').glob('*.txt')}
+        self.assertTrue(evidence)
         with patch.object(llm, '_complete', return_value=calls(('finish', {'summary':'nothing left'}))):
             agent.run(self.out, self.spec, self.tree, result(0, 2), {}, lambda: 10000, session)
         self.assertIn('The build phase is over', session['messages'][-3]['content'])
         self.assertTrue(session['messages'][0]['content'].startswith('You are the only engineer'))
+        self.assertEqual({p: p.read_text() for p in evidence}, evidence)
 
     def test_finish_with_placeholders_names_them_and_stops_before_the_reserve(self):
         script = [calls(('finish', {'summary':'early'})), calls(('finish', {'summary':'early again'}))]
@@ -348,6 +439,22 @@ class SingleAgentBuildTest(unittest.TestCase):
             stopped = agent.build(self.out, self.spec, self.tree, {}, lambda: agent.BUILD_RESERVE_SECONDS - 1)
         model.assert_not_called()
         self.assertEqual(stopped['reason'], 'deadline')
+
+    def test_build_counts_assumed_cache_and_recovers_a_truncated_turn(self):
+        truncated = SimpleNamespace(finish_reason='length', message=SimpleNamespace(
+            model_dump=lambda **kw: {'role': 'assistant', 'reasoning_content': 'unfinished'}))
+        responses = iter([truncated] + [calls(('write_file', {'path': path, 'content': 'implemented'}))
+            for path in self.targets] + [calls(('finish', {'summary': 'built'}))])
+        def model(*args, **kwargs):
+            llm.USAGE.add(SimpleNamespace(prompt_tokens=100000, completion_tokens=0), 1)
+            return next(responses)
+        with patch.object(agent.config, 'ASSUME_PREFIX_CACHE', True), patch.object(llm, '_complete', side_effect=model):
+            session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
+        self.assertEqual(session['reason'], 'finished')
+        self.assertEqual(session['placeholders'], [])
+        self.assertEqual(session['truncation_recoveries'], 1)
+        self.assertEqual(session['assumed_cached_tokens'], (session['steps'] - 1) * 100000)
+        self.assertLess(session['estimated_cny'], session['budget_cny'])
 
     def test_file_reads_stay_inline(self):
         state = Tools(self.out, self.spec, self.tree, result(), lambda: 1000)
