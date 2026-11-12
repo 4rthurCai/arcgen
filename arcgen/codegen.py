@@ -107,8 +107,10 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   same name (a header "Sign in" button and the sign-in form's "Sign in" submit), the header control is
   not rendered on that page; a flow page (checkout) links to the header's action instead of adding a copy.
 - When the source allows alternatives ("X or Y", "may be links or buttons"), render exactly one of them.
-- An image the source names uses that name as alt on exactly one image; thumbnails and decorations get
-  other alt text (e.g. "NAME thumbnail 2") or alt="".
+- An image the source names uses that name as alt on exactly one image per page area; thumbnails and
+  decorations get other alt text (e.g. "NAME thumbnail 2") or alt="". The same picture enlarged in a zoom or
+  lightbox dialog is still that image: its alt stays exactly NAME, not "NAME enlarged" or a generic label,
+  because tests look the image up by name inside the dialog.
   Fix duplicate controls in the owning source component. Never use querySelector, MutationObserver,
   page-wide CSS or document event listeners to hide/rewrite another module's DOM to satisfy checks.
 - Cross-module state uses ONLY the declared url_state query parameters. The writer uses navigate();

@@ -1517,3 +1517,11 @@ Compared with the source and with cirno's best run on this task (e68c12b452e2, 8
   Showing <start>-<end> of <total> item(s)"); cirno shows the sentence and fails 2.1, we show the number and fail
   2.5. Only prestashop states a format for a count status, so the number-only rule stays.
 - REQ-3.4 details tab, REQ-3.8 enlarged image: cirno fails both as well; not pursued.
+Follow-up on REQ-3.8 and REQ-3.4 (both also fail for cirno). Hidden failures that are bare 10 s timeouts are
+waits for something absent (strict-mode errors appear at once with their own message), so the question is what
+the graders look up. REQ-3.1/3.7 name the main image by the product name and keep that name when Back is
+selected; our zoom dialog's image was "NAME enlarged" and cirno's "Product image", both led there by an
+"exactly one image per name" rule. The rule now says an image enlarged in a zoom or lightbox dialog keeps exactly
+the source's name (quick view previews unchanged: REQ-1.7 passed with "NAME preview"). For REQ-3.4 both apps
+render role=tab with aria-selected and a tabpanel named "Product Details" showing reference, data sheet and
+features; no cause found, nothing changed.
