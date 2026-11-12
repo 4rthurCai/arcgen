@@ -2,7 +2,9 @@ const {test: base, expect} = require('@playwright/test');
 
 // Graders use strict locators and may accept a link or a button where the source allows either: a link and a
 // button sharing a name in one section, or a field whose label equals a container's aria-label (getByLabel
-// matches both), fail them even when this suite passes (Lite stackoverflow REQ-1.1). Checked on every passing page.
+// matches both), fail them even when this suite passes (Lite stackoverflow REQ-1.1). Checked on the final page and
+// before every action: a Layout region "Tags" beside the ask form's Tags field failed 25 graders on full
+// stackoverflow 9b14cdc64e66, but no passing test ended on that form.
 const SCOPES = 'section,nav,header,footer,main,aside,form,article,li,tr,[role=region],[role=dialog],' +
   '[role=navigation],[role=banner],[role=row],[role=listitem]';
 
@@ -70,8 +72,35 @@ async function sharedNames(page) {
   }, SCOPES);
 }
 
+const ACTIONS = ['click', 'dblclick', 'tap', 'hover', 'fill', 'type', 'pressSequentially', 'press', 'check',
+  'uncheck', 'setChecked', 'selectOption'];
+const BEFORE_ACTION = Symbol.for('arcgen.beforeAction');
+
+// Wraps Locator actions once per worker; each test registers its own check on its page.
+function watchActions(page) {
+  const proto = Object.getPrototypeOf(page.locator('body'));
+  if (proto[BEFORE_ACTION]) return;
+  proto[BEFORE_ACTION] = true;
+  for (const name of ACTIONS) {
+    const original = proto[name];
+    if (typeof original !== 'function') continue;
+    proto[name] = async function (...args) {
+      const check = this.page()[BEFORE_ACTION];
+      if (check) await check();
+      return original.apply(this, args);
+    };
+  }
+}
+
 const test = base.extend({
   evidence: [async ({page}, use, info) => {
+    const earlier = new Map();
+    watchActions(page);
+    page[BEFORE_ACTION] = async () => {
+      const names = await sharedNames(page).catch(() => []);
+      const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
+      for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
+    };
     const consoleErrors = [], apiErrors = [], pending = [];
     page.on('pageerror', e => consoleErrors.push(String(e)));
     page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
@@ -82,12 +111,15 @@ const test = base.extend({
     });
     if (process.env.ARC_TEST_CLOCK) await page.clock.install({time:new Date(process.env.ARC_TEST_CLOCK)});
     await use();
+    page[BEFORE_ACTION] = null;
     if (info.status === 'passed' && !page.isClosed()) {
-      const shared = await sharedNames(page).catch(() => []);
-      if (shared.length) throw new Error('Strict-mode hazard on the final page: a link and a button share a name in one ' +
-        'section, a header control repeats a page control, a field label equals a container aria-label, two items ' +
-        'share a name, or one container holds two regions with one name. Graders locating by role and name find ' +
-        'two elements. Keep one element per name. Names: ' + shared.slice(0, 5).join(' | '));
+      const final = await sharedNames(page).catch(() => []);
+      const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
+        .map(([name, path]) => `${name} (on ${path})`)];
+      if (shared.length) throw new Error('Strict-mode hazard on a page this test acted on: a link and a button share ' +
+        'a name in one section, a header control repeats a page control, a field label equals a container ' +
+        'aria-label, two items share a name, or one container holds two regions with one name. Graders locating ' +
+        'by role and name find two elements. Keep one element per name. Names: ' + shared.slice(0, 5).join(' | '));
     }
     if (info.status !== 'passed') {
       await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);

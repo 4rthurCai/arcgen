@@ -39,6 +39,8 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
 Accessibility contract: hidden end-to-end tests use Playwright getByRole / getByLabel / getByText with exact names.
 - Use the exact visible text from the requirements and screenshots for headings, links, buttons, labels and
   placeholders, keeping capitalization and punctuation. When the requirement quotes a name, use it verbatim.
+  Where requirement text and a screenshot spell a name differently (a lowercase or stylized logo), show the
+  requirement's spelling and case as text.
 - Every input, select and textarea has a <label htmlFor> with the exact label text (or aria-label when nothing
   is visible). Text inputs, search boxes and textareas ALSO set placeholder to that exact name: reference
   UIs often show a field name only as a placeholder, so tests may use getByPlaceholder. The only exception
@@ -46,7 +48,8 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   Field names listed in requirement prose are exact accessible names too. A <label> contains exactly the
   field name and nothing else: put required-field asterisks and colons from screenshots in a sibling
   element OUTSIDE the <label> (not inside it, not even aria-hidden), because getByLabel matches the
-  label's full text. Do not append punctuation to the accessible name.
+  label's full text. Do not append punctuation to the accessible name. getByLabel also matches aria-label,
+  so no region, section or nav shown with a form (Layout's side widgets included) has a field's name.
   Password fields are type="password". Dropdowns are native <select>. Radio groups are
   <div role="radiogroup" aria-label="..."> containing labelled radio inputs. A radio's or checkbox's
   <label> holds only its option name (an address alias, a method name, "Terms and conditions"); its address,
@@ -70,6 +73,8 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - Explicit requirement roles take priority: a navigation action annotated role=button MUST be a native
   <button onClick={() => navigate(...)}>, not a Link. Requirement text wins over spec/screenshot prose
   for exact visible names and roles. Do not invent alternate labels or change capitalization.
+  A role the source gives one instance of a kind of element holds for every instance: when one label chip is
+  `"urgent"(role=button)`, every label chip on cards, detail pages and side lists is a button named by its label.
 - Implement your assigned widgets as default exports with no props. Read useParams/useSession/the API
   inside them. Import and render EVERY widget hosted on your pages, at the location its purpose names.
   Render hosted widgets for every visitor: never inside your own signed-in/signed-out branches or early
@@ -151,7 +156,9 @@ How the graders run (these rules hold in every module)
   never "Status: Open". Words a Then attaches to a value ("including tax") are shown next to it. Keep the
   source's case for state words. Named regions and amounts keep their own rule above.
 - A named region or amount is rendered everywhere its name applies: detail pages, dialogs, every card and
-  row. Everything the source lists for a page goes inside that page's region, not beside it.
+  row. Everything the source lists for a page goes inside that page's region, not beside it. A control the
+  source says a region exposes or offers, or that a step uses in it ("Click Oldest in Item list"), sits
+  inside that region's element on every page that shows the region; mount a widget providing it inside too.
 - A described message also writes a stated limit as words and digits ("eight (8) characters").
 - "Hidden" or "not shown" means not rendered, never CSS-hidden. Leave out optional extra dialogs ("if a
   confirmation is offered") unless a scenario needs one; a confirmation appears before its action applies.

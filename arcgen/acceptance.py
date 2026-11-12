@@ -31,7 +31,8 @@ asserted by the description's own words (/empty/i, /missing|title/i), never by w
 status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).
-Explicit requirement role/name markers take priority over screenshot decoration. Do not copy decorative
+Explicit requirement role/name markers take priority over screenshot decoration. A role the source gives one
+instance of a kind of element (a label chip "urgent"(role=button)) locates every instance of that kind. Do not copy decorative
 asterisks/colons into labels or impose a control type unsupported by either source.
 Do not invent requirements beyond the source; do not weaken source assertions to accommodate an app.
 When a step names the page or list a flow returns to ("returns to Recipez", "Recipez list returns"), or a

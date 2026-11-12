@@ -1525,3 +1525,23 @@ selected; our zoom dialog's image was "NAME enlarged" and cirno's "Product image
 the source's name (quick view previews unchanged: REQ-1.7 passed with "NAME preview"). For REQ-3.4 both apps
 render role=tab with aria-selected and a tabpanel named "Product Details" showing reference, data sheet and
 features; no cause found, nothing changed.
+
+## Full stackoverflow with 2877fa1: 31/66, score 49.40 (2026-11-12)
+
+Run 9b14cdc64e66: 31/66 (46.3%), 83m54s, 34.9M tokens, 6.45 CNY. cirno's best on this task is 65/66
+(376e9951b0aa, failed only REQ-3.2). Failure groups, compared with cirno's source:
+- 25 tests, strict mode: getByLabel('Tags', {exact:true}) found the ask form's Tags field and a Layout side
+  region aria-label="Tags" shown on every page except /tags. Our guard only looked at the final page, and no
+  passing test ended on the ask form. The fixture now runs the guard before every locator action and fails a
+  passing test for a hazard on any page it acted on; the field rule says getByLabel also matches aria-label.
+- 11 bare timeouts (1.1, 1.3, 2.2 weak password, 3.1, 3.2, 5.1, 6.1, 6.3-6.6). Likely causes, all general:
+  - The source declares a tag as "python"(role=button); our tag chips in summaries and posts were spans (cirno:
+    buttons everywhere). Rule: a role given to one instance of a kind of element holds for every instance; the
+    test writer locates every instance with it.
+  - "Question feed exposes Ask Question" and "Click Newest in Question feed": our Questions page put Ask
+    Question and Newest/Active above the feed region (the home feed had them inside; cirno reuses one feed
+    component). Rule: a control a region exposes or a step uses in it sits inside the region on every page.
+  - Banner brand rendered "stack overflow" from the logo; the requirement says Stack Overflow. Rule: requirement
+    spelling and case beat a stylized logo.
+  - Saved filters were fetched by Layout but never rendered on Home (REQ-6.5 returns Home to use them):
+    task-specific omission, not addressed.

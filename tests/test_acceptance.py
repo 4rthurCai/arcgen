@@ -216,5 +216,14 @@ test('FLOW-1 create item',async({page})=>{
                 rows=json.dumps(acceptance.run(out,tree,'rows',rebuild=False)['errors'])
                 self.assertIn('A item (two items)',rows)
                 self.assertNotIn('Unit price',rows)  # one per row is per-item, not a duplicate
-                self.assertEqual(constructor.call_count,5)
+                fixed['rows']=False  # a region named like a field on a form the test leaves (full stackoverflow)
+                (out/'.arcgen/e2e/flow.spec.ts').write_text((out/'.arcgen/e2e/flow.spec.ts').read_text().replace(
+                    "<main><button>SIGN IN</button></main>","<section aria-label=\"Tags\">x</section><label for=t>Tags</label><input id=t>").replace(
+                    "await page.getByRole('button',{name:'Create item',exact:true}).click();",
+                    "await page.getByRole('textbox',{name:'Tags',exact:true}).fill('a');"
+                    "await page.evaluate(()=>document.querySelectorAll('section,label,input').forEach(e=>e.remove()));"
+                    "await page.getByRole('button',{name:'Create item',exact:true}).click();"))
+                form=json.dumps(acceptance.run(out,tree,'form',rebuild=False)['errors'])
+                self.assertIn('Tags (on /)',form)
+                self.assertEqual(constructor.call_count,6)
         finally:http.shutdown();http.server_close();thread.join()

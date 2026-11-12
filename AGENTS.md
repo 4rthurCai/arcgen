@@ -64,9 +64,10 @@ overwriting files. Ordinary modules have at most 6 leaf requirements. An explici
 card/menu/editor surface may have up to 12 and must use staged generation.
 The final repair loop can edit the union of module-owned paths. Compiler-owned files are read-only and
 `.arcgen/e2e/` is hidden from it (as the graders' tests are); it gets failures grouped by error with the page at failure.
-Every passing own test also fails when its final page has a link and a button sharing a name in one section, a
-field label equal to a container aria-label, two named items with one name, or two regions with one name in one
-container (fixture strict-mode guard); actions time out after 5 s.
+Every passing own test also fails when its final page, or any page it acted on (checked before every locator
+action), has a link and a button sharing a name in one section, a field label equal to a container aria-label,
+two named items with one name, or two regions with one name in one container (fixture strict-mode guard);
+actions time out after 5 s.
 A write reports esbuild parse errors at once; a full run that fails to build or start is not counted as a stall. It has no shell, no access outside the output and no access to independent repro scripts.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
