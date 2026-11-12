@@ -69,8 +69,10 @@ function inspect(filename) {
     const tag = tagName(node), type = attribute(node, 'type')[0] || 'text';
     if (tag === 'button') return 'button';
     if (tag === 'Link' || (tag === 'a' && attribute(node, 'href').length)) return 'link';
+    // As browsers do: a password input has no role (sources say textbox, so it needs role="textbox").
     if (tag === 'input') return ({checkbox:'checkbox',radio:'radio',number:'spinbutton',range:'slider',
-      submit:'button',button:'button',reset:'button',hidden:null})[type] ?? (type === 'hidden' ? null : 'textbox');
+      search:'searchbox',submit:'button',button:'button',reset:'button',hidden:null,password:null})[type]
+      ?? (type === 'hidden' || type === 'password' ? null : 'textbox');
     if (tag === 'textarea') return 'textbox';
     if (tag === 'select') return attribute(node, 'multiple').length ? 'listbox' : 'combobox';
     if (tag === 'section' && (attribute(node, 'aria-label').length || attribute(node, 'aria-labelledby').length)) return 'region';

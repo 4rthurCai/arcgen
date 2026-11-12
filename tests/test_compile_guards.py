@@ -94,6 +94,17 @@ class FormTest(unittest.TestCase):
         for path, text in (('frontend/src/pages/A.tsx', '<form noValidate>'), ('backend/src/routes/a.ts', '<form>')):
             self.assertEqual(forms.add_no_validate(path, text), text)
 
+    def test_password_inputs_get_the_textbox_role_sources_declare(self):
+        body = ('<form noValidate><input id="p" type="password" onChange={(e) => set(e.target.value)} />\n'
+                '<input type={shown ? "text" : "password"} value={v} />\n'
+                '<input role="textbox" type="password" />\n<input type="email" onChange={(e) => a(e)} /></form>')
+        result = forms.add_no_validate('frontend/src/pages/LoginPage.tsx', body)
+        self.assertEqual(result.count('role="textbox"'), 3)
+        self.assertIn('<input role="textbox" id="p" type="password"', result)
+        self.assertIn('<input role="textbox" type={shown', result)
+        self.assertIn('<input type="email"', result)
+        self.assertEqual(forms.add_no_validate('frontend/src/pages/LoginPage.tsx', result), result)
+
 
 class LocalCacheBudgetTest(unittest.TestCase):
     def test_unreported_prefix_cache_counts_only_when_enabled(self):

@@ -29,13 +29,6 @@ async function lookup(page, probe, name, itemName) {
   if (await locator.count() === 0 && probe.alternative_link && probe.role === 'button') {
     locator = root.getByRole('link', {name, exact: true}); method = 'allowed equivalent link';
   }
-  // HTML password inputs have no implicit textbox role; source annotations often use textbox.
-  if (await locator.count() === 0 && probe.role === 'textbox') {
-    const label = root.getByLabel(name, {exact: true});
-    if (await label.count() === 1 && await label.getAttribute('type') === 'password') {
-      locator = label; method = 'password label';
-    }
-  }
   const count = await locator.count();
   let visible = 0, layoutCount = 0;
   for (let i = 0; i < count; i++) {

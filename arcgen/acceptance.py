@@ -18,7 +18,8 @@ step ID and Given/When/Then text. Helpers stay in this file. Start each test wit
 Use the source's literal values for UI-created entities, as graders do: all tests share one database and
 repeat their set-up, so the same account may create the same record again. Existing Given accounts/data
 are already seeded by the app.
-Use exact source names with getByRole/getByLabel/getByPlaceholder({exact:true}); resolve dynamic names
+Use exact source names with getByRole/getByLabel/getByPlaceholder({exact:true}); a field the source declares with
+a role ("Password"(role=textbox)) is located by that role, as graders do. Resolve dynamic names
 from the scenario data, scope item controls inside the named item. The same name often appears twice: a
 banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
 Scope every action to the container the step names (getByRole('banner'), the named region/form/dialog,

@@ -50,7 +50,9 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   element OUTSIDE the <label> (not inside it, not even aria-hidden), because getByLabel matches the
   label's full text. Do not append punctuation to the accessible name. getByLabel also matches aria-label,
   so no region, section or nav shown with a form (Layout's side widgets included) has a field's name.
-  Password fields are type="password". Dropdowns are native <select>. Radio groups are
+  Password fields are type="password" with role="textbox" (sources declare them textboxes; a bare password
+  input has no role). A field declared (role=textbox) is never type="number" (spinbutton) or type="search"
+  (searchbox); a (role=searchbox) field is type="search". Dropdowns are native <select>. Radio groups are
   <div role="radiogroup" aria-label="..."> containing labelled radio inputs. A radio's or checkbox's
   <label> holds only its option name (an address alias, a method name, "Terms and conditions"); its address,
   price, description or link goes in a sibling outside the <label>, because tests match the whole name.

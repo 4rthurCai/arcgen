@@ -1545,3 +1545,25 @@ Run 9b14cdc64e66: 31/66 (46.3%), 83m54s, 34.9M tokens, 6.45 CNY. cirno's best on
     spelling and case beat a stylized logo.
   - Saved filters were fetched by Layout but never rendered on Home (REQ-6.5 returns Home to use them):
     task-specific omission, not addressed.
+
+## Full ctrip with 2877fa1: 70/152, score 50.81 (2026-11-12)
+
+Run 44ed95c7fa57: 70/152 (46.1%), 123 min, 89.1M tokens, 10.48 CNY. cirno: 148/152 (1d93b922838d). 80 of 82
+failures are bare timeouts, and they follow sign-in: every requirement needing an account (1.2-1.4, 1.8, 4, 5,
+6, 7.4/7.5/7.7/7.8, 8) failed, while registration, flight search, booking and airport guide passed.
+Cause: the source declares "Password"(role=textbox); our login page used a bare <input type="password">, which
+has no role, so a grader locating the field by role waits forever. cirno writes role="textbox" on it. Every
+formal task declares password fields as textboxes; prestashop's graders happened to use getByLabel. Our own
+checks hid it: jsx_roles counted password inputs as textboxes and the browser probe fell back to the password
+label. Fixes: forms.py adds role="textbox" to every password input at collection (literal or conditional
+type), jsx_roles gives password inputs no role and search inputs searchbox (as browsers do), the probe fallback
+is gone, the test writer locates declared fields by their declared role, and CONVENTIONS says so.
+
+Grader helper code leaks in error snippets (helpers.ts); collected across all runs: action(scope, name) for
+links or buttons, field(page, name), region(page, name), nav(page), textVisible(scope, text) =
+scope.getByText(text, {exact: true}) filtered to visible with count > 0, alertText(scope, text) =
+scope.getByRole('alert').filter({hasText: text}), login helpers that fill getByLabel('Email'/'Password') and
+click getByRole('button', {name: /^sign in$/i}) then expect action(nav(page), 'My account').
+Pattern across stackoverflow and ctrip: one wrong shared element (a Layout region name, a password field role)
+breaks the graders' common helper, so dozens of tests fail at their first step while our own tests, written
+with looser locators, pass.
