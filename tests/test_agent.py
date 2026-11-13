@@ -440,6 +440,23 @@ class SingleAgentBuildTest(unittest.TestCase):
         model.assert_not_called()
         self.assertEqual(stopped['reason'], 'deadline')
 
+    def test_a_cut_off_turn_asks_for_smaller_work_instead_of_ending_the_build(self):
+        # Full ctrip 05c0ee79bd76: one turn cut off twice at ~640 s ended the build with 13 stub modules.
+        cut = llm.CapacityError('build:3: proxy capacity/timeout: stream interrupted')
+        writes = [calls(('write_file', {'path': path, 'content': 'implemented'})) for path in self.targets]
+        script = [writes[0], cut, cut] + writes[1:] + [calls(('finish', {'summary': 'built'}))]
+        with patch.object(llm, '_complete', side_effect=script) as model:
+            session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
+        self.assertEqual((session['reason'], session['placeholders']), ('finished', []))
+        self.assertEqual(session['cut_off_recoveries'], 2)
+        nudges = [m['content'] for m in session['messages'] if m['role'] == 'user' and 'did not arrive' in m['content']]
+        self.assertEqual(len(nudges), 2)
+        self.assertIn('exactly one file per turn', nudges[0])
+        self.assertTrue(all(c.kwargs['slow_retries'] == 0 for c in model.call_args_list))  # never resent as is
+        with patch.object(llm, '_complete', side_effect=[cut] * 5):
+            stopped = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
+        self.assertEqual((stopped['reason'], stopped['cut_off_recoveries']), ('model_error', 3))
+
     def test_build_counts_assumed_cache_and_recovers_a_truncated_turn(self):
         truncated = SimpleNamespace(finish_reason='length', message=SimpleNamespace(
             model_dump=lambda **kw: {'role': 'assistant', 'reasoning_content': 'unfinished'}))

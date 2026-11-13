@@ -78,6 +78,9 @@ Working notes saved through `remember` survive build/repair and compaction; a ne
 Compaction keeps source instructions, a factual checkpoint and six recent exchanges; older full exchanges
 remain in immutable spill files. A confirmed context overflow gets one smaller retry keeping one exchange.
 Output-limit stops get at most three consecutive recovery turns; incomplete tool arguments never execute.
+A turn the proxy cuts off (broken stream, slow 502) is never resent as is: the session is told the reply did not
+arrive and to write one file (build) or one edit (repair) per turn, up to three consecutive times; agent turns
+may output 12K tokens.
 
 Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and command), `spec.json`,
 `vision.json`, `browser-*.json` (observations), `acceptance-generation.json` (including dropped groups),

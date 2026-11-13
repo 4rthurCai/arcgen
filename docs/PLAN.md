@@ -14,6 +14,7 @@ Platform state (full tasks, `dist/` keeps the newest package and 4151db8):
 | 2877fa1 | stackoverflow | 31/66 | 6.45 | 84 | 25 tests: Layout region named like a form field (strict mode) |
 | 2877fa1 | ctrip | 70/152 | 10.48 | 123 | ~70 tests: password input without the declared textbox role |
 | ce95c02 | ctrip | 123/152 | 6.81 | 180 | repair stopped at the deadline after 38 steps; 23 timeouts in booking, contacts, invoices, vouchers |
+| f8991d3 | ctrip | 98/152 | 5.25 | 245 | build ended after one cut-off turn; 13 stub modules (REQ-5/6/8 all failed) |
 | cirno | ctrip / stackoverflow / prestashop | 148 / 65 / 81 | 5.9-6.3 | 87-92 | |
 
 Previous package 97ff152 (unmeasured) added, since 2877fa1:

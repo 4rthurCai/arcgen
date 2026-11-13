@@ -48,8 +48,10 @@ survive context compaction; file state and test evidence are tracked automatical
 # High-effort reasoning is billed as output; the low-effort full ctrip build spent 4.59 CNY of 6.08 (0.04/scenario),
 # and a budget stop leaves stub modules, so the build gets 0.07 per scenario.
 BUILD_CNY_PER_SCENARIO = .07
-# Reasoning counts toward max_tokens; at high effort a 16K cap could end a turn before its file is written.
-TURN_MAX_TOKENS = 32000
+# Reasoning counts toward max_tokens. 12K fits one file plus high-effort reasoning; full ctrip 05c0ee79bd76
+# showed that a 32K cap lets two-file turns run past the proxy's ~10 min stream limit. A turn that hits the cap
+# gets the bounded output-limit recovery and is asked for smaller work.
+TURN_MAX_TOKENS = 12000
 # A stalled stream is abandoned after this many silent seconds and retried (full prestashop a6f40fcfa311 waited
 # 894 s for one build turn); history is pruned only past BUILD_PRUNE_TOKENS, since the first prompt is already
 # about 150K tokens and every prune breaks the prompt cache and makes the model re-read what it wrote.
@@ -114,12 +116,13 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(used)) / .000008)))
             try:
-                choice = llm._complete(messages, f'agent:{step}', False, cap, SCHEMA, timeout=min(TURN_IDLE_SECONDS,remaining()-10), slow_retries=1, effort=config.AGENT_REASONING)
+                choice = llm._complete(messages, f'agent:{step}', False, cap, SCHEMA, timeout=min(TURN_IDLE_SECONDS,remaining()-10), slow_retries=0, effort=config.AGENT_REASONING)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(TURN_IDLE_SECONDS,remaining()-10)), slow_retries=1, effort=config.AGENT_REASONING)
+                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(TURN_IDLE_SECONDS,remaining()-10)), slow_retries=0, effort=config.AGENT_REASONING)
+            turns.cut_offs = 0
             after = llm.thread_usage()
             prompt = after['prompt_tokens'] - before['prompt_tokens']
             if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
@@ -150,6 +153,13 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
                 last_prompt, last_prune = 0, step
                 continue
             reason = 'context_limit'
+            log.record('agent_stopped', reason=reason, error=str(error))
+            break
+        except (llm.CapacityError, llm.StreamInterrupted) as error:
+            log.record('agent_cut_off', step=step, error=str(error)[:300])
+            if turns.recover_cut_off(messages):
+                continue
+            reason = 'model_error'
             log.record('agent_stopped', reason=reason, error=str(error))
             break
         except Exception as error:
@@ -214,13 +224,13 @@ def build(output, spec, tree, descriptions, remaining):
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
             try:
                 choice = llm._complete(messages, f'build:{step}', False, cap, SCHEMA,
-                    timeout=min(TURN_IDLE_SECONDS, remaining() - 10), slow_retries=2, effort=config.AGENT_REASONING)
+                    timeout=min(TURN_IDLE_SECONDS, remaining() - 10), slow_retries=0, effort=config.AGENT_REASONING)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
                 choice = llm._complete(messages, f'build:{step}:without-reasoning', False, cap, SCHEMA,
-                    timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), slow_retries=2,
+                    timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), slow_retries=0,
                     effort=config.AGENT_REASONING)
         except llm.ContextOverflow as error:
             if turns.recover_context(messages):
@@ -229,10 +239,18 @@ def build(output, spec, tree, descriptions, remaining):
             reason = 'context_limit'
             log.record('build_stopped', reason=reason, error=str(error))
             break
+        except (llm.CapacityError, llm.StreamInterrupted) as error:
+            log.record('build_cut_off', step=step, error=str(error)[:300])
+            if turns.recover_cut_off(messages):
+                continue
+            reason = 'model_error'
+            log.record('build_stopped', reason=reason, error=str(error))
+            break
         except Exception as error:  # noqa: BLE001 - the repair loop still gets the partial app
             reason = 'tools_unsupported' if isinstance(error, llm.ToolsUnsupported) else 'model_error'
             log.record('build_stopped', reason=reason, error=str(error))
             break
+        turns.cut_offs = 0
         after = llm.thread_usage()
         prompt = after['prompt_tokens'] - before['prompt_tokens']
         if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
@@ -255,7 +273,7 @@ def build(output, spec, tree, descriptions, remaining):
         'placeholders':left, 'estimated_cny':cost(_spent(usage, assumed)), 'budget_cny':budget,
         'usage':_spent(usage), 'assumed_cached_tokens':assumed,
         'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
-        'context_recoveries':turns.context_recoveries,
+        'context_recoveries':turns.context_recoveries, 'cut_off_recoveries':turns.cut_off_recoveries,
         'prompt_chars':prompt_chars, 'seconds':round(time.monotonic() - started, 1)}
     (output / '.arcgen').mkdir(parents=True, exist_ok=True)
     (output / '.arcgen/build.json').write_text(json.dumps(report, indent=2))

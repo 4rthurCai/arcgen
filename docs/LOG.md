@@ -1775,3 +1775,21 @@ timeout equals the 10 s test timeout. Causes, grouped by what is general:
   getByRole('searchbox'). Rule: a field the source calls a search box is type="search".
 - Not yet explained: 5.3 alert inside Add traveler, 3.9 flight number on the payment page, 6.2 values, 2.14
   (Search flights and Update results both visible, existing one-alternative rule).
+
+## Full ctrip with f8991d3: 98/152, the build ended after one cut-off turn (2026-11-12)
+
+Run 05c0ee79bd76: 98/152 (64.5%), 245 min (deadline), 14.1M tokens, 5.25 CNY. The build wrote about two files per
+turn (35 writes in 19 steps; ce95c02's run wrote 69 in 111). Turn 6 was cut off at 332 s and 432 s, turn 19 at
+640 s and 633 s; after its slow retries the build stopped with model_error at 7275 s, leaving 13 stub modules.
+The first build failed (0 own tests); the repair loop spent its 40 steps writing missing modules until the
+deadline. Hidden results by group: REQ-5 0/28, REQ-6 0/9, REQ-8 0/6 (the stub modules), while the areas that were
+built gained 1.1 (search box), 3.1 (phrase), 3.8 (no added period), 3.9 and 7.3 over 809c8f847104: the new rules
+worked where code existed.
+deepseek-harness for comparison: a broken stream is a TRANSPORT failure retried as is (5 retries, 0.5-10 s);
+interrupted text/reasoning is kept only on user abort and tool calls are always dropped; nothing shrinks. cirno
+adds a 40 min stall watchdog and resumes the persisted session ("your previous run was interrupted") up to 5 times,
+with a 15 min stream idle timeout and 64K max tokens. The lesson taken: one failed turn must not end a phase.
+Changes: a cut-off turn (CapacityError/StreamInterrupted) is not resent; the session is told the reply did not
+arrive and to write one file (build) or one edit (repair) per turn, up to three consecutive cut-offs, in both
+build and repair; agent turns cap at 12K output tokens (was 32K, which allowed multi-file turns past the proxy's
+~10 min stream limit). Fast failures keep the usual retries.
