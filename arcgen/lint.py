@@ -114,6 +114,26 @@ def list_entry_problems(source: str, relative: str) -> list[str]:
     return problems
 
 
+LINK_TAG = re.compile(r"<(?:Link|a)\b[^>]*>")
+LINK_ROLE = re.compile(r"\brole=\{?[\"']([a-z]+)[\"']")
+HASH_HREF = re.compile(r"""\bhref=\{?[`"']#""")
+
+
+def link_problems(source: str, relative: str) -> list[str]:
+    """Links whose role is overridden (tests look them up as links) and '#' links used as buttons."""
+    problems = []
+    for match in LINK_TAG.finditer(source):
+        tag, line = match.group(0), source.count("\n", 0, match.start()) + 1
+        role = LINK_ROLE.search(tag)
+        if role and role.group(1) != "link":
+            problems.append(f"{relative}:{line}: a link with role=\"{role.group(1)}\" is no longer a link to tests; drop "
+                "the role (menu entries that open a page stay links), or make an in-place action a <button>.")
+        if HASH_HREF.search(tag):
+            problems.append(f"{relative}:{line}: an <a href=\"#...\"> used as a control; options and actions that do "
+                "not open a page are <button>s named by the option.")
+    return problems
+
+
 def label_problems(output: Path) -> dict[str, list[str]]:
     """Map frontend files to label problems; getByLabel matches the label's full text, hidden parts included."""
     problems: dict[str, list[str]] = {}
@@ -122,7 +142,7 @@ def label_problems(output: Path) -> dict[str, list[str]]:
         if "/lib/" in relative:
             continue
         source = path.read_text(encoding="utf-8", errors="replace")
-        for message in list_entry_problems(source, relative):
+        for message in list_entry_problems(source, relative) + link_problems(source, relative):
             problems.setdefault(relative, []).append(message)
         for match in ARIA_LABEL.finditer(source):
             line = source.count("\n", 0, match.start()) + 1

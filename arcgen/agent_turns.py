@@ -6,9 +6,7 @@ from arcgen import log
 from arcgen.agent_context import prune
 
 MAX_TRUNCATED_TURNS = 3
-# A reply the proxy cut off (a stream broken after minutes, a slow 502) never arrives, so resending the same
-# request only repeats it: full ctrip 05c0ee79bd76 resent one two-file build turn twice (about 640 s each) and
-# then ended the whole build with 13 stub modules. Ask for a smaller reply instead, a few times in a row.
+# A cut-off reply never arrives and resending it repeats the cut; ask for smaller work instead.
 MAX_CUT_OFF_TURNS = 3
 CUT_OFF = ('Your previous response did not arrive: the connection broke during a long reply, so none of it '
     'was applied. Keep every response short: {work}.')

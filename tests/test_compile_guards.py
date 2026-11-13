@@ -143,7 +143,7 @@ class LocalCacheBudgetTest(unittest.TestCase):
         class Tools:
             def __init__(self, output, *args):
                 self.output = output
-                self.revision, self.serial, self.compactions = 0, 0, 0
+                self.revision, self.serial, self.compactions, self.reverts = 0, 0, 0, 0
                 self.calls, self.history, self.disputed, self.dirty, self.partial = {}, [], 0, False, False
                 self.latest, self.best_score, self.stalled, self.finished = {'passed': 0, 'total': 1}, 0, 0, False
             passed = lambda self: False

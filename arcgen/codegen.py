@@ -60,7 +60,10 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - An entry in a navigation landmark, menu or dropdown that opens a page is a <Link to> (an anchor with
   href). Every other control is a <button type=...>, even one that opens a page, form or dialog (Add item,
   View details, Edit): <button onClick={() => navigate("/items/new")}>. Tests click page actions as buttons
-  and menu entries as links.
+  and menu entries as links. role="menuitem" only where the source calls the entry a menu item or declares it;
+  on a link it removes the link role tests look for. Options in a picker, calendar or dialog (a city, a date,
+  a seat) are buttons named exactly by the option; when the button also shows a price or a code, set
+  aria-label to the option alone (aria-label="2026-07-22" on a button showing "2026-07-22 ¥320").
 - Text the requirements say is visibly displayed (the signed-in user's name, an item title, a count) is
   the whole text of its own element, e.g. <span>{user.name}</span>. Put avatar initials, icons and badges
   in SIBLING elements, never inside that element: tests match the exact text of one element.

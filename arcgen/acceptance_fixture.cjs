@@ -1,10 +1,7 @@
 const {test: base, expect} = require('@playwright/test');
 
-// Graders use strict locators and may accept a link or a button where the source allows either: a link and a
-// button sharing a name in one section, or a field whose label equals a container's aria-label (getByLabel
-// matches both), fail them even when this suite passes (Lite stackoverflow REQ-1.1). Checked on the final page and
-// before every action: a Layout region "Tags" beside the ask form's Tags field failed 25 graders on full
-// stackoverflow 9b14cdc64e66, but no passing test ended on that form.
+// Name collisions that make graders' strict locators find two elements; checked on the final page and before
+// every action, since intermediate pages (a form the test leaves) count too.
 const SCOPES = 'section,nav,header,footer,main,aside,form,article,li,tr,[role=region],[role=dialog],' +
   '[role=navigation],[role=banner],[role=row],[role=listitem]';
 

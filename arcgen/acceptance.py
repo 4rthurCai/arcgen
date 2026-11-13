@@ -22,8 +22,10 @@ Use exact source names as plain strings with {exact:true}, never a regular expre
 as "Name"(role=x) is located with exactly getByRole(x, {name, exact:true}), as graders do (a "Password"(role=textbox)
 field too), never by label, placeholder or text. Without a declared role, an entry in a navigation landmark, menu
 or dropdown that opens a page is a link, every other control (Add item, View details, a record's actions) is a
-button even if it opens a page, and a field is getByLabel. A phrase a Then says is shown, quoted or not, is
-getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from the scenario data, scope item controls inside the named item. The same name often appears twice: a
+button even if it opens a page, and a field is getByLabel. Use role menuitem only where the source calls the
+entry a menu item; an option in a picker or dialog is a button. Records the source names by a pattern ("Record
+<identity>") are located by that name, never by their text alone. A phrase a Then says is shown, quoted or not,
+is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from the scenario data, scope item controls inside the named item. The same name often appears twice: a
 banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
 Scope every action to the container the step names (getByRole('banner'), the named region/form/dialog,
 getByRole('navigation', {name})), never .first()/.nth(). Where the source allows alternatives ("X or Y",
@@ -51,7 +53,7 @@ fixed sleeps, skip/fixme/only/fail, timeout overrides, or swallowed assertion fa
 '''
 
 
-# Cap for one full-suite run: 152 ctrip tests needed 575 s with 5 s action timeouts.
+# Cap for one full-suite run; large tasks need close to 10 min.
 SUITE_SECONDS = 900
 
 
@@ -60,8 +62,7 @@ def setup(output):
     harness.mkdir(parents=True, exist_ok=True)
     e2e.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(Path(__file__).with_name('acceptance_fixture.cjs'), harness / 'acceptance_fixture.cjs')
-    # actionTimeout: a missing element fails within 3 s naming its locator, instead of a bare 10 s test timeout.
-    # 3 s, not 5: a full ctrip run with 79 failures took 575 of its 600 s cap, and the local app answers in ms.
+    # 3 s action/expect timeouts: a missing element fails fast and names its locator; the local app answers in ms.
     (harness / 'acceptance.config.cjs').write_text("module.exports = {testDir:'../e2e', timeout:10000, "
         "expect:{timeout:3000}, workers:1, retries:0, fullyParallel:false, reporter:'json', "
         "use:{baseURL:process.env.ARC_TEST_URL, headless:true, actionTimeout:3000}, outputDir:'../test-results'};\n")

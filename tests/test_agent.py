@@ -41,6 +41,23 @@ class ToolsTest(unittest.TestCase):
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
 
+    def test_a_full_run_clearly_below_the_best_is_reverted_at_once(self):
+        with patch.object(acceptance, 'run', return_value=result(8)):
+            self.state.run_tests()
+        self.state.write_file('frontend/src/pages/A.tsx', 'broken edit')
+        worse = result(5)
+        worse['tests']['test 9'] = {'passed': True}
+        with patch.object(acceptance, 'run', return_value=worse):
+            message = self.state.run_tests()
+        self.assertIn('below the best 8', message)
+        self.assertIn('test 5, test 6, test 7', message)  # broke
+        self.assertIn('undid these gains: test 9', message)
+        self.assertEqual((self.out / 'frontend/src/pages/A.tsx').read_text(), 'original\noriginal\n')
+        self.assertEqual((self.state.reverts, self.state.latest['passed'], self.state.dirty), (1, 8, True))
+        with patch.object(acceptance, 'run', return_value=result(7)):  # within the margin: kept, not reverted
+            self.assertNotIn('restored to the best', str(self.state.run_tests()))
+        self.assertEqual(self.state.reverts, 1)
+
     def test_scope_union_readonly_traversal_symlink_and_lint(self):
         self.state.write_file('frontend/src/pages/B.tsx','cross-module fix')
         for path in ['frontend/src/App.tsx','.arcgen/e2e/a.spec.ts','../escape.ts','/tmp/x.ts',
@@ -155,7 +172,7 @@ class ToolsTest(unittest.TestCase):
             *[turn('run_tests') for _ in range(3)]]
         report = self.run_loop(response,runner)
         self.assertEqual(report['reason'],'stalled')
-        self.assertTrue(report['restored'])
+        self.assertEqual((report['restored'], report['reverts']), (False, 1))  # reverted when the run fell 5 -> 0
         self.assertEqual(report['after'],5)
         self.assertEqual((self.out/page).read_text(),'better')
         self.assertFalse((self.out/'frontend/src/components/a/Extra.tsx').exists())

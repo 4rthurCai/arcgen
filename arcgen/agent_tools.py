@@ -36,6 +36,10 @@ SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description
     'additionalProperties':False}}} for name,(description,params,required) in PARAMS.items()]
 
 
+# A full run more than this many tests below the best tested version is reverted at once.
+REVERT_MARGIN = 2
+
+
 class Tools:
     def __init__(self, output, spec, tree, initial, remaining):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
@@ -46,7 +50,7 @@ class Tools:
         self.full_evidence, self.latest_evidence = None, None
         notes = self.output / '.arcgen/agent/notes.txt'
         self.notes = notes.read_text() if notes.is_file() else ''
-        self.disputed, self.history = {}, []
+        self.disputed, self.history, self.reverts = {}, [], 0
         self.compiler = set(scaffold.owned(spec))
         self.best = self.snapshot()
         self.best_score = initial.get('passed', 0)
@@ -160,8 +164,31 @@ class Tools:
             if result.get('passed', 0) > self.best_score and not result.get('runner_error'):
                 self.best_score, self.best, self.best_result = result['passed'], self.snapshot(), result
                 self.stalled = 0
+            elif self._regressed(result):
+                return self._revert(result)
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':grep})
         return self.digest(result)
+
+    def _regressed(self, result):
+        """A completed full suite clearly below the best tested version (not an infrastructure failure)."""
+        return ('tests' in result and not any(result.get(k) for k in ('build_error', 'server_error', 'runner_error'))
+            and result.get('passed', 0) < self.best_score - REVERT_MARGIN)
+
+    def _revert(self, result):
+        """Restore the best version at once, so later edits do not build on breakage, and say what changed."""
+        before = self.best_result.get('tests', {})
+        broke = sorted(n for n, t in result['tests'].items() if not t.get('passed') and before.get(n, {}).get('passed'))
+        gained = sorted(n for n, t in result['tests'].items() if t.get('passed') and not before.get(n, {}).get('passed'))
+        self.restore()
+        self.latest, self.reverts = self.best_result, self.reverts + 1
+        self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':None,
+            'reverted':True})
+        evidence = self.digest(result)
+        return (f"This full run passed {result.get('passed', 0)}, below the best {self.best_score}. Your edits since "
+            f"that version broke {len(broke)} tests that passed there: {', '.join(broke[:20])}. Every source file "
+            "was restored to the best version, which also undid these gains: "
+            f"{', '.join(gained[:20]) or 'none'}. Redo only what fixed those, with narrow edits, and do not touch "
+            f"code the broken tests depend on. Evidence of the reverted run:\n{evidence}")
 
     def digest(self, result):
         """Distinct errors and each failing test's step first; the full evidence (steps, aria snapshots,

@@ -33,6 +33,18 @@ class LabelLintTest(unittest.TestCase):
         self.assertEqual(scan(source), [])
 
 
+class LinkLintTest(unittest.TestCase):
+    def test_role_overrides_and_hash_links_are_flagged(self):
+        # Full ctrip e9f53a7832b5: <Link role="menuitem">Orders</Link> and city options as <a href="#CTU">.
+        found = scan('<Link role="menuitem" to="/orders">Orders</Link>\n<a href={`#${c}`} onClick={pick}>{c}</a>')
+        self.assertEqual(len(found), 2)
+        self.assertIn('no longer a link', found[0])
+        self.assertIn('href="#..."', found[1])
+
+    def test_plain_links_pass(self):
+        self.assertEqual(scan('<Link to="/profile">Personal</Link>\n<a href="/help" role="link">Help</a>'), [])
+
+
 if __name__ == "__main__":
     unittest.main()
 

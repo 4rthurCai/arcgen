@@ -1793,3 +1793,26 @@ Changes: a cut-off turn (CapacityError/StreamInterrupted) is not resent; the ses
 arrive and to write one file (build) or one edit (repair) per turn, up to three consecutive cut-offs, in both
 build and repair; agent turns cap at 12K output tokens (was 32K, which allowed multi-file turns past the proxy's
 ~10 min stream limit). Fast failures keep the usual retries.
+
+## Full ctrip with e74544e: 127/152, score 100.55, 97 min (2026-11-13)
+
+Run e9f53a7832b5: 127/152 (83.6%), 96.5 min, 47.4M tokens, 7.98 CNY. The endpoint was fast: vision 52 s, spec
+done at 367 s, build finished at 1899 s (121 steps, no cut-offs), first own suite 72/152, repair stopped as stalled
+after 92 steps and 9 full runs (78, 48, 105, 91, 121, 118, 102, 91, 121; best 121 restored at the end).
+`.arcgen/` is readable through the run's source API (hidden only from the file listing), so own results were
+compared with hidden ones per requirement for the first time:
+- Own tests also failing, repair did not fix (about 13): 2.8 x3, 2.11, 2.12, 3.1, 4.3, 4.5, 4.6, 4.7, 4.2, 4.4, 5.3.
+- Own tests passing, hidden failing (about 12): the test writer made the app's mistake too.
+  - 4.1/4.2 (orders): the account menu rendered <Link role="menuitem">Orders</Link>; the role hides the link role
+    and the helper clicks getByRole('link', {name: 'Orders'}). Our test clicked getByRole('menuitem'). The source
+    calls only Log out a menuitem.
+  - 2.2 (city picker): options were <a href="#CTU"> links; graders click button(dialog, 'Chengdu'); our test clicked
+    a link.
+  - 3.2/3.10: our test found Selected passengers by getByText, not by the source's "Record <name>" pattern.
+  - Date bar (2.8): a button whose text was "2026-07-22 ¥320"; graders want the name "2026-07-22" with ¥320 in its
+    content (aria-label on the option). Fare options (2.11) was a <p>, not a region ("closes that region").
+Changes: a full run more than two tests below the best restores the best version at once and reports the broken
+tests and undone gains (the drift above came from editing on top of breakage); check() flags links with an
+overriding role and '#' links used as controls; CONVENTIONS and the test writer: menuitem only where the source
+says so, picker/dialog options are buttons named by the option (aria-label when the button also shows a price),
+records with a naming pattern are located by that name. Code comments were shortened (numbers live here).

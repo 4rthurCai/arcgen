@@ -37,9 +37,7 @@ def fix_lib_imports(path: str, body: str, output: Path) -> str:
     return SPECIFIER.sub(replace, body)
 
 
-# Symbols of React and the compiler-owned frontend libs. A page that renders <Link> or calls navigate()
-# without importing it still builds (Vite does not typecheck) and then crashes at runtime: full ctrip
-# 809c8f847104 lost every contacts scenario (5 tests) to a ContactsPage whose <Link> had no import.
+# React hooks and lib symbols: a missing import still builds (Vite does not typecheck), then crashes at runtime.
 LIB_SYMBOLS = {
     "react": ("useState", "useEffect", "useRef", "useMemo", "useCallback", "useId", "useReducer", "useContext"),
     "lib/router": ("Link", "navigate", "useParams", "useSearchParams", "useLocation"),

@@ -45,12 +45,9 @@ check after a connected group of backend routes and pages is ready, and before f
 errors as you go; its unfinished_files list distinguishes unimplemented features from broken completed ones.
 Use remember to keep cross-file decisions, unsuccessful approaches and next steps current. These notes
 survive context compaction; file state and test evidence are tracked automatically."""
-# High-effort reasoning is billed as output; the low-effort full ctrip build spent 4.59 CNY of 6.08 (0.04/scenario),
-# and a budget stop leaves stub modules, so the build gets 0.07 per scenario.
+# Generous: high-effort reasoning is billed as output, and a budget stop leaves stub modules.
 BUILD_CNY_PER_SCENARIO = .07
-# Reasoning counts toward max_tokens. 12K fits one file plus high-effort reasoning; full ctrip 05c0ee79bd76
-# showed that a 32K cap lets two-file turns run past the proxy's ~10 min stream limit. A turn that hits the cap
-# gets the bounded output-limit recovery and is asked for smaller work.
+# One file plus high-effort reasoning; larger turns outlast the proxy's stream limit.
 TURN_MAX_TOKENS = 12000
 # A stalled stream is abandoned after this many silent seconds and retried (full prestashop a6f40fcfa311 waited
 # 894 s for one build turn); history is pruned only past BUILD_PRUNE_TOKENS, since the first prompt is already
@@ -182,7 +179,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)),
         'budget_cny':budget, 'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
         'total':state.latest.get('total',initial.get('total',0)), 'disputes':state.disputed, 'restored':restored,
-        'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
+        'reverts':state.reverts, 'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries,
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}
     (output / '.arcgen/agent.json').write_text(json.dumps(report, indent=2))

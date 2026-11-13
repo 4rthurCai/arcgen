@@ -3,9 +3,7 @@
 - noValidate: a `required` or `type="email"` input makes the browser block the submit with its own bubble, so the
   exact validation text the requirement names ("Email cannot be empty") never renders (Lite stackoverflow
   SCN-REQ-2.1-02). With noValidate the submit handler always runs and shows the app's own message.
-- role="textbox" on password inputs: HTML gives <input type="password"> no role, but every task's source declares
-  password fields as "Password"(role=textbox). Graders that locate them by role found nothing, so every sign-in
-  helper timed out (full ctrip 44ed95c7fa57: about 70 of 82 failures)."""
+- role="textbox" on password inputs: sources declare password fields as textboxes, but HTML gives them no role."""
 
 import re
 
