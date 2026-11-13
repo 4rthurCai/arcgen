@@ -155,6 +155,22 @@ def run(requirements_dir: Path, output: Path) -> dict:
     return report.data
 
 
+SPEC_PAUSE_SECONDS = 60
+
+
+def _spec(tree, source: str, screenshots: str) -> dict:
+    """Without a spec nothing is built, so a failed spec stage gets one fresh try after a pause."""
+    try:
+        return specs.generate(tree, source, screenshots)
+    except llm.ModelError as error:
+        if remaining() < 3600:
+            raise
+        log.record("spec_retry", error=str(error)[:300])
+        log.info(f"spec failed ({str(error)[:200]}); one fresh try in {SPEC_PAUSE_SECONDS} s")
+        time.sleep(SPEC_PAUSE_SECONDS)
+        return specs.generate(tree, source, screenshots)
+
+
 def _run(requirements_dir: Path, output: Path, report: Report) -> None:
     with ThreadPoolExecutor(max_workers=3, thread_name_prefix="background") as background:
         install = background.submit(checks.npm_install, output)
@@ -163,7 +179,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         references = tree.image_references()
         descriptions = vision.describe(requirements_dir, references, output / ".arcgen" / "vision.json")
         report.stage("vision", images=len(references), described=len(descriptions))
-        spec = specs.generate(tree, requirements.render(tree), vision.summary(descriptions, references))
+        spec = _spec(tree, requirements.render(tree), vision.summary(descriptions, references))
         spec["clock"] = clock.extract(tree)  # deterministic: the server, the browser and our tests follow it
         (output / ".arcgen" / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
         scaffold.write(output, spec)

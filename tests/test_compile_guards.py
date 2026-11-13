@@ -165,6 +165,19 @@ class LocalCacheBudgetTest(unittest.TestCase):
             # 0.30 CNY budget: uncached 100K prompts cost 0.20 each, a cached repeat 0.004.
             self.assertEqual(report['steps'], steps)
 
+class SpecRetryTest(unittest.TestCase):
+    def test_a_failed_spec_stage_gets_one_fresh_try(self):
+        spec = {'modules': []}
+        with patch.object(pipeline.specs, 'generate', side_effect=[llm.ModelError('cut off'), spec]) as generate, \
+                patch.object(pipeline, 'remaining', return_value=10_000), patch.object(pipeline.time, 'sleep') as sleep, \
+                patch('arcgen.log.record'):
+            self.assertIs(pipeline._spec(None, 'source', 'shots'), spec)
+        self.assertEqual(generate.call_count, 2)
+        sleep.assert_called_once_with(pipeline.SPEC_PAUSE_SECONDS)
+        with patch.object(pipeline.specs, 'generate', side_effect=llm.ModelError('cut off')), \
+                patch.object(pipeline, 'remaining', return_value=100), self.assertRaises(llm.ModelError):
+            pipeline._spec(None, 'source', 'shots')  # too little time left for another try
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -363,14 +363,30 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     return choice
 
 
+CUT_OFF_ATTEMPTS = 2  # extra JSON attempts after cut-off replies, beyond the validation repairs
+
+
 def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 3, model: str | None = None,
         thinking: bool = True) -> dict:
     """Ask for a JSON object; parse or validation errors are sent back for repair."""
     messages = [{"role": "system", "content": system.rstrip() + "\n" + JSON_RULE},
         {"role": "user", "content": user}]
-    error = None
-    for attempt in range(1, attempts + 1):
-        choice = _complete(messages, f"{label} #{attempt}", slow_retries=2, model=model, thinking=thinking)  # cannot shrink
+    error, cut_offs = None, 0
+    for attempt in range(1, attempts + CUT_OFF_ATTEMPTS + 1):
+        if attempt - cut_offs > attempts:
+            break
+        try:
+            choice = _complete(messages, f"{label} #{attempt}", slow_retries=0 if thinking else 1, model=model,
+                thinking=thinking)
+        except (CapacityError, StreamInterrupted) as caught:
+            # A cut-off reply is not resent as is: without reasoning the same JSON is about a third as long.
+            cut_offs, error = cut_offs + 1, caught
+            log.record("json_cut_off", label=label, attempt=attempt, thinking=thinking, error=str(caught)[:300])
+            log.info(f"{label}: reply cut off ({caught}); retrying" + (" without reasoning" if thinking else ""))
+            if cut_offs > CUT_OFF_ATTEMPTS:
+                break
+            thinking = False
+            continue
         content = (choice.message.content or "") if choice else ""
         try:
             if choice is not None and choice.finish_reason == "length":

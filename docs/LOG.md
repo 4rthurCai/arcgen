@@ -1816,3 +1816,15 @@ tests and undone gains (the drift above came from editing on top of breakage); c
 overriding role and '#' links used as controls; CONVENTIONS and the test writer: menuitem only where the source
 says so, picker/dialog options are buttons named by the option (aria-label when the button also shows a price),
 records with a naming pattern are located by that name. Code comments were shortened (numbers live here).
+
+## Full 12306 with ba6ebf8: 0/142, the spec call failed and nothing was built (2026-11-13)
+
+Run 33f5b9cd8d04: vision 212 s (26 images), then the spec call's stream broke at 811 s, again at 707 s, and the
+third attempt hit a broken SSE chunk (JSONDecodeError inside the OpenAI stream reader, raised as
+StreamInterrupted). ask_json resent the identical request twice, raised CapacityError, and main.py kept only the
+template: 0/142. The endpoint was slow that day; the ctrip spec in e9f53a7832b5 took 261 s for 124K prompt and
+50K completion tokens, 35K of them reasoning at low effort, so a slow endpoint pushes it past the proxy's cut.
+Changes: ask_json no longer resends a cut-off reasoning reply; it retries without reasoning (the JSON alone is
+about a third of the output), up to two extra attempts beside the validation repairs, then raises ModelError;
+the pipeline gives a failed spec stage one fresh try after 60 s while more than an hour remains. Remaining risk:
+no deterministic fallback spec exists, so a spec stage that fails twice still builds nothing.

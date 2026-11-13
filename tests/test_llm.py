@@ -127,7 +127,9 @@ class CapacityTest(unittest.TestCase):
             self.assertEqual(client.chat.completions.create.call_count, 1)
             sleep.assert_not_called()
 
-    def test_json_calls_retry_a_slow_502_because_they_cannot_shrink(self):
+    def test_json_calls_retry_a_cut_off_reply_without_reasoning(self):
+        # Full 12306 33f5b9cd8d04: the spec reply was cut off three times (811 s, 707 s, a broken chunk) and the
+        # whole run ended with only the template.
         from openai import APIStatusError
         request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
         slow = APIStatusError('proxy', response=SimpleNamespace(status_code=502, request=request, headers={}), body=None)
@@ -135,14 +137,19 @@ class CapacityTest(unittest.TestCase):
             message=SimpleNamespace(content='{"ok": true}'))])
         client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=Mock(side_effect=[slow, answer]))))
         with patch.object(llm, 'client', return_value=client), patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), \
-                patch.object(llm.time, 'sleep') as sleep:
+                patch.object(llm, '_reasoning', {}), patch.object(llm.time, 'sleep') as sleep:
             self.assertEqual(llm.ask_json('system', 'user', 'spec'), {'ok': True})
-        sleep.assert_called_once_with(llm.SLOW_RETRY_DELAY)
+        sleep.assert_not_called()  # the reasoning reply is not resent as is
+        first, second = (call.kwargs for call in client.chat.completions.create.call_args_list)
+        self.assertEqual(first['extra_body'], {'thinking': {'type': 'enabled'}})
+        self.assertEqual(second['extra_body'], {'thinking': {'type': 'disabled'}})
         client.chat.completions.create = Mock(side_effect=slow)
         with patch.object(llm, 'client', return_value=client), patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), \
-                patch.object(llm.time, 'sleep'), self.assertRaises(llm.CapacityError):
+                patch.object(llm, '_reasoning', {}), patch.object(llm.time, 'sleep'), \
+                self.assertRaises(llm.ModelError):
             llm.ask_json('system', 'user', 'spec')
-        self.assertEqual(client.chat.completions.create.call_count, 3)
+        # once with reasoning, then twice without (each resent once): bounded, and a ModelError for the caller
+        self.assertEqual(client.chat.completions.create.call_count, 5)
 
     def test_fast_transient_errors_retry_with_exponential_backoff(self):
         from openai import APIStatusError

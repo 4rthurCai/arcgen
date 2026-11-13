@@ -95,7 +95,8 @@ are reassembled into the normal response shape. SDK automatic retries are disabl
 follows the deepseek-harness retry policy: empty
 responses and fast 429/5xx/connection failures retry up to 5 times (exponential 1-16 s, 10% jitter,
 Retry-After honored up to 20 s). A slow 502 or a timeout raises `CapacityError` so callers shrink the
-request; calls that cannot shrink retry it too (JSON calls for spec/vision twice, repair-loop turns once).
+request. JSON calls (spec, vision) retry a cut-off reply without reasoning (about a third as long), up to two
+extra attempts, and a spec stage that still fails gets one fresh try after a 60 s pause.
 A broken stream keeps the text it delivered; file-generating calls save its complete file blocks before
 shrinking, so only missing files are requested again.
 Acceptance tests are written in units of at most 8 scenarios and split per requirement after a 502.
