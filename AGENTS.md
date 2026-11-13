@@ -35,7 +35,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `page_contract.py` | coalesce shared Layout/feature actions under the feature owner; validate URL state writers/readers |
 | `module_budget.py` / `split_generation.py` | module size limits, components-before-entry generation, smaller requests after 502/timeout |
 | `browser_check.py` / `browser_data.py` / `browser_*.cjs` | optional Chromium harness, API login/fixtures, exact runtime names and item-region scope, bounded repair evidence |
-| `spec.py` | global spec prompt + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
+| `spec.py` | global spec in two calls sharing one cached prefix (data model: tables, auth, seed; then url_state and modules on that model) + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
 | `spec_doctor.py` / `bindings.py` | after one rejected model repair: mechanical fixes of structure (id keys, seed columns, reserved/duplicate endpoints, double owners, a second page owner becomes a widget, unassigned leaves, one layout), then UI autobind |
 | `scaffold.py` | compiler-owned code from the spec: schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |

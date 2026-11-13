@@ -1828,3 +1828,17 @@ Changes: ask_json no longer resends a cut-off reasoning reply; it retries withou
 about a third of the output), up to two extra attempts beside the validation repairs, then raises ModelError;
 the pipeline gives a failed spec stage one fresh try after 60 s while more than an hour remains. Remaining risk:
 no deterministic fallback spec exists, so a spec stage that fails twice still builds nothing.
+
+## Spec in two calls (2026-11-13, user decision: total time matters less than robustness)
+
+The spec was one JSON reply (ctrip e9f53a7832b5: 124K prompt, 50K completion with 35K reasoning, 261 s) because it
+was the single cross-module contract of the parallel-module design; on a slow endpoint that reply outlasted the
+proxy (12306 33f5b9cd8d04). It is now two calls with the same system prompt and requirement text, so the second
+call reuses the first one's cached prefix:
+- "spec data": title, auth, tables, seed. Data checks (_problems_tables, _problems_auth_seed) get one model
+  repair; remaining problems are logged and left to the doctor after the merge.
+- "spec structure": url_state and modules, given the data model with seed rows reduced to counts. Its reply's
+  data keys are ignored; the merged spec goes through the unchanged check (one model repair, then spec_doctor and
+  autobind).
+For ctrip's spec the data part is about a third of the JSON and the structure part two thirds, so each reply is
+roughly half to two thirds of the old one, and a cut-off repeats only that part. Not measured on the platform.

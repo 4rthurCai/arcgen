@@ -44,7 +44,7 @@ class AutobindTest(unittest.TestCase):
 
         def fake_ask_json(system, user, label, validate=None, attempts=3):
             for _ in range(attempts):
-                calls.append(1)
+                calls.append(label)
                 try:
                     return validate(spec())
                 except ValueError:
@@ -53,7 +53,7 @@ class AutobindTest(unittest.TestCase):
 
         with patch('arcgen.llm.ask_json', side_effect=fake_ask_json):
             value = specs.generate(requirements, 'text', '')
-        self.assertEqual(len(calls), 2)
+        self.assertEqual((calls.count('spec data'), calls.count('spec structure')), (1, 2))
         self.assertNotIn('_autobind', value)
         specs.validate(value, requirements)
 

@@ -217,17 +217,50 @@ def validate(spec: dict, tree: Tree, bindings: bool = True, strict: bool = True)
     return spec
 
 
+DATA_KEYS = ("title", "auth", "tables", "seed")
+DATA_STEP = ("\n\nThis call produces ONLY the data model: {\"title\", \"auth\", \"tables\", \"seed\"}. A second call "
+    "builds modules, pages and endpoints on these tables, so cover every record and field the requirements need.")
+STRUCTURE_STEP = ("\n\nThe data model below is fixed. This call produces ONLY {\"url_state\", \"modules\"}: use its "
+    "exact table and column names and do not repeat tables or seed.\nData model (seed shown as row counts):\n")
+
+
+def _data_problems(data: dict) -> list[str]:
+    probe = json.loads(json.dumps(data))
+    if not isinstance(probe.get("tables"), list) or not isinstance(probe.get("seed"), list):
+        return ["tables and seed must be lists"]
+    if not isinstance(probe.get("auth"), (dict, type(None))):
+        return ["auth must be an object or null"]
+    return _problems_tables(probe) + _problems_auth_seed(probe)
+
+
 def generate(tree: Tree, requirements_text: str, images_text: str) -> dict:
+    """Two calls sharing one cached prefix: the data model first, then modules on top of it."""
     from arcgen import contract
     user = (f"Requirements:\n{requirements_text}\n\nReference screenshots (exact visible text):\n"
         f"{images_text or '(none)'}\n\nLeaf requirement ids: {', '.join(tree.leaves)}\n\n"
         f"Source UI contract index (bind IDs in page.ui):\n{compact(contract.index(tree))}")
-    attempts = {"count": 0}
+    data_attempts, attempts = {"count": 0}, {"count": 0}
+
+    def check_data(value: dict) -> dict:
+        # One model repair; later problems are left to the doctor after the merge.
+        data_attempts["count"] += 1
+        data = {"tables": [], "seed": [], "auth": None, **{k: value[k] for k in DATA_KEYS if k in value}}
+        problems = _data_problems(data)
+        if problems and data_attempts["count"] < 2:
+            raise ValueError("Data model problems:\n- " + "\n- ".join(problems))
+        if problems:
+            log.record("spec_data_problems", problems=problems)
+        return data
+
+    data = llm.ask_json(SYSTEM, user + DATA_STEP, "spec data", validate=check_data, attempts=3)
+    summary = {**data, "seed": [{"table": seed.get("table"), "rows": len(seed.get("rows") or [])}
+        for seed in data["seed"] if isinstance(seed, dict)]}
 
     def check(value: dict) -> dict:
         # One model repair; after that, fix structure and bindings in code so the app is never lost to them.
         attempts["count"] += 1
         from arcgen import page_contract
+        value = {**{k: v for k, v in value.items() if k not in DATA_KEYS}, **json.loads(json.dumps(data))}
         page_contract.normalize(value, tree)
         try:
             return validate(value, tree)
@@ -237,7 +270,7 @@ def generate(tree: Tree, requirements_text: str, images_text: str) -> dict:
                 raise
             return _repaired(value, tree, error)
 
-    spec = llm.ask_json(SYSTEM, user, "spec", validate=check, attempts=3)
+    spec = llm.ask_json(SYSTEM, user + STRUCTURE_STEP + compact(summary), "spec structure", validate=check, attempts=3)
     for key, what in (("_doctor", "structural problems"), ("_autobind", "UI bindings")):
         notes = spec.pop(key, None)
         if notes:

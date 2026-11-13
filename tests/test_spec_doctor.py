@@ -1,6 +1,7 @@
 """Structural spec mistakes seen on large inputs are repaired in code instead of losing the run."""
 
 from copy import deepcopy
+import json
 import unittest
 from unittest.mock import patch
 
@@ -114,7 +115,7 @@ class SpecDoctorTest(unittest.TestCase):
 
         def fake_ask_json(system, user, label, validate=None, attempts=3):
             for _ in range(attempts):
-                calls.append(1)
+                calls.append(label)
                 try:
                     return validate(broken())
                 except ValueError:
@@ -123,12 +124,35 @@ class SpecDoctorTest(unittest.TestCase):
 
         with patch('arcgen.llm.ask_json', side_effect=fake_ask_json), patch('arcgen.log.record') as record:
             value = specs.generate(self.tree, 'text', '')
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls.count('spec structure'), 2)
         self.assertNotIn('_doctor', value)
         specs.validate(value, self.tree, strict=False)
         events = [call.args[0] for call in record.call_args_list]
         self.assertEqual(events.count('spec_candidate'), 2)
         self.assertIn('doctor', events)
+
+    def test_spec_is_built_in_two_calls_on_one_data_model(self):
+        from arcgen import requirements
+        from scripts.dry_scaffold import ROOT, SAMPLE_SPEC
+        tree = requirements.load(ROOT / 'input')
+        users = []
+
+        def fake_ask_json(system, user, label, validate=None, attempts=3):
+            users.append((label, user))
+            value = json.loads(json.dumps(SAMPLE_SPEC))
+            if label == 'spec structure':
+                value['tables'] = [{'name': 'ignored', 'columns': []}]  # a repeated data model is not used
+            return validate(value)
+
+        with patch('arcgen.llm.ask_json', side_effect=fake_ask_json), patch('arcgen.log.record'):
+            value = specs.generate(tree, 'text', '')
+        (first, data_user), (second, structure_user) = users
+        self.assertEqual((first, second), ('spec data', 'spec structure'))
+        self.assertTrue(structure_user.startswith(data_user[:-len(specs.DATA_STEP)]))  # shared cached prefix
+        rows = sum(len(seed['rows']) for seed in SAMPLE_SPEC['seed'])
+        self.assertIn('"rows":' + str(len(SAMPLE_SPEC['seed'][0]['rows'])), structure_user)  # counts, not rows
+        self.assertEqual([t['name'] for t in value['tables']], [t['name'] for t in SAMPLE_SPEC['tables']])
+        self.assertEqual(sum(len(seed['rows']) for seed in value['seed']), rows)
 
     def test_valid_spec_needs_no_fix(self):
         from arcgen import requirements
