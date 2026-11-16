@@ -122,6 +122,7 @@ class FreeModeTest(unittest.TestCase):
         self.assertTrue(any('exit 0\nbuilt' in str(m.get('content')) for m in session['messages']))
         nudge = next(m['content'] for m in session['messages'] if m['role'] == 'user' and 'still placeholders' in m['content'])
         self.assertLess(nudge.index('Layout.tsx'), nudge.index('App.tsx'))
+        self.assertEqual(session['hooks'].get('placeholders_left'), 3)  # the stop gate, reported per hook
 
 
 if __name__ == '__main__':

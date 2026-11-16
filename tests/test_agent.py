@@ -243,8 +243,9 @@ class ToolsTest(unittest.TestCase):
         dump = large.message.model_dump
         large.message.model_dump = lambda **kw: {**dump(), 'reasoning_content': 'old reasoning ' * 2000}
         report = self.run_loop([large, large, llm.ContextOverflow('context length exceeded'),
-            turn('finish', summary='Remaining behavior needs investigation')])
+            turn('finish', summary='Remaining behavior needs investigation'), turn('finish', summary='Still blocked')])
         self.assertEqual(report['reason'], 'finished')
+        self.assertEqual(report['hooks']['failures_remain'], 1)  # an early finish with failures continues once
         self.assertEqual(report['context_recoveries'], 1)
         self.assertEqual(report['compactions'], 1)
         truncated = SimpleNamespace(finish_reason='length', message=SimpleNamespace(
@@ -260,7 +261,8 @@ class ToolsTest(unittest.TestCase):
             seen.append(messages[-1])
             return words if len(seen) < 3 else turn('finish', summary='blocked')
         report = self.run_loop(model)
-        self.assertEqual(report['steps'], 3)
+        self.assertEqual(report['steps'], 4)  # two nudges, then failures_remain asks once more after finish
+        self.assertEqual((report['hooks']['describe_without_acting'], report['hooks']['failures_remain']), (2, 1))
         self.assertIn('No tool was called', seen[1]['content'])
         self.assertEqual(self.run_loop(lambda *a, **kw: words)['reason'], 'model_finished')
 
@@ -440,7 +442,7 @@ class SingleAgentBuildTest(unittest.TestCase):
         self.assertTrue(evidence)
         with patch.object(llm, '_complete', return_value=calls(('finish', {'summary':'nothing left'}))):
             agent.run(self.out, self.spec, self.tree, result(0, 2), {}, lambda: 10000, session)
-        self.assertIn('The build phase is over', session['messages'][-3]['content'])
+        self.assertTrue(any('The build phase is over' in str(m['content']) for m in session['messages'] if m['role'] == 'user'))
         self.assertTrue(session['messages'][0]['content'].startswith('You are the only engineer'))
         self.assertEqual({p: p.read_text() for p in evidence}, evidence)
 

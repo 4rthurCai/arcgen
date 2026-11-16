@@ -3,17 +3,17 @@
 import json
 import time
 
-from arcgen import build_context, codegen, config, files, llm, log, requirements
+from arcgen import build_context, codegen, config, files, hook_rules, llm, log, requirements
 from arcgen.agent_context import prune
 from arcgen.agent_tools import Tools, schema
 from arcgen.agent_turns import TurnRunner
+from arcgen.hooks import Context, Hooks
 
 
 def cost(usage):
     return 2 * (usage['prompt_tokens'] - .98 * usage['cached_prompt_tokens'] + 4 * usage['completion_tokens']) / 1_000_000
 
 
-AUTO_TEST_STEPS = 10
 REPAIR_RULES = """Repair the whole app using tools. Compiler-owned files are immutable. The UI tests are hidden from you, as the
 graders' tests are: you get each failure's error, the failing source step and the page at failure. Make the app
 match the source requirements, not a guess about a test's code. Prefer edit_file over
@@ -103,13 +103,19 @@ def _spent(start, assumed=0):
     return used
 
 
+def _note(messages, notes):
+    if notes:
+        messages.append({'role':'user', 'content':'\n'.join(notes)})
+
+
 def run(output, spec, tree, initial, evidence, remaining, session=None):
     state = Tools(output, spec, tree, initial, remaining)
-    turns = TurnRunner(state)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     # Steps are cheap once the history is cached; the budget is the real limit
     # (Lite prestashop 537fd0a88308 hit 84 steps with half its budget left).
     budget, max_steps = .06 * scenarios, min(150, 30 + 3 * scenarios)
+    hooks = Hooks(hook_rules.default_hooks(), Context(state, 'repair', remaining, budget))
+    turns = TurnRunner(state, hooks=hooks)
     started, usage, step, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), 0, -20, 0
     assumed = 0  # prefix-cache tokens the provider did not report (ARC_ASSUME_PREFIX_CACHE, local only)
     failures, findings = _inline(state, state.digest(initial)), state.spill(evidence)
@@ -128,11 +134,16 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
     last_prune = 0 if session and session.get('messages') else last_prune
-    last_full = 0  # step of the latest full-suite run
-    reason, nudges = 'step_limit', 0
+    reason = 'step_limit'
     keep_reasoning = session.get('keep_reasoning', True) if session else True
     for step in range(1, max_steps + 1):
         used = _spent(usage, assumed)
+        hooks.context.step, hooks.context.spent = step, cost(used)
+        if state.finished and not state.passed():
+            block = hooks.before_stop('finish')
+            if block:
+                state.finished = False
+                _note(messages, [block])
         reason = ('passed' if state.passed() else 'stalled' if state.stalled >= 3 else
             'finished' if state.finished else 'deadline' if remaining() < 60 else
             'budget' if cost(used) >= budget - .008 else '')
@@ -143,6 +154,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         if pruned:
             prune(messages, state)
             last_prune = step
+        _note(messages, hooks.before_model())
         before = llm.thread_usage()
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(used)) / .000008)))
@@ -159,26 +171,17 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
                 assumed += min(prompt, last_prompt)  # the previous request is a prefix of this one
             last_prompt = prompt
-            status, full = turns.apply(choice, messages, keep_reasoning, step)
+            status, _ = turns.apply(choice, messages, keep_reasoning, step)
             if status == 'output_limit':
                 reason = status
                 break
             if status == 'empty':
-                # A reply that only describes a fix ended Lite run 3's loop with no edit; ask twice for the tool call.
-                if nudges < 2 and not state.passed():
-                    nudges += 1
-                    messages.append({'role':'user', 'content':'No tool was called. Apply the fix you described with '
-                        'edit_file now, then run_tests. Call finish only when you are done.'})
+                block = hooks.before_stop('reply')
+                if block:
+                    _note(messages, [block])
                     continue
                 reason = 'model_finished'
                 break
-            if full:
-                last_full = step
-            # Edits without a test run leave the loop blind and save no checkpoint: run the suite for it.
-            if state.dirty and step - last_full >= AUTO_TEST_STEPS and remaining() > 120:
-                messages.append({'role':'user', 'content':'Automatic full-suite run after your recent edits:\n'
-                    + _inline(state, state.dispatch('run_tests', {}))})
-                last_full = step
         except llm.ContextOverflow as error:
             if turns.recover_context(messages):
                 last_prompt, last_prune = 0, step
@@ -214,7 +217,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         'budget_cny':budget, 'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
         'total':state.latest.get('total',initial.get('total',0)), 'disputes':state.disputed, 'restored':restored,
         'reverts':state.reverts, 'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
-        'context_recoveries':turns.context_recoveries,
+        'context_recoveries':turns.context_recoveries, 'hooks':hooks.counts,
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}
     (output / '.arcgen/agent.json').write_text(json.dumps(report, indent=2))
     return report
@@ -223,10 +226,11 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
 def build(output, spec, tree, descriptions, remaining):
     """Single-agent mode: one session writes every module file from the work orders; run() continues it."""
     state = Tools(output, spec, tree, {'passed':0, 'total':0, 'tests':{}}, remaining)
-    turns = TurnRunner(state, building=True)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     targets = state.placeholders()
     budget = BUILD_CNY_PER_SCENARIO * scenarios
+    hooks = Hooks(hook_rules.default_hooks(), Context(state, 'build', remaining, budget))
+    turns = TurnRunner(state, building=True, hooks=hooks)
     if spec.get('free'):
         max_steps = FREE_BUILD_STEPS
         messages = [{'role':'system', 'content':SOLO_FREE + '\n\n' + FREE_BUILD_RULES},
@@ -236,26 +240,26 @@ def build(output, spec, tree, descriptions, remaining):
         messages = [{'role':'system', 'content':SOLO + '\nGlobal spec:\n' + json.dumps(spec) + '\n' + BUILD_RULES},
             {'role':'user', 'content':build_context.render(spec, tree, descriptions)}]
     prompt_chars = sum(len(message['content']) for message in messages)
-    started, usage, keep_reasoning, nudges, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), True, 0, -20, 0
+    started, usage, keep_reasoning, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), True, -20, 0
     assumed = 0
     reason, step = 'step_limit', 0
     for step in range(1, max_steps + 1):
-        left = state.placeholders()
-        if state.finished:
-            if left and nudges < 3:  # finish with placeholders left: name them once more
-                nudges, state.finished = nudges + 1, False
-                messages.append({'role':'user', 'content':'These files are still placeholders; write them, then '
-                    'finish:\n' + '\n'.join(left)})
-            else:
+        hooks.context.step, hooks.context.spent = step, cost(_spent(usage, assumed))
+        if state.finished:  # stop gates: placeholders, a failing build, an app that does not start, missing pairs
+            block = hooks.before_stop('finish')
+            if not block:
                 reason, step = 'finished', step - 1
                 break
-        if remaining() < BUILD_RESERVE_SECONDS or cost(_spent(usage, assumed)) >= budget:
+            state.finished = False
+            _note(messages, [block])
+        if remaining() < BUILD_RESERVE_SECONDS or hooks.context.spent >= budget:
             reason, step = ('deadline' if remaining() < BUILD_RESERVE_SECONDS else 'budget'), step - 1
             break
         pruned = last_prompt > BUILD_PRUNE_TOKENS and step - last_prune >= 20
         if pruned:
             prune(messages, state)
             last_prune = step
+        _note(messages, hooks.before_model())
         before = llm.thread_usage()
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
@@ -298,10 +302,9 @@ def build(output, spec, tree, descriptions, remaining):
             reason = status
             break
         if status == 'empty':
-            if left and nudges < 3:
-                nudges += 1
-                messages.append({'role':'user', 'content':'No tool was called. Write the remaining files with '
-                    'write_file:\n' + '\n'.join(left)})
+            block = hooks.before_stop('reply')
+            if block:
+                _note(messages, [block])
                 continue
             reason = 'model_finished'
             break
@@ -311,7 +314,7 @@ def build(output, spec, tree, descriptions, remaining):
         'usage':_spent(usage), 'assumed_cached_tokens':assumed,
         'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'cut_off_recoveries':turns.cut_off_recoveries,
-        'prompt_chars':prompt_chars, 'seconds':round(time.monotonic() - started, 1)}
+        'hooks':hooks.counts, 'prompt_chars':prompt_chars, 'seconds':round(time.monotonic() - started, 1)}
     (output / '.arcgen').mkdir(parents=True, exist_ok=True)
     (output / '.arcgen/build.json').write_text(json.dumps(report, indent=2))
     return {**report, 'messages':messages, 'keep_reasoning':keep_reasoning}

@@ -1,0 +1,173 @@
+"""Built-in hooks: the loop rules that used to live inline, plus stop gates that check the app before finishing."""
+
+import json
+import re
+
+from arcgen import checks, contract, shell
+from arcgen.hooks import Effect, Hook
+
+AUTO_TEST_STEPS = 10
+REPEAT_NOTICES = (3, 5, 8)
+FILE_LINES = 400
+BUILD_EVERY_WRITES = 8
+BUDGET_NOTICE = .75
+PAIR_LINES = 30
+
+
+def budget_notice(ctx):
+    if not ctx.budget or ctx.spent < BUDGET_NOTICE * ctx.budget:
+        return None
+    advice = ('Write the features whose pages are still missing before polishing finished ones.' if ctx.phase == 'build'
+        else 'Fix the largest failure groups first; finish when the rest cannot pass.')
+    return Effect(note=f"About a quarter of this phase's budget is left ({ctx.spent:.2f} of {ctx.budget:.2f} CNY). " + advice)
+
+
+def shell_policy(ctx, name, args):
+    reason = shell.refused(str(args.get('command', '')))
+    return Effect(block=reason) if reason else None
+
+
+def tests_after_build(ctx, name, args):
+    return Effect(block='The UI tests run after the build; write the remaining files and use check first.')
+
+
+def track_build(ctx, name, args, result):
+    if re.search(r'\bnpm\s+run\s+build\b', str(args.get('command', ''))) and str(result).startswith('exit 0'):
+        ctx.memory['built_at'] = ctx.state.revision
+
+
+def track_full_run(ctx, name, args, result):
+    if not args.get('grep'):
+        ctx.memory['last_full'] = ctx.step
+
+
+def repeated_call(ctx, name, args, result):
+    """Advisory: identical calls with no source change in between (bookkeeping does not hide a loop)."""
+    if name == 'remember':
+        return None
+    memory = ctx.memory.setdefault('repeated_call', {'key': None, 'repeats': 0})
+    key = (name, json.dumps(args, sort_keys=True, ensure_ascii=False), ctx.state.revision)
+    memory['repeats'] = memory['repeats'] + 1 if key == memory['key'] else 1
+    memory['key'] = key
+    if memory['repeats'] not in REPEAT_NOTICES:
+        return None
+    return Effect(note=f"{name} repeated {memory['repeats']} times with identical arguments and no source change. "
+        'Inspect its previous result; choose another diagnostic or fix. Repeat only if new evidence justifies it.')
+
+
+def file_size(ctx, name, args, result):
+    path, seen = str(args.get('path', '')), ctx.memory.setdefault('file_size', set())
+    if path in seen or not path.endswith(('.ts', '.tsx')):
+        return None
+    try:
+        lines = len(ctx.state.path(path).read_text().splitlines())
+    except (OSError, ValueError):
+        return None
+    if lines <= FILE_LINES:
+        return None
+    seen.add(path)
+    return Effect(note=f'{path} has {lines} lines. Move parts into components or helper modules before it grows: '
+        'a long file is cut off in transit and costs a whole turn.')
+
+
+def build_reminder(ctx):
+    if not ctx.state.free:
+        return None
+    built, revision = ctx.memory.get('built_at', 0), ctx.state.revision
+    if revision - max(built, ctx.memory.get('build_reminded_at', 0)) < BUILD_EVERY_WRITES:
+        return None
+    ctx.memory['build_reminded_at'] = revision
+    return Effect(note=f'{revision - built} file writes since your last successful `npm run build`. Build now with '
+        'the shell and fix what fails before writing more.')
+
+
+def auto_test(ctx):
+    """Edits without a test run leave the loop blind and save no checkpoint: run the suite for it."""
+    if not ctx.state.dirty or ctx.step - ctx.memory.get('last_full', 0) < AUTO_TEST_STEPS or ctx.remaining() <= 120:
+        return None
+    ctx.memory['last_full'] = ctx.step
+    return Effect(note='Automatic full-suite run after your recent edits:\n' + str(ctx.state.dispatch('run_tests', {})))
+
+
+def placeholders_left(ctx, kind):
+    left = ctx.state.placeholders()
+    if not left:
+        return None
+    if kind == 'finish':
+        return Effect(block='These files are still placeholders; write them, then finish:\n' + '\n'.join(left))
+    return Effect(block='No tool was called. Write the remaining files with write_file:\n' + '\n'.join(left))
+
+
+def build_passes(ctx, kind):
+    state = ctx.state
+    ctx.memory['built'] = False
+    if not state.free or not (state.output / 'node_modules').is_dir():
+        return None
+    code, text = checks.build(state.output, timeout=300)
+    if code == 0:
+        ctx.memory.update(built=True, built_at=state.revision)
+        return None
+    return Effect(block='`npm run build` fails, so the app cannot deploy. Fix it before finishing:\n' + text[-2500:])
+
+
+def app_starts(ctx, kind):
+    if not ctx.state.free or not ctx.memory.get('built'):
+        return None
+    smoke = checks.smoke(ctx.state.output, ctx.state.spec)
+    if smoke.get('ok'):
+        return None
+    problems = smoke.get('problems') or [smoke.get('problem', '')]
+    return Effect(block='The built app does not serve its entry page: ' + '; '.join(problems)
+        + '\nServer log:\n' + str(smoke.get('log', ''))[-1500:])
+
+
+def declared_pairs(ctx, kind):
+    if not ctx.state.free:
+        return None
+    problems = (contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree).get('problems') or {}).get('app') or []
+    if not problems:
+        return None
+    return Effect(block=f'{len(problems)} declared role/name pairs are missing or have another role, and the hidden tests '
+        'locate them exactly. Fix them, then finish (finish again if the source leaves one ambiguous):\n'
+        + '\n'.join(problems[:PAIR_LINES]))
+
+
+def describe_without_acting(ctx, kind):
+    """A reply that only describes a fix ended Lite run 3's loop with no edit."""
+    if kind != 'reply' or ctx.state.passed():
+        return None
+    return Effect(block='No tool was called. Apply the fix you described with edit_file now, then run_tests. Call '
+        'finish only when you are done.')
+
+
+def failures_remain(ctx, kind):
+    state = ctx.state
+    if kind != 'finish' or state.passed() or not ctx.budget or ctx.spent > ctx.budget / 2:
+        return None
+    failing = [name for name, test in state.latest.get('tests', {}).items()
+        if not test.get('passed') and name not in state.disputed]
+    if not failing:
+        return None
+    return Effect(block=f'{len(failing)} tests still fail and more than half of the repair budget is left. Keep '
+        'repairing, largest failure group first, or call finish again with the reason the rest cannot pass.')
+
+
+def default_hooks() -> list[Hook]:
+    build, repair = ('build',), ('repair',)
+    return [
+        Hook('before_model', 'budget_notice', budget_notice, limit=1),
+        Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
+        Hook('before_tool', 'tests_after_build', tests_after_build, tools=('run_tests', 'dispute_test'), phases=build),
+        Hook('after_tool', 'track_build', track_build, tools=('shell',)),
+        Hook('after_tool', 'track_full_run', track_full_run, tools=('run_tests',), phases=repair),
+        Hook('after_tool', 'repeated_call', repeated_call),
+        Hook('after_tool', 'file_size', file_size, tools=('write_file', 'edit_file')),
+        Hook('turn_end', 'build_reminder', build_reminder, phases=build),
+        Hook('turn_end', 'auto_test', auto_test, phases=repair),
+        Hook('before_stop', 'placeholders_left', placeholders_left, phases=build, limit=3),
+        Hook('before_stop', 'build_passes', build_passes, phases=build, limit=2),
+        Hook('before_stop', 'app_starts', app_starts, phases=build, limit=2),
+        Hook('before_stop', 'declared_pairs', declared_pairs, phases=build, limit=1),
+        Hook('before_stop', 'describe_without_acting', describe_without_acting, phases=repair, limit=2),
+        Hook('before_stop', 'failures_remain', failures_remain, phases=repair, limit=1),
+    ]

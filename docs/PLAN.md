@@ -52,6 +52,8 @@ session**. cirno has neither a spec nor a module split, and its agent builds, st
 - Kept: vision facts, the test author, the fixture guards, locator anchoring, the repair loop, revert and gates.
 - Check: offline tests, a no-cost free-mode dry scaffold (install, build, start), then a paid run only when the
   user asks. Done: 202 offline tests and the free dry scaffold (including a sign-in through the shell) pass.
+- Session hooks (user request 2026-11-16): hooks.py engine and hook_rules.py built-ins, including stop gates for
+  a failing build, an app that does not start and missing declared pairs (docs/ARCHITECTURE.md table).
 - Next: a platform run of the new package (12306 and ctrip first), then compare with cirno-pi per task.
 
 Time is no longer a stage limit (user decision 2026-11-15): the deadline is a 720-min safety ceiling, the build

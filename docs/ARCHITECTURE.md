@@ -77,6 +77,32 @@ flowchart TD
 只执行参数完整的工具调用。连续重复相同调用会收到提示，相同内容的写入不会触发重建。检查点不额外调用模型生成摘要。
 日志和报告在执行过程中持续写入。没有可执行测试时会跳过修复；编译中途失败时保留部分应用，入口仍返回 0。
 
+### 会话 hook
+
+[hooks.py](../arcgen/hooks.py) 是进程内的 hook 引擎，事件模型取自 Claude Code、pi、Gemini CLI 和 opencode 的共同部分；
+[hook_rules.py](../arcgen/hook_rules.py) 是内置规则。每个 hook 声明事件、名字、匹配的工具、适用阶段（build/repair）和次数上限，
+返回 `Effect`：`block`（拦截工具调用，或停止前要求继续）、`args`（改写参数，后面的 hook 看到改写后的值）、
+`result`（替换结果，同样链式传递）、`note`（追加说明，一个回合的说明合并成一条消息）。普通 hook 出错只记录、跳过；
+gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），次数进 `build.json` 和 `agent.json` 的 `hooks`。
+路径权限、编译器文件还原、写入规范化和 interop 规则是不变量，留在工具里，hook 关不掉。
+
+| 事件 | hook | 阶段 | 作用 |
+|---|---|---|---|
+| before_model | budget_notice | 两者，1 次 | 预算用到 75% 时提醒先补缺失功能或最大失败组 |
+| before_tool | shell_policy（gate） | 两者 | 拒绝 `.arcgen`、`/proc`、新 npm 包、watch/dev 服务器 |
+| before_tool | tests_after_build | build | 构建阶段不跑 UI 测试 |
+| after_tool | track_build / track_full_run | — | 记录最近一次成功构建和全量测试（只观察） |
+| after_tool | repeated_call | 两者 | 相同调用、源码没变时第 3/5/8 次提醒 |
+| after_tool | file_size | 两者 | 文件超过 400 行时提醒拆分（每个文件一次） |
+| turn_end | build_reminder | build（无 spec） | 距上次成功构建已写 8 次文件时提醒构建 |
+| turn_end | auto_test | repair | 有未测试的改动且 10 步没跑全量时自动跑一次 |
+| before_stop | placeholders_left | build，3 次 | 还有占位文件时不许结束 |
+| before_stop | build_passes | build（无 spec），2 次 | `npm run build` 失败时不许结束，附错误尾部 |
+| before_stop | app_starts | build（无 spec），2 次 | 构建后起服务器，首页不可用时不许结束 |
+| before_stop | declared_pairs | build（无 spec），1 次 | 声明的角色/名称缺失或角色不对时列出来，再 finish 一次即可结束 |
+| before_stop | describe_without_acting | repair，2 次 | 只描述不调用工具时要求动手 |
+| before_stop | failures_remain | repair，1 次 | 还有失败且预算剩一半以上时，要求继续修或说明原因 |
+
 ## 生成应用的运行架构
 
 应用基础设施来自 [scaffold.py](../arcgen/scaffold.py) 和 [template/](../arcgen/template/)。

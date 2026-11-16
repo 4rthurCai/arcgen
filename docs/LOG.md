@@ -1915,3 +1915,22 @@ write_file's normalisation and interop rule. Now:
   refused, since they only end at the timeout; `npx vite build` and `cat vite.config.ts` still run.
 - After a command: every app file it changed gets write_file's lib-import and form normalisation, a change that
   breaks the interop rule (custom events, querySelector, MutationObserver) is undone, and parse errors are reported.
+
+## Session hooks (2026-11-16, user request: learn from other harnesses, build a complete hook set)
+
+Read pi's extension events (tool_call can block or mutate input; tool_result chains like middleware; turn_end and
+agent_before_settle can append messages and request a continuation; session_before_compact), Gemini CLI's hooks
+(BeforeTool/AfterTool, BeforeModel/AfterModel, AfterAgent can force a retry, exit code 2 blocks), and the known
+Claude Code (PreToolUse with updatedInput and deny, PostToolUse feedback, Stop with decision block) and opencode
+(tool.execute.before/after) models. Common shape adopted in arcgen/hooks.py: events before_model, before_tool,
+after_tool, turn_end and before_stop, each hook scoped by phase and tool, with a per-session limit; Effects block,
+rewrite arguments, replace results (both chained to later hooks) or add notes; advisory hooks fail open, gates fail
+closed; every action is traced and counted in build.json/agent.json.
+Moved into hook_rules: run_tests blocked while building, the shell refusal message, repeated-call reminders, the
+repair auto test every 10 steps, placeholder nudges and the described-fix nudge. New: budget notice at 75%, file
+size note past 400 lines, build reminder after 8 writes since the last successful build, and build stop gates in
+free mode (npm run build passes, the built app serves its entry page, declared role/name pairs present, shown
+once), plus failures_remain (repair: one more push when tests fail and over half the budget is left).
+Invariants stay in the tools. A bug found on the way: the argument-parse except in TurnRunner.apply also caught
+errors raised after dispatch, reporting "Tool not executed" for a tool that had run; the try now covers parsing
+only. 213 offline tests pass.

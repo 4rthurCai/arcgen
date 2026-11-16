@@ -1,9 +1,10 @@
-"""Tool dispatch, bounded truncation recovery and advisory repeated-call detection."""
+"""Tool dispatch through the lifecycle hooks, and bounded truncation, cut-off and context recovery."""
 
 import json
 
-from arcgen import log
+from arcgen import hook_rules, log
 from arcgen.agent_context import prune
+from arcgen.hooks import Context, Hooks
 
 MAX_TRUNCATED_TURNS = 3
 # A cut-off reply never arrives and resending it repeats the cut; ask for smaller work instead.
@@ -13,12 +14,20 @@ CUT_OFF = ('Your previous response did not arrive: the connection broke during a
 
 
 class TurnRunner:
-    def __init__(self, state, building=False):
+    def __init__(self, state, building=False, hooks=None):
         self.state, self.building = state, building
-        self.key, self.repeats = None, 0
-        self.truncated, self.recoveries, self.reminders = 0, 0, 0
+        self.hooks = hooks or Hooks(hook_rules.default_hooks(), Context(state, 'build' if building else 'repair'))
+        self.truncated, self.recoveries = 0, 0
         self.context_recoveries = 0
         self.cut_offs, self.cut_off_recoveries = 0, 0
+
+    @property
+    def reminders(self):
+        return self.hooks.counts.get('repeated_call', 0)
+
+    @property
+    def repeats(self):
+        return self.hooks.context.memory.get('repeated_call', {}).get('repeats', 0)
 
     def recover_cut_off(self, messages):
         """After a reply the connection cut off, ask for smaller work; False once that keeps failing."""
@@ -47,33 +56,27 @@ class TurnRunner:
         messages.append(message)
         log.record('build_turn' if self.building else 'agent_turn', step=step, message=message)
         calls, notices, full = message.get('tool_calls', []), [], False
+        self.hooks.context.step = step
         for call in calls:
             name, raw = call['function']['name'], call['function']['arguments']
             try:
                 args = json.loads(raw)
                 if not isinstance(args, dict):
                     raise ValueError('Tool arguments must be a JSON object')
-                key = (name, json.dumps(args, sort_keys=True, ensure_ascii=False))
-                if self.building and name in ('run_tests', 'dispute_test'):
-                    result = 'The UI tests run after the build; write the remaining files and use check first.'
-                else:
+            except (ValueError, TypeError) as error:
+                args, result = None, f'Tool not executed: {error}. Send complete JSON arguments in a smaller call.'
+            if args is not None:  # only argument errors are reported as such; anything else is a real failure
+                args, blocked, notes = self.hooks.before_tool(name, args)
+                notices += notes
+                result = blocked
+                if not blocked:
                     serial = self.state.serial
                     result = self.state.dispatch(name, args)
                     full = full or (name == 'run_tests' and not args.get('grep') and self.state.serial > serial)
-            except (ValueError, TypeError) as error:
-                result = f'Tool not executed: {error}. Send complete JSON arguments in a smaller call.'
-                key = (name, str(raw))
+                    result, notes = self.hooks.after_tool(name, args, result)
+                    notices += notes
             messages.append({'role': 'tool', 'tool_call_id': call['id'], 'content': result})
-            # Bookkeeping does not hide a loop; successful source changes reset the repeated-call identity.
-            if name != 'remember':
-                key = (*key, self.state.revision)
-                self.repeats = self.repeats + 1 if key == self.key else 1
-                self.key = key
-                if self.repeats in (3, 5, 8):
-                    self.reminders += 1
-                    notices.append(f'{name} repeated {self.repeats} times with identical arguments and no '
-                        'source change. Inspect its previous result; choose another diagnostic or fix. '
-                        'Repeat only if new evidence justifies it.')
+        notices += self.hooks.turn_end()
         # All tool replies precede injected messages, including when one call's JSON was truncated.
         if notices:
             messages.append({'role': 'user', 'content': '\n'.join(notices)})

@@ -1,0 +1,148 @@
+"""The hook engine (matching, limits, gates, chaining) and each built-in hook rule."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from arcgen import hook_rules
+from arcgen.hooks import Context, Effect, Hook, Hooks
+
+
+def state(**fields):
+    defaults = dict(free=True, revision=0, dirty=False, latest={}, disputed={}, passed=lambda: False,
+        placeholders=lambda: [], output=Path('.'), spec={'free': True}, tree=None)
+    return SimpleNamespace(**{**defaults, **fields})
+
+
+class EngineTest(unittest.TestCase):
+    def test_hooks_match_event_phase_and_tool_and_respect_limits(self):
+        seen = []
+        hooks = Hooks([Hook('before_tool', 'shell_only', lambda c, n, a: seen.append(n), tools=('shell',)),
+            Hook('before_tool', 'build_only', lambda c, n, a: seen.append('build'), phases=('build',)),
+            Hook('turn_end', 'twice', lambda c: Effect(note='again'), limit=2)], Context(state(), 'repair'))
+        hooks.before_tool('read_file', {})
+        hooks.before_tool('shell', {'command': 'ls'})
+        self.assertEqual(seen, ['shell'])
+        self.assertEqual([hooks.turn_end() for _ in range(3)], [['again'], ['again'], []])
+        self.assertEqual(hooks.counts, {'twice': 2})  # a hook that returns nothing is not counted
+        self.assertRaises(ValueError, Hooks, [Hook('on_whatever', 'x', lambda c: None)], Context(state(), 'build'))
+
+    def test_arguments_chain_a_block_stops_later_hooks_and_results_chain(self):
+        later = []
+        hooks = Hooks([
+            Hook('before_tool', 'rewrite', lambda c, n, a: Effect(args={**a, 'timeout': 30})),
+            Hook('before_tool', 'inspect', lambda c, n, a: later.append(a['timeout'])),
+            Hook('before_tool', 'deny', lambda c, n, a: Effect(block='not this', note='seen') if a.get('bad') else None),
+            Hook('before_tool', 'never', lambda c, n, a: later.append('after block')),
+            Hook('after_tool', 'append', lambda c, n, a, r: Effect(result=r + ' +1')),
+            Hook('after_tool', 'append again', lambda c, n, a, r: Effect(result=r + ' +2', note='checked'))],
+            Context(state(), 'build'))
+        args, blocked, notes = hooks.before_tool('shell', {'command': 'ls'})
+        self.assertEqual((args['timeout'], blocked, later), (30, '', [30, 'after block']))
+        args, blocked, notes = hooks.before_tool('shell', {'bad': True})
+        self.assertEqual((blocked, notes), ('Blocked by deny: not this', ['seen']))
+        self.assertEqual(later, [30, 'after block', 30])
+        self.assertEqual(hooks.after_tool('shell', {}, 'ok'), ('ok +1 +2', ['checked']))
+
+    def test_a_failing_gate_blocks_and_a_failing_advisory_hook_is_skipped(self):
+        def broken(*args):
+            raise RuntimeError('no decision')
+        gate = Hooks([Hook('before_tool', 'gate', broken, gate=True)], Context(state(), 'build'))
+        self.assertIn('Blocked by gate: gate could not check this call', gate.before_tool('shell', {})[1])
+        advisory = Hooks([Hook('before_tool', 'advice', broken), Hook('before_stop', 'stop', broken)], Context(state(), 'build'))
+        self.assertEqual(advisory.before_tool('shell', {})[1], '')
+        self.assertEqual(advisory.before_stop('finish'), '')
+
+
+class RuleTest(unittest.TestCase):
+    def hooks(self, phase='build', **fields):
+        self.state = state(**fields)
+        self.context = Context(self.state, phase, budget=1.0)
+        return Hooks(hook_rules.default_hooks(), self.context)
+
+    def test_shell_policy_and_tests_after_build(self):
+        hooks = self.hooks()
+        self.assertIn('Blocked by shell_policy', hooks.before_tool('shell', {'command': 'cat .arcgen/e2e/x.ts'})[1])
+        self.assertEqual(hooks.before_tool('shell', {'command': 'npm run build'})[1], '')
+        self.assertIn('run after the build', hooks.before_tool('run_tests', {})[1])
+        self.assertEqual(self.hooks('repair').before_tool('run_tests', {})[1], '')
+
+    def test_large_files_get_one_size_note(self):
+        with TemporaryDirectory() as directory:
+            page = Path(directory) / 'Page.tsx'
+            page.write_text('x\n' * 450)
+            hooks = self.hooks(path=lambda relative: page)
+            self.assertIn('450 lines', hooks.after_tool('write_file', {'path': 'Page.tsx'}, 'ok')[1][0])
+            self.assertEqual(hooks.after_tool('edit_file', {'path': 'Page.tsx'}, 'ok')[1], [])
+
+    def test_build_reminder_counts_writes_since_the_last_successful_build(self):
+        hooks = self.hooks()
+        self.state.revision = 7
+        self.assertEqual(hooks.turn_end(), [])
+        self.state.revision = 8
+        self.assertIn('8 file writes since', hooks.turn_end()[0])
+        self.assertEqual(hooks.turn_end(), [])  # once per eight writes
+        hooks.after_tool('shell', {'command': 'npm run build'}, 'exit 0\nbuilt')
+        self.state.revision = 15
+        self.assertEqual(hooks.turn_end(), [])
+        self.state.revision = 16
+        self.assertIn('8 file writes since', hooks.turn_end()[0])
+        self.assertEqual(self.hooks(free=False, revision=20).turn_end(), [])
+
+    def test_auto_test_runs_the_suite_after_untested_edits(self):
+        runs = []
+        hooks = self.hooks('repair', dirty=True, dispatch=lambda name, args: runs.append(name) or 'passed 3 of 4')
+        self.context.remaining = lambda: 1000
+        self.context.step = 9
+        self.assertEqual(hooks.turn_end(), [])
+        self.context.step = 10
+        self.assertIn('Automatic full-suite run after your recent edits:\npassed 3 of 4', hooks.turn_end()[0])
+        hooks.after_tool('run_tests', {}, 'x')  # a run the session starts itself also counts
+        self.context.step = 15
+        self.assertEqual(hooks.turn_end(), [])
+        self.assertEqual(runs, ['run_tests'])
+
+    def test_build_stop_gates_in_order(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / 'node_modules').mkdir()
+            left = ['frontend/src/components/Layout.tsx']
+            hooks = self.hooks(output=out, placeholders=lambda: left)
+            self.assertIn('still placeholders', hooks.before_stop('finish'))
+            self.assertIn('No tool was called', hooks.before_stop('reply'))
+            left.clear()
+            with patch.object(hook_rules.checks, 'build', return_value=(1, 'TS2304 broken')) as build:
+                self.assertIn('TS2304 broken', hooks.before_stop('finish'))
+            with patch.object(hook_rules.checks, 'build', return_value=(0, '')), \
+                    patch.object(hook_rules.checks, 'smoke', return_value={'ok': False, 'problems': ['GET / -> 500'], 'log': 'boom'}), \
+                    patch.object(hook_rules.contract, 'check', return_value={'problems': {'app': ['R:1: missing']}}):
+                self.assertIn('GET / -> 500', hooks.before_stop('finish'))
+                self.assertIn('GET / -> 500', hooks.before_stop('finish'))
+                self.assertIn('1 declared role/name pairs', hooks.before_stop('finish'))  # smoke is limited to 2
+                self.assertEqual(hooks.before_stop('finish'), '')  # the pair list is shown once
+        self.assertEqual(self.hooks(free=False).before_stop('finish'), '')
+        build.assert_called_once()
+
+    def test_repair_stops_after_a_described_fix_or_an_early_finish_continue(self):
+        hooks = self.hooks('repair', latest={'tests': {'a': {'passed': False}, 'b': {'passed': True}}})
+        self.assertIn('No tool was called', hooks.before_stop('reply'))
+        self.context.spent = .4
+        self.assertIn('1 tests still fail', hooks.before_stop('finish'))
+        self.assertEqual(hooks.before_stop('finish'), '')
+        late = self.hooks('repair', latest={'tests': {'a': {'passed': False}}})
+        late.context.spent = .6
+        self.assertEqual(late.before_stop('finish'), '')
+
+    def test_budget_notice_once_past_three_quarters(self):
+        hooks = self.hooks()
+        self.context.spent = .7
+        self.assertEqual(hooks.before_model(), [])
+        self.context.spent = .8
+        self.assertIn('About a quarter', hooks.before_model()[0])
+        self.assertEqual(hooks.before_model(), [])
+
+
+if __name__ == '__main__':
+    unittest.main()
