@@ -26,7 +26,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 
 | Module | Role |
 |---|---|
-| `config.py` | model, reasoning effort (high for the app session, low elsewhere), worker counts, token budgets, a 720-min safety ceiling instead of a schedule (env overrides `ARC_*`) |
+| `config.py` | model, reasoning effort (low by default; `ARC_AGENT_REASONING=high` for the app session), worker counts, token budgets, a 720-min safety ceiling instead of a schedule (env overrides `ARC_*`) |
 | `llm.py` | shared client; JSON, file blocks and function calls; usage totals; trace; provider compatibility |
 | `requirements.py` | requirement tree loading and prompt rendering |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached |

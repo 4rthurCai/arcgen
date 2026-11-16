@@ -1865,3 +1865,13 @@ Changes (user decision: the deadline is of no use to us now):
   "/", then the spec's order; Layout.tsx leads its module. The work order lists files in that order, the
   placeholder list (nudges, check's unfinished_files, the repair prompt) follows it, and BUILD_RULES ask to
   finish each module's route, pages and components before the next.
+
+## cirno-pi at 121 and the app session back to low reasoning (2026-11-15)
+
+The teammate's cirno-pi (submission37, pi as the coding agent, reasoning low) scored 121 overall: 490/514 for
+17.5 CNY, 10-37 min per task (12306 138/142 in 28 min for 4.29 CNY; ctrip 142/152, 3.65 CNY). With the test
+author at high (submission39) it fell to 462/514. cirno also found low equal to or better than high locally at
+about three quarters of the cost. Our app session ran at high since 97ff152 without an A/B measurement (best ctrip
+127/152, 7.98 CNY, 97 min). AGENT_REASONING now defaults to low; ARC_AGENT_REASONING=high restores it.
+cirno's flow has no spec, vision or module split: one session with a shell builds, runs and curls the app, a
+structure review and the deploy check follow, then up to 6 acceptance rounds keep the best version.

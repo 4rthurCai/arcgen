@@ -24,7 +24,7 @@ flowchart TD
     subgraph GEN["2. 应用生成与测试生成并行"]
         SCAF["scaffold.py + template/<br/>生成固定基础设施与业务占位文件"]
         MODE{"ARC_SINGLE_AGENT"}
-        SOLO["默认 = 1：agent.build<br/>一个会话编写所有模块<br/>推理强度 high"]
+        SOLO["默认 = 1：agent.build<br/>一个会话编写所有模块<br/>推理强度 low"]
         MULTI["设为 0：codegen.py<br/>并行生成模块 + 编译修复"]
         TESTGEN["acceptance.py + locators.py<br/>从需求与截图生成 Playwright 测试<br/>按声明角色和原文名字精确定位"]
         NORM["写入时规范化<br/>imports：导入路径、补缺失导入<br/>forms：noValidate、密码框 role=textbox<br/>esbuild 语法检查"]
@@ -67,8 +67,8 @@ flowchart TD
 
 所有模型调用统一经过 [llm.py](../arcgen/llm.py)，负责流式响应、重试、用量统计和调用记录；
 [config.py](../arcgen/config.py) 管理模型、推理强度、并发、时间及预算配置。
-写代码和修复的会话用推理强度 high（`ARC_AGENT_REASONING`），Spec、截图识别和写测试用 low（`ARC_REASONING`）；
-平台拒绝 high 时自动退回 low。时间不再是调度依据：各阶段按预算和步数停下，720 分钟只是安全上限（`ARC_DEADLINE_MIN`），写代码阶段到上限前 30 分钟才停。单 Agent 按固定顺序写文件：先 Layout，再渲染在首页上的模块，之后按 spec 顺序逐个模块写完路由、页面和组件。
+所有调用默认用推理强度 low；写代码和修复的会话可用 `ARC_AGENT_REASONING=high` 改回 high（平台拒绝时自动退回 low），
+其余调用由 `ARC_REASONING` 控制。时间不再是调度依据：各阶段按预算和步数停下，720 分钟只是安全上限（`ARC_DEADLINE_MIN`），写代码阶段到上限前 30 分钟才停。单 Agent 按固定顺序写文件：先 Layout，再渲染在首页上的模块，之后按 spec 顺序逐个模块写完路由、页面和组件。
 单 Agent 的首轮输入完整保留需求，但每份需求、截图事实和公共约束只展开一次，再附上文件归属和组件挂载索引。
 会话历史过长时保留原始指令、工作状态检查点和最近六轮对话；更早的完整对话归档到不可覆盖的 spill 文件，随时可回读。
 检查点包含文件清单、占位文件、全量测试成绩、失败组和证据路径，`remember` 工具保存的决策、失败尝试和下一步也会保留。

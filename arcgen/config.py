@@ -20,9 +20,9 @@ STREAM = os.getenv("ARC_STREAM", "1") != "0"
 # A safety ceiling, not a schedule: budgets and step limits end the stages (12306 25d51b12e7e3 hit a
 # 240-min deadline on a slow proxy with every page still a stub). The platform states no time limit.
 DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "720")) * 60
-# Reasoning effort: the session that writes and repairs the app thinks hard, as cirno's does (dsh provider
-# `reasoningEfforts`); spec, vision and test authoring stay low.
-AGENT_REASONING = os.getenv("ARC_AGENT_REASONING", "high")
+# Reasoning effort: low everywhere by default; cirno's low app session matched or beat high at lower cost
+# (platform 2026-11-15: 490/514 for 17.5 CNY). ARC_AGENT_REASONING=high restores the thinking app session.
+AGENT_REASONING = os.getenv("ARC_AGENT_REASONING", "low")
 REASONING = os.getenv("ARC_REASONING", "low")
 # One session writes every module file and then repairs (cirno's design); 0 restores parallel module codegen.
 SINGLE_AGENT = os.getenv("ARC_SINGLE_AGENT", "1") == "1"
