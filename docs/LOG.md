@@ -1842,3 +1842,26 @@ call reuses the first one's cached prefix:
   autobind).
 For ctrip's spec the data part is about a third of the JSON and the structure part two thirds, so each reply is
 roughly half to two thirds of the old one, and a cut-off repeats only that part. Not measured on the platform.
+
+## Full 12306 with 0305649: 0/142, every frontend file a stub (2026-11-15)
+
+Run 25d51b12e7e3 (submission33): 267 min, 9.23M tokens, 3.83 CNY, all 142 tests timed out. The deployed app
+built and started, but Layout, HomePage, LoginPage and every widget were scaffold stubs.
+- The proxy was slow for about 2.5 hours (t = 5000-13800 s): 1.3-12 completion tokens/s per stream, against
+  40-120 before and after. Streams were cut at about 1200 s ("stream ended without a finish reason").
+- The spec took 63 min: "spec data" was cut at 1200 s and its retry without reasoning took 1056 s (14K tokens);
+  "spec structure" was cut once, then needed one model repair and the doctor (43 structural, 58 UI fixes; 29
+  modules, 8 tables).
+- The build ran 29 steps in 103 min: 11 reading turns, one turn cut at 1200 s, then the model said "Starting with
+  backend routes" (BUILD_RULES asked for "the shared Layout and the backend routes the pages call") and wrote 16
+  route files, one per 200-950 s turn. It stopped at the build reserve (30% of 240 min) with 13 routes and every
+  frontend file still a stub.
+- The two test writers ran on to 15638 s, past the 240-min deadline, so the initial suite got a 1 s timeout
+  (no results) and the repair stopped at once.
+Changes (user decision: the deadline is of no use to us now):
+- DEADLINE_SECONDS defaults to 720 min, a safety ceiling only; the build stops on finish, budget or steps, and
+  only 30 min before the ceiling; the repair stops on budget, steps, stall or passing.
+- Build order is fixed: spec.build_order puts the layout module first, then modules with a page or widget on
+  "/", then the spec's order; Layout.tsx leads its module. The work order lists files in that order, the
+  placeholder list (nudges, check's unfinished_files, the repair prompt) follows it, and BUILD_RULES ask to
+  finish each module's route, pages and components before the next.

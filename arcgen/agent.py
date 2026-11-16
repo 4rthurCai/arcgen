@@ -34,8 +34,10 @@ SOLO = ('You are the only engineer on this full-stack TypeScript web application
     + codegen.CONVENTIONS.split('\n\n', 1)[1].removesuffix(files.FORMAT))
 BUILD_RULES = """The compiler-owned API is described above: start writing in your first turn, and read a
 compiler file only when you need an exact signature it does not give.
-Build the whole application with tools, module by module, starting with the shared Layout and
-the backend routes the pages call. Write each listed file with write_file, one or two files per turn, and keep
+Build the whole application with tools, one module at a time in the order of the file ownership list
+(the shared Layout and the entry page come first): finish a module's backend route, pages and components
+before starting the next. The tests drive pages, so a route whose page is still a placeholder passes nothing.
+Write each listed file with write_file, one or two files per turn, and keep
 each file under about 400 lines (move parts into helper components under that module's components folder).
 The work orders come from a split into modules; you own all of them. A widget and the page hosting it never
 render the same rows, regions or controls twice: when a widget's requirement concerns items its host already
@@ -54,8 +56,8 @@ TURN_MAX_TOKENS = 12000
 # about 150K tokens and every prune breaks the prompt cache and makes the model re-read what it wrote.
 TURN_IDLE_SECONDS = 240
 BUILD_PRUNE_TOKENS = 400000
-# Stop writing with 30% of the run left (72 of 240 min): the initial tests and the repair need that time.
-BUILD_RESERVE_SECONDS = .3 * config.DEADLINE_SECONDS
+# Writing stops only this close to the safety ceiling: the initial suite and the final build need the time.
+BUILD_RESERVE_SECONDS = 1800
 
 
 def _inline(state, digest):
@@ -74,7 +76,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     state = Tools(output, spec, tree, initial, remaining)
     turns = TurnRunner(state)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
-    # Steps are cheap once the history is cached; the budget and the deadline are the real limits
+    # Steps are cheap once the history is cached; the budget is the real limit
     # (Lite prestashop 537fd0a88308 hit 84 steps with half its budget left).
     budget, max_steps = .06 * scenarios, min(150, 30 + 3 * scenarios)
     started, usage, step, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), 0, -20, 0

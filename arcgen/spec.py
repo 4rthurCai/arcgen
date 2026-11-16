@@ -350,5 +350,22 @@ def module_files(module: dict, spec: dict | None = None) -> list[str]:
     return files
 
 
+def build_order(spec: dict) -> list[dict]:
+    """Modules in build order: the layout, then modules rendering on the entry route, then the spec's order."""
+    def entry(module: dict) -> bool:
+        return (any(page.get("route") == "/" for page in module.get("pages") or [])
+            or any(widget["route"] == "/" for widget in widgets_for(spec, module)))
+    return sorted(spec["modules"], key=lambda module: (not module.get("layout"), not entry(module)))
+
+
+def work_files(spec: dict) -> list[str]:
+    """Every module file in build order; Layout.tsx leads, since every page renders inside it."""
+    ordered: list[str] = []
+    for module in build_order(spec):
+        paths = sorted(module_files(module, spec), key=lambda path: not path.endswith("/Layout.tsx"))
+        ordered += [path for path in paths if path not in ordered]
+    return ordered
+
+
 def owns(module: dict, path: str) -> bool:
     return path in module_files(module) or path.startswith(f"frontend/src/components/{module['id']}/")

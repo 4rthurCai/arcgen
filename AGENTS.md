@@ -26,7 +26,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 
 | Module | Role |
 |---|---|
-| `config.py` | model, reasoning effort (high for the app session, low elsewhere), worker counts, token and time budgets (env overrides `ARC_*`) |
+| `config.py` | model, reasoning effort (high for the app session, low elsewhere), worker counts, token budgets, a 720-min safety ceiling instead of a schedule (env overrides `ARC_*`) |
 | `llm.py` | shared client; JSON, file blocks and function calls; usage totals; trace; provider compatibility |
 | `requirements.py` | requirement tree loading and prompt rendering |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached |
@@ -45,7 +45,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `locators.py` | rewrites generated getByRole calls for source-quoted role/name pairs to the source's exact name (`exact: true`), the strictest form graders use |
 | `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
-| `agent.py` / `agent_tools.py` | single-agent build (default, `ARC_SINGLE_AGENT=1`: one session writes every module file from shared source and a file ownership index) and whole-app function-calling repair continuing that session, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
+| `agent.py` / `agent_tools.py` | single-agent build (default, `ARC_SINGLE_AGENT=1`: one session writes every module file from shared source and a file ownership index, Layout and entry page first, then module by module) and whole-app function-calling repair continuing that session, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
 | `build_context.py` / `agent_context.py` / `agent_turns.py` | deduplicated whole-app source, working-state checkpoints with archived history, bounded truncation/context recovery and repeated-call reminders |
 | `pipeline.py` | background installs, single-agent build or (`ARC_SINGLE_AGENT=0`) parallel module generation with compile repair, parallel test generation, test-gated repair, final build/smoke, report, cleanup |
 | `template/` | fixed app skeleton; dependency versions are pinned |

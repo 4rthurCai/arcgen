@@ -6,7 +6,7 @@ import unittest
 
 from arcgen import build_context, codegen, contract, requirements
 from arcgen.requirements import Requirement, Tree
-from arcgen.spec import module_files
+from arcgen.spec import build_order, module_files, work_files
 
 
 class BuildContextTest(unittest.TestCase):
@@ -44,6 +44,19 @@ class BuildContextTest(unittest.TestCase):
                 'The account page is displayed.']:
             self.assertEqual(prompt.count(text), 1, text)
         self.assertLess(prompt.index('Module shell:'), prompt.index('Module accounts:'))
+
+    def test_layout_and_entry_route_modules_come_first_with_layout_leading(self):
+        # 12306 25d51b12e7e3: backend routes first, then a deadline, left every page a stub.
+        self.spec['modules'].insert(0, {'id': 'orders', 'requirements': [], 'pages': [
+            {'component': 'OrdersPage', 'route': '/orders', 'ui': {}}]})
+        self.spec['modules'].append(self.spec['modules'].pop(1))  # accounts: a widget on '/', listed last
+        self.assertEqual([m['id'] for m in build_order(self.spec)], ['shell', 'accounts', 'orders'])
+        files = work_files(self.spec)
+        self.assertEqual(files[:2], ['frontend/src/components/Layout.tsx', 'backend/src/routes/shell.ts'])
+        self.assertEqual(sorted(files), sorted({p for m in self.spec['modules'] for p in module_files(m, self.spec)}))
+        prompt = build_context.render(self.spec, self.tree, self.descriptions)
+        self.assertLess(prompt.index('Module accounts:'), prompt.index('Module orders:'))
+        self.assertLess(prompt.index('- frontend/src/components/Layout.tsx'), prompt.index('- backend/src/routes/shell.ts'))
 
     def test_exact_contract_ids_roles_notes_and_shared_states_survive(self):
         self.tree.nodes['HOME'].text += (' Each "{title}"(role=region) has current=true. '

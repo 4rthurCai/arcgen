@@ -1,16 +1,16 @@
 """Whole-app work order: source evidence once, with a compact file/ownership index."""
 
 from arcgen import contract, requirements, vision
-from arcgen.spec import module_files, widgets_for
+from arcgen.spec import build_order, module_files, widgets_for
 
 
 def render(spec, tree, descriptions):
     """One engineer sees the entire source; module boundaries need no repeated ancestor text."""
-    modules = sorted(spec['modules'], key=lambda module: not module.get('layout'))
     orders, mounts = [], []
-    for module in modules:
+    for module in build_order(spec):
         orders.append(f"Module {module['id']}: requirements {', '.join(module.get('requirements') or []) or '(none)'}")
-        orders.extend(f'- {path}' for path in module_files(module, spec))
+        orders.extend(f'- {path}' for path in sorted(module_files(module, spec),
+            key=lambda path: not path.endswith('/Layout.tsx')))
         orders.append(f"Helpers: frontend/src/components/{module['id']}/")
         for widget in widgets_for(spec, module):
             mounts.append(f"- {widget['host']}: mount {widget['component']} from "
@@ -28,6 +28,6 @@ def render(spec, tree, descriptions):
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'
         + (vision.summary(descriptions, tree.image_references()) or '(none)')
-        + '\n\nModule file ownership (write every listed file):\n' + '\n'.join(orders)
+        + '\n\nModule file ownership (write every listed file, in this order):\n' + '\n'.join(orders)
         + '\n\nWidget mounts (default exports, no props; render once in the owning page region):\n'
         + ('\n'.join(mounts) or '(none)'))

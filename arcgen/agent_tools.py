@@ -264,10 +264,11 @@ class Tools:
             'disputes': self.disputed}, ensure_ascii=False, indent=2)
 
     def placeholders(self):
-        """Module files still holding the scaffold stub, i.e. not written yet."""
-        stubs = scaffold.stubs(self.spec)
-        return sorted(path for path, stub in stubs.items() if path not in self.compiler
-            and (self.output / path).is_file() and (self.output / path).read_text() == stub)
+        """Module files still holding the scaffold stub, i.e. not written yet, in build order."""
+        stubs, order = scaffold.stubs(self.spec), {path: i for i, path in enumerate(specs.work_files(self.spec))}
+        return sorted((path for path, stub in stubs.items() if path not in self.compiler
+            and (self.output / path).is_file() and (self.output / path).read_text() == stub),
+            key=lambda path: (order.get(path, len(order)), path))
 
     def spill(self, value):
         text = value if isinstance(value,str) else json.dumps(value, ensure_ascii=False, indent=2)

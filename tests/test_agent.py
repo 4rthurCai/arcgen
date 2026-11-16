@@ -452,6 +452,7 @@ class SingleAgentBuildTest(unittest.TestCase):
         self.assertIn('still placeholders', nudge)
         self.assertIn(self.targets[0], nudge)
         self.assertEqual(len(session['placeholders']), len(self.targets))
+        self.assertEqual(session['placeholders'][0], 'frontend/src/components/Layout.tsx')  # build order
         with patch.object(llm, '_complete') as model:
             stopped = agent.build(self.out, self.spec, self.tree, {}, lambda: agent.BUILD_RESERVE_SECONDS - 1)
         model.assert_not_called()

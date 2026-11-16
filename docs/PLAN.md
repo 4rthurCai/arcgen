@@ -17,6 +17,7 @@ Platform state (full tasks, `dist/` keeps the newest package and 4151db8):
 | f8991d3 | ctrip | 98/152 | 5.25 | 245 | build ended after one cut-off turn; 13 stub modules (REQ-5/6/8 all failed) |
 | e74544e | ctrip | 127/152 | 7.98 | 97 | best so far; repair drifted 121 -> 91 and stalled; 12 failures our own tests missed |
 | ba6ebf8 | 12306 | 0/142 | - | 35 | spec reply cut off three times on a slow endpoint; run ended with the template |
+| 0305649 | 12306 | 0/142 | 3.83 | 267 | slow proxy; build wrote 16 backend routes, then the 240-min deadline left every frontend file a stub |
 | cirno | ctrip / stackoverflow / prestashop | 148 / 65 / 81 | 5.9-6.3 | 87-92 | |
 
 Previous package 97ff152 (unmeasured) added, since 2877fa1:
@@ -38,8 +39,11 @@ into a general rule or deterministic fix; never put task-specific test content i
 generalization on the extra tasks (github, sheet) only after all six tasks score well (user decision).
 ctrip's 29 failures came from six general causes (LOG); the current round fixes them.
 
+Time is no longer a stage limit (user decision 2026-11-15): the deadline is a 720-min safety ceiling, the build
+ends on finish, budget or steps, and writes the Layout and the entry page first, then one module at a time.
+
 Next: read the next platform result (repair steps, full-suite runs, stop reason, own vs hidden pass counts).
-Not yet run with single-agent mode: 12306, bookstack, keep.
+Not yet run with single-agent mode to completion: 12306, bookstack, keep.
 
 ## 1. Next rounds (draft; section 0 decides)
 
