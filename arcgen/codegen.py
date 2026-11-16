@@ -193,6 +193,63 @@ Keep code compact and complete: no stub logic, no tests, no new npm dependencies
 """ + files.FORMAT
 
 
+def _edited(text: str, *edits: tuple[str, str]) -> str:
+    for old, new in edits:
+        if text.count(old) != 1:
+            raise ValueError(f'CONVENTIONS no longer contains {old[:60]!r}')
+        text = text.replace(old, new)
+    return text
+
+
+# Without a spec (ARC_SPEC=0) one session designs and owns every file: no widgets, owners or declared url_state.
+FREE_COMPILER = """Compiler-owned code (already exists; import it, never rewrite it)
+backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js"):
+- src/lib/util.ts: hashPassword(pw), verifyPassword(pw, stored), newToken(), nowIso(), cookies(request)
+- src/lib/session.ts: createSession(db, response, userId), sessionUserId(db, request): number | null,
+  destroySession(db, request, response). An HttpOnly "sid" cookie; the lib keeps its own sessions table.
+- src/db opens DATABASE_URL, runs src/db/tables/schema.sql at every start (use CREATE TABLE IF NOT EXISTS), then
+  inserts src/db/tables/seed.json: [{"table": "users", "rows": [{...}], "hash": ["password_hash"]}] with INSERT OR
+  IGNORE in list order (referenced tables first); the columns listed in "hash" are stored with hashPassword.
+- src/app.ts serves /api/health and the built frontend and calls registerRoutes(app, db) from src/api/register.ts.
+frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension):
+- src/lib/api.ts: api<T>(method, path, body?) -> Promise<{ok, status, data, error?}> (data is parsed JSON; error = data.error)
+  useDataVersion() increases after every successful change request; list it in the dependencies of an effect
+  that shows data another page or component changes (a header count) to refetch it, instead of polling.
+- src/lib/router.tsx: Router({routes: [{path: "/items/:id", render: () => <ItemPage />}], fallback}); Link({to,
+  ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams(); useSearchParams() returns
+  URLSearchParams itself (not a [params, setParams] tuple); useLocation()
+- src/lib/session.tsx: SessionProvider and useSession() -> {user, status: "loading" | "ready", refresh(), setUser(user),
+  logout()}. It calls GET /api/session, which your backend answers with {"user": User | null}, and POST /api/logout.
+- Dates: server and browser Date already follow the requirement clock (src/lib/clock.ts). Use new Date()
+  and Date.now() normally; never hardcode today's date or read the time any other way.
+- src/main.tsx renders App from src/App.tsx.
+Your files (starters exist; replace them): backend/src/db/tables/schema.sql and seed.json (every Given account and
+record), backend/src/api/register.ts (imports and calls each route module), backend/src/routes/<feature>.ts
+(`export function register(app: Express, db: Database.Database): void`, with `import type { Express } from "express";
+import type Database from "better-sqlite3";`), frontend/src/App.tsx (one route per page, all inside
+components/Layout.tsx and SessionProvider), frontend/src/components/**, frontend/src/pages/** and style.css.
+Use db.prepare(sql).get/all/run with ? parameters. Validate input and answer {"error": message} with
+400/401/403/404/409. Never return passwords. Pages render only their main content; the shell (header,
+navigation, footer) belongs to Layout."""
+_RULES = '\n\n'.join(CONVENTIONS.split('\n\n')[2:4])
+FREE_RULES = _edited(_RULES,
+    ('''- Implement your assigned widgets as default exports with no props. Read useParams/useSession/the API
+  inside them. Import and render EVERY widget hosted on your pages, at the location its purpose names.
+  Render hosted widgets for every visitor: never inside your own signed-in/signed-out branches or early
+  returns, because the widget's requirement may apply to anonymous visitors. Each widget decides its own
+  visibility from its own requirement (a widget for signed-in users returns null when signed out).
+  The widget owner implements those controls/lists/effects; do not duplicate that UI in the host page.
+  A checklist can mention UI provided by another declared widget on the same host. Respect its owner;
+  keep that widget mounted instead of recreating its controls in your module.
+  A repeated card''', '- A repeated card'),
+    ('  Page-specific UI bindings override the original requirement module for duplicated name/role pairs.\n', ''),
+    ('- Cross-module state uses ONLY the declared url_state query parameters. The writer uses navigate();',
+        '- State shared between pages and components lives in router query parameters. The writer uses navigate();'),
+    ("never to guess another module's clicks", "never to guess another component's clicks"),
+    ('How the graders run (these rules hold in every module)', 'How the graders run'),
+    ('mount a widget providing it inside too', 'render the component providing it inside too'))
+
+
 def _prefix(spec: dict) -> str:
     return f"Application spec (the shared contract):\n{compact(spec)}\n\n"
 

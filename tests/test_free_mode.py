@@ -1,0 +1,110 @@
+"""Without a spec (ARC_SPEC=0): one session owns every app file, with a shell, behind fixed compiler code."""
+
+import copy
+import json
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from arcgen import agent, contract, free_scaffold, llm, requirements, scaffold
+from arcgen.agent_tools import Tools, schema
+from arcgen.requirements import Requirement, Tree
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def calls(*pairs):
+    value = {'role': 'assistant', 'reasoning_content': '', 'tool_calls': [
+        {'id': f'call-{i}', 'type': 'function', 'function': {'name': name, 'arguments': json.dumps(args)}}
+        for i, (name, args) in enumerate(pairs)]}
+    return SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw: copy.deepcopy(value)))
+
+
+class FreeModeTest(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name)
+        shutil.copytree(free_scaffold.TEMPLATE, self.out, dirs_exist_ok=True)
+        self.tree = requirements.load(ROOT / 'input')
+        self.spec = free_scaffold.spec(self.tree)
+        scaffold.write(self.out, self.spec)
+        patcher = patch.object(llm, 'USAGE', llm.Usage())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_scaffold_keeps_only_spec_independent_code_and_starts_the_rest_as_stubs(self):
+        owned = scaffold.owned(self.spec)
+        self.assertEqual(sorted(owned), ['backend/src/lib/clock-config.ts', 'backend/src/lib/session.ts',
+            'frontend/src/lib/session.tsx'])
+        self.assertIn('export type User', owned['frontend/src/lib/session.tsx'])
+        self.assertNotIn('./types', owned['frontend/src/lib/session.tsx'])
+        self.assertEqual(list(scaffold.stubs(self.spec))[0], 'frontend/src/components/Layout.tsx')
+        for path in ('frontend/src/App.tsx', 'backend/src/api/register.ts', 'backend/src/db/tables/seed.json'):
+            self.assertEqual((self.out / path).read_text(), free_scaffold.STARTERS[path])
+        fixed = free_scaffold.fixed(owned)
+        self.assertIn('package.json', fixed)
+        self.assertIn('frontend/src/lib/api.ts', fixed)
+        self.assertNotIn('frontend/src/style.css', fixed)
+        self.assertNotIn('frontend/src/App.tsx', fixed)
+
+    def test_the_session_writes_any_app_file_but_no_compiler_or_package_file(self):
+        state = Tools(self.out, self.spec, self.tree, {'passed': 0, 'total': 0, 'tests': {}}, lambda: 1000)
+        for path in ('frontend/src/App.tsx', 'backend/src/db/tables/schema.sql', 'backend/src/routes/items.ts',
+                'frontend/src/components/items/List.tsx', 'frontend/src/style.css'):
+            state.path(path, write=True)
+        for path in ('frontend/src/lib/api.ts', 'backend/src/lib/session.ts', 'backend/src/db/initialize.ts',
+                'package.json', '.arcgen/e2e/a.spec.ts'):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                state.path(path, write=True)
+        self.assertEqual(state.placeholders()[0], 'frontend/src/components/Layout.tsx')
+        self.assertIn('shell', [tool['function']['name'] for tool in schema(self.spec)])
+        self.assertNotIn('shell', [tool['function']['name'] for tool in schema(scaffold.EMPTY_SPEC)])
+
+    def test_shell_changes_to_compiler_files_are_restored_and_app_changes_dirty_the_tested_state(self):
+        state = Tools(self.out, self.spec, self.tree, {'passed': 0, 'total': 0, 'tests': {}}, lambda: 1000)
+        api = (self.out / 'frontend/src/lib/api.ts').read_text()
+        result = state.shell('echo "// edited" >> frontend/src/lib/api.ts; echo "export {};" > frontend/src/pages/New.tsx')
+        self.assertIn('Restored compiler-owned files the command changed: frontend/src/lib/api.ts', result)
+        self.assertEqual((self.out / 'frontend/src/lib/api.ts').read_text(), api)
+        self.assertTrue(state.dirty)
+        state.dirty = False
+        self.assertNotIn('Restored', state.shell('ls frontend/src'))
+        self.assertFalse(state.dirty)
+
+    def test_declared_pairs_are_checked_anywhere_in_the_app(self):
+        tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'Fixture', '"Sign in"(role=button). "Help"(role=link).', None)})
+        evidence = [{'file': 'frontend/src/components/Layout.tsx', 'line': 3, 'tag': 'a', 'role': 'link', 'names': ['Sign in']},
+            {'file': 'frontend/src/pages/HelpPage.tsx', 'line': 9, 'tag': 'a', 'role': 'link', 'names': ['Help']}]
+        result = contract.evaluate_free(tree, evidence)
+        self.assertEqual((result['counts']['present'], result['counts']['wrong_role']), (1, 1))
+        self.assertIn('"Sign in" must have role=button; frontend/src/components/Layout.tsx:3 <a> role=link',
+            result['problems']['app'][0])
+
+    def test_build_session_gets_the_free_prompt_the_shell_and_names_unfinished_starters(self):
+        tools_seen = []
+
+        def complete(messages, label, json_mode, cap, tools, **kwargs):
+            tools_seen.append([tool['function']['name'] for tool in tools])
+            return script.pop(0)
+        script = [calls(('shell', {'command': 'echo built'})), calls(('finish', {'summary': 'early'})),
+            calls(('finish', {'summary': 'again'}))] + [calls(('finish', {'summary': 'x'}))] * 3
+        with patch.object(llm, '_complete', side_effect=complete):
+            session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
+        system, user = session['messages'][0]['content'], session['messages'][1]['content']
+        self.assertTrue(system.startswith('You are the only engineer on this full-stack TypeScript web application: you design'))
+        self.assertIn('Use shell for `npm run build`', system.replace('4. After each feature, use shell', 'Use shell'))
+        self.assertNotIn('Global spec', system)
+        self.assertNotIn('widget', system.lower().replace("layout's side widgets", '').replace('pages and widgets', ''))
+        self.assertIn(requirements.render(self.tree), user)
+        self.assertIn('shell', tools_seen[0])
+        self.assertTrue(any('exit 0\nbuilt' in str(m.get('content')) for m in session['messages']))
+        nudge = next(m['content'] for m in session['messages'] if m['role'] == 'user' and 'still placeholders' in m['content'])
+        self.assertLess(nudge.index('Layout.tsx'), nudge.index('App.tsx'))
+
+
+if __name__ == '__main__':
+    unittest.main()

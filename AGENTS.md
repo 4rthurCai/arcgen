@@ -35,9 +35,11 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `page_contract.py` | coalesce shared Layout/feature actions under the feature owner; validate URL state writers/readers |
 | `module_budget.py` / `split_generation.py` | module size limits, components-before-entry generation, smaller requests after 502/timeout |
 | `browser_check.py` / `browser_data.py` / `browser_*.cjs` | optional Chromium harness, API login/fixtures, exact runtime names and item-region scope, bounded repair evidence |
-| `spec.py` | global spec in two calls sharing one cached prefix (data model: tables, auth, seed; then url_state and modules on that model) + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
+| `free_scaffold.py` | default (`ARC_SPEC=0`): no spec; the stand-in spec, a generic token session lib, the starters (Layout, HomePage, App.tsx, register.ts, schema.sql, seed.json) the session replaces, and the fixed files (template and compiler code) |
+| `shell.py` | the `shell` tool of the spec-free session: bash in the app root without credentials or `ARC_*` settings, `.arcgen` and new npm packages refused, the command's process group stopped when it returns, one lock shared with the hidden suite |
+| `spec.py` | only with `ARC_SPEC=1`: global spec in two calls sharing one cached prefix (data model: tables, auth, seed; then url_state and modules on that model) + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
 | `spec_doctor.py` / `bindings.py` | after one rejected model repair: mechanical fixes of structure (id keys, seed columns, reserved/duplicate endpoints, double owners, a second page owner becomes a widget, unassigned leaves, one layout), then UI autobind |
-| `scaffold.py` | compiler-owned code from the spec: schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
+| `scaffold.py` | compiler-owned code from the spec (free mode delegates to `free_scaffold`): schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
 | `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
 | `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files and adds missing imports of React hooks and lib symbols (Link, navigate, api, useSession...) when model files are written |
@@ -50,6 +52,9 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `pipeline.py` | background installs, single-agent build or (`ARC_SINGLE_AGENT=0`) parallel module generation with compile repair, parallel test generation, test-gated repair, final build/smoke, report, cleanup |
 | `template/` | fixed app skeleton; dependency versions are pinned |
 
+Without a spec (default) the session owns every file under `frontend/src` and `backend/src` except the template
+libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules
+below on modules, widgets and `url_state` apply only with `ARC_SPEC=1`.
 Ownership rules: compiler-owned files (`scaffold.owned`) are never written by the model. A module may write
 only `backend/src/routes/<id>.ts`, its `frontend/src/pages/<Component>.tsx`, `frontend/src/components/<id>/**`
 and, for the layout module, `frontend/src/components/Layout.tsx` (`spec.owns`). New cross-module
@@ -64,7 +69,9 @@ events, dispatchEvent, MutationObserver or document.querySelector; the collector
 overwriting files. Ordinary modules have at most 6 leaf requirements. An explicitly justified cohesive
 card/menu/editor surface may have up to 12 and must use staged generation.
 The final repair loop can edit the union of module-owned paths. Compiler-owned files are read-only and
-`.arcgen/e2e/` is hidden from it (as the graders' tests are); it gets failures grouped by error with the page at failure.
+the acceptance suite is hidden from it (as the graders' tests are): it lives in memory and is on disk only while
+it is listed or run, under the lock every shell command takes; raw Playwright reports are read and removed, and
+`acceptance.persist` writes all of them after the session. It gets failures grouped by error with the page at failure.
 Every passing own test also fails when its final page, or any page it acted on (checked before every locator
 action), has a link and a button sharing a name in one section, a field label equal to a container aria-label,
 two named items with one name, or two regions with one name in one container (fixture strict-mode guard);
@@ -72,8 +79,8 @@ actions and assertions time out after 3 s, and one full suite run may take 15 mi
 A write reports esbuild parse errors at once; a full run that fails to build, start or execute its test runner
 is not counted as a stall. A completed full run more than two tests below the best tested version restores that
 version at once and names the tests the edits broke and the gains they undid. check() also flags links whose role
-is overridden (role="menuitem" hides the link role) and '#' links used as buttons. Identical writes do not dirty a tested snapshot. It has no shell, no access outside
-the output and no access to independent repro scripts.
+is overridden (role="menuitem" hides the link role) and '#' links used as buttons. Identical writes do not dirty a tested snapshot. Without a spec it has a shell in the
+app root (builds, a server on a free port, curl); with one it has none. It never reads the hidden suite.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
 Working notes saved through `remember` survive build/repair and compaction; a new compilation clears them.
@@ -107,7 +114,8 @@ Acceptance tests are written in units of at most 8 scenarios and split per requi
 - Node: use Node 24, e.g. `PATH="$HOME/.nvm/versions/node/v24.22.0/bin:$PATH"`. Homebrew Node 26 cannot
   build better-sqlite3 12.2.0.
 - The shell may set `all_proxy=socks5://...`; run with `env -u all_proxy -u ALL_PROXY` (httpx fails on socks).
-- No-cost integration check of compiler-owned code: `uv run python scripts/dry_scaffold.py /tmp/<dir>`.
+- No-cost integration check of compiler-owned code: `uv run python scripts/dry_scaffold.py /tmp/<dir>` (spec mode)
+  or `... /tmp/<dir> --free` (starters, the generic session lib, a sign-in through the shell).
 - `.env` holds the model credentials. Never print, copy or commit it. Load it only inside the command
   that runs the agent: `set -a; . ./.env; set +a; uv run python main.py input --output-dir outputs/<run>`.
 - Local runs use the school gateway (since 2026-11-06), not the platform proxy: `.env` sets

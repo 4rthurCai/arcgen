@@ -5,7 +5,7 @@ import time
 
 from arcgen import build_context, codegen, config, files, llm, log, requirements
 from arcgen.agent_context import prune
-from arcgen.agent_tools import SCHEMA, Tools
+from arcgen.agent_tools import Tools, schema
 from arcgen.agent_turns import TurnRunner
 
 
@@ -47,6 +47,23 @@ check after a connected group of backend routes and pages is ready, and before f
 errors as you go; its unfinished_files list distinguishes unimplemented features from broken completed ones.
 Use remember to keep cross-file decisions, unsuccessful approaches and next steps current. These notes
 survive context compaction; file state and test evidence are tracked automatically."""
+# Without a spec (ARC_SPEC=0) the session designs the data, owns every app file and has a shell, as cirno's does.
+SOLO_FREE = ('You are the only engineer on this full-stack TypeScript web application: you design its data, write '
+    'every file and run it yourself.\n\n' + codegen.FREE_COMPILER + '\n\n' + codegen.FREE_RULES)
+FREE_BUILD_RULES = """Build the complete application with tools; do not stop until every scenario works.
+1. Read only the compiler files whose exact signatures you need; the scaffold is described above.
+2. Design the data: schema.sql and seed.json with every account and record the scenarios' Given steps rely on.
+3. Write the shared Layout and the entry page first, then one feature at a time: its backend routes (registered in
+   register.ts), its pages (routes in App.tsx) and components. The tests drive pages, so a backend route whose page
+   is missing passes nothing.
+4. After each feature, use shell for `npm run build` and fix what fails (the backend build tolerates type errors;
+   check reports them). Curl the APIs you are unsure of on a server you start in the same command, e.g.
+   `PORT=4100 DATABASE_URL=.scratch/check.db node backend/dist/server.js & sleep 2; curl -s localhost:4100/api/...`
+5. Call check before finish to compare the pages with the declared roles and names. The UI tests run
+   automatically after you finish; they stay hidden.
+Write files with write_file or edit_file (they normalise forms and imports), one or two files per turn, each under
+about 400 lines. Use remember to keep cross-file decisions and next steps; notes survive context compaction."""
+FREE_BUILD_STEPS = 250
 # Generous: high-effort reasoning is billed as output, and a budget stop leaves stub modules.
 BUILD_CNY_PER_SCENARIO = .07
 # One file plus high-effort reasoning; larger turns outlast the proxy's stream limit.
@@ -58,6 +75,12 @@ TURN_IDLE_SECONDS = 240
 BUILD_PRUNE_TOKENS = 400000
 # Writing stops only this close to the safety ceiling: the initial suite and the final build need the time.
 BUILD_RESERVE_SECONDS = 1800
+
+
+def repair_rules(spec):
+    if spec.get('free'):
+        return REPAIR_RULES.replace('No shell is available.', 'Use shell for builds and API checks; the UI tests stay hidden.')
+    return REPAIR_RULES
 
 
 def _inline(state, digest):
@@ -87,12 +110,13 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         messages = session['messages']
         prune(messages, state)  # retain current state and evidence links instead of old file bodies
         messages.append({'role':'user', 'content':'The build phase is over; continue with whole-app repair. '
-            + REPAIR_RULES + '\nBuild stop reason: ' + str(session.get('reason', 'unknown'))
+            + repair_rules(spec) + '\nBuild stop reason: ' + str(session.get('reason', 'unknown'))
             + '\nFiles still holding scaffold placeholders:\n' + ('\n'.join(state.placeholders()) or '(none)')
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings})
     else:
-        messages = [{'role':'system', 'content':codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n'
-            + REPAIR_RULES}, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree)
+        rules = (SOLO_FREE + '\n\n' if spec.get('free') else
+            codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
+        messages = [{'role':'system', 'content':rules + repair_rules(spec)}, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree)
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
     last_prune = 0 if session and session.get('messages') else last_prune
@@ -115,12 +139,12 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(used)) / .000008)))
             try:
-                choice = llm._complete(messages, f'agent:{step}', False, cap, SCHEMA, timeout=min(TURN_IDLE_SECONDS,remaining()-10), slow_retries=0, effort=config.AGENT_REASONING)
+                choice = llm._complete(messages, f'agent:{step}', False, cap, schema(spec), timeout=min(TURN_IDLE_SECONDS,remaining()-10), slow_retries=0, effort=config.AGENT_REASONING)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, SCHEMA, timeout=max(1,min(TURN_IDLE_SECONDS,remaining()-10)), slow_retries=0, effort=config.AGENT_REASONING)
+                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, schema(spec), timeout=max(1,min(TURN_IDLE_SECONDS,remaining()-10)), slow_retries=0, effort=config.AGENT_REASONING)
             turns.cut_offs = 0
             after = llm.thread_usage()
             prompt = after['prompt_tokens'] - before['prompt_tokens']
@@ -194,9 +218,15 @@ def build(output, spec, tree, descriptions, remaining):
     turns = TurnRunner(state, building=True)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     targets = state.placeholders()
-    budget, max_steps = BUILD_CNY_PER_SCENARIO * scenarios, 3 * len(targets) + 20
-    messages = [{'role':'system', 'content':SOLO + '\nGlobal spec:\n' + json.dumps(spec) + '\n' + BUILD_RULES},
-        {'role':'user', 'content':build_context.render(spec, tree, descriptions)}]
+    budget = BUILD_CNY_PER_SCENARIO * scenarios
+    if spec.get('free'):
+        max_steps = FREE_BUILD_STEPS
+        messages = [{'role':'system', 'content':SOLO_FREE + '\n\n' + FREE_BUILD_RULES},
+            {'role':'user', 'content':build_context.render_free(tree, descriptions)}]
+    else:
+        max_steps = 3 * len(targets) + 20
+        messages = [{'role':'system', 'content':SOLO + '\nGlobal spec:\n' + json.dumps(spec) + '\n' + BUILD_RULES},
+            {'role':'user', 'content':build_context.render(spec, tree, descriptions)}]
     prompt_chars = sum(len(message['content']) for message in messages)
     started, usage, keep_reasoning, nudges, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), True, 0, -20, 0
     assumed = 0
@@ -222,13 +252,13 @@ def build(output, spec, tree, descriptions, remaining):
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
             try:
-                choice = llm._complete(messages, f'build:{step}', False, cap, SCHEMA,
+                choice = llm._complete(messages, f'build:{step}', False, cap, schema(spec),
                     timeout=min(TURN_IDLE_SECONDS, remaining() - 10), slow_retries=0, effort=config.AGENT_REASONING)
             except llm.ReasoningRejected:
                 keep_reasoning = False
                 for message in messages:
                     message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'build:{step}:without-reasoning', False, cap, SCHEMA,
+                choice = llm._complete(messages, f'build:{step}:without-reasoning', False, cap, schema(spec),
                     timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), slow_retries=0,
                     effort=config.AGENT_REASONING)
         except llm.ContextOverflow as error:

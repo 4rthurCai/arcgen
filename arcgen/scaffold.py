@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from arcgen import clock, files
+from arcgen import clock, files, free_scaffold
 from arcgen.spec import module_files
 
 TS_TYPES = {"TEXT": "string", "INTEGER": "number", "REAL": "number"}
@@ -242,6 +242,8 @@ def session_backend(auth: dict) -> str:
 
 def stubs(spec: dict) -> dict[str, str]:
     """Placeholders so the project compiles even when a module's generation fails."""
+    if spec.get("free"):
+        return dict(free_scaffold.STARTERS)
     result = {}
     for module in spec["modules"]:
         for path in module_files(module, spec):
@@ -262,6 +264,8 @@ def stubs(spec: dict) -> dict[str, str]:
 
 
 def owned(spec: dict) -> dict[str, str]:
+    if spec.get("free"):
+        return free_scaffold.owned(spec)
     generated = {
         "backend/src/db/tables/schema.sql": schema_sql(spec),
         "backend/src/db/tables/seed.json": seed_json(spec),

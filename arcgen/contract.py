@@ -299,12 +299,28 @@ def evaluate(spec, tree, evidence: list[dict]) -> dict:
         "binding_errors": binding_errors, "checker_error": None}
 
 
+def evaluate_free(tree, evidence: list[dict]) -> dict:
+    """Without a spec there are no pages to bind: each declared pair is looked up anywhere in the app's JSX."""
+    problems, counts = [], dict.fromkeys(("present", "missing", "wrong_role", "unverified"), 0)
+    for pair in index(tree).values():
+        status, matching = _status(pair, evidence)
+        counts[status] += 1
+        if status in {"missing", "wrong_role"}:
+            found = ", ".join(f"{x['file']}:{x.get('line', '?')} <{x.get('tag')}> role={x.get('role')}"
+                for x in matching[:4]) or "no element with this accessible name"
+            problems.append(f"{pair['id']}: {status}: {json.dumps(pair['name'], ensure_ascii=False)} must have "
+                f"role={pair['role']}; {found}.")
+    return {"counts": counts, "problems": {"app": problems} if problems else {}, "checker_error": None}
+
+
 def check(output: Path, spec, tree) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     code, text = checks.run(["node", str(scanner), str(output.resolve())], output, timeout=60)
     if code:
         return {"checker_error": text[-2000:], "problems": {}, "counts": {}}
     try:
+        if spec.get("free"):
+            return evaluate_free(tree, json.loads(text))
         return evaluate(spec, tree, json.loads(text))
     except Exception as error:  # noqa: BLE001 - a checker bug must never stop compile and build
         return {"checker_error": f"{type(error).__name__}: {error}", "problems": {}, "counts": {}}

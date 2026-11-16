@@ -5,7 +5,8 @@ import json
 import re
 from pathlib import PurePosixPath
 
-from arcgen import acceptance, checks, contract, forms, imports, lint, log, scaffold, spec as specs
+from arcgen import acceptance, checks, contract, files, forms, free_scaffold, imports, lint, log, scaffold, shell
+from arcgen import spec as specs
 
 PARAMS = {
     'read_file': ('Read lines; zero-based offset, limit defaults to 400. Spill files wrap long lines into 1000-character segments for paging.', {'path':'string', 'offset':'integer', 'limit':'integer'}, ['path']),
@@ -14,6 +15,10 @@ PARAMS = {
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
     'run_tests': ('Fresh database, rebuild changed sources, run UI tests. Omit grep for full-suite score/checkpoint.', {'grep':'string'}, []),
     'check': ('Typecheck and deterministic role/label/interop/ARIA checks; static warnings can be false positives.', {}, []),
+    'shell': ('Run a bash command in the app root (1 CPU, 2 GB; one heavy command at a time): npm run build, start the '
+        'server on a free port with DATABASE_URL under .scratch/ and curl its API. Processes it starts stop when it '
+        'returns; timeout defaults to 120 s (max 600). The UI tests and .arcgen stay hidden; no new npm packages.',
+        {'command':'string', 'timeout':'integer'}, ['command']),
     'remember': ('Replace working notes: cross-file decisions, failed approaches and next steps. Notes survive context compaction. Maximum 8000 characters; file/test state is tracked automatically.', {'notes':'string'}, ['notes']),
     'dispute_test': ('Exclude a test only with a precise quoted source contradiction. Maximum 10% of tests.', {'name':'string','reason':'string'}, ['name','reason']),
     'finish': ('Finish after full tests pass, or explain the remaining blocker.', {'summary':'string'}, ['summary']),
@@ -36,6 +41,11 @@ SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description
     'additionalProperties':False}}} for name,(description,params,required) in PARAMS.items()]
 
 
+def schema(spec):
+    """The shell exists only without a spec: module ownership cannot be enforced on shell writes."""
+    return SCHEMA if spec.get('free') else [tool for tool in SCHEMA if tool['function']['name'] != 'shell']
+
+
 # A full run more than this many tests below the best tested version is reverted at once.
 REVERT_MARGIN = 2
 
@@ -51,7 +61,10 @@ class Tools:
         notes = self.output / '.arcgen/agent/notes.txt'
         self.notes = notes.read_text() if notes.is_file() else ''
         self.disputed, self.history, self.reverts = {}, [], 0
-        self.compiler = set(scaffold.owned(spec))
+        self.free = bool(spec.get('free'))
+        # Without a spec the template libraries are fixed too; with one, module ownership keeps them read-only.
+        self.fixed = free_scaffold.fixed(scaffold.owned(spec)) if self.free else {}
+        self.compiler = set(scaffold.owned(spec)) | {p for p in self.fixed if p.startswith(('frontend/src/', 'backend/src/'))}
         self.best = self.snapshot()
         self.best_score = initial.get('passed', 0)
 
@@ -71,15 +84,19 @@ class Tools:
             raise ValueError(f'Paths start at the app root: frontend/{relative} or backend/{relative}')
         if not allowed or '.env' in name.parts or 'node_modules' in name.parts:
             raise ValueError('Only app source, spec, vision and spill files are readable; the UI tests are hidden')
-        if write and (relative in self.compiler or not any(specs.owns(m, relative) for m in self.spec['modules'])):
+        if write and (relative in self.compiler or not self._owned(relative)):
             raise ValueError('Read-only path: writes require model ownership')
         return path
+
+    def _owned(self, relative):
+        if self.free:
+            return relative.startswith(('frontend/src/', 'backend/src/'))
+        return any(specs.owns(m, relative) for m in self.spec['modules'])
 
     def snapshot(self):
         return {str(p.relative_to(self.output)):p.read_text() for root in ['frontend/src','backend/src']
             for p in (self.output / root).rglob('*') if p.is_file() and not p.is_symlink()
-            and str(p.relative_to(self.output)) not in self.compiler
-            and any(specs.owns(m, str(p.relative_to(self.output))) for m in self.spec['modules'])}
+            and str(p.relative_to(self.output)) not in self.compiler and self._owned(str(p.relative_to(self.output)))}
 
     def restore(self):
         for path in self.snapshot().keys() - self.best.keys():
@@ -149,6 +166,20 @@ class Tools:
             'labels':lint.label_problems(self.output), 'interop':lint.interop_files(self.output),
             'aria_current':lint.current_files(self.output, contract.state_values(self.tree).get('current', [])),
             'unfinished_files': self.placeholders()}
+
+    def shell(self, command, timeout=None):
+        if not self.free:
+            raise ValueError('No shell in this mode')
+        before = self.snapshot()
+        result = shell.run(self.output, command, timeout)
+        changed = [path for path, text in self.fixed.items()
+            if not (self.output / path).is_file() or (self.output / path).read_text() != text]
+        if changed:
+            files.write(self.output, {path: self.fixed[path] for path in changed})
+            result += '\nRestored compiler-owned files the command changed: ' + ', '.join(changed)
+        if self.snapshot() != before:
+            self.dirty, self.revision = True, self.revision + 1
+        return result
 
     def run_tests(self, grep=None):
         self.serial += 1
@@ -265,7 +296,8 @@ class Tools:
 
     def placeholders(self):
         """Module files still holding the scaffold stub, i.e. not written yet, in build order."""
-        stubs, order = scaffold.stubs(self.spec), {path: i for i, path in enumerate(specs.work_files(self.spec))}
+        stubs = scaffold.stubs(self.spec)
+        order = {path: i for i, path in enumerate(specs.work_files(self.spec) or stubs)}
         return sorted((path for path, stub in stubs.items() if path not in self.compiler
             and (self.output / path).is_file() and (self.output / path).read_text() == stub),
             key=lambda path: (order.get(path, len(order)), path))
@@ -302,7 +334,7 @@ class Tools:
             value = {'error':f'{type(error).__name__}: {error}'}
         # A test digest or a file read stays inline up to DIGEST_CHARS; anything else long goes to a spill file
         # (spilling a 400-line read made full prestashop c2dbad5266ca page spill files in 127 reads).
-        inline = name in ('run_tests', 'read_file') and isinstance(value, str) and len(value) <= DIGEST_CHARS
+        inline = name in ('run_tests', 'read_file', 'shell') and isinstance(value, str) and len(value) <= DIGEST_CHARS
         result = value if inline else self.spill(value)
         log.record('agent_tool', name=name, arguments=args, result=result)
         return result

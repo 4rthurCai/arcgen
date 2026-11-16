@@ -39,6 +39,21 @@ into a general rule or deterministic fix; never put task-specific test content i
 generalization on the extra tasks (github, sheet) only after all six tasks score well (user decision).
 ctrip's 29 failures came from six general causes (LOG); the current round fixes them.
 
+Round in progress (user decision 2026-11-15, after cirno-pi scored 121): **no spec stage, and a shell for the app
+session**. cirno has neither a spec nor a module split, and its agent builds, starts and curls the app itself.
+- ARC_SPEC=0 (default) skips the spec: the scaffold keeps only spec-independent compiler code (api, router, clock,
+  util, db setup reading schema.sql and seed.json, a generic token session lib); App.tsx, Layout, register.ts,
+  schema.sql and seed.json start as stubs the agent owns, with everything else under frontend/src and backend/src.
+- A `run` tool: bash in the app root, credentials removed from the environment, background processes stopped when
+  it returns, `.arcgen` and new npm packages refused, compiler files restored if a command changes them.
+- Hidden tests stay hidden from the shell: the suite lives in memory, is on disk only while it is listed or run,
+  under the lock every shell command takes; raw Playwright reports are read and removed; all are written at the end.
+- check() keeps the role/name check over the whole app; the browser probe (spec pages) is skipped.
+- Kept: vision facts, the test author, the fixture guards, locator anchoring, the repair loop, revert and gates.
+- Check: offline tests, a no-cost free-mode dry scaffold (install, build, start), then a paid run only when the
+  user asks. Done: 202 offline tests and the free dry scaffold (including a sign-in through the shell) pass.
+- Next: a platform run of the new package (12306 and ctrip first), then compare with cirno-pi per task.
+
 Time is no longer a stage limit (user decision 2026-11-15): the deadline is a 720-min safety ceiling, the build
 ends on finish, budget or steps, and writes the Layout and the entry page first, then one module at a time.
 

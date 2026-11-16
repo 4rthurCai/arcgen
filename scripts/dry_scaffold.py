@@ -1,6 +1,7 @@
 """No-model check of compiler-owned code: hand-written sample spec -> scaffold -> install, tsc, build, smoke.
 
-Usage: python scripts/dry_scaffold.py <scratch-output-dir>   (needs Node 22/24 on PATH; no API calls)
+Usage: python scripts/dry_scaffold.py <scratch-output-dir> [--free]   (needs Node 22/24 on PATH; no API calls)
+--free checks the spec-free scaffold (ARC_SPEC=0): starters, the generic session lib, a login route over it.
 """
 
 import json
@@ -10,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from arcgen import checks, log, requirements, scaffold, spec as specs
+from arcgen import checks, free_scaffold, log, requirements, scaffold, shell, spec as specs
 from arcgen.pipeline import TEMPLATE
 
 SAMPLE_SPEC = {
@@ -67,5 +68,65 @@ def main(out: Path) -> int:
     return 0 if not errors and code == 0 and smoke["ok"] and clocked else 1
 
 
+# What a session writes first: a users table with a hashed seed account, sign-in and the session routes.
+FREE_FILES = {
+    "backend/src/db/tables/schema.sql": "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, "
+        "password_hash TEXT NOT NULL);\n",
+    "backend/src/db/tables/seed.json": json.dumps([{"table": "users", "rows": [{"id": 1, "username": "taken_traveler",
+        "password_hash": "TakenSmoke!2026"}], "hash": ["password_hash"]}]),
+    "backend/src/routes/auth.ts": '''import type { Express } from "express";
+import type Database from "better-sqlite3";
+import { createSession, destroySession, sessionUserId } from "../lib/session.js";
+import { verifyPassword } from "../lib/util.js";
+
+export function register(app: Express, db: Database.Database): void {
+  const user = (id: number | null) => id === null ? null : db.prepare("SELECT id, username FROM users WHERE id = ?").get(id) ?? null;
+  app.get("/api/session", (request, response) => { response.json({ user: user(sessionUserId(db, request)) }); });
+  app.post("/api/login", (request, response) => {
+    const row = db.prepare("SELECT * FROM users WHERE username = ?").get(request.body?.username) as Record<string, any> | undefined;
+    if (!row || !verifyPassword(String(request.body?.password ?? ""), row.password_hash)) {
+      response.status(401).json({ error: "Invalid credentials" });
+      return;
+    }
+    createSession(db, response, row.id);
+    response.json({ user: user(row.id) });
+  });
+  app.post("/api/logout", (request, response) => { destroySession(db, request, response); response.json({ ok: true }); });
+}
+''',
+    "backend/src/api/register.ts": '''import type { Express } from "express";
+import type Database from "better-sqlite3";
+import { register as registerAuth } from "../routes/auth.js";
+
+export function registerRoutes(app: Express, db: Database.Database): void {
+  registerAuth(app, db);
+}
+''',
+}
+
+
+def main_free(out: Path) -> int:
+    shutil.rmtree(out, ignore_errors=True)
+    log.configure(out)
+    shutil.copytree(TEMPLATE, out, dirs_exist_ok=True)
+    spec = free_scaffold.spec(requirements.load(ROOT / "input"))
+    scaffold.write(out, spec)
+    code, text = checks.npm_install(out); print("install", code)
+    if code: print(text); return 1
+    errors = checks.typecheck(out); print("typecheck starters", errors)
+    for path, text in FREE_FILES.items():
+        (out / path).write_text(text)
+    more = checks.typecheck(out); print("typecheck with a session's first files", more)
+    code, text = checks.build(out); print("build", code, "" if code == 0 else text[-1500:])
+    smoke = checks.smoke(out, spec); print("smoke", smoke)
+    flow = shell.run(out, "PORT=4187 DATABASE_URL=.scratch/dry.db node backend/dist/server.js > .scratch/server.log 2>&1 & "
+        "sleep 2; curl -s -c .scratch/jar -H 'Content-Type: application/json' -d '{\"username\":\"taken_traveler\","
+        "\"password\":\"TakenSmoke!2026\"}' localhost:4187/api/login; echo; curl -s -b .scratch/jar localhost:4187/api/session")
+    print("shell flow", flow)
+    signed_in = flow.count('"username":"taken_traveler"') == 2
+    return 0 if not errors and not more and code == 0 and smoke["ok"] and signed_in else 1
+
+
 if __name__ == "__main__":
-    raise SystemExit(main(Path(sys.argv[1]).resolve()))
+    target = Path(sys.argv[1]).resolve()
+    raise SystemExit(main_free(target) if "--free" in sys.argv[2:] else main(target))

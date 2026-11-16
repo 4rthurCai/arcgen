@@ -1875,3 +1875,30 @@ about three quarters of the cost. Our app session ran at high since 97ff152 with
 127/152, 7.98 CNY, 97 min). AGENT_REASONING now defaults to low; ARC_AGENT_REASONING=high restores it.
 cirno's flow has no spec, vision or module split: one session with a shell builds, runs and curls the app, a
 structure review and the deploy check follow, then up to 6 acceptance rounds keep the best version.
+
+## No spec stage, and a shell for the app session (2026-11-15, user decision)
+
+After cirno-pi's 121 the user chose to move toward its design: no spec, and an agent that builds and runs the app
+itself. ARC_SPEC=0 is the default; ARC_SPEC=1 keeps the old pipeline.
+- free_scaffold: the stand-in spec has no tables or modules. Compiler-owned code is only what needs no spec: the
+  template libraries (api, router, clock, util, db setup reading schema.sql and seed.json) plus clock-config and a
+  generic token session lib (createSession, sessionUserId, destroySession; it keeps its own sessions table). The
+  session replaces six starters (Layout, HomePage, App.tsx, register.ts, schema.sql, seed.json) and may write
+  anything else under frontend/src and backend/src, including style.css.
+- shell tool (arcgen/shell.py): bash in the app root; OPENAI_*, ARC_* and *KEY/TOKEN/SECRET/PASSWORD variables are
+  removed; `.arc` paths, npm/yarn/pnpm installs of packages and `npm pkg`/uninstall are refused; output goes to a
+  file (a background server would hold a pipe open) and the command's process group is stopped when it returns;
+  120 s default, 600 s max, 6000 characters of output. Tools.shell restores any fixed file a command changed and
+  marks the tested state dirty when app sources changed.
+- Hidden suite: acceptance keeps the tests in memory; on_disk() writes them only for --list and for runs, under
+  shell.LOCK, and removes them, the raw Playwright report and test-results afterwards. persist() writes the suite
+  and reports at the end of the run for diagnosis.
+- check(): contract.evaluate_free looks each declared role/name pair up anywhere in the app's JSX. The browser
+  probe (it visits spec pages) is skipped.
+- Prompts: SOLO_FREE is codegen's rules without the widget, binding and url_state passages (derived from
+  CONVENTIONS by exact edits that fail loudly if the text changes), a new compiler section and FREE_BUILD_RULES
+  (data first, Layout and entry page first, one feature at a time, shell builds and curl, check before finish).
+  The repair rules mention the shell. The build may take 250 steps; the pipeline waits for npm install first.
+- Checks: 202 offline tests; `scripts/dry_scaffold.py <dir> --free` installs, typechecks the starters and a
+  session's first files (users table, hashed seed, sign-in and session routes), builds, smokes, and signs in
+  through the shell (cookie session confirmed, server stopped after the command). No paid run yet.

@@ -5,9 +5,10 @@ import json
 import re
 import shutil
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
-from arcgen import checks, clock, contract, llm, locators, log, requirements, vision
+from arcgen import checks, clock, contract, llm, locators, log, requirements, shell, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -182,18 +183,21 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 raise ValueError('Use only the fixture import and real UI actions; no test bypasses or API shortcuts. '
                     + (f'Remove {found} (each test must finish within the default 10 s). ' if found else '')
                     + (f"Imports must be exactly ['../harness/acceptance_fixture.cjs'], not {imports}." if imports != ['../harness/acceptance_fixture.cjs'] else ''))
-            path.write_text(locators.anchor(text, quoted) + '\n')
+            text = locators.anchor(text, quoted) + '\n'
             if not installed.result().get('ok'):
                 raise ValueError('Playwright unavailable')
             target = output / '.arcgen' / f'{path.stem}-list.json'
             # Playwright file filters are regular expressions; unit names contain dots.
             only = '(^|/)' + re.escape(path.name).replace('\\-', '-') + '$'
-            code, error = command(output, [only, '--list'], target, timeout=60)
-            listed = list(specs(json.loads(target.read_text()))) if target.exists() else []
+            with on_disk(output, {path.name: text}):
+                code, error = command(output, [only, '--list'], target, timeout=60)
+                report = _take(target)
+            listed = list(specs(json.loads(report))) if report else []
             titles = [s['title'].split(' ', 1)[0] for s in listed]
             expected = [i for i in ids if i not in removed]
             if code or sorted(titles) != sorted(expected):
                 raise ValueError(f'--list failed or scenario coverage mismatch: expected {expected}, got {titles}. {error[-4000:]}')
+            suite(output)[path.name] = text
             return len(listed)
 
         owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
@@ -205,7 +209,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 slow_retries=0 if len(owners) > 1 else 1)
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except llm.CapacityError as error:
-            path.unlink(missing_ok=True)
+            suite(output).pop(path.name, None)
             if len(owners) < 2:
                 return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
             # Never resend an identical scope after a proxy limit: one smaller call per requirement.
@@ -213,7 +217,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             return {'scenarios': len(ids), 'listed': sum(part['listed'] for part in parts.values()),
                 'split_after': str(error)[:300], 'parts': parts}
         except Exception as error:  # invalid groups must not block deployment
-            path.unlink(missing_ok=True)
+            suite(output).pop(path.name, None)
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
     result = dict(zip([name for name, _ in groups], parallel_map(one, groups, workers)))
@@ -223,7 +227,56 @@ def generate(tree, output, installed, descriptions=None, workers=None):
     return report
 
 
+# The suite stays in memory. Its files and raw reports exist on disk only while it is listed or run, under the
+# lock every shell command takes, so the app session cannot read them; persist() writes them after the session.
+SUITES: dict[str, dict[str, str]] = {}
+REPORTS: dict[str, dict[str, str]] = {}
+
+
+def suite(output) -> dict[str, str]:
+    return SUITES.setdefault(str(Path(output).resolve()), {})
+
+
+@contextmanager
+def on_disk(output, files):
+    e2e = output / '.arcgen/e2e'
+    with shell.LOCK:
+        e2e.mkdir(parents=True, exist_ok=True)
+        for name, text in files.items():
+            (e2e / name).write_text(text)
+        try:
+            yield
+        finally:
+            for name in files:
+                (e2e / name).unlink(missing_ok=True)
+            shutil.rmtree(output / '.arcgen/test-results', ignore_errors=True)
+
+
+def _take(target) -> str:
+    """Read a raw report and remove it; it holds test source frames."""
+    text = target.read_text() if target.exists() else ''
+    target.unlink(missing_ok=True)
+    REPORTS.setdefault(str(target.parent.parent.resolve()), {})[target.name] = text
+    return text
+
+
+def persist(output) -> None:
+    """Write the suite and the raw reports for diagnosis once no session can read them."""
+    e2e = output / '.arcgen/e2e'
+    e2e.mkdir(parents=True, exist_ok=True)
+    for name, text in suite(output).items():
+        (e2e / name).write_text(text)
+    for name, text in REPORTS.get(str(Path(output).resolve()), {}).items():
+        if text:
+            (output / '.arcgen' / name).write_text(text)
+
+
 def run(output, tree, serial, grep=None, rebuild=True, timeout=600):
+    with on_disk(output, dict(suite(output))):
+        return _run(output, tree, serial, grep, rebuild, timeout)
+
+
+def _run(output, tree, serial, grep, rebuild, timeout):
     deadline = time.monotonic() + timeout
     if rebuild:
         code, text = checks.build(output, timeout=max(1,deadline-time.monotonic()))
@@ -236,7 +289,8 @@ def run(output, tree, serial, grep=None, rebuild=True, timeout=600):
             return {'passed': 0, 'tests': {}, 'server_error': server.log_tail()}
         code, text = command(output, ['--grep', grep] if grep else [], target,
             {'ARC_TEST_URL': server.url, 'ARC_TEST_CLOCK': stated['start'] if stated else ''}, max(1,deadline-time.monotonic()))
-        raw = json.loads(target.read_text()) if target.exists() else {}
+        report = _take(target)
+        raw = json.loads(report) if report else {}
         result, errors = {}, {}
         for spec in specs(raw):
             test = spec['tests'][0]

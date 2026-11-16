@@ -67,6 +67,7 @@ flowchart TD
 
 所有模型调用统一经过 [llm.py](../arcgen/llm.py)，负责流式响应、重试、用量统计和调用记录；
 [config.py](../arcgen/config.py) 管理模型、推理强度、并发、时间及预算配置。
+默认不生成 spec（`ARC_SPEC=0`）：截图识别之后直接进入单 Agent 会话。会话自己设计表结构和种子数据，拥有 `frontend/src`、`backend/src` 下除模板库和 `free_scaffold.owned` 以外的全部文件，还有一个 `shell` 工具（应用根目录里的 bash，可以构建、起服务器、curl；没有密钥，不能访问 `.arcgen`，不能装新 npm 包，命令返回时其进程组一并停止）。验收测试只放在内存里，只在列出和运行时写到磁盘，和 shell 命令共用一把锁。下面关于 spec、模块拆分和绑定的描述只在 `ARC_SPEC=1` 时成立。
 所有调用默认用推理强度 low；写代码和修复的会话可用 `ARC_AGENT_REASONING=high` 改回 high（平台拒绝时自动退回 low），
 其余调用由 `ARC_REASONING` 控制。时间不再是调度依据：各阶段按预算和步数停下，720 分钟只是安全上限（`ARC_DEADLINE_MIN`），写代码阶段到上限前 30 分钟才停。单 Agent 按固定顺序写文件：先 Layout，再渲染在首页上的模块，之后按 spec 顺序逐个模块写完路由、页面和组件。
 单 Agent 的首轮输入完整保留需求，但每份需求、截图事实和公共约束只展开一次，再附上文件归属和组件挂载索引。

@@ -8,8 +8,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from arcgen import acceptance, agent, browser_check, checks, clock, codegen, files, llm, log, requirements, scaffold, spec as specs, vision
-from arcgen.config import COMPILE_EXTRA_ROUNDS, COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS, SINGLE_AGENT
+from arcgen import acceptance, agent, browser_check, checks, clock, codegen, files, free_scaffold, llm, log, requirements, scaffold
+from arcgen import spec as specs, vision
+from arcgen.config import COMPILE_EXTRA_ROUNDS, COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS, SINGLE_AGENT, SPEC_STAGE
 from arcgen.parallel import parallel_map
 
 TEMPLATE = Path(__file__).parent / "template"
@@ -135,7 +136,8 @@ def _build_and_smoke(output, spec) -> dict:
 def _cleanup(output: Path) -> None:
     if os.getenv("ARC_KEEP_BUILD") == "1":
         return
-    for relative in ("node_modules", "backend/dist", "frontend/dist", "backend/data", ".arcgen/runtime", ".arcgen/harness"):
+    for relative in ("node_modules", "backend/dist", "frontend/dist", "backend/data", ".arcgen/runtime", ".arcgen/harness",
+            ".arcgen/shell", ".scratch"):
         shutil.rmtree(output / relative, ignore_errors=True)
 
 
@@ -145,11 +147,13 @@ def run(requirements_dir: Path, output: Path) -> dict:
     shutil.copytree(TEMPLATE, output, dirs_exist_ok=True)
     shutil.rmtree(output / ".arcgen" / "generated", ignore_errors=True)
     (output / '.arcgen/agent/notes.txt').unlink(missing_ok=True)  # new compilation, not a resumed app session
-    scaffold.write(output, scaffold.EMPTY_SPEC)  # a buildable shell even if everything below fails
+    # A buildable shell even if everything below fails.
+    scaffold.write(output, scaffold.EMPTY_SPEC if SPEC_STAGE else {"free": True, "clock": None})
     report = Report(output)
     try:
         _run(requirements_dir, output, report)
     finally:
+        acceptance.persist(output)
         _cleanup(output)
         report.save()
     return report.data
@@ -179,17 +183,25 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         references = tree.image_references()
         descriptions = vision.describe(requirements_dir, references, output / ".arcgen" / "vision.json")
         report.stage("vision", images=len(references), described=len(descriptions))
-        spec = _spec(tree, requirements.render(tree), vision.summary(descriptions, references))
-        spec["clock"] = clock.extract(tree)  # deterministic: the server, the browser and our tests follow it
-        (output / ".arcgen" / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+        if SPEC_STAGE:
+            spec = _spec(tree, requirements.render(tree), vision.summary(descriptions, references))
+            spec["clock"] = clock.extract(tree)  # deterministic: the server, the browser and our tests follow it
+            (output / ".arcgen" / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+        else:
+            spec = free_scaffold.spec(tree)
         scaffold.write(output, spec)
-        report.stage("spec", modules=len(spec["modules"]), tables=len(spec["tables"]))
+        report.stage("spec", modules=len(spec["modules"]), tables=len(spec["tables"]), free=not SPEC_STAGE)
         # The endpoint shares its bandwidth between concurrent streams: the spec alone streamed 184 tokens/s, while
         # 24 concurrent module and test requests got 17-28 each (full prestashop 0276b5d1ef3d). Beside the single
         # build session, two test writers at a time (as cirno runs) leave it most of the bandwidth.
         tests = background.submit(acceptance.generate, tree, output, browser_install, descriptions, 2 if SINGLE_AGENT else None)
         session = {}
-        if SINGLE_AGENT:
+        if not SPEC_STAGE:  # the session builds with its shell from the first turn
+            install_code, install_log = install.result()
+            if install_code != 0:
+                report.stage("install", exit=install_code, log=install_log)
+                return
+        if SINGLE_AGENT or not SPEC_STAGE:
             session = _guarded(agent.build, output, spec, tree, descriptions, remaining)
             report.stage("modules", single_agent=True,
                 **{key: value for key, value in session.items() if key not in ("messages", "keep_reasoning")})
@@ -206,7 +218,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         if install_code != 0:
             report.stage("install", exit=install_code, log=install_log)
             return
-        if not SINGLE_AGENT:  # the single agent fixes its own type errors (check tool, then the repair loop)
+        if SPEC_STAGE and not SINGLE_AGENT:  # the single agent fixes its own type errors (check tool, then the repair loop)
             report.stage("compile", **_compile(spec, tree, descriptions, output))
         built = _build_and_smoke(output, spec)
         report.stage("build", **built)
@@ -221,7 +233,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         report.stage('acceptance_initial', **initial)
         checker = agent.Tools(output, spec, tree, initial, remaining)
         evidence = {'checks':_guarded(checker.check)}
-        if built['build_exit'] == 0 and remaining() > 90:
+        if SPEC_STAGE and built['build_exit'] == 0 and remaining() > 90:  # the probe visits the spec's pages
             evidence['browser'] = _guarded(browser_check.check, output, spec, tree, 'browser-initial', min(120,remaining()-30))
         report.stage('agent', **_guarded(agent.run, output, spec, tree, initial, evidence, remaining, session))
         report.stage('final', **_build_and_smoke(output, spec))

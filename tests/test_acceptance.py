@@ -58,6 +58,21 @@ class CoverageTest(unittest.TestCase):
             self.assertIn('dropped',report['groups']['B'])
             self.assertFalse((out/'.arcgen/e2e/B.spec.ts').exists())
             self.assertEqual(calls.call_count,2)
+            # The suite lives in memory: on disk only while listed or run, so a shell command never reads it.
+            self.assertFalse((out/'.arcgen/e2e/A.spec.ts').exists())
+            self.assertEqual(list(acceptance.suite(out)),['A.spec.ts'])
+            self.assertFalse(list((out/'.arcgen').glob('*-list.json')))
+            seen={}
+            def run(output,tree,serial,grep,rebuild,timeout):
+                seen['during']=(output/'.arcgen/e2e/A.spec.ts').exists()
+                seen['locked']=acceptance.shell.LOCK.locked()
+                return {'passed':0,'tests':{}}
+            with patch.object(acceptance,'_run',side_effect=run):
+                acceptance.run(out,tree,'initial')
+            self.assertEqual(seen,{'during':True,'locked':True})
+            self.assertFalse((out/'.arcgen/e2e/A.spec.ts').exists())
+            acceptance.persist(out)
+            self.assertIn('acceptance_fixture',(out/'.arcgen/e2e/A.spec.ts').read_text())
 
 
     def test_bypass_rejection_names_what_to_remove(self):

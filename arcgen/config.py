@@ -24,6 +24,9 @@ DEADLINE_SECONDS = float(os.getenv("ARC_DEADLINE_MIN", "720")) * 60
 # (platform 2026-11-15: 490/514 for 17.5 CNY). ARC_AGENT_REASONING=high restores the thinking app session.
 AGENT_REASONING = os.getenv("ARC_AGENT_REASONING", "low")
 REASONING = os.getenv("ARC_REASONING", "low")
+# 0 (default): no spec stage; one session with a shell designs and writes the whole app (cirno-pi's design).
+# 1: the spec, its module split and compiler-owned data code, as before 2026-11-15.
+SPEC_STAGE = os.getenv("ARC_SPEC", "0") == "1"
 # One session writes every module file and then repairs (cirno's design); 0 restores parallel module codegen.
 SINGLE_AGENT = os.getenv("ARC_SINGLE_AGENT", "1") == "1"
 COMPILE_REPAIR_ROUNDS = int(os.getenv("ARC_COMPILE_ROUNDS", "3"))
