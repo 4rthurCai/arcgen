@@ -48,17 +48,25 @@ errors as you go; its unfinished_files list distinguishes unimplemented features
 Use remember to keep cross-file decisions, unsuccessful approaches and next steps current. These notes
 survive context compaction; file state and test evidence are tracked automatically."""
 # Without a spec (ARC_SPEC=0) the session designs the data, owns every app file and has a shell, as cirno's does.
+SHELL_RULES = """Shell (the shell tool): a fresh bash in the app root on every call.
+- Read the exit code it reports and the error before moving on; never continue past a failed build.
+- `npm run build` builds both apps (the backend build tolerates type errors; check reports them). Query the API on a
+  server started in the same command; its processes stop when the command returns:
+  `rm -f .scratch/check.db; PORT=4100 DATABASE_URL=.scratch/check.db node backend/dist/server.js & sleep 2; curl -s localhost:4100/api/...`
+  Removing the database first gives fresh seed data. Never run watchers or dev servers (npm run dev, vite, --watch).
+- Create and change source files with write_file or edit_file, not redirection, heredocs or sed: they normalise forms
+  and imports and report parse errors at once. A file a command changes gets the same checks afterwards.
+- 1 CPU and 2 GB: one heavy command at a time. Commands cannot read .arcgen, add npm packages or change
+  compiler-owned files (such a change is restored)."""
 SOLO_FREE = ('You are the only engineer on this full-stack TypeScript web application: you design its data, write '
-    'every file and run it yourself.\n\n' + codegen.FREE_COMPILER + '\n\n' + codegen.FREE_RULES)
+    'every file and run it yourself.\n\n' + codegen.FREE_COMPILER + '\n\n' + SHELL_RULES + '\n\n' + codegen.FREE_RULES)
 FREE_BUILD_RULES = """Build the complete application with tools; do not stop until every scenario works.
 1. Read only the compiler files whose exact signatures you need; the scaffold is described above.
 2. Design the data: schema.sql and seed.json with every account and record the scenarios' Given steps rely on.
 3. Write the shared Layout and the entry page first, then one feature at a time: its backend routes (registered in
    register.ts), its pages (routes in App.tsx) and components. The tests drive pages, so a backend route whose page
    is missing passes nothing.
-4. After each feature, use shell for `npm run build` and fix what fails (the backend build tolerates type errors;
-   check reports them). Curl the APIs you are unsure of on a server you start in the same command, e.g.
-   `PORT=4100 DATABASE_URL=.scratch/check.db node backend/dist/server.js & sleep 2; curl -s localhost:4100/api/...`
+4. After each feature, build with the shell and fix what fails; curl the APIs you are unsure of.
 5. Call check before finish to compare the pages with the declared roles and names. The UI tests run
    automatically after you finish; they stay hidden.
 Write files with write_file or edit_file (they normalise forms and imports), one or two files per turn, each under

@@ -1902,3 +1902,16 @@ itself. ARC_SPEC=0 is the default; ARC_SPEC=1 keeps the old pipeline.
 - Checks: 202 offline tests; `scripts/dry_scaffold.py <dir> --free` installs, typechecks the starters and a
   session's first files (users table, hashed seed, sign-in and session routes), builds, smokes, and signs in
   through the shell (cookie session confirmed, server stopped after the command). No paid run yet.
+
+## Shell rules and hooks (2026-11-15)
+
+The first shell version had only refusals and the fixed-file restore; a command could write app files that skipped
+write_file's normalisation and interop rule. Now:
+- Rules: agent.SHELL_RULES sits in the system prompt of the spec-free session (build and repair, so compaction
+  keeps it): read exit codes and errors, build with npm run build, query a server started in the same command
+  (remove .scratch/check.db first for fresh seed data), no watchers or dev servers, files through write_file or
+  edit_file, one heavy command at a time. FREE_BUILD_RULES step 4 now points to it.
+- Before a command: watchers and dev servers (npm run dev, bare vite, vite dev/serve/preview, --watch, tsc -w) are
+  refused, since they only end at the timeout; `npx vite build` and `cat vite.config.ts` still run.
+- After a command: every app file it changed gets write_file's lib-import and form normalisation, a change that
+  breaks the interop rule (custom events, querySelector, MutationObserver) is undone, and parse errors are reported.

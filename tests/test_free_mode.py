@@ -75,6 +75,23 @@ class FreeModeTest(unittest.TestCase):
         self.assertNotIn('Restored', state.shell('ls frontend/src'))
         self.assertFalse(state.dirty)
 
+    def test_files_a_command_writes_get_the_checks_write_file_applies(self):
+        state = Tools(self.out, self.spec, self.tree, {'passed': 0, 'total': 0, 'tests': {}}, lambda: 1000)
+        form = 'export default function A() { return <form onSubmit={() => navigate("/")}><input /></form>; }'
+        (self.out / 'a.tsx').write_text(form)
+        result = state.shell('mv a.tsx frontend/src/pages/APage.tsx')
+        page = (self.out / 'frontend/src/pages/APage.tsx').read_text()
+        self.assertIn('<form noValidate', page)
+        self.assertIn('import { navigate } from "../lib/router";', page)
+        self.assertIn('APage.tsx: normalised', result)
+        (self.out / 'b.tsx').write_text('export default function B() { document.querySelector("x"); return null; }')
+        result = state.shell('mv b.tsx frontend/src/pages/BPage.tsx; cp frontend/src/pages/HomePage.tsx h.tsx; '
+            'printf "x" > frontend/src/pages/HomePage.tsx')
+        self.assertFalse((self.out / 'frontend/src/pages/BPage.tsx').exists())
+        self.assertIn('BPage.tsx: change undone', result)
+        if (self.out / 'node_modules/.bin/esbuild').exists():
+            self.assertIn('HomePage.tsx: does not parse', result)
+
     def test_declared_pairs_are_checked_anywhere_in_the_app(self):
         tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'Fixture', '"Sign in"(role=button). "Help"(role=link).', None)})
         evidence = [{'file': 'frontend/src/components/Layout.tsx', 'line': 3, 'tag': 'a', 'role': 'link', 'names': ['Sign in']},
@@ -96,7 +113,8 @@ class FreeModeTest(unittest.TestCase):
             session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
         system, user = session['messages'][0]['content'], session['messages'][1]['content']
         self.assertTrue(system.startswith('You are the only engineer on this full-stack TypeScript web application: you design'))
-        self.assertIn('Use shell for `npm run build`', system.replace('4. After each feature, use shell', 'Use shell'))
+        self.assertIn('Shell (the shell tool)', system)
+        self.assertIn('Read the exit code', system)
         self.assertNotIn('Global spec', system)
         self.assertNotIn('widget', system.lower().replace("layout's side widgets", '').replace('pages and widgets', ''))
         self.assertIn(requirements.render(self.tree), user)

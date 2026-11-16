@@ -127,11 +127,14 @@ class Tools:
                         matches.append(f'{relative}:{i+1}: {line}')
         return '\n'.join(matches)
 
+    def _normalise(self, path, content):
+        """The same normalisation module generation applies: lib import depth and missing lib imports, noValidate forms."""
+        return forms.add_no_validate(path, imports.add_missing_lib_imports(path,
+            imports.fix_lib_imports(path, content, self.output), self.output))
+
     def write_file(self, path, content):
         target = self.path(path, write=True)
-        # The same normalisation module generation applies: lib import depth and missing lib imports, noValidate forms.
-        content = forms.add_no_validate(path, imports.add_missing_lib_imports(path,
-            imports.fix_lib_imports(path, content, self.output), self.output))
+        content = self._normalise(path, content)
         problems = lint.interop_problems(content, path)
         if problems:
             raise ValueError('\n'.join(problems))
@@ -177,9 +180,33 @@ class Tools:
         if changed:
             files.write(self.output, {path: self.fixed[path] for path in changed})
             result += '\nRestored compiler-owned files the command changed: ' + ', '.join(changed)
+        notes = self._after_shell(before)
         if self.snapshot() != before:
             self.dirty, self.revision = True, self.revision + 1
-        return result
+        return result + ''.join('\n' + note for note in notes)
+
+    def _after_shell(self, before):
+        """App files a command changed get what write_file gives them: normalisation, the interop rule, a parse check."""
+        notes = []
+        for path, text in sorted(self.snapshot().items()):
+            if before.get(path) == text:
+                continue
+            content = self._normalise(path, text)
+            problems = lint.interop_problems(content, path)
+            if problems:
+                if path in before:
+                    (self.output / path).write_text(before[path])
+                else:
+                    (self.output / path).unlink()
+                notes.append(f'{path}: change undone: ' + ' '.join(problems))
+                continue
+            if content != text:
+                (self.output / path).write_text(content)
+                notes.append(f'{path}: normalised (lib imports, forms) as write_file does')
+            broken = checks.syntax(self.output, path)
+            if broken:
+                notes.append(f'{path}: does not parse:\n{broken}')
+        return notes
 
     def run_tests(self, grep=None):
         self.serial += 1

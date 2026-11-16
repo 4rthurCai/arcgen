@@ -22,7 +22,12 @@ class ShellTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertTrue(shell.refused(command))
                 self.assertRaises(ValueError, shell.run, self.out, command)
-        for command in ('npm install', 'npm run build', 'npm install --no-audit', 'curl -s localhost:4100/api/items'):
+        for command in ('npm run dev', 'npx vite', 'cd frontend && npx vite dev', 'npx tsc -w -p backend',
+                'npx tsc --watch', 'vite preview'):
+            self.assertIn('never exit', shell.refused(command), command)
+        for command in ('npm install', 'npm run build', 'npm install --no-audit', 'curl -s localhost:4100/api/items',
+                'npx vite build', 'cat frontend/vite.config.ts', 'npx tsc --noEmit -p backend/tsconfig.json',
+                'PORT=4100 node backend/dist/server.js & sleep 2; curl -s localhost:4100/api/health'):
             self.assertEqual(shell.refused(command), '', command)
 
     def test_credentials_and_our_settings_never_reach_commands(self):

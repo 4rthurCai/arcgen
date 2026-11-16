@@ -21,6 +21,10 @@ BLOCKED = [
         "The template's dependencies are fixed: no new npm packages."),
     (re.compile(r"\bnpm\s+(?:pkg|uninstall|remove|rm)\b"), "The package files are fixed."),
     (re.compile(r"/proc/|\benviron\b"), "Process environments are not accessible."),
+    (re.compile(r"\bnpm\s+run\s+dev\b|--watch\b|\btsc\b[^;&|\n]*\s-w\b"
+        r"|(?:^|[;&|(]\s*|\bnpx\s+)vite\s*(?:$|[;&|)]|(?:dev|serve|preview)\b)"),
+        "Watchers and dev servers never exit. Build with npm run build and start backend/dist/server.js in the "
+        "background within the same command."),
 ]
 SECRET = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|^OPENAI_|^ARC_|^ALL_PROXY$", re.IGNORECASE)
 
