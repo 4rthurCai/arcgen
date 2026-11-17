@@ -121,7 +121,13 @@ class RuleTest(unittest.TestCase):
                 self.assertIn('GET / -> 500', hooks.before_stop('finish'))
                 self.assertIn('GET / -> 500', hooks.before_stop('finish'))
                 self.assertIn('1 declared role/name pairs', hooks.before_stop('finish'))  # smoke is limited to 2
-                self.assertEqual(hooks.before_stop('finish'), '')  # the pair list is shown once
+                with patch.object(hook_rules.seeds, 'missing', return_value=['bob@example.com']), \
+                        patch.object(hook_rules.wording, 'missing', return_value=['"Order placed" (quoted)']):
+                    coverage = hooks.before_stop('finish')
+                    self.assertEqual(hooks.before_stop('finish'), '')  # pairs and coverage are each shown once
+        self.assertIn("1 records the scenarios' seed prerequisites name", coverage)
+        self.assertIn('bob@example.com', coverage)
+        self.assertIn('"Order placed" (quoted)', coverage)
         self.assertEqual(self.hooks(free=False).before_stop('finish'), '')
         build.assert_called_once()
 

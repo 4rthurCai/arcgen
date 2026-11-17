@@ -1,0 +1,71 @@
+"""Seed prerequisites merged across scenarios, and source names checked against the app's code without a model."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from arcgen import build_context, seeds, wording
+from arcgen.requirements import Requirement, Tree
+
+GIVEN_A = '''An account exists.
+Seed prerequisites (prepared before this scenario):
+- account directory: {"accounts": [{"username": "alice", "email": "alice@example.com", "password": "Pass1!"}]}
+- catalog: {"items": [{"code": "SKU-1", "title": "Blue Mug", "price": 5}]}
+'''
+GIVEN_B = '''Seed prerequisites (prepared before this scenario):
+- account directory: {"accounts": [{"username": "bob", "email": "bob@example.com"}, {"username": "alice", "verified": true}]}
+- catalog: {"items": [{"code": "SKU-1", "title": "Blue Mug", "price": 6}]}
+Other prose after the list.
+'''
+
+
+def tree():
+    scenarios = [{'id': 'S1', 'steps': [{'Given': GIVEN_A, 'When': 'Click Checkout Now and open the Order History page.',
+        'Then': '"Order placed" appears, then "Done" and "Close".'}]}, {'id': 'S2', 'steps': [{'Given': GIVEN_B, 'When': 'Select Express.',
+        'Then': 'The "Save"(role=button) control is shown.'}]}]
+    return Tree('ROOT', {'ROOT': Requirement('ROOT', 'Shop', 'A small shop.', None, scenarios=scenarios)})
+
+
+class SeedsTest(unittest.TestCase):
+    def test_datasets_merge_by_record_identity_and_disagreements_are_listed(self):
+        merged, conflicts = seeds.extract(tree())
+        accounts = merged['account directory']['accounts']
+        self.assertEqual([a['username'] for a in accounts], ['alice', 'bob'])
+        self.assertTrue(accounts[0]['verified'])  # the second scenario's fields join the first's record
+        self.assertEqual(conflicts, [{'path': 'catalog.items[0].price', 'values': [5, 6]}])
+        self.assertEqual(seeds.identities(merged), ['alice', 'alice@example.com', 'bob', 'bob@example.com', 'SKU-1', 'Blue Mug'])
+        text = seeds.render(tree())
+        self.assertIn('"username":"bob"', text)
+        self.assertIn('catalog.items[0].price: [5, 6]', text)
+        self.assertIn(text, build_context.render_free(tree(), {}))
+
+    def test_identities_missing_from_every_backend_file_are_reported(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / 'backend/src/db/tables').mkdir(parents=True)
+            (out / 'backend/src/db/tables/seed.json').write_text('[{"table": "users", "rows": [{"username": "alice", '
+                '"email": "alice@example.com"}]}]')
+            (out / 'backend/src/routes').mkdir()
+            (out / 'backend/src/routes/items.ts').write_text('const defaults = [{ code: "SKU-1", title: "Blue Mug" }];')
+            self.assertEqual(seeds.missing(out, tree()), ['bob', 'bob@example.com'])
+
+
+class WordingTest(unittest.TestCase):
+    def test_quoted_and_action_names_absent_from_the_code_are_listed_without_seed_data(self):
+        names = wording.names(tree())
+        self.assertEqual(names['Order placed'], {'quoted'})
+        self.assertNotIn(' and ', names)  # the text between two quoted names
+        self.assertIn('action', names['Checkout Now'])
+        self.assertIn('Order History', names)
+        self.assertNotIn('Save', names)  # declared pairs are checked with their roles elsewhere
+        self.assertFalse(any('alice' in name for name in names))  # seed JSON is data, not interface wording
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / 'frontend/src/pages').mkdir(parents=True)
+            (out / 'frontend/src/pages/Cart.tsx').write_text('<button>Checkout Now</button><h1>Order History</h1>')
+            missing = wording.missing(out, tree())
+        self.assertEqual(missing, ['"Express" (action)', '"Close" (quoted)', '"Done" (quoted)', '"Order placed" (quoted)'])
+
+
+if __name__ == '__main__':
+    unittest.main()

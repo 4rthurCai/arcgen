@@ -15,7 +15,8 @@ PROMPT = '''Write executable Playwright acceptance tests from the source scenari
 Return only TypeScript. Import {test, expect} from '../harness/acceptance_fixture.cjs'; no other imports.
 Exactly one test per assigned scenario, title starts with its scenario ID and a space. Execute EVERY
 Given/When/Then, including UI-created prerequisites, via real browser actions; use test.step with the source
-step ID and Given/When/Then text. Helpers stay in this file. Start each test with page.goto('/').
+step ID and Given/When/Then text. Helpers stay in this file. Start each test with page.goto('/') and never goto another
+URL: reach every other page by clicking visible links, buttons and tabs, as graders do.
 Use the source's literal values for UI-created entities, as graders do: all tests share one database and
 repeat their set-up, so the same account may create the same record again. Existing Given accounts/data
 are already seeded by the app.

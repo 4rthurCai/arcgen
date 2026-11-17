@@ -3,7 +3,7 @@
 import json
 import re
 
-from arcgen import checks, contract, shell
+from arcgen import checks, contract, seeds, shell, wording
 from arcgen.hooks import Effect, Hook
 
 AUTO_TEST_STEPS = 10
@@ -12,6 +12,7 @@ FILE_LINES = 400
 BUILD_EVERY_WRITES = 8
 BUDGET_NOTICE = .75
 PAIR_LINES = 30
+SEED_LINES = 40
 
 
 def budget_notice(ctx):
@@ -132,6 +133,24 @@ def declared_pairs(ctx, kind):
         + '\n'.join(problems[:PAIR_LINES]))
 
 
+def source_coverage(ctx, kind):
+    """Seed records and source names absent from every file: shown once, since a few are runtime values."""
+    state = ctx.state
+    if not state.free:
+        return None
+    records, names = seeds.missing(state.output, state.tree), wording.missing(state.output, state.tree)
+    if not records and not names:
+        return None
+    parts = []
+    if records:
+        parts.append(f'{len(records)} records the scenarios\' seed prerequisites name appear in no backend file, so '
+            'tests that sign in with them or look them up fail. Seed them (seed.json):\n' + '\n'.join(records[:SEED_LINES]))
+    if names:
+        parts.append('These source names appear nowhere in the code. Show each page, heading, control or message '
+            'with exactly this wording; a value that only exists at runtime needs no change:\n' + '\n'.join(names))
+    return Effect(block='\n\n'.join(parts) + '\nFix them, then finish (finish again if the rest are runtime values).')
+
+
 def describe_without_acting(ctx, kind):
     """A reply that only describes a fix ended Lite run 3's loop with no edit."""
     if kind != 'reply' or ctx.state.passed():
@@ -168,6 +187,7 @@ def default_hooks() -> list[Hook]:
         Hook('before_stop', 'build_passes', build_passes, phases=build, limit=2),
         Hook('before_stop', 'app_starts', app_starts, phases=build, limit=2),
         Hook('before_stop', 'declared_pairs', declared_pairs, phases=build, limit=1),
+        Hook('before_stop', 'source_coverage', source_coverage, phases=build, limit=1),
         Hook('before_stop', 'describe_without_acting', describe_without_acting, phases=repair, limit=2),
         Hook('before_stop', 'failures_remain', failures_remain, phases=repair, limit=1),
     ]

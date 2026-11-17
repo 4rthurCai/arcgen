@@ -1967,3 +1967,26 @@ whether our time goes to waiting for the first token or to generation.
 Stall rule: three full runs without a gain ended the repair at 32/140, and all four of its full runs were the auto_test
 hook's, a few file writes apart (the session never ran the suite itself). Automatic runs no longer count toward a stall (they still set the best version), and
 the stall stop waits while starter files are unwritten.
+
+## Quality first: source facts for the spec-free build (2026-11-17, user: leave speed, make results good)
+
+The user attributes the slow run to the key the platform uses for our account; speed is set aside. Compared what
+cirno gives its coding agent before and after its build with ours:
+- Seed prerequisites: the formal sources repeat seed datasets in many scenarios (12306 118 blocks, ctrip 130,
+  prestashop 79, stackoverflow 57). cirno merges them into seeds.json; our spec-free session had only the scattered
+  text. arcgen/seeds.py merges them by record identity (a record matches another when the identity keys both
+  carry agree: {email} joins {username, email}) into one dataset in the build prompt (300-12K characters per formal
+  task, 1-59 identities, no conflicts) and lists disagreeing values. check() and a once-only build stop gate name
+  seed identities found in no backend file.
+- Wording: arcgen/wording.py (after cirno's vocabulary.py) lists quoted, action-named ("Click X", "opens the X")
+  and placeholder names from the source, seed JSON left out, that appear in no app file; text between a closing
+  and the next opening quote is skipped. Same gate (source_coverage), after declared_pairs.
+- Rules cirno added after our 11-10 port, in CONVENTIONS (so in both modes): tests open only "/" and click, so
+  pages and records are reachable from home, and a page or record a scenario opens by name alone from home has a
+  link with that name there (a Quick links section); no extra text repeating key words (tests search words
+  page-wide); tags, categories and record titles in lists and suggestions are links or buttons; one control kind
+  per sort/filter group; a control a scenario clicks in a sign-in state is shown in it; section navigation stays
+  on the section's pages and a group's heading never hides its links while one is current; one element never has
+  two roles; "a list headed X" is a heading and a list; named colors are clearly visible.
+- Our test writer now starts at "/" and never goes to another URL, as the graders do.
+223 offline tests and the free dry scaffold pass. Unmeasured on the platform.

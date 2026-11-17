@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import PurePosixPath
 
-from arcgen import acceptance, checks, contract, files, forms, free_scaffold, imports, lint, log, scaffold, shell
+from arcgen import acceptance, checks, contract, files, forms, free_scaffold, imports, lint, log, scaffold, seeds, shell, wording
 from arcgen import spec as specs
 
 PARAMS = {
@@ -168,7 +168,9 @@ class Tools:
         return {'tsc':checks.typecheck(self.output), 'roles':contract.check(self.output, self.spec, self.tree),
             'labels':lint.label_problems(self.output), 'interop':lint.interop_files(self.output),
             'aria_current':lint.current_files(self.output, contract.state_values(self.tree).get('current', [])),
-            'unfinished_files': self.placeholders()}
+            'unfinished_files': self.placeholders(),
+            **({'seed_records_missing': seeds.missing(self.output, self.tree)[:40],
+                'source_names_missing': wording.missing(self.output, self.tree)} if self.free else {})}
 
     def shell(self, command, timeout=None):
         if not self.free:

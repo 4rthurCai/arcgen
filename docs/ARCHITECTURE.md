@@ -100,6 +100,7 @@ gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），�
 | before_stop | build_passes | build（无 spec），2 次 | `npm run build` 失败时不许结束，附错误尾部 |
 | before_stop | app_starts | build（无 spec），2 次 | 构建后起服务器，首页不可用时不许结束 |
 | before_stop | declared_pairs | build（无 spec），1 次 | 声明的角色/名称缺失或角色不对时列出来，再 finish 一次即可结束 |
+| before_stop | source_coverage | build（无 spec），1 次 | 种子前提里的记录（用户名、邮箱、标题等）在后端文件里找不到，或需求里引用、点击、占位的名称在代码里找不到时列出来，再 finish 一次即可结束 |
 | before_stop | describe_without_acting | repair，2 次 | 只描述不调用工具时要求动手 |
 | before_stop | failures_remain | repair，1 次 | 还有失败且预算剩一半以上时，要求继续修或说明原因 |
 

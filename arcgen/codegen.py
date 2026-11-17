@@ -186,6 +186,24 @@ How the graders run (these rules hold in every module)
 - Render only what the source names: no extra copy of a control just in case, and navigation that only a
   screenshot shows is plain text unless the source gives it behaviour. Never give one element another
   element's name through aria-label. A native <option>'s value equals its label.
+- Tests open only the home page by URL and reach every other page by clicking visible links, buttons and
+  tabs, often by the exact name of a page or record, so every page and record a scenario uses is reachable
+  by clicking from the home page. When a scenario starts on the home page and opens a page or record by its
+  name alone ("opens the Issues page", "opens the visible Fix login request") without naming the links on the
+  way, the home page shows a link with exactly that name (a heading or plain text does not count), e.g. in
+  <section aria-label="Quick links">, one link per name, unless the home page already shows one.
+- Show what the source asks for and little more. Tests often look for a word anywhere on the page (/merged/i)
+  and fail when it appears in two elements: no summaries, history lines, helper sentences or extra labels that
+  repeat a status or key word already shown. This removes text only; it never turns a link or button into text.
+- A label shown on a record that also works as a filter or a destination (a tag, a category) is a link or a
+  button named exactly that label wherever it appears; so is a record's title in a list or in search
+  suggestions. All options of one sort or filter group use the same kind of control.
+- A control a scenario clicks in some sign-in state is shown in that state. Navigation that belongs to a
+  section (a sidebar, tabs) stays on every page of that section, and clicking a group's heading never hides
+  the group's links while one of them is the current page.
+- Never render one element in two roles, and never switch its role by sign-in state, search text or page.
+- "A list headed X" means real elements: a heading X and a list. A color the source names is obvious in the
+  element's computed style (that channel clearly the largest, from the reference image if there is one).
 - Never correct a source spelling. Words such as list, page, section or dialog after a name are not part
   of the name unless the source quotes the whole phrase. Screenshots show layout; stated text wins.
 Keep code compact and complete: no stub logic, no tests, no new npm dependencies.
