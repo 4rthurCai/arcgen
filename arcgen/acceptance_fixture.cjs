@@ -126,4 +126,4 @@ const test = base.extend({
     }
   }, {auto:true, timeout:5000}]
 });
-module.exports = {test, expect};
+module.exports = {test, expect, sharedNames};

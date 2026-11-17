@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import PurePosixPath
 
-from arcgen import acceptance, checks, contract, files, forms, free_scaffold, imports, lint, log, scaffold, seeds, shell, wording
+from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, log, scaffold, seeds, shell, wording
 from arcgen import spec as specs
 
 PARAMS = {
@@ -19,6 +19,11 @@ PARAMS = {
         'server on a free port with DATABASE_URL under .scratch/ and curl its API. Processes it starts stop when it '
         'returns; timeout defaults to 120 s (max 600). The UI tests and .arcgen stay hidden; no new npm packages.',
         {'command':'string', 'timeout':'integer'}, ['command']),
+    'browse': ('Open the built app in Chromium on a fresh database and run steps the way the hidden tests do (exact '
+        'role names, strict mode), one per line: goto /path | click <role> <name> | fill <label> = <value> | fill '
+        '<role|placeholder> <name> = <value> | select <label> = <option> | check <role> <name> | press <key> | expect '
+        '<role|text|label> <name>. Builds first. Returns each step, names found twice and the accessibility snapshot.',
+        {'steps':'string'}, ['steps']),
     'remember': ('Replace working notes: cross-file decisions, failed approaches and next steps. Notes survive context compaction. Maximum 8000 characters; file/test state is tracked automatically.', {'notes':'string'}, ['notes']),
     'dispute_test': ('Exclude a test only with a precise quoted source contradiction. Maximum 10% of tests.', {'name':'string','reason':'string'}, ['name','reason']),
     'finish': ('Finish after full tests pass, or explain the remaining blocker.', {'summary':'string'}, ['summary']),
@@ -41,9 +46,12 @@ SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description
     'additionalProperties':False}}} for name,(description,params,required) in PARAMS.items()]
 
 
+FREE_ONLY = ('shell', 'browse')
+
+
 def schema(spec):
-    """The shell exists only without a spec: module ownership cannot be enforced on shell writes."""
-    return SCHEMA if spec.get('free') else [tool for tool in SCHEMA if tool['function']['name'] != 'shell']
+    """The shell and browse exist only without a spec: module ownership cannot be enforced on shell writes."""
+    return SCHEMA if spec.get('free') else [tool for tool in SCHEMA if tool['function']['name'] not in FREE_ONLY]
 
 
 # A full run more than this many tests below the best tested version is reverted at once.
@@ -171,6 +179,11 @@ class Tools:
             'unfinished_files': self.placeholders(),
             **({'seed_records_missing': seeds.missing(self.output, self.tree)[:40],
                 'source_names_missing': wording.missing(self.output, self.tree)} if self.free else {})}
+
+    def browse(self, steps):
+        if not self.free:
+            raise ValueError('No browser in this mode')
+        return browse.run(self.output, self.tree, browse.parse(steps))
 
     def shell(self, command, timeout=None):
         if not self.free:
@@ -365,7 +378,7 @@ class Tools:
             value = {'error':f'{type(error).__name__}: {error}'}
         # A test digest or a file read stays inline up to DIGEST_CHARS; anything else long goes to a spill file
         # (spilling a 400-line read made full prestashop c2dbad5266ca page spill files in 127 reads).
-        inline = name in ('run_tests', 'read_file', 'shell') and isinstance(value, str) and len(value) <= DIGEST_CHARS
+        inline = name in ('run_tests', 'read_file', 'shell', 'browse') and isinstance(value, str) and len(value) <= DIGEST_CHARS
         result = value if inline else self.spill(value)
         log.record('agent_tool', name=name, arguments=args, result=result)
         return result

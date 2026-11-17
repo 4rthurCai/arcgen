@@ -66,7 +66,9 @@ FREE_BUILD_RULES = """Build the complete application with tools; do not stop unt
 3. Write the shared Layout and the entry page first, then one feature at a time: its backend routes (registered in
    register.ts), its pages (routes in App.tsx) and components. The tests drive pages, so a backend route whose page
    is missing passes nothing.
-4. After each feature, build with the shell and fix what fails; curl the APIs you are unsure of.
+4. After each feature, build with the shell and fix what fails; curl the APIs you are unsure of. Walk the flows you
+   are unsure of with browse, from / by clicking, with the source's exact roles and names: it sees the page as the
+   tests do. Do not walk every scenario; the UI tests cover them after you finish.
 5. Call check before finish to compare the pages with the declared roles and names. The UI tests run
    automatically after you finish; they stay hidden.
 Write files with write_file or edit_file (they normalise forms and imports), one or two files per turn, each under
@@ -87,7 +89,8 @@ BUILD_RESERVE_SECONDS = 1800
 
 def repair_rules(spec):
     if spec.get('free'):
-        return REPAIR_RULES.replace('No shell is available.', 'Use shell for builds and API checks; the UI tests stay hidden.')
+        return REPAIR_RULES.replace('No shell is available.', 'Use shell for builds and API checks, and browse to '
+            'replay a failing flow step by step and see the page; the UI tests stay hidden.')
     return REPAIR_RULES
 
 

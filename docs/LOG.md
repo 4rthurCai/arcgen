@@ -1990,3 +1990,14 @@ cirno gives its coding agent before and after its build with ours:
   two roles; "a list headed X" is a heading and a list; named colors are clearly visible.
 - Our test writer now starts at "/" and never goes to another URL, as the graders do.
 223 offline tests and the free dry scaffold pass. Unmeasured on the platform.
+
+browse tool (same day): cirno's coding agent checks flows it is unsure of with short Playwright specs against its
+running app; ours had curl only, so a page's roles and names were first seen by the UI tests after the build. The
+spec-free session now has browse: it sends steps in a line syntax (goto /path, click <role> <name>, fill <label> =
+<value>, select, check, press, expect <role|text|label> <name>); compiler-owned browse.cjs builds, starts the app on
+a fresh database with the requirement clock and runs them in Chromium with exact role names in strict mode
+(3 s per step, up to 30 steps), returning each step's result, the strict guard's shared names (the fixture's
+sharedNames, now exported), console errors and the accessibility snapshot (6000 characters). It writes no test code
+and cannot reach the hidden suite. FREE_BUILD_RULES step 4 asks for it on flows the session is unsure of, and the
+spec-free repair rules for replaying a failing flow. Checked locally against the free dry scaffold with Chromium
+(a failing step, a link and a button sharing a name, the snapshot). 226 offline tests pass.

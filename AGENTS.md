@@ -35,6 +35,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `page_contract.py` | coalesce shared Layout/feature actions under the feature owner; validate URL state writers/readers |
 | `module_budget.py` / `split_generation.py` | module size limits, components-before-entry generation, smaller requests after 502/timeout |
 | `browser_check.py` / `browser_data.py` / `browser_*.cjs` | optional Chromium harness, API login/fixtures, exact runtime names and item-region scope, bounded repair evidence |
+| `browse.py` / `browse.cjs` | the spec-free session's `browse` tool: steps in a line syntax (goto, click/check/expect by role or text, fill/select by label, role or placeholder, press) run after a build in Chromium on a fresh database with exact role names and strict mode, with the requirement clock; returns each step, the strict guard's shared names (`acceptance_fixture.sharedNames`), console errors and the accessibility snapshot |
 | `seeds.py` / `wording.py` | spec-free build source facts without a model (after cirno): every scenario's seed prerequisites merged by record identity into one dataset in the build prompt, with disagreeing values; seed identities absent from all backend files; quoted, action-named and placeholder source names absent from all app files (check() and the source_coverage stop gate) |
 | `free_scaffold.py` | default (`ARC_SPEC=0`): no spec; the stand-in spec, a generic token session lib, the starters (Layout, HomePage, App.tsx, register.ts, schema.sql, seed.json) the session replaces, and the fixed files (template and compiler code) |
 | `shell.py` | the `shell` tool of the spec-free session: bash in the app root without credentials or `ARC_*` settings; `.arcgen`, `/proc`, new npm packages and watchers/dev servers refused; the command's process group stopped when it returns; one lock shared with the hidden suite. After a command, `Tools.shell` restores changed fixed files and gives changed app files write_file's normalisation, interop rule (a violating change is undone) and parse check; `agent.SHELL_RULES` in the system prompt says how to use it |
@@ -83,7 +84,7 @@ is not counted as a stall, nor is a run the auto_test hook started, and three st
 while starter files are unwritten. A completed full run more than two tests below the best tested version restores that
 version at once and names the tests the edits broke and the gains they undid. check() also flags links whose role
 is overridden (role="menuitem" hides the link role) and '#' links used as buttons. Identical writes do not dirty a tested snapshot. Without a spec it has a shell in the
-app root (builds, a server on a free port, curl); with one it has none. It never reads the hidden suite.
+app root (builds, a server on a free port, curl) and browse (flows in Chromium as graders locate them); with one it has neither. It never reads the hidden suite.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
 Working notes saved through `remember` survive build/repair and compaction; a new compilation clears them.

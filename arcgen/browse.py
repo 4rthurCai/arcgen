@@ -1,0 +1,103 @@
+"""The browse tool: the session walks a flow in Chromium on a fresh database, locating elements as graders do.
+
+cirno's coding agent checks flows it is unsure of with short Playwright specs; ours writes no test code. It sends
+steps in a small line syntax, and compiler-owned browse.cjs runs them with exact role names in strict mode.
+"""
+
+import json
+from pathlib import Path
+import re
+import shutil
+
+from arcgen import checks, clock
+
+MAX_STEPS = 30
+SNAPSHOT_CHARS = 6000
+TIMEOUT = 180
+ROLES = {"alert", "article", "banner", "button", "cell", "checkbox", "columnheader", "combobox", "contentinfo", "dialog",
+    "form", "grid", "group", "heading", "img", "link", "list", "listbox", "listitem", "main", "menu", "menuitem",
+    "navigation", "option", "radio", "radiogroup", "region", "row", "rowheader", "searchbox", "slider", "spinbutton",
+    "status", "switch", "tab", "table", "tablist", "tabpanel", "textbox", "tree", "treeitem"}
+SYNTAX = ("one step per line: goto /path | click <role> <name> | fill <label> = <value> | fill <role|placeholder> "
+    "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | expect <role|text|label> <name>")
+
+
+def _name(text: str) -> str:
+    text = text.strip()
+    return text[1:-1] if len(text) > 1 and text[0] == text[-1] == '"' else text
+
+
+def _target(text: str, default: str) -> tuple[str, str]:
+    """(how to locate, name): a leading role, placeholder, label or text word, else the default."""
+    head, _, rest = text.strip().partition(" ")
+    if rest and (head in ROLES or head in {"placeholder", "label", "text"}):
+        return head, _name(rest)
+    return default, _name(text)
+
+
+def parse(steps: str) -> list[dict]:
+    parsed = []
+    for line in [line.strip() for line in str(steps).splitlines() if line.strip()]:
+        op, _, rest = line.partition(" ")
+        op = op.lower()
+        if op in {"goto", "press"} and rest.strip():
+            parsed.append({"line": line, "op": op, "value": rest.strip()})
+        elif op in {"fill", "select"} and " = " in rest:
+            left, value = rest.split(" = ", 1)
+            by, name = _target(left, "label")
+            parsed.append({"line": line, "op": op, "by": by, "name": name, "value": _name(value)})
+        elif op in {"click", "check", "expect"} and rest.strip():
+            by, name = _target(rest, "label" if op == "check" else "text")
+            parsed.append({"line": line, "op": op, "by": by, "name": name})
+        else:
+            raise ValueError(f"Cannot read step {line!r}; {SYNTAX}")
+    if not parsed or len(parsed) > MAX_STEPS:
+        raise ValueError(f"Send 1-{MAX_STEPS} steps; {SYNTAX}")
+    return parsed
+
+
+def run(output: Path, tree, steps: list[dict]) -> str:
+    harness = output / ".arcgen/harness"
+    if not (harness / "node_modules/@playwright/test").is_dir():
+        return "The browser is not installed yet; use curl through the shell for now."
+    code, text = checks.build(output, timeout=300)
+    if code:
+        return "npm run build failed, so there is nothing to browse:\n" + text[-2500:]
+    for name in ("browse.cjs", "acceptance_fixture.cjs"):
+        shutil.copyfile(Path(__file__).with_name(name), harness / name)
+    incoming, outgoing = harness / "browse-input.json", harness / "browse-result.json"
+    stated = clock.extract(tree)
+    with checks.Server(output, "browse") as server:
+        if not server.start():
+            return "The built server did not start:\n" + server.log_tail(2500)
+        incoming.write_text(json.dumps({"url": server.url, "steps": steps, "result": str(outgoing),
+            "clock": stated["start"] if stated else None}), encoding="utf-8")
+        outgoing.unlink(missing_ok=True)
+        code, text = checks.run(["node", str(harness / "browse.cjs"), str(incoming)], output, timeout=TIMEOUT,
+            env={"PLAYWRIGHT_BROWSERS_PATH": str(harness / "browsers")})
+        if code or not outgoing.is_file():
+            return "The browser run failed:\n" + text[-2000:]
+        result = json.loads(outgoing.read_text(encoding="utf-8"))
+        server_log = server.log_tail(1500)
+    return report(result, server_log)
+
+
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def report(result: dict, server_log: str = "") -> str:
+    lines = ["Fresh database; steps run until the first failure:"]
+    for step in result.get("results", []):
+        lines.append(("ok   " if step["ok"] else "FAIL ") + step["line"]
+            + ("" if step["ok"] else "\n" + ANSI.sub("", step["error"])))
+    lines.append(f"Page: {result.get('url', '')}")
+    if result.get("shared"):
+        lines.append("Names graders' strict locators would find twice here: " + " | ".join(result["shared"][:8]))
+    if result.get("errors"):
+        lines.append("Console errors: " + " | ".join(error[:200] for error in result["errors"][:5]))
+    if server_log and any(not step["ok"] for step in result.get("results", [])):
+        lines.append("Server log tail:\n" + server_log[-800:])
+    snapshot = str(result.get("snapshot", ""))
+    lines.append("Accessibility snapshot (what getByRole sees):\n" + snapshot[:SNAPSHOT_CHARS]
+        + ("\n... (cut)" if len(snapshot) > SNAPSHOT_CHARS else ""))
+    return "\n".join(lines)
