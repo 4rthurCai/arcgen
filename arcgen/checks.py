@@ -39,10 +39,19 @@ def run(argv: list[str], cwd: Path, timeout: float = COMMAND_TIMEOUT, env: dict 
     return code, output
 
 
-def npm_install(output: Path) -> tuple[int, str]:
-    log.info("npm install started")
-    code, text = run(["npm", "install", "--include=dev", "--include=optional", "--no-audit", "--no-fund"], output)
-    log.info(f"npm install finished (exit {code})")
+# A registry mirror can list a version whose tarball it does not serve yet (full 12306 ed75dfe601e0: rollup 4.68.5
+# returned 404). The template's lockfile pins week-old versions; a failed install still gets two more tries.
+INSTALL_WAITS = (30, 120)
+
+
+def npm_install(output: Path, waits=INSTALL_WAITS) -> tuple[int, str]:
+    for attempt in range(len(waits) + 1):
+        log.info("npm install started" + (f" (attempt {attempt + 1})" if attempt else ""))
+        code, text = run(["npm", "install", "--include=dev", "--include=optional", "--no-audit", "--no-fund"], output)
+        log.info(f"npm install finished (exit {code})" + ("" if code == 0 else f": ...{log.one_line(text[-300:], 300)}"))
+        if code == 0 or attempt == len(waits):
+            return code, text[-4000:]
+        time.sleep(waits[attempt])
     return code, text[-4000:]
 
 

@@ -198,9 +198,8 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         session = {}
         if not SPEC_STAGE:  # the session builds with its shell from the first turn
             install_code, install_log = install.result()
-            if install_code != 0:
-                report.stage("install", exit=install_code, log=install_log)
-                return
+            if install_code != 0:  # still write the app: the platform's own install at deploy may succeed
+                log.info("npm install failed; building without node_modules (no shell builds or browse)")
         if SINGLE_AGENT or not SPEC_STAGE:
             session = _guarded(agent.build, output, spec, tree, descriptions, remaining)
             report.stage("modules", single_agent=True,
@@ -215,6 +214,8 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
                         modules[module["id"]] = {"status": "ok", "files": result, "retried": True}
             report.stage("modules", status={key: value["status"] for key, value in modules.items()})
         install_code, install_log = install.result()
+        if install_code != 0:  # the mirror may have caught up while the app was written
+            install_code, install_log = checks.npm_install(output, waits=())
         if install_code != 0:
             report.stage("install", exit=install_code, log=install_log)
             return

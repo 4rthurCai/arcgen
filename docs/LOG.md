@@ -2001,3 +2001,20 @@ sharedNames, now exported), console errors and the accessibility snapshot (6000 
 and cannot reach the hidden suite. FREE_BUILD_RULES step 4 asks for it on flows the session is unsure of, and the
 spec-free repair rules for replaying a failing flow. Checked locally against the free dry scaffold with Chromium
 (a failing step, a link and a button sharing a name, the snapshot). 226 offline tests pass.
+
+## Full 12306 with 15c7dd9: npm install failed on the platform's mirror; a lockfile (2026-11-17)
+
+Run ed75dfe601e0: FAILED after 26 min, "template application server exited before becoming ready". The first npm
+install failed with E404: repo.huaweicloud.com listed rollup 4.68.5 but did not serve its tarball. The template had
+no lockfile, so vite's rollup range resolved to that newest version; the pipeline then returned without building
+(the session wrote nothing; only the tests were written), and the platform's deploy hit the same 404. On 11-16 the
+same mirror had served rollup 4.68.3.
+Changes:
+- arcgen/template/package-lock.json: generated with `npm install --before=2026-11-10` against the platform's mirror
+  (every version at least a week old, every tarball fetched from that mirror), resolved URLs rewritten to
+  registry.npmjs.org (npm swaps that host for its configured registry). It records the Linux binaries of rollup,
+  esbuild, tailwind oxide and lightningcss; installs from npmjs and from the mirror give rollup 4.68.2 and leave the
+  lockfile unchanged. The free dry scaffold passes with it.
+- checks.npm_install retries a failed install after 30 and 120 s; a spec-free run whose install still fails builds
+  anyway (no shell builds or browse) and tries the install once more before the final build.
+228 offline tests pass.
