@@ -460,22 +460,25 @@ class SingleAgentBuildTest(unittest.TestCase):
         model.assert_not_called()
         self.assertEqual(stopped['reason'], 'deadline')
 
-    def test_a_cut_off_turn_asks_for_smaller_work_instead_of_ending_the_build(self):
-        # Full ctrip 05c0ee79bd76: one turn cut off twice at ~640 s ended the build with 13 stub modules.
+    def test_a_cut_off_turn_asks_for_smaller_work_and_later_ones_wait_instead_of_ending_the_build(self):
+        # Full ctrip 05c0ee79bd76: one turn cut off twice at ~640 s ended the build with 13 stub modules; full 12306
+        # 2644969590b7: three cut-offs in a row on a 1.5-5 tok/s endpoint ended it with App.tsx unwritten.
         cut = llm.CapacityError('build:3: proxy capacity/timeout: stream interrupted')
         writes = [calls(('write_file', {'path': path, 'content': 'implemented'})) for path in self.targets]
-        script = [writes[0], cut, cut] + writes[1:] + [calls(('finish', {'summary': 'built'}))]
-        with patch.object(llm, '_complete', side_effect=script) as model:
+        script = [writes[0], cut, cut, cut] + writes[1:] + [calls(('finish', {'summary': 'built'}))]
+        with patch.object(llm, '_complete', side_effect=script) as model, \
+                patch('arcgen.agent_turns.time.sleep') as sleep:
             session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
         self.assertEqual((session['reason'], session['placeholders']), ('finished', []))
-        self.assertEqual(session['cut_off_recoveries'], 2)
+        self.assertEqual(session['cut_off_recoveries'], 3)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [0, 30, 60])
         nudges = [m['content'] for m in session['messages'] if m['role'] == 'user' and 'did not arrive' in m['content']]
-        self.assertEqual(len(nudges), 2)
+        self.assertEqual(len(nudges), 1)  # one request for smaller work per run of cut-offs
         self.assertIn('exactly one file per turn', nudges[0])
-        self.assertTrue(all(c.kwargs['slow_retries'] == 0 for c in model.call_args_list))  # never resent as is
-        with patch.object(llm, '_complete', side_effect=[cut] * 5):
+        self.assertTrue(all(c.kwargs['slow_retries'] == 0 for c in model.call_args_list))  # no slow retries inside a call
+        with patch.object(llm, '_complete', side_effect=[cut] * 8), patch('arcgen.agent_turns.time.sleep'):
             stopped = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
-        self.assertEqual((stopped['reason'], stopped['cut_off_recoveries']), ('model_error', 3))
+        self.assertEqual((stopped['reason'], stopped['cut_off_recoveries']), ('model_error', 6))
 
     def test_build_counts_assumed_cache_and_recovers_a_truncated_turn(self):
         truncated = SimpleNamespace(finish_reason='length', message=SimpleNamespace(

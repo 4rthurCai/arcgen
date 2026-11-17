@@ -103,15 +103,24 @@ def _transient(error, seconds: float) -> bool:
         and seconds < QUICK_FAILURE_SECONDS)
 
 
-def _collect(stream) -> ChatCompletion:
-    """Assemble streamed chunks into the non-streaming response shape the callers use."""
+def _collect(stream, timing: dict | None = None) -> ChatCompletion:
+    """Assemble streamed chunks into the non-streaming response shape the callers use. timing gets the time of the
+    first delta (a long wait there is queueing at the endpoint, not slow generation) and the characters received."""
     content, reasoning, calls, finish, usage = [], [], {}, None, None
+    timing = {} if timing is None else timing
+    timing.setdefault('chars', 0)
     try:
         for chunk in stream:
             usage = getattr(chunk, 'usage', None) or usage
             for choice in getattr(chunk, 'choices', None) or []:
                 delta = choice.delta
                 if delta is not None:
+                    received = len(delta.content or '') + len(getattr(delta, 'reasoning_content', None) or '') + sum(
+                        len(getattr(call.function, 'arguments', None) or '') for call in delta.tool_calls or []
+                        if call.function is not None)
+                    if received:
+                        timing.setdefault('first', time.monotonic())
+                        timing['chars'] += received
                     if delta.content:
                         content.append(delta.content)
                     if getattr(delta, 'reasoning_content', None):
@@ -289,10 +298,10 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     while True:
         attempt += 1
         RATE.wait()  # outside the timing, so waiting for the rate limit is not a slow failure
-        started = time.monotonic()
+        started, timing = time.monotonic(), {}
         try:
             raw = client().chat.completions.create(**options)
-            response = raw if hasattr(raw, 'choices') else _collect(raw)
+            response = raw if hasattr(raw, 'choices') else _collect(raw, timing)
             if not _empty(response) or retries >= MAX_RETRIES:
                 break
             USAGE.add(response.usage, time.monotonic() - started)  # an empty answer still used tokens
@@ -313,7 +322,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             reason = f'provider error {getattr(error, "status_code", type(error).__name__)}'
         log.record('model_retry', label=label, attempt=attempt, delay=round(delay, 1), seconds=round(seconds, 1),
             reason=reason, error=str(error)[:500] if error else None)
-        log.info(f'{label}: {reason} after {seconds:.0f}s; retrying in {delay:.1f}s')
+        log.info(f'{label}: {reason} after {seconds:.0f}s{_received(started, timing)}; retrying in {delay:.1f}s')
         time.sleep(delay)
     if failure is not None:
         error = failure
@@ -345,7 +354,9 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             _json_mode[model] = False
             return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking, effort)
         USAGE.add(None, time.monotonic() - started, failed=True)
-        log.record("model_error", label=label, error=str(error))
+        log.record("model_error", label=label, error=str(error), **_timing(started, timing))
+        log.info(f"model {label} failed after {time.monotonic() - started:.0f}s{_received(started, timing)}: "
+            f"{log.one_line(error, 200)}")
         if _capacity(error):
             capacity = CapacityError(f'{label}: proxy capacity/timeout: {error}')
             capacity.partial = getattr(error, 'partial', '')
@@ -354,13 +365,32 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     seconds = time.monotonic() - started
     USAGE.add(response.usage, seconds)
     choice = response.choices[0] if response.choices else None
+    usage = response.usage
+    completion = getattr(usage, "completion_tokens", None)
     log.record("model_call", label=label, model=model, seconds=round(seconds, 2),
-        prompt_tokens=getattr(response.usage, "prompt_tokens", None),
-        completion_tokens=getattr(response.usage, "completion_tokens", None),
-        cached_prompt_tokens=cached_tokens(response.usage) if response.usage is not None else None,
-        reasoning_tokens=reasoning_tokens(response.usage) if response.usage is not None else None,
-        finish=getattr(choice, "finish_reason", None))
+        prompt_tokens=getattr(usage, "prompt_tokens", None), completion_tokens=completion,
+        cached_prompt_tokens=cached_tokens(usage) if usage is not None else None,
+        reasoning_tokens=reasoning_tokens(usage) if usage is not None else None,
+        finish=getattr(choice, "finish_reason", None), **_timing(started, timing))
+    first = timing.get('first')
+    speed = f" {completion / max(.1, started + seconds - first):.0f} tok/s" if first and completion else ""
+    log.info(f"model {label} {seconds:.0f}s" + (f" (first token {first - started:.0f}s)" if first else "")
+        + f" in {log.tokens(getattr(usage, 'prompt_tokens', 0))} (cached {log.tokens(cached_tokens(usage) if usage else 0)})"
+        + f" out {log.tokens(completion)} (reasoning {log.tokens(reasoning_tokens(usage) if usage else 0)}){speed}"
+        + f" {getattr(choice, 'finish_reason', None)}")
     return choice
+
+
+def _timing(started: float, timing: dict) -> dict:
+    first = timing.get('first')
+    return {'first_token_seconds': round(first - started, 2) if first else None, 'received_chars': timing.get('chars')}
+
+
+def _received(started: float, timing: dict) -> str:
+    """Whether a failed stream was still queued or broke while generating."""
+    if not timing.get('first'):
+        return ' (no token received)' if 'chars' in timing else ''
+    return f" (first token {timing['first'] - started:.0f}s, {timing['chars']} characters received)"
 
 
 CUT_OFF_ATTEMPTS = 2  # extra JSON attempts after cut-off replies, beyond the validation repairs

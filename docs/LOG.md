@@ -1934,3 +1934,26 @@ once), plus failures_remain (repair: one more push when tests fail and over half
 Invariants stay in the tools. A bug found on the way: the argument-parse except in TurnRunner.apply also caught
 errors raised after dispatch, reporting "Tool not executed" for a tool that had run; the try now covers parsing
 only. 213 offline tests pass.
+
+## Full 12306 with 59fde11: 36/142 in 423 min; our requests were slow while cirno's were not (2026-11-17)
+
+Run 2644969590b7 (submission39, first platform run of the spec-free session): 36/142 (25.4%), score 28.59, 423 min,
+13.2M tokens, 4.33 CNY. Vision 127 s; the build ran 37 steps in 12781 s and stopped with model_error after three
+cut-offs in a row (two broken SSE chunks, one 1200 s cut), App.tsx still the starter; own tests 8/140; the repair
+wrote App.tsx and pages, reached 32/140 at its first auto test, then ended "stalled" after three auto tests without a
+gain, at step 40 with 0.75 CNY spent.
+Every model call ran at 1.5-6 tok/s for seven hours (a 76-token reply took 53 s), with a few bursts of 70-85.
+cirno-pi submission43 ran its six tasks from 11:50 to 12:36 UTC, inside our run, and its 12306 finished in 42 min
+(136/142) at about 160 tok/s; in the same minutes our repair turns got 1.5-4 tok/s (agent:4, 789 tokens in 508 s).
+Commands on our machine were normal (esbuild under 1 s, npm install 63 s). So the endpoint was not slow as a whole:
+something about our requests is. Candidates: the model id and thinking parameters pi's built-in DeepSeek provider
+sends, our `thinking` + `reasoning_effort` extra_body, the HTTP client. cirno-pi on a fast endpoint: 80 build steps
+and 115K output tokens in 16 min, first gate 139/143, five gate rounds in 14 min.
+Changes:
+- Run log after cirno's: one stdout line per model call (time to first token, tokens, tok/s; a failed stream says
+  whether any token arrived; the trace records first_token_seconds and received_chars), tool call (a failed command
+  adds its 400-character tail), acting hook, test unit written, test run (score, failure groups), a progress line
+  every 10 steps and phase start/end with durations; log.info removes sk- keys and the API key value.
+- Cut-offs: one "did not arrive, keep it short" note per run of cut-offs, then waits of 30-480 s (doubling, as
+  cirno's resumes) before resending; the sixth in a row ends the phase (was the third).
+219 offline tests pass.

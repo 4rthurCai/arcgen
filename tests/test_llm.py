@@ -214,6 +214,29 @@ class StreamTest(unittest.TestCase):
         self.assertEqual(message['reasoning_content'], 'think more')
         self.assertEqual(message['tool_calls'][0]['function'], {'name': 'read_file', 'arguments': '{"path":1}'})
 
+    def test_each_call_logs_queueing_apart_from_generation_speed(self):
+        # Full 12306 2644969590b7: turns of 1.5-5 tok/s; the trace could not say whether they waited or generated slowly.
+        usage = SimpleNamespace(prompt_tokens=100, completion_tokens=40, prompt_cache_hit_tokens=90)
+        clock = iter([0.0, 12.0, 12.5, 14.0])  # request sent, first delta at 12 s, finished at 14 s
+        stream = iter([chunk(content='a'), chunk(content='b'), chunk(finish='stop'), chunk(usage=usage)])
+        with patch.object(llm, 'client', return_value=self.client([stream])), patch.object(llm, '_stream', {'s': True}), \
+                patch.object(llm.time, 'monotonic', side_effect=lambda: next(clock, 14.0)), \
+                patch.object(llm.log, 'record') as record, patch.object(llm.log, 'info') as info:
+            llm._complete([], 'build:7', json_mode=False)
+        call = next(c.kwargs for c in record.call_args_list if c.args[0] == 'model_call')
+        self.assertEqual((call['first_token_seconds'], call['received_chars']), (12.0, 2))
+        self.assertIn('model build:7 14s (first token 12s) in 100 (cached 90) out 40 (reasoning 0) 20 tok/s stop',
+            info.call_args.args[0])
+
+    def test_a_failed_stream_says_whether_any_token_arrived(self):
+        with patch.object(llm, 'client', return_value=self.client([iter([chunk(content='')])])), \
+                patch.object(llm, '_stream', {'s': True}), patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), \
+                patch.object(llm.log, 'record'), patch.object(llm.log, 'info') as info, \
+                self.assertRaises(llm.CapacityError):
+            llm._complete([], 'build:9')
+        self.assertIn('model build:9 failed after', info.call_args.args[0])
+        self.assertIn('(no token received)', info.call_args.args[0])
+
     def test_interrupted_stream_retries_fast_and_shrinks_when_slow(self):
         def broken():
             yield chunk(content='partial')

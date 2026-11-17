@@ -68,6 +68,7 @@ class Hooks:
                 effect = hook.run(self.context, *current())
             except Exception as error:  # noqa: BLE001 - a broken advisory hook must not stop the session
                 log.record("hook_error", name=hook.name, on=event, error=f"{type(error).__name__}: {error}"[:300])
+                log.info(f"hook {hook.name} raised ({event}): {type(error).__name__}: {log.one_line(error, 200)}")
                 if not hook.gate:
                     continue
                 effect = Effect(block=f"{hook.name} could not check this call ({type(error).__name__}); it was not run.")
@@ -76,6 +77,9 @@ class Hooks:
             self.counts[hook.name] = self.counts.get(hook.name, 0) + 1
             log.record("hook", name=hook.name, on=event, phase=self.context.phase, step=self.context.step,
                 effect={key: str(value)[:200] for key, value in vars(effect).items() if value})
+            said = effect.block or effect.note or ("rewrote the arguments" if effect.args is not None else "replaced the result")
+            log.info(f"{self.context.phase} {self.context.step}: hook {hook.name} {'blocked' if effect.block else 'acted'}"
+                f" ({event}): {log.one_line(said, 200)}")
             yield hook, effect
 
     def before_model(self) -> list[str]:

@@ -1,16 +1,39 @@
 """Tool dispatch through the lifecycle hooks, and bounded truncation, cut-off and context recovery."""
 
 import json
+import re
+import time
 
 from arcgen import hook_rules, log
 from arcgen.agent_context import prune
 from arcgen.hooks import Context, Hooks
 
 MAX_TRUNCATED_TURNS = 3
-# A cut-off reply never arrives and resending it repeats the cut; ask for smaller work instead.
-MAX_CUT_OFF_TURNS = 3
+# A cut-off reply never arrives and resending it repeats the cut; ask for smaller work instead. On a slow endpoint
+# every reply is cut, so later cut-offs wait (30 s doubling, as cirno's resumes) instead of ending the phase.
+MAX_CUT_OFF_TURNS = 6
+CUT_OFF_WAIT_SECONDS = 30
 CUT_OFF = ('Your previous response did not arrive: the connection broke during a long reply, so none of it '
     'was applied. Keep every response short: {work}.')
+PROGRESS_EVERY = 10
+FAIL_TAIL = 400
+
+
+def describe(name, args):
+    """A call by its most telling argument, never file content."""
+    for key in ('command', 'path', 'grep', 'pattern', 'name', 'summary'):
+        if args.get(key):
+            return f'{name} {log.one_line(args[key], 120)}'
+    return name
+
+
+def outcome(name, result):
+    text = str(result)
+    if '"error"' in text[:20]:
+        return log.one_line(text, 160)
+    if name in ('read_file', 'search'):
+        return f'{len(text.splitlines())} lines'
+    return log.one_line(text.split('\n', 1)[0], 120)
 
 
 class TurnRunner:
@@ -20,6 +43,8 @@ class TurnRunner:
         self.truncated, self.recoveries = 0, 0
         self.context_recoveries = 0
         self.cut_offs, self.cut_off_recoveries = 0, 0
+        self.failed_commands = 0
+        self.phase = 'build' if building else 'repair'
 
     @property
     def reminders(self):
@@ -29,16 +54,41 @@ class TurnRunner:
     def repeats(self):
         return self.hooks.context.memory.get('repeated_call', {}).get('repeats', 0)
 
-    def recover_cut_off(self, messages):
-        """After a reply the connection cut off, ask for smaller work; False once that keeps failing."""
+    def recover_cut_off(self, messages, step=0):
+        """After a reply the connection cut off, ask once for smaller work, then wait longer before each resend;
+        False once that keeps failing."""
         self.cut_offs += 1
         if self.cut_offs > MAX_CUT_OFF_TURNS:
+            log.info(f'{self.phase} {step}: {MAX_CUT_OFF_TURNS} replies in a row were cut off; ending the {self.phase} phase')
             return False
         self.cut_off_recoveries += 1
-        work = ('write exactly one file per turn, under 300 lines (split a larger file into components)'
-            if self.building else 'one targeted edit_file or one small file per turn')
-        messages.append({'role': 'user', 'content': CUT_OFF.format(work=work)})
+        if self.cut_offs == 1 or messages[-1].get('role') != 'user' or 'did not arrive' not in str(messages[-1].get('content')):
+            work = ('write exactly one file per turn, under 300 lines (split a larger file into components)'
+                if self.building else 'one targeted edit_file or one small file per turn')
+            messages.append({'role': 'user', 'content': CUT_OFF.format(work=work)})
+        wait = CUT_OFF_WAIT_SECONDS * 2 ** (self.cut_offs - 2) if self.cut_offs > 1 else 0
+        log.info(f'{self.phase} {step}: reply cut off ({self.cut_offs} in a row); '
+            + (f'waiting {wait} s, then asking again' if wait else 'asking for smaller work'))
+        time.sleep(wait)
         return True
+
+    def progress(self, step, minutes, used, spent, budget):
+        """Every few steps: where the phase is, what it did and what it cost."""
+        if step % PROGRESS_EVERY:
+            return
+        calls = self.state.calls
+        tools = ', '.join(f'{name} {count}' for name, count in sorted(calls.items(), key=lambda item: -item[1]))
+        log.info(f'{self.phase} progress: step {step}, {minutes:.1f} min, {sum(calls.values())} tool calls ({tools}), '
+            f'{self.failed_commands} failed commands, in {log.tokens(used.get("prompt_tokens"))} '
+            f'(cached {log.tokens(used.get("cached_prompt_tokens"))}) out {log.tokens(used.get("completion_tokens"))}, '
+            f'{spent:.2f} of {budget:.2f} CNY')
+
+    def _show(self, step, name, args, result):
+        log.info(f'{self.phase} {step}: {describe(name, args)} -> {outcome(name, result)}')
+        code = re.match(r'exit (-?\d+)', str(result)) if name == 'shell' else None
+        if code and code.group(1) != '0':
+            self.failed_commands += 1
+            log.info(f'{self.phase} {step}: [fail] ...{log.one_line(str(result)[-FAIL_TAIL:], FAIL_TAIL)}')
 
     def recover_context(self, messages):
         if self.context_recoveries or not prune(messages, self.state, keep=1):
@@ -65,6 +115,7 @@ class TurnRunner:
                     raise ValueError('Tool arguments must be a JSON object')
             except (ValueError, TypeError) as error:
                 args, result = None, f'Tool not executed: {error}. Send complete JSON arguments in a smaller call.'
+                log.info(f'{self.phase} {step}: {name} not executed: {log.one_line(error, 120)}')
             if args is not None:  # only argument errors are reported as such; anything else is a real failure
                 args, blocked, notes = self.hooks.before_tool(name, args)
                 notices += notes
@@ -75,12 +126,16 @@ class TurnRunner:
                     full = full or (name == 'run_tests' and not args.get('grep') and self.state.serial > serial)
                     result, notes = self.hooks.after_tool(name, args, result)
                     notices += notes
+                self._show(step, name, args, result)
             messages.append({'role': 'tool', 'tool_call_id': call['id'], 'content': result})
         notices += self.hooks.turn_end()
         # All tool replies precede injected messages, including when one call's JSON was truncated.
         if notices:
             messages.append({'role': 'user', 'content': '\n'.join(notices)})
+        if not calls:
+            log.info(f'{self.phase} {step}: reply without tool calls: {log.one_line(message.get("content") or "", 200)}')
         if getattr(choice, 'finish_reason', None) == 'length':
+            log.info(f'{self.phase} {step}: reply hit the output limit')
             self.truncated += 1
             if self.truncated > MAX_TRUNCATED_TURNS:
                 return 'output_limit', full

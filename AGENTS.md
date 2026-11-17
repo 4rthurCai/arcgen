@@ -88,11 +88,15 @@ Working notes saved through `remember` survive build/repair and compaction; a ne
 Compaction keeps source instructions, a factual checkpoint and six recent exchanges; older full exchanges
 remain in immutable spill files. A confirmed context overflow gets one smaller retry keeping one exchange.
 Output-limit stops get at most three consecutive recovery turns; incomplete tool arguments never execute.
-A turn the proxy cuts off (broken stream, slow 502) is never resent as is: the session is told the reply did not
-arrive and to write one file (build) or one edit (repair) per turn, up to three consecutive times; agent turns
-may output 12K tokens.
+A turn the proxy cuts off (broken stream, slow 502) is not resent at once: the session is told once that the reply did
+not arrive and to write one file (build) or one edit (repair) per turn; further cut-offs in a row wait 30, 60, 120,
+240 and 480 s before the next request, and the sixth in a row ends the phase; agent turns may output 12K tokens.
 
-Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and command), `spec.json`,
+Run log (stdout, what the platform shows; `log.info` removes `sk-` keys and the API key): one line per model call
+(seconds, time to the first token, prompt/cached/output tokens, tok/s; a failed stream says whether any token
+arrived), per tool call (most telling argument and the first result line; a failed shell command adds its tail), per
+acting hook, per test unit written, per test run (score and failure groups), a progress line every 10 steps and phase
+start/end lines. Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every model call and command), `spec.json`,
 `vision.json`, `browser-*.json` (observations), `acceptance-generation.json` (including dropped groups),
 `e2e/*.spec.ts`, `acceptance-*.json` (Playwright evidence), `agent.json`, `agent/spill/`, and `report.json`
 (stage timings, usage, remaining errors). Browser coverage counts are not scenario scores.

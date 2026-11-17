@@ -134,6 +134,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
     last_prune = 0 if session and session.get('messages') else last_prune
+    log.info(f"repair started: tests {initial.get('passed', 0)} of {initial.get('total', 0)} pass, budget {budget:.2f} CNY, "
+        f"{max_steps} steps at most, " + ('continuing the build session' if session and session.get('messages') else 'new session'))
     reason = 'step_limit'
     keep_reasoning = session.get('keep_reasoning', True) if session else True
     for step in range(1, max_steps + 1):
@@ -172,6 +174,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
                 assumed += min(prompt, last_prompt)  # the previous request is a prefix of this one
             last_prompt = prompt
             status, _ = turns.apply(choice, messages, keep_reasoning, step)
+            turns.progress(step, (time.monotonic() - started) / 60, _spent(usage, assumed), cost(_spent(usage, assumed)), budget)
             if status == 'output_limit':
                 reason = status
                 break
@@ -191,7 +194,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             break
         except (llm.CapacityError, llm.StreamInterrupted) as error:
             log.record('agent_cut_off', step=step, error=str(error)[:300])
-            if turns.recover_cut_off(messages):
+            if turns.recover_cut_off(messages, step):
                 continue
             reason = 'model_error'
             log.record('agent_stopped', reason=reason, error=str(error))
@@ -212,6 +215,9 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     if state.passed():
         reason = 'passed'
     used = {k:llm.thread_usage()[k]-v for k,v in usage.items()}
+    log.info(f"repair ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s; tests "
+        f"{initial.get('passed', 0)} -> {state.latest.get('passed', 0)} of {state.latest.get('total', initial.get('total', 0))}"
+        f"{', best version restored' if restored else ''}; {cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; hooks {hooks.counts}")
     report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'usage':used,
         'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)),
         'budget_cny':budget, 'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
@@ -240,6 +246,8 @@ def build(output, spec, tree, descriptions, remaining):
         messages = [{'role':'system', 'content':SOLO + '\nGlobal spec:\n' + json.dumps(spec) + '\n' + BUILD_RULES},
             {'role':'user', 'content':build_context.render(spec, tree, descriptions)}]
     prompt_chars = sum(len(message['content']) for message in messages)
+    log.info(f"build started: {len(targets)} starter files, {scenarios} scenarios, budget {budget:.2f} CNY, "
+        f"{max_steps} steps at most, first prompt {prompt_chars} characters, reasoning {config.AGENT_REASONING}")
     started, usage, keep_reasoning, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), True, -20, 0
     assumed = 0
     reason, step = 'step_limit', 0
@@ -282,7 +290,7 @@ def build(output, spec, tree, descriptions, remaining):
             break
         except (llm.CapacityError, llm.StreamInterrupted) as error:
             log.record('build_cut_off', step=step, error=str(error)[:300])
-            if turns.recover_cut_off(messages):
+            if turns.recover_cut_off(messages, step):
                 continue
             reason = 'model_error'
             log.record('build_stopped', reason=reason, error=str(error))
@@ -298,6 +306,7 @@ def build(output, spec, tree, descriptions, remaining):
             assumed += min(prompt, last_prompt)
         last_prompt = prompt
         status, _ = turns.apply(choice, messages, keep_reasoning, step)
+        turns.progress(step, (time.monotonic() - started) / 60, _spent(usage, assumed), cost(_spent(usage, assumed)), budget)
         if status == 'output_limit':
             reason = status
             break
@@ -309,6 +318,9 @@ def build(output, spec, tree, descriptions, remaining):
             reason = 'model_finished'
             break
     left = state.placeholders()
+    log.info(f"build ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s, "
+        f"{cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; placeholders left: {', '.join(left) or 'none'}; "
+        f"hooks {hooks.counts}")
     report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'files':len(targets) - len(left),
         'placeholders':left, 'estimated_cny':cost(_spent(usage, assumed)), 'budget_cny':budget,
         'usage':_spent(usage), 'assumed_cached_tokens':assumed,

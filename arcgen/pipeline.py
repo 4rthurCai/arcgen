@@ -31,8 +31,8 @@ class Report:
         if 'seconds' in data:
             data['work_seconds'] = data.pop('seconds')  # parallel work must not overwrite stage wall time
         self.data["stages"][name] = {"seconds": round(now - self.stage_started, 1), **data}
+        log.info(f"stage {name} done in {now - self.stage_started:.0f}s: {json.dumps(data, ensure_ascii=False)[:300]}")
         self.stage_started = now
-        log.info(f"stage {name} done: {json.dumps(data, ensure_ascii=False)[:300]}")
         self.save()
 
     def save(self) -> None:

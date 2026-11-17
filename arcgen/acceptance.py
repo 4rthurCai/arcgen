@@ -56,6 +56,7 @@ fixed sleeps, skip/fixme/only/fail, timeout overrides, or swallowed assertion fa
 
 # Cap for one full-suite run; large tasks need close to 10 min.
 SUITE_SECONDS = 900
+GROUPS_SHOWN = 12  # failure groups printed per test run
 
 
 def setup(output):
@@ -220,9 +221,19 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             suite(output).pop(path.name, None)
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
-    result = dict(zip([name for name, _ in groups], parallel_map(one, groups, workers)))
+    def logged(unit):
+        outcome = one(unit)
+        problem = outcome.get('dropped') or outcome.get('split_after')
+        log.info(f"tests written for {unit[0]}: {outcome['listed']} of {outcome['scenarios']} scenarios"
+            + (f" ({'dropped' if outcome.get('dropped') else 'split per requirement'}: {log.one_line(problem, 160)})" if problem else ''))
+        return outcome
+
+    log.info(f"writing acceptance tests: {len(groups)} units, {sum(len(n.scenarios) for n in tree.nodes.values())} "
+        f"scenarios, {workers or 'all'} at a time")
+    result = dict(zip([name for name, _ in groups], parallel_map(logged, groups, workers)))
     report = {'groups': result, 'scenarios': sum(v['scenarios'] for v in result.values()),
         'listed': sum(v['listed'] for v in result.values()), 'seconds': round(time.monotonic() - started, 1)}
+    log.info(f"acceptance tests ready: {report['listed']} of {report['scenarios']} scenarios in {report['seconds']:.0f}s")
     (output / '.arcgen/acceptance-generation.json').write_text(json.dumps(report, indent=2))
     return report
 
@@ -277,7 +288,33 @@ def run(output, tree, serial, grep=None, rebuild=True, timeout=600):
 
 
 def _run(output, tree, serial, grep, rebuild, timeout):
-    deadline = time.monotonic() + timeout
+    started = time.monotonic()
+    summary = _execute(output, tree, serial, grep, rebuild, started + timeout)
+    _show(serial, grep, summary, time.monotonic() - started)
+    return summary
+
+
+def _show(serial, grep, summary, seconds):
+    """One line per run and per failure group (locator and message, never test source)."""
+    name = f"tests {serial}" + (f" (grep {log.one_line(grep, 60)})" if grep else " (full)")
+    for key in ('build_error', 'server_error', 'runner_error'):
+        if summary.get(key):
+            log.info(f"{name}: {key.replace('_', ' ')} after {seconds:.0f}s: ...{log.one_line(str(summary[key])[-400:], 400)}")
+            return
+    log.info(f"{name}: {summary['passed']} of {summary['total']} passed in {seconds:.0f}s")
+    groups = {}
+    for title, test in summary['tests'].items():
+        if not test['passed']:
+            groups.setdefault(test.get('error'), []).append(title.split(' ')[0].rstrip(':'))
+    ranked = sorted(groups.items(), key=lambda item: -len(item[1]))
+    for key, titles in ranked[:GROUPS_SHOWN]:
+        log.info(f"{name}: {len(titles)} failing: {', '.join(titles[:8])} | "
+            f"{log.one_line(summary['errors'].get(key, ''), 240)}")
+    if len(ranked) > GROUPS_SHOWN:
+        log.info(f"{name}: ...and {len(ranked) - GROUPS_SHOWN} more failure groups")
+
+
+def _execute(output, tree, serial, grep, rebuild, deadline):
     if rebuild:
         code, text = checks.build(output, timeout=max(1,deadline-time.monotonic()))
         if code:
