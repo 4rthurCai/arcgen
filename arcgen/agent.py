@@ -146,7 +146,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             if block:
                 state.finished = False
                 _note(messages, [block])
-        reason = ('passed' if state.passed() else 'stalled' if state.stalled >= 3 else
+        # Unwritten starters mean the app is unfinished, not that fixes stopped working (full 12306 2644969590b7).
+        reason = ('passed' if state.passed() else 'stalled' if state.stalled >= 3 and not state.placeholders() else
             'finished' if state.finished else 'deadline' if remaining() < 60 else
             'budget' if cost(used) >= budget - .008 else '')
         if reason:

@@ -194,6 +194,21 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(self.state.stalled,3)
         self.assertFalse(self.state.passed())
 
+    def test_automatic_runs_and_unwritten_starters_never_end_the_repair_as_stalled(self):
+        # Full 12306 2644969590b7: three auto tests at 32/140, a few files apart on a slow endpoint, ended the repair
+        # as "stalled" with 0.75 CNY spent while pages were still being written.
+        with patch.object(acceptance, 'run', return_value=result(0)):
+            for _ in range(4):
+                self.state.run_tests(automatic=True)
+        self.assertEqual(self.state.stalled, 0)
+        with patch.object(acceptance, 'run', return_value=result(4)):
+            self.state.run_tests(automatic=True)
+        self.assertEqual(self.state.best_score, 4)  # an automatic run still sets the best version
+        with patch.object(Tools, 'placeholders', return_value=['frontend/src/App.tsx']):
+            report = self.run_loop([turn('run_tests')] * 3 + [turn('write_file', path='frontend/src/pages/A.tsx',
+                content='x'), turn('finish', summary='done')] * 2)
+        self.assertNotEqual(report['reason'], 'stalled')
+
     def test_build_failures_are_no_stall_and_parse_errors_show_at_write(self):
         # Lite prestashop f6b133755d03: one JSX slip cost a full run and a third of the stall allowance.
         with patch.object(acceptance,'run',return_value={'passed':0,'tests':{},'build_error':'vite failed'}):

@@ -208,7 +208,9 @@ class Tools:
                 notes.append(f'{path}: does not parse:\n{broken}')
         return notes
 
-    def run_tests(self, grep=None):
+    def run_tests(self, grep=None, automatic=False):
+        """automatic: a run the auto_test hook started. It can set a new best, but its result says nothing about
+        whether the session's own fixes work, so it never counts toward a stall."""
         self.serial += 1
         result = acceptance.run(self.output, self.tree, self.serial, grep, self.dirty, max(1,min(acceptance.SUITE_SECONDS,self.remaining()-10)))
         self.dirty = bool(result.get('build_error'))
@@ -216,7 +218,7 @@ class Tools:
         if not grep:  # only full-suite runs that fail to improve the best count as a stall
             # Build/server/runner failures do not establish business-flow progress or lack of it.
             # Retrying infrastructure is still bounded by the loop's step, cost and time limits.
-            if not any(result.get(key) for key in ('build_error', 'server_error', 'runner_error')):
+            if not automatic and not any(result.get(key) for key in ('build_error', 'server_error', 'runner_error')):
                 self.stalled += 1
             self.latest = result
             if result.get('passed', 0) > self.best_score and not result.get('runner_error'):

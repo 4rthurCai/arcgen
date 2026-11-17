@@ -1957,3 +1957,13 @@ Changes:
 - Cut-offs: one "did not arrive, keep it short" note per run of cut-offs, then waits of 30-480 s (doubling, as
   cirno's resumes) before resending; the sixth in a row ends the phase (was the third).
 219 offline tests pass.
+
+Request comparison with pi (cirno-pi's coding agent, @earendil-works/pi-ai 1.5.0, built-in DeepSeek provider): model
+"deepseek-flash", stream with include_usage, tools, `thinking: {type: enabled}` and `reasoning_effort` low, the same as
+ours. Only max_tokens differs (pi sends the model's 384K, we send at most 12K) and the HTTP client (OpenAI's Node SDK
+on undici; ours is the Python SDK on httpx). The request format does not explain the speed gap; open questions are
+whether both accounts' runs reach the endpoint the same way (both are self_funded) and, from the next run's log,
+whether our time goes to waiting for the first token or to generation.
+Stall rule: three full runs without a gain ended the repair at 32/140, and all four of its full runs were the auto_test
+hook's, a few file writes apart (the session never ran the suite itself). Automatic runs no longer count toward a stall (they still set the best version), and
+the stall stop waits while starter files are unwritten.

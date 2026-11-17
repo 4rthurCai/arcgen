@@ -86,7 +86,7 @@ def auto_test(ctx):
     if not ctx.state.dirty or ctx.step - ctx.memory.get('last_full', 0) < AUTO_TEST_STEPS or ctx.remaining() <= 120:
         return None
     ctx.memory['last_full'] = ctx.step
-    return Effect(note='Automatic full-suite run after your recent edits:\n' + str(ctx.state.dispatch('run_tests', {})))
+    return Effect(note='Automatic full-suite run after your recent edits:\n' + str(ctx.state.dispatch('run_tests', {'automatic': True})))
 
 
 def placeholders_left(ctx, kind):

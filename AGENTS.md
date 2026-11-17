@@ -78,7 +78,8 @@ action), has a link and a button sharing a name in one section, a field label eq
 two named items with one name, or two regions with one name in one container (fixture strict-mode guard);
 actions and assertions time out after 3 s, and one full suite run may take 15 min.
 A write reports esbuild parse errors at once; a full run that fails to build, start or execute its test runner
-is not counted as a stall. A completed full run more than two tests below the best tested version restores that
+is not counted as a stall, nor is a run the auto_test hook started, and three stalled runs do not end the repair
+while starter files are unwritten. A completed full run more than two tests below the best tested version restores that
 version at once and names the tests the edits broke and the gains they undid. check() also flags links whose role
 is overridden (role="menuitem" hides the link role) and '#' links used as buttons. Identical writes do not dirty a tested snapshot. Without a spec it has a shell in the
 app root (builds, a server on a free port, curl); with one it has none. It never reads the hidden suite.
