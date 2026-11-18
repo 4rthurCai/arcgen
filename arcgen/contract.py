@@ -301,16 +301,27 @@ def evaluate(spec, tree, evidence: list[dict]) -> dict:
 
 def evaluate_free(tree, evidence: list[dict]) -> dict:
     """Without a spec there are no pages to bind: each declared pair is looked up anywhere in the app's JSX."""
-    problems, counts = [], dict.fromkeys(("present", "missing", "wrong_role", "unverified"), 0)
+    problems, counts, statuses = [], dict.fromkeys(("present", "missing", "wrong_role", "unverified"), 0), {}
     for pair in index(tree).values():
         status, matching = _status(pair, evidence)
         counts[status] += 1
+        statuses[pair["id"]] = status
         if status in {"missing", "wrong_role"}:
             found = ", ".join(f"{x['file']}:{x.get('line', '?')} <{x.get('tag')}> role={x.get('role')}"
                 for x in matching[:4]) or "no element with this accessible name"
             problems.append(f"{pair['id']}: {status}: {json.dumps(pair['name'], ensure_ascii=False)} must have "
                 f"role={pair['role']}; {found}.")
-    return {"counts": counts, "problems": {"app": problems} if problems else {}, "checker_error": None}
+    return {"counts": counts, "problems": {"app": problems} if problems else {}, "statuses": statuses,
+        "checker_error": None}
+
+
+def declared_in(tree, pair: dict, width: int = 120) -> str:
+    """The source passage around the pair's declaration, which says where the name belongs."""
+    for text in _texts(tree.nodes[pair["requirement"]]):
+        start = text.find(json.dumps(pair["name"], ensure_ascii=False))
+        if start >= 0:
+            return " ".join(text[max(0, start - width):start + len(pair["name"]) + width].split())
+    return ""
 
 
 def check(output: Path, spec, tree) -> dict:

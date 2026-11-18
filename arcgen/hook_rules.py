@@ -133,6 +133,41 @@ def declared_pairs(ctx, kind):
         + '\n'.join(problems[:PAIR_LINES]))
 
 
+def _names_state(ctx) -> set | None:
+    """IDs of declared pairs now present and IDs now missing or with another role; None when unchecked."""
+    statuses = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree).get('statuses')
+    if statuses is None:
+        return None
+    ctx.memory['names_at'] = ctx.state.revision
+    ctx.memory['present_names'] = {cid for cid, status in statuses.items() if status == 'present'}
+    return {cid for cid, status in statuses.items() if status in {'missing', 'wrong_role'}}
+
+
+def names_baseline(ctx):
+    if ctx.state.free and 'present_names' not in ctx.memory:
+        _names_state(ctx)
+
+
+def kept_names(ctx):
+    """A declared name an edit removed: full 12306 973b255a7582 renamed "My Passengers" to its own test's spelling."""
+    state = ctx.state
+    if not state.free or 'present_names' not in ctx.memory or ctx.memory.get('names_at') == state.revision:
+        return None
+    before = ctx.memory['present_names']
+    gone = _names_state(ctx)
+    lost = sorted(before & gone) if gone is not None else []
+    if not lost:
+        return None
+    pairs = contract.index(state.tree)
+    lines = [f'- {json.dumps(pairs[cid]["name"], ensure_ascii=False)} (role={pairs[cid]["role"]}), '
+        f'{pairs[cid]["requirement"]}: "...{contract.declared_in(state.tree, pairs[cid])}..."'
+        for cid in lost[:PAIR_LINES] if cid in pairs]
+    return Effect(note='Your last edits removed names the source declares. The hidden tests locate each by its exact '
+        'role and name, so every test passing through it fails:\n' + '\n'.join(lines) + '\nPut each back where the '
+        'source places it. A source may spell one name two ways in two places, and both must exist. When your own test '
+        'wants another spelling at that place, the test is wrong: dispute it instead of renaming.')
+
+
 def source_coverage(ctx, kind):
     """Seed records and source names absent from every file: shown once, since a few are runtime values."""
     state = ctx.state
@@ -175,18 +210,20 @@ def default_hooks() -> list[Hook]:
     build, repair = ('build',), ('repair',)
     return [
         Hook('before_model', 'budget_notice', budget_notice, limit=1),
+        Hook('before_model', 'names_baseline', names_baseline),
         Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
         Hook('before_tool', 'tests_after_build', tests_after_build, tools=('run_tests', 'dispute_test'), phases=build),
         Hook('after_tool', 'track_build', track_build, tools=('shell',)),
         Hook('after_tool', 'track_full_run', track_full_run, tools=('run_tests',), phases=repair),
         Hook('after_tool', 'repeated_call', repeated_call),
         Hook('after_tool', 'file_size', file_size, tools=('write_file', 'edit_file')),
+        Hook('turn_end', 'kept_names', kept_names),
         Hook('turn_end', 'build_reminder', build_reminder, phases=build),
         Hook('turn_end', 'auto_test', auto_test, phases=repair),
         Hook('before_stop', 'placeholders_left', placeholders_left, phases=build, limit=3),
         Hook('before_stop', 'build_passes', build_passes, phases=build, limit=2),
         Hook('before_stop', 'app_starts', app_starts, phases=build, limit=2),
-        Hook('before_stop', 'declared_pairs', declared_pairs, phases=build, limit=1),
+        Hook('before_stop', 'declared_pairs', declared_pairs, limit=1),
         Hook('before_stop', 'source_coverage', source_coverage, phases=build, limit=1),
         Hook('before_stop', 'describe_without_acting', describe_without_acting, phases=repair, limit=2),
         Hook('before_stop', 'failures_remain', failures_remain, phases=repair, limit=1),

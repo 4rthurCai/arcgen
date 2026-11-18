@@ -2018,3 +2018,34 @@ Changes:
 - checks.npm_install retries a failed install after 30 and 120 s; a spec-free run whose install still fails builds
   anyway (no shell builds or browse) and tries the install once more before the final build.
 228 offline tests pass.
+
+## Full 12306 with 3624c76: 85/142 (score 69.53); a renamed menu link and glued cell text (2026-11-17)
+
+Run 973b255a7582: 85/142 hidden tests (was 36/142), 205 min, 55.3M tokens, 7.60 CNY. Build 142 steps in 84 min
+(2.86 CNY); our suite 103/142 after the build, best 107/142 in repair. cirno on the same task the same evening:
+121/142 in 141 min, 5.16 CNY. The 57 hidden failures:
+- 44 test timeouts (10 s), all in flows through the passenger page: login, then My 12306 → Information management
+  → "My Passengers" (helpers `passengerPage`, `booking`, `orderSetup`), so REQ-5.3 to 5.5, 7 and 8 failed whole.
+  The source spells the link "My Passengers"(role=link) in the personal center menu and "My passengers" in the
+  My 12306 dropdown. The build had both right. Our test units for REQ-8.3 to 8.8 clicked "My passengers" in the
+  menu (REQ-5.3 and 8.2 used "My Passengers"), and repair step 97 renamed the menu link to match them. Nothing
+  checked declared pairs during repair.
+- 12 "Train result needs one distinct train identity in its cells" (REQ-3.2 to 3.6): the result row's first cell
+  was `<span class="block">G1001</span>` and the station spans on separate JSX lines, which JSX joins with no space,
+  so the cell's textContent read "G1001Shanghai..." and the helper's /\b[GCDKZT]\d+\b/ found nothing.
+- 3 REQ-6.6: the source's "(+86)" region code was rendered "+86". 1 REQ-6.2 (not traced). 1 REQ-3.2 strict mode:
+  the From field's suggestion list stayed open while To showed the same station.
+Changes:
+- turn_end hook kept_names (both phases, spec-free): before_model records the declared pairs present at the phase's
+  start; after a turn with edits, jsx_roles is scanned again, and a pair that was present and is now missing or has
+  another role gets a note with the source passage that declares it, asking to put it back and to dispute an own
+  test that spells it otherwise. contract.evaluate_free returns per-pair statuses; contract.declared_in gives the
+  passage. The declared_pairs stop gate also runs once in repair.
+- template/frontend/jsx-spacing.ts, a Vite plugin (fixed file): inside text elements (td, th, li, p, span, div, a,
+  button, label, headings...), sibling children on separate lines where at least one is an element get `{" "}`
+  between them, as HTML would render them. Text siblings (a trailing "."), two plain values, table structure and
+  component children are left alone; a parse failure returns the code unchanged. The model's files are not changed,
+  so edit_file matching is unaffected; our tests, browse and the platform deploy all build through it.
+- CONVENTIONS: a name the source spells two ways in two places keeps each spelling in its place; one suggestion
+  list or dropdown is open at a time.
+229 offline tests, the Node scaffold test (with the plugin's cases) and the free dry scaffold pass.

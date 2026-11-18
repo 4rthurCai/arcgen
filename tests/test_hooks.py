@@ -6,8 +6,9 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from arcgen import hook_rules
+from arcgen import contract, hook_rules
 from arcgen.hooks import Context, Effect, Hook, Hooks
+from arcgen.requirements import Requirement, Tree
 
 
 def state(**fields):
@@ -130,6 +131,26 @@ class RuleTest(unittest.TestCase):
         self.assertIn('"Order placed" (quoted)', coverage)
         self.assertEqual(self.hooks(free=False).before_stop('finish'), '')
         build.assert_called_once()
+
+    def test_an_edit_that_removes_a_declared_name_gets_one_note_with_its_source_passage(self):
+        text = 'The menu link "Information management"(role=link) exposes "My Passengers"(role=link) with a table.'
+        tree = Tree('R', {'R': Requirement('R', 'Passengers', text, None)})
+        ids = list(contract.index(tree))
+        present = {'statuses': {cid: 'present' for cid in ids}}
+        lost = {'statuses': {ids[0]: 'present', ids[1]: 'missing'}}
+        with patch.object(hook_rules.contract, 'check', side_effect=[present, present, lost, lost]) as check:
+            hooks = self.hooks('repair', tree=tree)
+            hooks.before_model()  # baseline
+            self.state.revision = 1
+            self.assertEqual(hooks.turn_end(), [])
+            self.assertEqual(hooks.turn_end(), [])  # no edit since: not checked again
+            self.state.revision = 2
+            note = hooks.turn_end()[0]
+            self.state.revision = 3
+            self.assertEqual(hooks.turn_end(), [])  # still missing, but no longer present before this edit
+        self.assertEqual(check.call_count, 4)
+        self.assertIn('"My Passengers" (role=link), R: "...The menu link "Information management"', note)
+        self.assertIn('dispute it instead of renaming', note)
 
     def test_repair_stops_after_a_described_fix_or_an_early_finish_continue(self):
         hooks = self.hooks('repair', latest={'tests': {'a': {'passed': False}, 'b': {'passed': True}}})

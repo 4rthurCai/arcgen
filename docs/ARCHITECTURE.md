@@ -89,17 +89,19 @@ gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），�
 | 事件 | hook | 阶段 | 作用 |
 |---|---|---|---|
 | before_model | budget_notice | 两者，1 次 | 预算用到 75% 时提醒先补缺失功能或最大失败组 |
+| before_model | names_baseline | 两者（无 spec） | 阶段开始时记下已经存在的声明角色/名称（只观察） |
 | before_tool | shell_policy（gate） | 两者 | 拒绝 `.arcgen`、`/proc`、新 npm 包、watch/dev 服务器 |
 | before_tool | tests_after_build | build | 构建阶段不跑 UI 测试 |
 | after_tool | track_build / track_full_run | — | 记录最近一次成功构建和全量测试（只观察） |
 | after_tool | repeated_call | 两者 | 相同调用、源码没变时第 3/5/8 次提醒 |
 | after_tool | file_size | 两者 | 文件超过 400 行时提醒拆分（每个文件一次） |
+| turn_end | kept_names | 两者（无 spec） | 本轮有改动时重新扫描 JSX；原来存在的声明名称被改没了，就列出名称和需求原文，要求放回，自己测试拼法不同时去 dispute |
 | turn_end | build_reminder | build（无 spec） | 距上次成功构建已写 8 次文件时提醒构建 |
 | turn_end | auto_test | repair | 有未测试的改动且 10 步没跑全量时自动跑一次 |
 | before_stop | placeholders_left | build，3 次 | 还有占位文件时不许结束 |
 | before_stop | build_passes | build（无 spec），2 次 | `npm run build` 失败时不许结束，附错误尾部 |
 | before_stop | app_starts | build（无 spec），2 次 | 构建后起服务器，首页不可用时不许结束 |
-| before_stop | declared_pairs | build（无 spec），1 次 | 声明的角色/名称缺失或角色不对时列出来，再 finish 一次即可结束 |
+| before_stop | declared_pairs | 两者（无 spec），各 1 次 | 声明的角色/名称缺失或角色不对时列出来，再 finish 一次即可结束 |
 | before_stop | source_coverage | build（无 spec），1 次 | 种子前提里的记录（用户名、邮箱、标题等）在后端文件里找不到，或需求里引用、点击、占位的名称在代码里找不到时列出来，再 finish 一次即可结束 |
 | before_stop | describe_without_acting | repair，2 次 | 只描述不调用工具时要求动手 |
 | before_stop | failures_remain | repair，1 次 | 还有失败且预算剩一半以上时，要求继续修或说明原因 |

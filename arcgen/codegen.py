@@ -202,10 +202,12 @@ How the graders run (these rules hold in every module)
   section (a sidebar, tabs) stays on every page of that section, and clicking a group's heading never hides
   the group's links while one of them is the current page.
 - Never render one element in two roles, and never switch its role by sign-in state, search text or page.
+  One suggestion list or dropdown is open at a time: it closes when its field loses focus or an option is chosen.
 - "A list headed X" means real elements: a heading X and a list. A color the source names is obvious in the
   element's computed style (that channel clearly the largest, from the reference image if there is one).
 - Never correct a source spelling. Words such as list, page, section or dialog after a name are not part
-  of the name unless the source quotes the whole phrase. Screenshots show layout; stated text wins.
+  of the name unless the source quotes the whole phrase. Screenshots show layout; stated text wins. A name the
+  source spells two ways in two places (case, spacing) keeps each spelling in its own place.
 Keep code compact and complete: no stub logic, no tests, no new npm dependencies.
 
 """ + files.FORMAT

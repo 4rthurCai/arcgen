@@ -72,3 +72,15 @@ export default function Probe({marked}) { return <>
                 'export default function BrokenPage() { return <section><p>x</p></div>; }')
             self.assertIn('does not match', checks.syntax(app, 'frontend/src/pages/BrokenPage.tsx'))
             self.assertEqual(checks.syntax(app, 'frontend/src/pages/SiblingPage.tsx'), '')
+            # The build puts back the space JSX drops between elements on separate lines, in text elements only.
+            probe = app / 'frontend/spacing-probe.mts'
+            probe.write_text('import { separate } from "./jsx-spacing.ts";\nconsole.log(JSON.stringify([\n'
+                '  separate(`<td>\\n  <span>G1</span>\\n  <span>Shanghai</span>\\n</td>`),\n'
+                '  separate(`<p>\\n  <Link to="/">book</Link>\\n  .\\n</p>`),\n'
+                '  separate(`<tr>\\n  <td>1</td>\\n  <td>2</td>\\n</tr>`),\n'
+                '  separate(`<Card>\\n  <A />\\n  <B />\\n</Card>`)]));\n')
+            spaced = subprocess.run(['node', str(probe)], capture_output=True, text=True, timeout=30)
+            self.assertEqual(spaced.returncode, 0, spaced.stderr)
+            cell, sentence, row, card = json.loads(spaced.stdout)
+            self.assertEqual(cell, '<td>\n  <span>G1</span>{" "}\n  <span>Shanghai</span>\n</td>')
+            self.assertNotIn('{" "}', sentence + row + card)
