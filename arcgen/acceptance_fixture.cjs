@@ -1,5 +1,5 @@
 const {test: base, expect} = require('@playwright/test');
-const {verifyOutcomes} = require('./scenario_fixture.cjs');
+const {verifyOutcomes, textToken} = require('./scenario_fixture.cjs');
 
 // Name collisions that make graders' strict locators find two elements; checked on the final page and before
 // every action, since intermediate pages (a form the test leaves) count too.
@@ -144,10 +144,8 @@ async function expectExactText(target, wanted) {
 async function expectTextToken(target, value) {
   const token = String(value);
   if (!token) throw new Error('An independently identifiable value must be nonempty');
-  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const boundary = new RegExp('(?<![\\p{L}\\p{N}_])' + escaped + '(?![\\p{L}\\p{N}_])', 'u');
   await expect(target).toBeVisible();
-  await expect.poll(() => target.textContent()).toMatch(boundary);
+  await expect.poll(() => target.textContent()).toMatch(textToken(token));
   target.page()[VERIFIED]?.add('text token ' + target.toString() + ' = ' + JSON.stringify(token));
 }
 

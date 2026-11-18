@@ -2,9 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
-2026-11-18 platform comparison: full 12306 run de8488b9a544 shows 69.7% (99/142) and score 86.68.
-Use 4880d315994d (136/142) as the comparison. Identify the upload and compare scenario IDs in
-the new export before attributing regressions to an agent revision. The card has neither detail.
+2026-11-18 platform comparison: de8488b9a544 used f62f87c (99/142, score 86.68). All 142 tests
+match the earlier export by file and title. Three recovered, 40 regressed and three failed both runs.
+Tighten source-derived acceptance for the two failures with concrete Playwright messages: ambiguous
+feedback and independently readable row identities. Verify both on a production build. Use paired
+scenarios to investigate repeat setup in the remaining timeouts. No paid runs this round.
 
 2026-11-18 correctness round: derive independent browser assertions from explicit scenario outcomes.
 Check named children, complete formatted values, repeated selection and visible feedback, including
@@ -42,6 +44,7 @@ Platform state (full tasks, `dist/` keeps the newest package and the last verifi
 | 0305649 | 12306 | 0/142 | 3.83 | 267 | slow proxy; build wrote 16 backend routes, then the 240-min deadline left every frontend file a stub |
 | 3624c76 | 12306 | 85/142 | 7.60 | 205 | renamed passenger menu link and joined text in search results |
 | fbb4918 | 12306 | 136/142 | 7.6443 | 245 | six timeouts in registration, station search, refund, profile validation, quick login and fare details |
+| f62f87c | 12306 | 99/142 | 4.4894 | 254 | 12 row identity errors, 2 duplicate feedback errors and 29 whole-test timeouts |
 | cirno | ctrip / stackoverflow / prestashop | 148 / 65 / 81 | 5.9-6.3 | 87-92 | |
 
 Previous package 97ff152 (unmeasured) added, since 2877fa1:

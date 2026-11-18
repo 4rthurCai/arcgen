@@ -19,6 +19,9 @@ graders' tests are: you get each failure's error, the failing source step and th
 match the source requirements, not a guess about a test's code. Prefer edit_file over
 write_file. Start with the shared prerequisite of the largest failure group. Request independent reads together.
 After a narrow edit, use grep for a representative failing scenario when its outcome determines your next edit.
+If a flow passes alone on unchanged code but fails in the full suite, select it together with the preceding
+scenario that uses the same records. Each suite starts with a fresh database; scenarios within it share writes.
+Check where the second setup first diverges, preserving the source's duplicate validation and persistence.
 Run a full checkpoint after a related group of fixes.
 Use run_tests without grep for a full-suite checkpoint; subset runs do not establish a new best version.
 Never add a second control with the same name beside an existing one to satisfy a test (graders use strict
@@ -65,7 +68,8 @@ SOLO_FREE = ('You are the only engineer on this full-stack TypeScript web applic
 FREE_BUILD_RULES = """Build the complete application with tools; do not stop until every scenario works.
 1. Read only the compiler files whose exact signatures you need; the scaffold is described above.
 2. Design schema.sql and seed.json. Seed the records already present at startup. Create UI prerequisites
-   through their stated actions. When multiple fields collide on submission, show the specified error.
+   through their stated actions. Match the scope of each uniqueness rule to its source: an account-owned
+   list may reference a shared entity. When multiple fields collide on submission, show the specified error.
    For a rejected edit preserve the stored values and the specified retry state. Reflect committed changes
    in every view that reads that record, including after a reload.
 3. Write the shared Layout and the entry page first, then one feature at a time: its backend routes (registered in

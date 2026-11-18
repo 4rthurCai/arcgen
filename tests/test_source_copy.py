@@ -32,7 +32,11 @@ def outcome_source():
             'Enter hill in Location, choose Hill (山), then repeat with 山 and choose the same suggestion.',
             'Each query shows Matches and exactly one Hill (山) button; choosing it sets Location to canonical Hill.'),
         ('F', '"Submit revision"(role=button) shows the error "Revision rejected." for an invalid revision.',
-            'Click Submit revision, then reload.', 'Revision rejected. appears; the previous revision remains after reload.')]
+            'Click Submit revision, then reload.', 'Revision rejected. appears; the previous revision remains after reload.'),
+        ('M', 'Saving the record shows Duplicate entry. for an existing item.',
+            'Save and return to the list.', 'Duplicate entry. appears.'),
+        ('T', 'Each item code in the table is independently identifiable visible text.',
+            'Run the search.', '2 results appear with exactly X17 and X29; Item ID/Lane columns are visible.')]
     for sid, prose, when, then in descriptions:
         tree.nodes['R'].children.append(sid)
         tree.nodes[sid] = Requirement(sid, sid, prose, 'R', scenarios=[{'id':sid, 'steps':[{'When':when, 'Then':then}]}])
@@ -48,12 +52,23 @@ class SourceCopyTest(unittest.TestCase):
         self.assertEqual(checks['Q'], [{'field':'Location', 'queries':['hill', '山'], 'choice':['button', 'Hill (山)'],
             'label':'Matches', 'heading':True, 'selected':'Hill'}])
         self.assertEqual(checks['F'], [{'message':'Revision rejected.', 'exact':True, 'after':['button','Submit revision']}])
+        self.assertEqual(checks['M'], [{'message':'Duplicate entry.', 'exact':False}])
+        self.assertEqual(checks['T'], [{'columns':['Item ID', 'Lane'], 'rowIds':['X17', 'X29']}])
         tree = outcome_source()
+        tree.nodes['M'].scenarios[0]['steps'][0]['Then'] = 'Duplicate entry. appears in both the dialog and summary.'
+        self.assertTrue(scenario_checks.from_tree(tree)['M'][0]['allowRepeatedText'])
+        then = '2 results appear with exactly X17 and X29; Options, Filter and Item ID/Size and weight/Lane columns are visible.'
+        tree.nodes['T'].scenarios[0]['steps'][0]['Then'] = then
+        self.assertEqual(scenario_checks.from_tree(tree)['T'][0]['columns'], ['Size and weight', 'Lane'])
+        tree.nodes['T'].scenarios[0]['steps'][0]['Then'] = 'If ready, ' + then
+        self.assertNotIn('T', scenario_checks.from_tree(tree))
         tree.nodes['D'].scenarios[0]['steps'][0]['Then'] = 'The "Help" dialog contains a heading named "Guide".'
         self.assertEqual(scenario_checks.from_tree(tree)['D'], checks['D'][1:])
 
     def test_ambiguous_optional_and_intermediate_outcomes_are_not_enforced(self):
         tree = outcome_source()
+        tree.nodes['T'].scenarios[0]['steps'][0]['Then'] = '2 results appear with exactly X17 or X29; Item ID/Lane columns are visible.'
+        tree.nodes['M'].scenarios.clear()
         tree.nodes['D'].scenarios[0]['steps'] += [{'Then': 'The dialog closes.'}]
         tree.nodes['P'].text += ' Another variant is "Day ticket ($4.50) 2 uses".'
         tree.nodes['Q'].scenarios[0]['steps'][0]['Then'] += ' Then navigate to checkout.'
@@ -165,11 +180,12 @@ class SourceBrowserTest(unittest.TestCase):
         entries = spec['source_copy']
         cases = [('menu', "await expect(page.bySource('R:2@1')).toBeVisible(); await page.bySource('R:2@1').click()"),
             ('code', "await expectExactText(page.locator('output'), sourceText('R:text1'))"),
-            ('cell', "await expectTextToken(page.getByRole('cell'), 'Q42')"),
+            ('cell', "await expectTextToken(page.getByRole('table', {name:'Harbors'}).getByRole('cell'), 'Q42')"),
             ('picker', "await page.getByRole('button', {name:'From'}).click(); "
                 "await page.getByRole('button', {name:'To',exact:true}).click(); await page.bySource('R:5').click()")]
         # Deliberately weak authored tests: only the compiler checks each scenario's detailed postcondition.
-        cases.extend((sid, "await expect(page.getByRole('main')).toBeVisible()") for sid in ('D', 'P', 'Q'))
+        cases.extend((sid, "await expect(page.getByRole('main')).toBeVisible()") for sid in ('D', 'P', 'Q', 'T'))
+        cases.append(('M', "await page.getByRole('button', {name:'Save copy'}).click(); await page.reload()"))
         cases.append(('F', "await page.getByText('Submit revision', {exact:true}).click(); "
             "await expect(page.getByRole('button', {name:'Try again'})).toBeVisible(); await page.reload()"))
         src = "import {test,expect,expectTextToken,expectExactText} from '../harness/acceptance_fixture.cjs';\n" + '\n'.join(
@@ -196,7 +212,10 @@ export default function HomePage(){
   const [destination, setDestination] = useState(false);
   const [query, setQuery] = useState('');
   const [rejected, setRejected] = useState(false);
+  const [duplicate, setDuplicate] = useState(false);
   return <main>
+  <button onClick={() => setDuplicate(true)}>Save copy</button>
+  {duplicate && <div><p role="alert">Duplicate entry.</p></div>}
   <button onClick={() => setRejected(true)}><span>Submit revision</span></button>
   {rejected && <><p>Revision rejected.</p><button>Try again</button></>}
   <div role="dialog" aria-label="Help"><h2>Guide</h2><img alt="Guide" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="/></div>
@@ -206,8 +225,13 @@ export default function HomePage(){
   <nav aria-label="Account"><a href="#details">{uiText["R:2"]}</a></nav>
   <nav aria-label="Quick list"><a href="#quick">{uiText["R:4"]}</a></nav>
   <output>{uiText["R:text1"]}</output>
-  <table><tbody><tr><td><span>Q42</span>
+  <table aria-label="Harbors"><tbody><tr><td><span>Q42</span>
     <span>Harbor</span></td></tr></tbody></table>
+  <table><thead><tr><th>Item ID</th><th>Lane</th></tr></thead><tbody>
+  <tr><td><b>X17</b> <i>North</i></td><td>A</td></tr>
+  <tr><td>X29</td><td>B</td></tr>
+  <tr><td colSpan={2}>End of list</td></tr></tbody><tfoot><tr><td>Total</td><td>2</td></tr></tfoot></table>
+  <aside>X17 X29</aside>
   <button onClick={() => {setOrigin(true); setDestination(false)}}>From</button>
   <button onClick={() => {setOrigin(false); setDestination(true)}}>To</button>
   {origin && <div><button>Station</button></div>}
@@ -219,7 +243,7 @@ export default function HomePage(){
             acceptance.suite(out)['mutate.spec.ts'] = compiled
             good = acceptance.run(out, tree, 'good')
             self.assertEqual(good['passed'], len(cases), good)
-            for sid in ('D', 'P', 'Q'):
+            for sid in ('D', 'P', 'Q', 'T'):
                 self.assertTrue(any(s.startswith('Source outcome') for s in good['tests'][sid+' mutation']['verified_source']))
             self.assertIn('Visible feedback Revision rejected.', good['tests']['F mutation']['verified_source'])
             self.assertEqual(sum(k.startswith('arc-source') for k in good['tests']['menu mutation']['verified_source']), 2)
@@ -229,6 +253,8 @@ export default function HomePage(){
                 .replace('{uiText["R:text1"]}', '+12').replace('</span>\n    <span>', '</span><span>')
                 .replace('setOrigin(false); setDestination(true)', 'setDestination(true)')
                 .replace('alt="Guide"', 'alt=""').replace("['hill', '山']", "['hill']")
+                .replace('</b> <i>North', '</b><i>North')
+                .replace('<p role="alert">Duplicate entry.</p>', '<p role="alert">Duplicate entry.</p><section><p role="alert">Duplicate entry.</p></section>')
                 .replace('<p>Revision rejected.</p>', '<p hidden>Revision rejected.</p>')
                 .replace('<button onClick={() => setRejected(true)}>', '<p>Revision rejected.</p><button onClick={() => setRejected(true)}>')
                 .replace('Week pass ($11.00) 7 uses</p></section>', 'Week pass ($11) 7 uses</p></section><p>Week pass ($11.00) 7 uses</p>'))
@@ -240,6 +266,21 @@ export default function HomePage(){
             matched = [key for _, key in shared if key.startswith('Source outcome')]
             self.assertEqual(len(matched), 1, shared)
             self.assertIn('Day pass', matched[0])
-            for sid in ('D', 'P', 'Q', 'F'):
+            for sid in ('D', 'P', 'Q', 'F', 'M', 'T'):
                 self.assertIn('aria', bad['tests'][sid+' mutation'], bad)
+            self.assertIn('matched 2 elements', bad['errors'][bad['tests']['M mutation']['error']])
+            self.assertIn('in the visible cell text', bad['errors'][bad['tests']['T mutation']['error']])
+            self.assertIn('X17North', bad['errors'][bad['tests']['T mutation']['error']])
             self.assertIn('strict mode', json.dumps(bad['errors']))
+            tree.nodes['M'].scenarios[0]['steps'][0]['Then'] = 'Duplicate entry. appears in both the dialog and summary.'
+            page.write_text(happy.replace('<td>X29</td>', '<td>Other</td>').replace('<b>X17</b>', '<b>X17 X29</b>')
+                .replace('<p role="alert">Duplicate entry.</p>',
+                    '<div role="dialog"><p>Duplicate entry.</p></div><section aria-label="Summary"><p>Duplicate entry.</p></section>'))
+            combined = acceptance.run(out, tree, 'combined', grep='(T|M) mutation')
+            self.assertEqual((combined['passed'], combined['total']), (1, 2), combined)
+            self.assertTrue(combined['tests']['M mutation']['passed'])
+            self.assertIn('in the visible cell text', str(combined['errors']))
+            page.write_text(happy.replace('<tr><td>X29</td>', '<tr><td>Y55</td><td>C</td></tr><tr><td>X29</td>'))
+            extra = acceptance.run(out, tree, 'extra', grep='^.*T mutation')
+            self.assertEqual((extra['passed'], extra['total']), (0, 1), extra)
+            self.assertIn('Y55', str(extra['errors']))

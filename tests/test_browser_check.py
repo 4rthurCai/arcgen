@@ -110,7 +110,14 @@ const context = {request: {post: async (url, {data}) => {
         try:
             with TemporaryDirectory(prefix='arc-browser-test-') as directory:
                 output=Path(directory)
-                self.assertTrue(browser_check.install(output)['ok'])
+                if existing := os.getenv('ARC_TEST_HARNESS'):
+                    harness = output / '.arcgen/harness'
+                    harness.mkdir(parents=True)
+                    for name in ('node_modules', 'browsers'):
+                        (harness / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+                else:
+                    installed = browser_check.install(output)
+                    self.assertTrue(installed['ok'], installed)
                 spec={'auth':{'userTable':'users','loginField':'email','passwordColumn':'password'},
                     'seed':[{'table':'users','rows':[{'id':1,'email':'fixture@example.test','password':'FixturePassword','name':'Fixture User'}]}],
                     'tables':[{'name':'items','columns':[]},{'name':'users','columns':[]}],

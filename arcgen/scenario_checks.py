@@ -26,6 +26,27 @@ LEAVES_STATE = re.compile(r'\b(?:after|before|then|until|navigate[sd]?|redirect(
 APPEARS = re.compile(r'^(?:["“]([^"”]+)["”]|([A-Z][^\n;]{1,94}?))\s+appears\b')
 
 
+def _result_rows(then, description):
+    """An explicit result count, complete ID list and named columns identify one table at the final state."""
+    if (not re.search(r'\bindependently identifiable\b', description, re.I)
+            or re.search(r'\b(?:if|unless|either|optional|may|might)\b', then, re.I)):
+        return []
+    match = re.search(r'\b(\d+) (?:results?|rows?|records?) (?:appear|are (?:shown|displayed)) with exactly ([^;.]+)[;.]', then, re.I)
+    headers = re.search(r'(?:^|;\s*)([^;]+?) columns are visible\.?$', then, re.I)
+    if not match or not headers:
+        return []
+    # The first part can also list page controls. Only use unambiguous headings to locate the table.
+    columns = [s.strip() for s in headers[1].split('/')]
+    if ',' in columns[0]:
+        columns = columns[1:]
+    ids = re.split(r',\s*(?:and\s+)?|\s+and\s+', match[2])
+    if (len(columns) < 2 or not all(re.fullmatch(r'[\w .()-]+', s) for s in columns)
+            or len(ids) != int(match[1]) or len(set(ids)) != len(ids)
+            or not all(re.fullmatch(r'(?=[\w-]*\d)[A-Za-z][\w-]*', value) for value in ids)):
+        return []
+    return [{'columns': columns, 'rowIds': ids}]
+
+
 def _contains_tokens(literal, fragment):
     """Allow abbreviated labels in a scenario only if its values occur in order in the quoted example."""
     tokens = WORDS.findall(literal.casefold())
@@ -110,7 +131,12 @@ def _messages(when, then, description, declared):
             continue
         introduced = r'\b(?:displays?|shows?|reads?|with)\s+' + re.escape(literal) + r'(?=\s|[,.;]|$)'
         if match[1] or literal in quoted or (len(literal.split()) >= 2 and re.search(introduced, description)):
-            messages.append({'message': literal, 'exact': bool(match[1] or literal in quoted)})
+            check = {'message': literal, 'exact': bool(match[1] or literal in quoted)}
+            tail = clause.strip()[match.end():]
+            if (re.match(r'\s+(?:in|on|under|within|inside|beside|next to|at|above|below)\b', tail, re.I)
+                    or re.search(r'\b(?:both|twice|repeated|more than once)\b', tail, re.I)):
+                check['allowRepeatedText'] = True
+            messages.append(check)
     if len(messages) == 1:
         clicks = {name for name, role in declared if role == 'button' and not any(c in name for c in '{}<>') and re.search(
             r'\b(?:click|submit|activate)(?: the)?\s+["“]?' + re.escape(name) + r'(?![\w-])', when, re.I)}
@@ -137,6 +163,7 @@ def from_tree(tree):
             checks = _messages(when, then, node.text, declared) if len(steps) == 1 else []
             if then and not LEAVES_STATE.search(then):
                 checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
+                checks.extend(_result_rows(then, node.text))
             if checks:
                 result[scenario['id']] = checks
     return result
@@ -145,7 +172,9 @@ def from_tree(tree):
 def instructions(checks):
     if not checks:
         return ''
-    return ('\nSource-derived browser checks. Show the specified feedback during its scenario, even if a later '
-            'action leaves the page. At the final state keep each child role or complete visible string inside '
-            'its declared container. For repeated selection the same field must support '
+    return ('\nSource-derived browser checks. Unscoped feedback must be unambiguous when shown. Preserve feedback '
+            'in the locations specified by the source, even if a later action leaves the page. At the final state '
+            'keep each child role or complete visible string inside '
+            'its declared container. In a results table, keep each specified ID independently readable in its own '
+            'row, with a text boundary in the cell. For repeated selection the same field must support '
             'every query after its previous selection.\n' + json.dumps(checks, ensure_ascii=False))

@@ -2158,13 +2158,45 @@ that failed on the second input, and an error message already visible before sub
 
 The platform card for [run de8488b9a544](https://arc-bench.com/runs/de8488b9a544) shows
 score 86.68, 69.7% tests, 65.6% features, 253m 41s,
-25.703M tokens and 4.4894 CNY. Using the full task's 142 tests and 93 features, the two displayed
-percentages uniquely resolve to 99/142 tests and 61/93 features. Compared with run `4880d315994d`,
+25.703M tokens and 4.4894 CNY. The platform export confirms 99/142 tests and 61/93 features.
+Compared with run `4880d315994d`,
 that is 37 fewer passes, 26 fewer implemented features, 8m 41s longer and 3.1549 CNY less.
-At least 37 previously passing cases failed this time. If any of the six previous failures now pass,
-the number of newly failing cases is correspondingly higher, up to 43.
 
-The user supplied the run ID. The results endpoint requires a signed-in session (HTTP 401 on an
-unauthenticated GET). Package attribution and the distribution of newly failing cases are pending
-the new export. Each compilation writes its own scaffold and generates a new app. Repair snapshots
-are local to that run. The agent does not start with the app that scored 136/142.
+The downloaded export identifies the upload as `agent-f62f87c.zip`. Joining the two exports on file
+and full test title matches all 142 cases exactly once: 96 passed both runs, 40 regressed, 3 recovered
+and 3 failed both. The recoveries are duplicate username, pinyin/Chinese station selection, and the
+quick-login dialog. Refund/history, the invalid profile password and selected-journey fares still time out.
+The export's `score` field matches its pass percentage (69.7); the platform card shows the cost-adjusted 86.68.
+
+| Failure in the new run | Cases | Evidence |
+|---|---:|---|
+| Result row has zero or multiple distinct recognizable train IDs | 12 | Search, two date changes, three sorts and six filter cases all throw from the same helper. It reads raw cell text and counts distinct codes with word boundaries. The export omits the actual cell values. |
+| Passenger validation feedback matches two elements | 2 | Both the missing-fields and duplicate-passport errors show the same alert text in two paragraphs, including one inside the dialog. |
+| Whole-test 10 s timeout | 29 | Orders 11, profile/mobile 4, passenger management 4, booking 9, travel guide 1. The export has no call logs for these timeouts. |
+
+The [published tests and helpers](https://github.com/code-philia/arc-bench/tree/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/12306/tests)
+give a useful control for 18 of the 29 timeouts. All 18 call a helper that adds a passenger before
+booking. On the same account, the first booking-form case passed and six other cases with that setup
+timed out. The two booking-confirmation cases use the same account, helper, dialog and assertions.
+One passed in 1.918 s and the other timed out at 10.022 s. The order helper also reuses one fallback
+passport across several order accounts. Check repeated inserts and the scope of uniqueness before
+changing booking navigation. The exact stalled action, database state and compiler stop reason
+remain unknown. The history tests have a separate clue: negative queries and invalid input pass,
+while both cases requiring a particular completed order fail.
+
+The old feedback watcher could accept one of two identical messages. It now records duplicate exact
+matches for unscoped visible feedback, including before reload, and reports their count. Explicit
+placement or repeated feedback can still be checked in its source-defined locations. For scenarios
+that explicitly enumerate a result count, identifiers and column headings and require independent
+identification, the compiler finds the table by its headers and checks visible cell text and raw DOM text. A failure
+includes a bounded sample of the actual cells. This rule applies to the main search case in full
+and Lite 12306. All 12 grader errors reach the shared result-row reader, but the new independent
+check runs on the representative search case. The agent also gets guidance on reproducing
+order-dependent failures by selecting two cases on one database. No paid run was started.
+
+Validation: all 240 offline tests passed in 71.744 s with Node 24 and real Chromium. The working
+app passed all 10 browser scenarios. The mutated version failed all 10, including glued row text
+and duplicate feedback that disappears on reload. Separate controls rejected two IDs in one
+row and an extra data row, accepted a table footer and a full-width note, and accepted two copies
+of feedback when the source explicitly placed it in both locations. The runtime browser test
+can reuse the installed harness through the same environment setting as the other browser tests.

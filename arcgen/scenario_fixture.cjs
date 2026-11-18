@@ -4,7 +4,41 @@ function named(container, [role, name]) {
   return container.getByRole(role, {name, exact: true});
 }
 
+function textToken(value) {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp('(?<![\\p{L}\\p{N}_])' + escaped + '(?![\\p{L}\\p{N}_])', 'u');
+}
+
+async function checkResultRows(page, {columns, rowIds}) {
+  let table = page.getByRole('table').or(page.getByRole('grid'));
+  for (const name of columns) table = table.filter({has: named(page, ['columnheader', name])});
+  await expect(table).toBeVisible();
+  const ids = rowIds.map(id => [id, textToken(id)]);
+  let observed;
+  await expect.poll(async () => {
+    const found = [];
+    observed = [];
+    for (const row of await table.getByRole('row').all()) {
+      const cells = row.getByRole('cell').or(row.getByRole('gridcell')).or(row.getByRole('rowheader'));
+      const values = await cells.evaluateAll(nodes => nodes.filter(n => !n.closest('thead,tfoot')).map(n => ({
+        raw: n.textContent, visible: n.innerText, span: Number(n.getAttribute('aria-colspan') || n.getAttribute('colspan') || 1)
+      })));
+      if (!values.length) continue;
+      if (observed.length < 8) observed.push(values.map(cell => cell.raw.slice(0, 120)));
+      const matches = ids.filter(([, pattern]) => values.some(cell => pattern.test(cell.raw) && pattern.test(cell.visible)));
+      // A full-width group label or detail line can accompany the records. An ordinary unidentified row counts.
+      if (!matches.length && values.length === 1 && values[0].span >= columns.length) continue;
+      found.push(matches.map(([id]) => id).sort());
+    }
+    return found.sort();
+  }, {message: 'Expected each result ID as a separate token in the visible cell text and DOM text of its own row'})
+    .toEqual(rowIds.map(id => [id]).sort()).catch(error => {
+      throw new Error(error.message + '\nObserved result cells: ' + JSON.stringify(observed).slice(0, 1600));
+    });
+}
+
 async function checkOutcome(page, check) {
+  if (check.rowIds) return checkResultRows(page, check);
   if (check.scope) {
     const parent = named(page, check.scope);
     await expect(parent).toBeVisible();
@@ -35,25 +69,37 @@ async function watchFeedback(page, checks, use, verified, beforeAction) {
     const text = check.exact ? check.message : new RegExp(literal);
     return {
       target: page.getByText(text, {exact: check.exact}).filter({visible: true}).first(),
+      exactText: !check.allowRepeatedText && page.getByText(check.message, {exact: true}),
+      duplicates: 0,
       trigger: check.after && named(page, check.after),
       key: 'Visible feedback ' + check.message,
       generation: 0,
       active: false,
     };
   });
+  const sampleState = async state => {
+    if (!state.active) return;
+    const generation = state.generation;
+    const count = state.exactText ? await state.exactText.count() : 0;
+    const ambiguous = count > 1 && await state.exactText.filter({visible: true}).count() > 0;
+    const visible = !ambiguous && await state.target.isVisible();
+    if (state.generation !== generation) return;
+    if (ambiguous) {
+      state.duplicates = count;
+      verified.delete(state.key);
+    } else if (!state.duplicates && visible) verified.add(state.key);
+  };
   const observe = state => {
     state.active = true;
     const generation = state.generation;
     // A Playwright visibility wait follows the page across navigation and ends with the test context.
     void state.target.waitFor({state: 'visible', timeout: 0}).then(() => {
-      if (state.generation === generation) verified.add(state.key);
-    }, () => {});
+      if (state.generation === generation) return sampleState(state);
+    }).catch(() => {}); // A page can close while the background observer is running.
   };
   for (const state of states) if (!state.trigger) observe(state);
   const sample = async () => {
-    await Promise.all(states.map(async state => {
-      if (state.active && !verified.has(state.key) && await state.target.isVisible().catch(() => false)) verified.add(state.key);
-    }));
+    if (!page.isClosed()) await Promise.all(states.map(sampleState));
   };
   // A reload or click can remove a short-lived message before the poller's next tick.
   const previous = page[beforeAction];
@@ -70,6 +116,7 @@ async function watchFeedback(page, checks, use, verified, beforeAction) {
         if (!state.trigger || !await ancestors.and(state.trigger).count()) continue;
         state.generation++;
         state.active = false;
+        state.duplicates = 0;
         verified.delete(state.key);
         // An error already on the page cannot prove that this submission produced it.
         if (!await state.target.isVisible()) armed.push(state);
@@ -82,7 +129,11 @@ async function watchFeedback(page, checks, use, verified, beforeAction) {
   for (const [method, original] of originals) {
     page[method] = async function (...args) { await sample(); return original.apply(this, args); };
   }
-  try { await use(); }
+  try {
+    await use();
+    await sample();
+    return states.find(state => state.duplicates);
+  }
   finally {
     page[beforeAction] = previous;
     for (const [method, original] of originals) page[method] = original;
@@ -91,9 +142,12 @@ async function watchFeedback(page, checks, use, verified, beforeAction) {
 
 async function verifyOutcomes(page, checks, use, info, verified, beforeAction) {
   const messages = checks.filter(c => c.message);
-  if (messages.length) await watchFeedback(page, messages, use, verified, beforeAction);
+  let ambiguous;
+  if (messages.length) ambiguous = await watchFeedback(page, messages, use, verified, beforeAction);
   else await use();
   if (info.status !== 'passed') return;
+  if (ambiguous) throw new Error(ambiguous.key + ' matched ' + ambiguous.duplicates
+    + ' elements by exact text. Render the feedback once in the active surface.');
   for (const check of checks) {
     if (check.message) {
       await expect.poll(() => verified.has('Visible feedback ' + check.message),
@@ -107,4 +161,4 @@ async function verifyOutcomes(page, checks, use, info, verified, beforeAction) {
   }
 }
 
-module.exports = {verifyOutcomes};
+module.exports = {verifyOutcomes, textToken};
