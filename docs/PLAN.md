@@ -2,10 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
-2026-11-18 platform baseline: full 12306 run `4880d315994d` scored 116.54 with 95.8% of tests
-(136/142), 93.5% of features, 245 min and 7.6443 CNY. The user ran the preceding package.
-Verify its archive and the six failing scenarios against the run details, then use this result to
-compare the timing changes in 1a8a816. The run card supplies only aggregate measurements.
+2026-11-18 platform baseline: full 12306 run `4880d315994d` used `agent-fbb4918.zip`. The platform
+export confirms 136/142 tests, 87/93 features, score 116.54, 245 min and 7.6443 CNY.
+Prioritize correctness. Compare each failure with passing controls and its source requirement (LOG).
+The export gives a whole-test timeout for each of the six cases. A Playwright call log or the generated app
+would establish which operation timed out. Use this run as the baseline for the newer 1a8a816 package.
 
 2026-11-17 timing round: compare future 12306 runs on our own key with the 205 min baseline. Reuse the last
 complete suite on an unchanged revision and measure foreground model, tool and test time for build and repair.
@@ -32,7 +33,7 @@ Platform state (full tasks, `dist/` keeps the newest package and the last verifi
 | ba6ebf8 | 12306 | 0/142 | - | 35 | spec reply cut off three times on a slow endpoint; run ended with the template |
 | 0305649 | 12306 | 0/142 | 3.83 | 267 | slow proxy; build wrote 16 backend routes, then the 240-min deadline left every frontend file a stub |
 | 3624c76 | 12306 | 85/142 | 7.60 | 205 | renamed passenger menu link and joined text in search results |
-| preceding package, SHA unconfirmed | 12306 | 136/142 | 7.6443 | 245 | six failures, case IDs pending |
+| fbb4918 | 12306 | 136/142 | 7.6443 | 245 | six timeouts in registration, station search, refund, profile validation, quick login and fare details |
 | cirno | ctrip / stackoverflow / prestashop | 148 / 65 / 81 | 5.9-6.3 | 87-92 | |
 
 Previous package 97ff152 (unmeasured) added, since 2877fa1:

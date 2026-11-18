@@ -2107,6 +2107,21 @@ run 973b255a7582 this gives 51 more passes and 47.01 more score points, in 40 mo
 with about 0.04 CNY more spend. The same-evening cirno run previously used for comparison had 121 passes.
 An earlier cirno submission (37) reached 138/142 on its own key.
 
-The user identified the preceding package. The card contains no archive hash. Both the run details
-and execution log require a signed-in session. The six case IDs, cause of the extra time, and individual
-fixes responsible for the gain remain unverified. Treat this result as a baseline for 1a8a816.
+The subsequent platform JSON identifies the upload as `agent-fbb4918.zip`, with 136 passed, six
+failed and 87/93 features. All six cases reached the 10 s whole-test deadline (10,018-10,027 ms).
+Each error contains only the timeout message and the export contains no step logs. The checks below
+are from the [published Playwright tests at 4ea079a](https://github.com/code-philia/arc-bench/tree/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/12306/tests).
+The passing controls narrow the investigation. They cannot identify the exact operation that timed out.
+
+| Failed case | Passing control in this run | What to check in the generated app |
+|---|---|---|
+| REQ-2.1.3, duplicate username | The other six rejection cases passed, including duplicate passport (1.50 s). | The first account is created through registration. The second attempt changes the passport while retaining both username and email. Check initial seed state, which uniqueness error wins, and whether the form retains the username field with success feedback cleared. |
+| REQ-3.1.2, pinyin and Chinese | Alphabetical Beijing selection and the ordinary search using pinyin passed. | Both `shang` and `上海` must expose a heading named `Top destinations` and one named suggestion. The second query replaces the first selection in the same field. Both clicks must leave the canonical English value. |
+| REQ-5.5, refund and history | The upcoming table showed a Refund button on a paid G1001, and historical-order browsing passed. | First verify the July 22 G2002 service can be booked and paid. Then inspect the refund amount, confirmation, visible status, history link and refunded row after reload. The passing G1001 test never confirmed a refund. |
+| REQ-6.2, invalid essential password | Personal information displayed for another account. Separate account-security password cases passed. | Inside Essential information, saving an invalid password must show the declared error and keep Save visible. Reload must retain the original gender and the original password must still work after signing out. This case also failed on 3624c76. |
+| REQ-8.1.2, anonymous quick login | REQ-8.1.1 passed the same search and booking action and verified the named dialog, both placeholders and login button (0.60 s). | The failing test additionally requires an image and heading each named `Login` inside that dialog. It also checks the booking heading stays hidden. Inspect the accessible names and placement first. |
+| REQ-8.2.2, selected journey and fares | REQ-8.2.1 used the same account and booking helper, verified the named region contained G1001, and found Place order (1.52 s). | Check the route, ISO date and four individual fare strings in that region. Each includes the seat label, price (with currency and decimal), discount and remaining inventory. |
+
+For the two booking failures the passing controls exercise the same entry paths. They make a missing
+dialog element or a detail inside the fare region better starting points than changing shared navigation.
+No app was regenerated and no paid run was started for this diagnosis.
