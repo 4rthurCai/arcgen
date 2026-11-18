@@ -35,7 +35,6 @@ def _texts(node) -> list[str]:
     return texts
 
 
-DESTINATION = re.compile(r"\breturns? to (?:the )?([A-Z][A-Za-z]+)\b(?! list)|\b([A-Z][A-Za-z]+) list returns\b")
 # Regions and statuses the source declares in prose rather than as "Name"(role=x) (patterns from cirno's
 # vocabulary.py). Lite prestashop 35f4678f8736 passed 9/32 hidden tests: "named Sale price and Regular price
 # amounts", "checkout steps ... are named regions" and "Category description region" were never rendered.
@@ -97,21 +96,11 @@ def prose_pairs(text: str) -> list[tuple[str, str, str]]:
 
 def extract(tree) -> list[dict]:
     pairs = []
-    quoted = {name for node in tree.nodes.values() for text in _texts(node)
-        for name in re.findall(r'["\u201c]([^"\u201d\n]+)["\u201d]', text)}
     for rid, node in tree.nodes.items():
         texts = _texts(node)
         for text in texts:
             pairs += [{"requirement": rid, "name": name, "role": role.lower()}
                 for name, role in PAIR.findall(text)]
-        # A page the source names only as a flow's destination ("returns to Shelfs") is identified by its
-        # heading, spelled exactly as written. Models "correct" such words from prose rules, so make it a pair.
-        # Appended after the quoted pairs so their IDs never shift.
-        for text in texts:
-            pairs += [{"requirement": rid, "name": name, "role": "heading", "note": "heading of the page this "
-                "flow returns to (bind it on that page); spell it exactly as the source, even if it looks misspelled"}
-                for match in DESTINATION.finditer(text) for name in [match[1] or match[2]]
-                if name not in quoted and not any(q.startswith(name + " ") for q in quoted)]
     declared = {(pair["name"], pair["role"]) for pair in pairs}
     for rid, node in tree.nodes.items():
         for text in _texts(node):

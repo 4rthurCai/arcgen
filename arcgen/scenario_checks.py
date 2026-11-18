@@ -35,14 +35,27 @@ def _result_rows(then, description):
     headers = re.search(r'(?:^|;\s*)([^;]+?) columns are visible\.?$', then, re.I)
     if not match or not headers:
         return []
-    # The first part can also list page controls. Only use unambiguous headings to locate the table.
-    columns = [s.strip() for s in headers[1].split('/')]
-    if ',' in columns[0]:
-        columns = columns[1:]
+    # Role annotations and explicitly quoted header lists preserve names containing "and", "/" or commas.
+    header_text = headers[1].strip()
+    columns = QUOTED.findall(header_text)
+    if columns:
+        parts = QUOTED.split(header_text)
+        separators = [re.sub(r'^\s*\(role=columnheader\)', '', part, flags=re.I).strip() for part in parts[2::2]]
+        if parts[0].strip() or separators[-1] or not all(part in {',', '/', 'and', ', and'} for part in separators[:-1]):
+            return []
+    else:
+        # Unquoted slash lists can begin with other visible controls before the first header.
+        columns = [s.strip() for s in header_text.split('/')]
+        if ',' in columns[0]:
+            columns = columns[1:]
+        if not all(re.fullmatch(r'[\w .()-]+', s) for s in columns):
+            return []
     ids = re.split(r',\s*(?:and\s+)?|\s+and\s+', match[2])
-    if (len(columns) < 2 or not all(re.fullmatch(r'[\w .()-]+', s) for s in columns)
-            or len(ids) != int(match[1]) or len(set(ids)) != len(ids)
-            or not all(re.fullmatch(r'(?=[\w-]*\d)[A-Za-z][\w-]*', value) for value in ids)):
+    # Without a declared identity field, scanning every cell for short numbers or ordinary names
+    # could match a quantity or a description. The test writer can bind such identities to their field.
+    if (len(set(columns)) < 2 or len(ids) != int(match[1]) or len(set(ids)) != len(ids)
+            or not all(re.fullmatch(r'[\w-]+', value) and any(c.isalpha() for c in value)
+                       and any(c.isdigit() for c in value) for value in ids)):
         return []
     return [{'columns': columns, 'rowIds': ids}]
 
@@ -172,9 +185,5 @@ def from_tree(tree):
 def instructions(checks):
     if not checks:
         return ''
-    return ('\nSource-derived browser checks. Unscoped feedback must be unambiguous when shown. Preserve feedback '
-            'in the locations specified by the source, even if a later action leaves the page. At the final state '
-            'keep each child role or complete visible string inside '
-            'its declared container. In a results table, keep each specified ID independently readable in its own '
-            'row, with a text boundary in the cell. For repeated selection the same field must support '
-            'every query after its previous selection.\n' + json.dumps(checks, ensure_ascii=False))
+    return ('\nAdditional browser checks derived from the listed scenarios. Apply each at the step and '
+            'within the scope described by its source.\n' + json.dumps(checks, ensure_ascii=False))

@@ -2200,3 +2200,39 @@ and duplicate feedback that disappears on reload. Separate controls rejected two
 row and an extra data row, accepted a table footer and a full-width note, and accepted two copies
 of feedback when the source explicitly placed it in both locations. The runtime browser test
 can reuse the installed harness through the same environment setting as the other browser tests.
+
+## Generalizing earlier correctness fixes (2026-11-18)
+
+Traced the active generation prompts, role extractor, browser fixture and JSX plugin back to the
+changes that introduced them. The destination-heading rule in `cfac0d6` came from BookStack,
+where the generated app corrected the source's spelling of a destination. On Ctrip Lite, the same
+rule turned "Log in returns to Global navigation" into a required heading named "Global".
+Keep Lite also acquired a heading called "Notes" from a navigation step. Navigation still carries
+its original spelling through the wording check. Only evidence for a heading establishes its role.
+A before/after comparison across all six Lite requirement files found the same 362 explicit
+requirement/name/role bindings with identical IDs, spanning 364 declarations.
+
+Earlier prompts also made choices on the app's behalf. `b3ec25e` merged repeated creations by
+display name or identical order, `6e66865` restarted all multi-step flows, and `a03b907` assumed
+every journey began at home. Both app and test generation now follow the specified operation,
+starting state, navigation path and control semantics where relevant. This includes explicitly
+requested deep links and options with separate stored values and visible labels. The JSX whitespace
+fix from `d286411` applies to syntax across apps and remains in place.
+
+The collection check from `29bdc49` now has a reusable browser assertion. The test author supplies
+three locators for the collection, its records and the identity field. Complete membership checks
+compare visible values and their multiplicities. Partial examples and order have separate assertions.
+The existing automatic table check shares the comparison and retains its raw text boundary check.
+The guard introduced in `a22f7a6` now groups named records by their enclosing collection, role,
+label and visible text. The fixture records successful collection assertions in repair checkpoints.
+
+Offline verification used an inventory with numeric IDs that also appear in quantity fields and a
+reading queue with repeated Chinese titles, punctuation, and another copy of an article in an
+archive. The working app passed in real Chromium. Changing an identity to a duplicate or leaving
+the expected title only in the archive failed the respective test. A separate mocked author
+response went through the real acceptance compiler and Playwright listing for an explicit deep
+link. No model generation, formal suite or platform run was started. The score impact is unmeasured.
+
+All 240 offline tests passed in 81.564 seconds with Node 24 and Chromium enabled. All 12 scenarios
+passed on the production build and all 12 failed on the corresponding faulty build. Two focused
+reruns also accepted source-required feedback in two places and rejected merged or extra result rows.

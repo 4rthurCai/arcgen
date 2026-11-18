@@ -9,32 +9,50 @@ function textToken(value) {
   return new RegExp('(?<![\\p{L}\\p{N}_])' + escaped + '(?![\\p{L}\\p{N}_])', 'u');
 }
 
+// Compare one identity per record. The source decides the collection, record boundary and identity field.
+async function checkRecordSet(collection, expected, read, message) {
+  if (expected.length) await expect(collection).toBeVisible();
+  else await expect(collection).toHaveCount(1); // An empty list can have zero height.
+  let observed = [];
+  await expect.poll(async () => {
+    observed = await read(collection);
+    return observed.map(record => record.ids).sort();
+  }, {message}).toEqual(expected.map(id => [id]).sort()).catch(error => {
+    const sample = observed.slice(0, 8).map(record => record.text.map(value => value.slice(0, 120)));
+    throw new Error(error.message + '\nObserved records: ' + JSON.stringify(sample).slice(0, 1600));
+  });
+}
+
+async function expectRecordSet(collection, recordsIn, identityIn, expected) {
+  const normalize = value => String(value).trim().replace(/\s+/g, ' ');
+  return checkRecordSet(collection, expected.map(normalize), async scope => {
+    const records = await recordsIn(scope).filter({visible: true}).all();
+    return Promise.all(records.map(async record => {
+      const text = await identityIn(record).filter({visible: true}).allInnerTexts();
+      return {ids: text.map(normalize), text};
+    }));
+  }, 'Expected one visible identity per record in the source collection');
+}
+
 async function checkResultRows(page, {columns, rowIds}) {
   let table = page.getByRole('table').or(page.getByRole('grid'));
   for (const name of columns) table = table.filter({has: named(page, ['columnheader', name])});
-  await expect(table).toBeVisible();
   const ids = rowIds.map(id => [id, textToken(id)]);
-  let observed;
-  await expect.poll(async () => {
-    const found = [];
-    observed = [];
-    for (const row of await table.getByRole('row').all()) {
+  return checkRecordSet(table, rowIds, async scope => {
+    const observed = [];
+    for (const row of await scope.getByRole('row').all()) {
       const cells = row.getByRole('cell').or(row.getByRole('gridcell')).or(row.getByRole('rowheader'));
       const values = await cells.evaluateAll(nodes => nodes.filter(n => !n.closest('thead,tfoot')).map(n => ({
         raw: n.textContent, visible: n.innerText, span: Number(n.getAttribute('aria-colspan') || n.getAttribute('colspan') || 1)
       })));
       if (!values.length) continue;
-      if (observed.length < 8) observed.push(values.map(cell => cell.raw.slice(0, 120)));
       const matches = ids.filter(([, pattern]) => values.some(cell => pattern.test(cell.raw) && pattern.test(cell.visible)));
       // A full-width group label or detail line can accompany the records. An ordinary unidentified row counts.
       if (!matches.length && values.length === 1 && values[0].span >= columns.length) continue;
-      found.push(matches.map(([id]) => id).sort());
+      observed.push({ids: matches.map(([id]) => id).sort(), text: values.map(cell => cell.raw)});
     }
-    return found.sort();
-  }, {message: 'Expected each result ID as a separate token in the visible cell text and DOM text of its own row'})
-    .toEqual(rowIds.map(id => [id]).sort()).catch(error => {
-      throw new Error(error.message + '\nObserved result cells: ' + JSON.stringify(observed).slice(0, 1600));
-    });
+    return observed;
+  }, 'Expected each result ID as a separate token in the visible cell text and DOM text of its own row');
 }
 
 async function checkOutcome(page, check) {
@@ -161,4 +179,4 @@ async function verifyOutcomes(page, checks, use, info, verified, beforeAction) {
   }
 }
 
-module.exports = {verifyOutcomes, textToken};
+module.exports = {verifyOutcomes, textToken, expectRecordSet};

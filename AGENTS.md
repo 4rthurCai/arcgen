@@ -49,7 +49,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `locators.py` | rewrites generated getByRole calls for source-quoted role/name pairs to the source's exact name (`exact: true`), the strictest form graders use |
 | `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
-| `scenario_checks.py` / `scenario_fixture.cjs` | source-derived browser checks attached by scenario ID: unambiguous visible feedback across navigation, exact named children, complete formatted values in their region, distinct identifiers in result rows and consecutive selections in the same field |
+| `scenario_checks.py` / `scenario_fixture.cjs` | source-derived browser checks for feedback across navigation, named children, formatted values, distinct result rows and consecutive selections. Test authors can also use the fixture's `expectRecordSet` with the source collection, record and identity locators |
 | `agent.py` / `agent_tools.py` | single-agent build (default, `ARC_SINGLE_AGENT=1`: one session writes every module file from shared source and a file ownership index, Layout and entry page first, then module by module) and whole-app function-calling repair continuing that session, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
 | `build_context.py` / `agent_context.py` / `agent_turns.py` | deduplicated whole-app source, working-state checkpoints with archived history, tool dispatch through the hooks, bounded truncation/cut-off/context recovery |
 | `hooks.py` / `hook_rules.py` | lifecycle hooks after Claude Code, pi, Gemini CLI and opencode (before_model, before_tool, after_tool, turn_end, before_stop; per phase, tool matcher, limit, gate) and the built-in rules: shell policy, tests after the build, repeated calls, file size, build reminder, auto test, kept names (an edit that removes a source-declared role/name gets a note quoting where the source puts it), and stop gates (placeholders, build passes, app starts, declared pairs, source coverage, described-only replies, early finish with failures); table in docs/ARCHITECTURE.md |
@@ -78,7 +78,7 @@ it is listed or run, under the lock every shell command takes; raw Playwright re
 `acceptance.persist` writes all of them after the session. It gets failures grouped by error with the page at failure.
 Every passing own test also fails when its final page, or any page it acted on (checked before every locator
 action), has a link and a button sharing a name in one section, a field label equal to a container aria-label,
-two named items with one name, or two regions with one name in one container (fixture strict-mode guard);
+two items in one collection with matching role, accessible label and visible text, or two regions with one name in one container (fixture strict-mode guard);
 actions and assertions time out after 3 s, and one full suite run may take 15 min.
 A write reports esbuild parse errors at once; a full run that fails to build, start or execute its test runner
 is not counted as a stall, nor is a run the auto_test hook started, and three stalled runs do not end the repair

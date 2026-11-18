@@ -60,6 +60,9 @@ class SourceCopyTest(unittest.TestCase):
         then = '2 results appear with exactly X17 and X29; Options, Filter and Item ID/Size and weight/Lane columns are visible.'
         tree.nodes['T'].scenarios[0]['steps'][0]['Then'] = then
         self.assertEqual(scenario_checks.from_tree(tree)['T'][0]['columns'], ['Size and weight', 'Lane'])
+        step = tree.nodes['T'].scenarios[0]['steps'][0]
+        step['Then'] = '2 records are shown with exactly 2B and 箱3; "Code / key" and "A, B" columns are visible.'
+        self.assertEqual(scenario_checks.from_tree(tree)['T'], [{'columns':['Code / key','A, B'], 'rowIds':['2B','箱3']}])
         tree.nodes['T'].scenarios[0]['steps'][0]['Then'] = 'If ready, ' + then
         self.assertNotIn('T', scenario_checks.from_tree(tree))
         tree.nodes['D'].scenarios[0]['steps'][0]['Then'] = 'The "Help" dialog contains a heading named "Guide".'
@@ -176,6 +179,13 @@ class SourceBrowserTest(unittest.TestCase):
         from arcgen import checks, contract, scaffold
 
         tree = outcome_source()
+        examples = {
+            'assets': 'The active inventory contains only asset numbers 7 and 42. The retired inventory is empty.',
+            'library': 'The reading queue holds two editions of 预算 and one article titled 预算 / Q2, v2. An archive has its own copies.',
+        }
+        for sid, statement in examples.items():
+            tree.nodes['R'].children.append(sid)
+            tree.nodes[sid] = Requirement(sid, sid, statement, 'R', scenarios=[{'id':sid, 'steps':[{'Then':statement}]}])
         spec = free_scaffold.spec(tree)
         entries = spec['source_copy']
         cases = [('menu', "await expect(page.bySource('R:2@1')).toBeVisible(); await page.bySource('R:2@1').click()"),
@@ -188,7 +198,12 @@ class SourceBrowserTest(unittest.TestCase):
         cases.append(('M', "await page.getByRole('button', {name:'Save copy'}).click(); await page.reload()"))
         cases.append(('F', "await page.getByText('Submit revision', {exact:true}).click(); "
             "await expect(page.getByRole('button', {name:'Try again'})).toBeVisible(); await page.reload()"))
-        src = "import {test,expect,expectTextToken,expectExactText} from '../harness/acceptance_fixture.cjs';\n" + '\n'.join(
+        cases.append(('assets', "for (const [name, ids] of [['Active inventory', [7, 42]], ['Retired inventory', []]]) "
+            "await expectRecordSet(page.getByRole('list', {name, exact:true}), scope => scope.getByRole('listitem'), "
+            "item => item.getByRole('link'), ids)"))
+        cases.append(('library', "await expectRecordSet(page.getByRole('region', {name:'Reading queue',exact:true}), "
+            "scope => scope.getByRole('article'), item => item.getByRole('heading'), ['预算', '预算', '预算 / Q2, v2'])"))
+        src = "import {test,expect,expectTextToken,expectExactText,expectRecordSet} from '../harness/acceptance_fixture.cjs';\n" + '\n'.join(
             f"test('{case} mutation', async ({{page}}) => {{ await page.goto('/'); {body}; }});" for case, body in cases)
         compiled = source_locators.compile_test(src, entries, {})
         with TemporaryDirectory() as folder:
@@ -214,6 +229,16 @@ export default function HomePage(){
   const [rejected, setRejected] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
   return <main>
+  <ul aria-label="Active inventory">
+    <li aria-label="Batch"><a href="#first">42</a> Quantity 7</li>
+    <li aria-label="Batch"><a href="#second">7</a> Quantity 42</li>
+  </ul><ul aria-label="Retired inventory"/>
+  <section aria-labelledby="reading"><h2 id="reading">Reading queue</h2>
+    <article aria-label="Outline"><h2>预算 / Q2, v2</h2></article>
+    <article aria-label="Outline"><h2>预算</h2><small>First edition</small></article>
+    <article aria-label="Outline"><h2>预算</h2><small>Second edition</small></article></section>
+  <section aria-labelledby="archive"><h2 id="archive">Archive</h2>
+    <article aria-label="Outline"><h2>预算 / Q2, v2</h2></article></section>
   <button onClick={() => setDuplicate(true)}>Save copy</button>
   {duplicate && <div><p role="alert">Duplicate entry.</p></div>}
   <button onClick={() => setRejected(true)}><span>Submit revision</span></button>
@@ -245,11 +270,16 @@ export default function HomePage(){
             self.assertEqual(good['passed'], len(cases), good)
             for sid in ('D', 'P', 'Q', 'T'):
                 self.assertTrue(any(s.startswith('Source outcome') for s in good['tests'][sid+' mutation']['verified_source']))
+            for sid, count in [('assets', 2), ('library', 1)]:
+                verified = good['tests'][sid + ' mutation']['verified_source']
+                self.assertEqual(sum(s.startswith('record identities in ') for s in verified), count)
             self.assertIn('Visible feedback Revision rejected.', good['tests']['F mutation']['verified_source'])
             self.assertEqual(sum(k.startswith('arc-source') for k in good['tests']['menu mutation']['verified_source']), 2)
             self.assertTrue(all(t['verified_source'] for t in good['tests'].values()))
             self.assertTrue(any('source scope' in key for key in good['tests']['cell mutation']['verified_source']))
             page.write_text(happy.replace('R:2"', 'R:tmp"').replace('R:4"', 'R:2"').replace('R:tmp"', 'R:4"')
+                .replace('href="#first">42', 'href="#first">7')
+                .replace('<h2>预算 / Q2, v2</h2>', '<h2>预算</h2>', 1)
                 .replace('{uiText["R:text1"]}', '+12').replace('</span>\n    <span>', '</span><span>')
                 .replace('setOrigin(false); setDestination(true)', 'setDestination(true)')
                 .replace('alt="Guide"', 'alt=""').replace("['hill', '山']", "['hill']")
@@ -271,6 +301,8 @@ export default function HomePage(){
             self.assertIn('matched 2 elements', bad['errors'][bad['tests']['M mutation']['error']])
             self.assertIn('in the visible cell text', bad['errors'][bad['tests']['T mutation']['error']])
             self.assertIn('X17North', bad['errors'][bad['tests']['T mutation']['error']])
+            for sid in examples:
+                self.assertIn('one visible identity per record', bad['errors'][bad['tests'][sid+' mutation']['error']])
             self.assertIn('strict mode', json.dumps(bad['errors']))
             tree.nodes['M'].scenarios[0]['steps'][0]['Then'] = 'Duplicate entry. appears in both the dialog and summary.'
             page.write_text(happy.replace('<td>X29</td>', '<td>Other</td>').replace('<b>X17</b>', '<b>X17 X29</b>')

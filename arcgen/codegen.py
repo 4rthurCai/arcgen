@@ -62,17 +62,14 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   View details, Edit): <button onClick={() => navigate("/items/new")}>. Tests click page actions as buttons
   and menu entries as links. role="menuitem" only where the source calls the entry a menu item or declares it;
   on a link it removes the link role tests look for. Options in a picker, calendar or dialog (a city, a date,
-  a seat) are buttons named exactly by the option; when the button also shows a price or a code, set
-  aria-label to the option alone (aria-label="2026-07-22" on a button showing "2026-07-22 ¥320").
+  a seat) use the option role and accessible name that the source assigns to that picker.
 - Text the requirements say is visibly displayed (the signed-in user's name, an item title, a count) is
   the whole text of its own element, e.g. <span>{user.name}</span>. Put avatar initials, icons and badges
   in SIBLING elements, never inside that element: tests match the exact text of one element.
 - A message the source describes without quoting it ("an empty-list message", "a missing-title alert") uses
   the description's own words in its text ("The list is empty", "Missing title"), not wording of your own.
-- A page that requirement steps name as a destination ("returns to Recipez", "Recipez list returns") has
-  a heading with exactly that word, spelled as in the source even if it looks misspelled. So does a page a
-  step says opens or appears by name ("Order confirmation opens", "Saved items page appears"): its <h1> is
-  exactly that name, not a sentence of your own such as "Your order is confirmed".
+- Preserve the destination's spelling and the visible state the scenario describes after navigation.
+  Use a heading when the source specifies one. A named list, tab or dialog keeps its own role.
 - State attributes use the exact value the source names: current=true means aria-current="true" (not
   "page"); current=page means aria-current="page". Toggles expose aria-pressed and disclosures
   aria-expanded as "true"/"false".
@@ -142,19 +139,16 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 How the graders run (these rules hold in every module)
 - All hidden tests run one after another against one server and one database that is never reset, and
   tests repeat their set-up steps (the same account may create the same record again). Never assume a
-  table is empty; scope lists, counts and carts to the acting user; keep every seeded account reusable.
-  When a user creates a record with the name of one they already have (an address alias, a list name) or
-  repeats an identical order, update and return the existing record instead of adding a second one, unless
-  the source says duplicates are rejected or allowed: two entries with one name fail every strict locator.
+  table is empty. Scope data to its specified owner and keep seeded accounts reusable.
+  Use the source's record identity, uniqueness scope and operation to decide whether to create, update
+  or reject. Independent creations may share a display name. Apply idempotency where the operation requires it.
 - Each test has 10 seconds for all its steps, and a missing element only shows as that timeout. No polling
   timers, artificial delays, long animations or slow debounces. A control a scenario uses is reachable at
   that step without opening anything the scenario does not open. When one scenario opens an entry directly
   ("Open Help and follow Contact") and another reaches it through a parent menu ("open Tools, then Help"),
   the entry is top-level and always visible, and opening the parent does not hide it.
-- Multi-step flows (a wizard, a checkout): every visitor, signed in or not, starts at step 1 with its
-  control shown. Advance only when the user activates the current step's declared control; never skip a
-  step and never complete one automatically from defaults or saved data. "Continue if that step is not
-  already active" changes nothing: no later step is ever active in advance.
+- In multi-step flows, derive the active step from the scenario's starting state and saved progress.
+  Implement the specified transitions for new, resumed and completed records.
 - Until a list's first fetch finishes, render neither its region, its count nor its empty message (a test
   may read 0). An empty named region keeps a minimum height, because an element with no size is hidden.
 - Whatever opens on hover also opens on keyboard focus and stays reachable with Tab. Keyboard steps are
@@ -185,13 +179,9 @@ How the graders run (these rules hold in every module)
   after a reload; a successful flow ends on the page the scenario names.
 - Render only what the source names: no extra copy of a control just in case, and navigation that only a
   screenshot shows is plain text unless the source gives it behaviour. Never give one element another
-  element's name through aria-label. A native <option>'s value equals its label.
-- Tests open only the home page by URL and reach every other page by clicking visible links, buttons and
-  tabs, often by the exact name of a page or record, so every page and record a scenario uses is reachable
-  by clicking from the home page. When a scenario starts on the home page and opens a page or record by its
-  name alone ("opens the Issues page", "opens the visible Fix login request") without naming the links on the
-  way, the home page shows a link with exactly that name (a heading or plain text does not count), e.g. in
-  <section aria-label="Quick links">, one link per name, unless the home page already shows one.
+  element's name through aria-label. Preserve each option's visible label and any stored value the source gives.
+- Provide each navigation path the source describes. Direct entry and reload must restore the specified view
+  when the scenario uses a URL. When a flow starts at home, expose its entry through the intended navigation.
 - Show what the source asks for and little more. Tests often look for a word anywhere on the page (/merged/i)
   and fail when it appears in two elements: no summaries, history lines, helper sentences or extra labels that
   repeat a status or key word already shown. This removes text only; it never turns a link or button into text.

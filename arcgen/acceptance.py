@@ -15,8 +15,8 @@ PROMPT = '''Write executable Playwright acceptance tests from the source scenari
 Return only TypeScript. Import {test, expect} from '../harness/acceptance_fixture.cjs'; no other imports.
 Exactly one test per assigned scenario, title starts with its scenario ID and a space. Execute EVERY
 Given/When/Then, including UI-created prerequisites, via real browser actions; use test.step with the source
-step ID and Given/When/Then text. Helpers stay in this file. Start each test with page.goto('/') and never goto another
-URL: reach every other page by clicking visible links, buttons and tabs, as graders do.
+step ID and Given/When/Then text. Helpers stay in this file. Start at '/' by default. Use a direct local URL
+when the source explicitly tests direct entry or a deep link. Follow specified UI actions for other navigation.
 Use the source's literal values for UI-created entities, as graders do: all tests share one database and
 repeat their set-up, so the same account may create the same record again. Existing Given accounts/data
 are already seeded by the app.
@@ -26,12 +26,20 @@ passage describes this location, especially in shared navigation helpers. For vi
 import expectExactText from the same fixture and use await expectExactText(theVisibleValueElement, sourceText("ID")).
 When the source requires an identifier independently readable in a table cell or record, import expectTextToken
 and use await expectTextToken(theContainingCellOrRecord, expectedIdentifier) with the scenario data. Check the
-containing cell, even when a nested span holds the identifier. For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
+containing cell, even when a nested span holds the identifier.
+When the source specifies the entire membership of a collection, import expectRecordSet from the same fixture.
+Use await expectRecordSet(collection, scope => <record locator in scope>, record => <identity locator in record>,
+expectedValues) at the scene where that set is required. Use the source's actual collection and record roles,
+including lists or cards. The helper compares whole visible identity values and preserves multiplicity.
+Wait for the specified ready or empty state if results load asynchronously. Assert order separately only when
+required. For partial examples, assert just those records.
+For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with exactly getByRole(x, {name, exact:true}), as graders do (a "Password"(role=textbox)
 field too), never by label, placeholder or text. Without a declared role, an entry in a navigation landmark, menu
 or dropdown that opens a page is a link, every other control (Add item, View details, a record's actions) is a
 button even if it opens a page, and a field is getByLabel. Use role menuitem only where the source calls the
-entry a menu item; an option in a picker or dialog is a button. Records the source names by a pattern ("Record
+entry a menu item. For a picker use the control type described by its source, selecting native options by
+visible label unless the scenario specifies a stored value. Records the source names by a pattern ("Record
 <identity>") are located by that name, never by their text alone. A phrase a Then says is shown, quoted or not,
 is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from the scenario data, scope item controls inside the named item. The same name often appears twice: a
 banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
@@ -54,9 +62,8 @@ For a rejected change, assert the stated error in the relevant form before leavi
 original state after any required reload or sign-in. Preserve all inputs in a duplicate-field scenario,
 including other fields that also collide. For a status change, create the specified record, act on that
 record, and check the status of the same record after reload. Use the exact scenario date and identity.
-When a step names the page or list a flow returns to ("returns to Recipez", "Recipez list returns"), or a
-page that opens or appears by name ("Order confirmation opens"), assert that page's visible heading with exactly
-that name as the source spells it, even if it looks misspelled.
+When a step names the page or list reached by navigation, verify the destination using the visible heading
+or landmark specified by the source and preserve its spelling.
 Each test has 10 seconds, one worker, zero retries, fresh browser context; the database is fresh per
 suite, not per test.
 Clock from source is installed by the fixture. Shared database means each test must create its own mutable

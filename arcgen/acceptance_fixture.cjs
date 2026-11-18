@@ -1,5 +1,5 @@
 const {test: base, expect} = require('@playwright/test');
-const {verifyOutcomes, textToken} = require('./scenario_fixture.cjs');
+const {verifyOutcomes, textToken, expectRecordSet: assertRecordSet} = require('./scenario_fixture.cjs');
 
 // Name collisions that make graders' strict locators find two elements; checked on the final page and before
 // every action, since intermediate pages (a form the test leaves) count too.
@@ -48,12 +48,17 @@ async function sharedNames(page) {
     const items = '[role=row][aria-label],[role=listitem][aria-label],[role=article][aria-label],article[aria-label],' +
       'tr[aria-label],li[aria-label]';
     const role = element => element.getAttribute('role') || ({TR: 'row', LI: 'listitem'})[element.tagName] || 'article';
-    const seen = new Set();
+    const collections = 'table,ul,ol,menu,dialog,[role=table],[role=grid],[role=treegrid],[role=list],[role=feed],' +
+      'section[aria-label],section[aria-labelledby],[role=region],[role=dialog]';
+    const seen = new Map();
     for (const element of document.querySelectorAll(items)) {
       if (!element.getClientRects().length) continue;
-      const key = role(element) + ':' + clean(element.getAttribute('aria-label')).toLowerCase();
-      if (seen.has(key)) found.push(clean(element.getAttribute('aria-label')) + ' (two items)');
-      seen.add(key);
+      const key = JSON.stringify([role(element), clean(element.getAttribute('aria-label')), clean(element.innerText)]);
+      const owner = element.parentElement?.closest(collections);
+      const names = seen.get(owner) || new Set();
+      if (names.has(key)) found.push(clean(element.getAttribute('aria-label')) + ' (two items)');
+      names.add(key);
+      seen.set(owner, names);
     }
     const named = items + ',[role=region][aria-label],section[aria-label],[role=dialog][aria-label]';
     const containersOf = new Map();
@@ -149,6 +154,11 @@ async function expectTextToken(target, value) {
   target.page()[VERIFIED]?.add('text token ' + target.toString() + ' = ' + JSON.stringify(token));
 }
 
+async function expectRecordSet(collection, recordsIn, identityIn, expected) {
+  await assertRecordSet(collection, recordsIn, identityIn, expected);
+  collection.page()[VERIFIED]?.add('record identities in ' + collection.toString() + ' = ' + JSON.stringify(expected));
+}
+
 const test = base.extend({
   evidence: [async ({page}, use, info) => {
     const earlier = new Map();
@@ -180,8 +190,8 @@ const test = base.extend({
         .map(([name, path]) => `${name} (on ${path})`)];
       if (shared.length) throw new Error('Strict-mode hazard on a page this test acted on: a link and a button share ' +
         'a name in one section, a header control repeats a page control, a field label equals a container ' +
-        'aria-label, two items share a name, or one container holds two regions with one name. Graders locating ' +
-        'by role and name find two elements. Keep one element per name. Names: ' + shared.slice(0, 5).join(' | '));
+        'aria-label, one collection contains indistinguishable named items, or one container holds two regions ' +
+        'with one name. Check these elements against the source and its intended scope. Names: ' + shared.slice(0, 5).join(' | '));
     }
     if (info.status !== 'passed') {
       await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
@@ -196,4 +206,4 @@ const test = base.extend({
     await verifyOutcomes(page, checks, use, info, page[VERIFIED], BEFORE_ACTION);
   }, {auto: true, timeout: 10000}]
 });
-module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken};
+module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken, expectRecordSet};

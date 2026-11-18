@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-18 generalization round. Trace earlier changes to the requirement extractor, app and test
+prompts, and browser fixture. Check that a destination phrase cannot invent a heading and that record
+identity, duplicate handling, navigation and saved progress follow the source. Verify stable explicit
+role/name IDs across the six Lite packs and exercise collection assertions on unrelated production
+pages with numeric and multilingual identities. Use offline validation only.
+
 2026-11-18 platform comparison: de8488b9a544 used f62f87c (99/142, score 86.68). All 142 tests
 match the earlier export by file and title. Three recovered, 40 regressed and three failed both runs.
 Tighten source-derived acceptance for the two failures with concrete Playwright messages: ambiguous
