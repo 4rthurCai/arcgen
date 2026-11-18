@@ -2153,3 +2153,18 @@ Validation: all 240 offline tests passed in 133 s with Node 24 and Chromium. The
 passed 8/8 scenarios on the working app and 0/8 after controlled mutations. The four new cases caught
 an image missing its accessible name, a fare with correct text only outside its region, a selector
 that failed on the second input, and an error message already visible before submission.
+
+## Full 12306 falls to 69.7% (2026-11-18)
+
+The platform card for [run de8488b9a544](https://arc-bench.com/runs/de8488b9a544) shows
+score 86.68, 69.7% tests, 65.6% features, 253m 41s,
+25.703M tokens and 4.4894 CNY. Using the full task's 142 tests and 93 features, the two displayed
+percentages uniquely resolve to 99/142 tests and 61/93 features. Compared with run `4880d315994d`,
+that is 37 fewer passes, 26 fewer implemented features, 8m 41s longer and 3.1549 CNY less.
+At least 37 previously passing cases failed this time. If any of the six previous failures now pass,
+the number of newly failing cases is correspondingly higher, up to 43.
+
+The user supplied the run ID. The results endpoint requires a signed-in session (HTTP 401 on an
+unauthenticated GET). Package attribution and the distribution of newly failing cases are pending
+the new export. Each compilation writes its own scaffold and generates a new app. Repair snapshots
+are local to that run. The agent does not start with the app that scored 136/142.

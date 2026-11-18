@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-18 platform comparison: full 12306 run de8488b9a544 shows 69.7% (99/142) and score 86.68.
+Use 4880d315994d (136/142) as the comparison. Identify the upload and compare scenario IDs in
+the new export before attributing regressions to an agent revision. The card has neither detail.
+
 2026-11-18 correctness round: derive independent browser assertions from explicit scenario outcomes.
 Check named children, complete formatted values, repeated selection and visible feedback, including
 before a page transition. Verify with mutations of a production build. No paid runs this round.
