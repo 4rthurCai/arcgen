@@ -1,4 +1,5 @@
 const {test: base, expect} = require('@playwright/test');
+const {verifyOutcomes} = require('./scenario_fixture.cjs');
 
 // Name collisions that make graders' strict locators find two elements; checked on the final page and before
 // every action, since intermediate pages (a form the test leaves) count too.
@@ -71,8 +72,9 @@ async function sharedNames(page) {
 
 const ACTIONS = ['click', 'dblclick', 'tap', 'hover', 'fill', 'type', 'pressSequentially', 'press', 'check',
   'uncheck', 'setChecked', 'selectOption'];
-const scopeBindings = process.env.ARC_SOURCE_BINDINGS ? JSON.parse(
-  require('node:fs').readFileSync(process.env.ARC_SOURCE_BINDINGS, 'utf8')) : [];
+const bindings = process.env.ARC_SOURCE_BINDINGS ? JSON.parse(
+  require('node:fs').readFileSync(process.env.ARC_SOURCE_BINDINGS, 'utf8')) : {};
+const scopeBindings = Array.isArray(bindings) ? bindings : bindings.scopes || [];
 
 async function observeScopes(page, verified) {
   // A closed menu proves nothing. Record each binding once per scenario when the real DOM exposes it.
@@ -99,8 +101,9 @@ function watchActions(page) {
     if (typeof original !== 'function') continue;
     proto[name] = async function (...args) {
       const check = this.page()[BEFORE_ACTION];
-      if (check) await check();
+      const after = check && await check(this, name, args[0]);
       const result = await original.apply(this, args);
+      if (after) after();
       recordLocator(this);
       return result;
     };
@@ -188,6 +191,11 @@ const test = base.extend({
       await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
         url:page.url(), aria:aria.slice(0,16000), consoleErrors:[...new Set(consoleErrors)], apiErrors})});
     }
-  }, {auto:true, timeout:5000}]
+  }, {auto:true, timeout:5000}],
+  // The evidence fixture starts first and tears down last, so a source assertion failure retains the page.
+  sourceOutcomes: [async ({page, evidence}, use, info) => {
+    const checks = bindings.scenarios?.[info.title.split(/\s+/)[0]] || [];
+    await verifyOutcomes(page, checks, use, info, page[VERIFIED], BEFORE_ACTION);
+  }, {auto: true, timeout: 10000}]
 });
 module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken};

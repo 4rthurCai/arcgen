@@ -2125,3 +2125,31 @@ The passing controls narrow the investigation. They cannot identify the exact op
 For the two booking failures the passing controls exercise the same entry paths. They make a missing
 dialog element or a detail inside the fare region better starting points than changing shared navigation.
 No app was regenerated and no paid run was started for this diagnosis.
+
+## Browser assertions derived from scenario outcomes (2026-11-18)
+
+The compiler now extracts a subset of explicit expectations from requirement descriptions and scenario
+steps. The build session and test writer get the same values. The Playwright fixture independently checks
+them by scenario ID, even if the generated test body only opens the page. No extra model call is required.
+
+- A scenario can require separate named children inside a visible container. Formatted monetary examples
+  are checked as complete strings in the named region when the scenario's label, numbers and currency
+  map to a unique source example. Ambiguous examples are skipped.
+- A repeatable choice can exercise two distinct literal inputs in succession, checking its heading or
+  visible label, a unique matching button or option, and the resulting field value each time.
+- A visible feedback message can be checked before navigation or reload. Where the source identifies a
+  trigger, the harness checks for feedback after that action. Pre-existing or hidden feedback alone
+  cannot satisfy a trigger-bound check. Confirmed outcomes enter the existing repair snapshot evidence.
+- Test writing now calls out competing uniqueness errors, form-local rejection before reload and
+  identity-preserving status changes. A feedback check establishes that the message appeared. Credential
+  preservation, refunds recorded against the right order, and persistence still need the scenario's other tests.
+
+Static extraction across the six Lite requirement packs produced checks for 19 scenarios on three tasks.
+Reading the full 12306 requirement text produced 53 checks across 49 scenarios, including at least one
+for each of the six previous timeouts. The formal suite was never run. Platform pass rate, cost and
+time for this change remain unmeasured.
+
+Validation: all 240 offline tests passed in 133 s with Node 24 and Chromium. The production fixture
+passed 8/8 scenarios on the working app and 0/8 after controlled mutations. The four new cases caught
+an image missing its accessible name, a fare with correct text only outside its region, a selector
+that failed on the second input, and an error message already visible before submission.

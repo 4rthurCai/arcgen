@@ -63,7 +63,7 @@ def run(output: Path, tree, steps: list[dict]) -> str:
     code, text = checks.build(output, timeout=300)
     if code:
         return "npm run build failed, so there is nothing to browse:\n" + text[-2500:]
-    for name in ("browse.cjs", "acceptance_fixture.cjs"):
+    for name in ("browse.cjs", "acceptance_fixture.cjs", "scenario_fixture.cjs"):
         shutil.copyfile(Path(__file__).with_name(name), harness / name)
     incoming, outgoing = harness / "browse-input.json", harness / "browse-result.json"
     stated = clock.extract(tree)

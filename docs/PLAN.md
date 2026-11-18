@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-18 correctness round: derive independent browser assertions from explicit scenario outcomes.
+Check named children, complete formatted values, repeated selection and visible feedback, including
+before a page transition. Verify with mutations of a production build. No paid runs this round.
+
 2026-11-18 platform baseline: full 12306 run `4880d315994d` used `agent-fbb4918.zip`. The platform
 export confirms 136/142 tests, 87/93 features, score 116.54, 245 min and 7.6443 CNY.
 Prioritize correctness. Compare each failure with passing controls and its source requirement (LOG).

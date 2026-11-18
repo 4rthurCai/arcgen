@@ -8,7 +8,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from arcgen import acceptance, browser_check, free_scaffold, source_copy, source_locators, wording
+from arcgen import acceptance, browser_check, free_scaffold, scenario_checks, source_copy, source_locators, wording
 from arcgen.agent_tools import Tools
 from arcgen.requirements import Requirement, Tree
 
@@ -21,7 +21,53 @@ def source():
         'steps': [{'Given': 'Use the code "(+12)".'}]}])})
 
 
+def outcome_source():
+    tree = source()
+    descriptions = [
+        ('D', '"Help"(role=dialog) displays its illustration and heading.',
+            'Open Help.', 'Help (dialog) displays Guide image/heading.'),
+        ('P', '"Options"(role=region) offers "Day pass ($4.50) 2 uses" and "Week pass ($11.00) 7 uses".',
+            'Inspect Options.', 'The "Options" region shows Day $4.50/2 uses and Week $11.00/7 uses.'),
+        ('Q', '"Location"(role=textbox) has a list headed "Matches" with "Hill (山)"(role=button).',
+            'Enter hill in Location, choose Hill (山), then repeat with 山 and choose the same suggestion.',
+            'Each query shows Matches and exactly one Hill (山) button; choosing it sets Location to canonical Hill.'),
+        ('F', '"Submit revision"(role=button) shows the error "Revision rejected." for an invalid revision.',
+            'Click Submit revision, then reload.', 'Revision rejected. appears; the previous revision remains after reload.')]
+    for sid, prose, when, then in descriptions:
+        tree.nodes['R'].children.append(sid)
+        tree.nodes[sid] = Requirement(sid, sid, prose, 'R', scenarios=[{'id':sid, 'steps':[{'When':when, 'Then':then}]}])
+    return tree
+
+
 class SourceCopyTest(unittest.TestCase):
+    def test_scenario_outcomes_keep_scope_format_and_query_order(self):
+        checks = scenario_checks.from_tree(outcome_source())
+        self.assertEqual(checks['D'], [{'scope': ['dialog', 'Help'], 'child': [role, 'Guide']} for role in ('img', 'heading')])
+        self.assertEqual(checks['P'], [{'scope': ['region', 'Options'], 'text': value}
+            for value in ('Day pass ($4.50) 2 uses', 'Week pass ($11.00) 7 uses')])
+        self.assertEqual(checks['Q'], [{'field':'Location', 'queries':['hill', '山'], 'choice':['button', 'Hill (山)'],
+            'label':'Matches', 'heading':True, 'selected':'Hill'}])
+        self.assertEqual(checks['F'], [{'message':'Revision rejected.', 'exact':True, 'after':['button','Submit revision']}])
+        tree = outcome_source()
+        tree.nodes['D'].scenarios[0]['steps'][0]['Then'] = 'The "Help" dialog contains a heading named "Guide".'
+        self.assertEqual(scenario_checks.from_tree(tree)['D'], checks['D'][1:])
+
+    def test_ambiguous_optional_and_intermediate_outcomes_are_not_enforced(self):
+        tree = outcome_source()
+        tree.nodes['D'].scenarios[0]['steps'] += [{'Then': 'The dialog closes.'}]
+        tree.nodes['P'].text += ' Another variant is "Day ticket ($4.50) 2 uses".'
+        tree.nodes['Q'].scenarios[0]['steps'][0]['Then'] += ' Then navigate to checkout.'
+        tree.nodes['F'].text = '"Archive"(role=region) appears when selected.'
+        tree.nodes['F'].scenarios[0]['steps'][0]['Then'] = 'Archive appears and contains a list.'
+        checks = scenario_checks.from_tree(tree)
+        self.assertEqual(list(checks), ['P'])
+        self.assertEqual([c['text'] for c in checks['P']], ['Week pass ($11.00) 7 uses'])
+        tree.nodes['P'].scenarios[0]['steps'][0]['Then'] = 'The "Options" region shows either Day $4.50 or Week $11.00.'
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+        tree.nodes['F'].text = '"Send {item}"(role=button) shows "Item sent.".'
+        tree.nodes['F'].scenarios[0]['steps'] = [{'When': 'Click Send {item}.', 'Then': 'Item sent. appears.'}]
+        self.assertEqual(scenario_checks.from_tree(tree)['F'], [{'message':'Item sent.', 'exact':True}])
+
     def test_location_disambiguates_two_legitimate_spellings(self):
         entries = source_copy.catalog(source())
         compile_test = lambda s: source_locators.compile_test(s, entries, {'S': 'Open My Items.'})
@@ -114,7 +160,7 @@ class SourceBrowserTest(unittest.TestCase):
         import shutil
         from arcgen import checks, contract, scaffold
 
-        tree = source()
+        tree = outcome_source()
         spec = free_scaffold.spec(tree)
         entries = spec['source_copy']
         cases = [('menu', "await expect(page.bySource('R:2@1')).toBeVisible(); await page.bySource('R:2@1').click()"),
@@ -122,6 +168,10 @@ class SourceBrowserTest(unittest.TestCase):
             ('cell', "await expectTextToken(page.getByRole('cell'), 'Q42')"),
             ('picker', "await page.getByRole('button', {name:'From'}).click(); "
                 "await page.getByRole('button', {name:'To',exact:true}).click(); await page.bySource('R:5').click()")]
+        # Deliberately weak authored tests: only the compiler checks each scenario's detailed postcondition.
+        cases.extend((sid, "await expect(page.getByRole('main')).toBeVisible()") for sid in ('D', 'P', 'Q'))
+        cases.append(('F', "await page.getByText('Submit revision', {exact:true}).click(); "
+            "await expect(page.getByRole('button', {name:'Try again'})).toBeVisible(); await page.reload()"))
         src = "import {test,expect,expectTextToken,expectExactText} from '../harness/acceptance_fixture.cjs';\n" + '\n'.join(
             f"test('{case} mutation', async ({{page}}) => {{ await page.goto('/'); {body}; }});" for case, body in cases)
         compiled = source_locators.compile_test(src, entries, {})
@@ -144,7 +194,15 @@ import {uiText} from "../lib/source-copy";
 export default function HomePage(){
   const [origin, setOrigin] = useState(false);
   const [destination, setDestination] = useState(false);
+  const [query, setQuery] = useState('');
+  const [rejected, setRejected] = useState(false);
   return <main>
+  <button onClick={() => setRejected(true)}><span>Submit revision</span></button>
+  {rejected && <><p>Revision rejected.</p><button>Try again</button></>}
+  <div role="dialog" aria-label="Help"><h2>Guide</h2><img alt="Guide" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="/></div>
+  <section aria-label="Options"><p>Day pass ($4.50) 2 uses</p><p>Week pass ($11.00) 7 uses</p></section>
+  <label>Location<input value={query} onChange={e => setQuery(e.target.value)}/></label>
+  {['hill', '山'].includes(query) && <div><h3>Matches</h3><button onClick={() => setQuery('Hill')}>Hill (山)</button></div>}
   <nav aria-label="Account"><a href="#details">{uiText["R:2"]}</a></nav>
   <nav aria-label="Quick list"><a href="#quick">{uiText["R:4"]}</a></nav>
   <output>{uiText["R:text1"]}</output>
@@ -160,14 +218,28 @@ export default function HomePage(){
             self.assertEqual(checked['statuses']['R:2'], 'present', checked)
             acceptance.suite(out)['mutate.spec.ts'] = compiled
             good = acceptance.run(out, tree, 'good')
-            self.assertEqual(good['passed'], 4, good)
+            self.assertEqual(good['passed'], len(cases), good)
+            for sid in ('D', 'P', 'Q'):
+                self.assertTrue(any(s.startswith('Source outcome') for s in good['tests'][sid+' mutation']['verified_source']))
+            self.assertIn('Visible feedback Revision rejected.', good['tests']['F mutation']['verified_source'])
             self.assertEqual(sum(k.startswith('arc-source') for k in good['tests']['menu mutation']['verified_source']), 2)
             self.assertTrue(all(t['verified_source'] for t in good['tests'].values()))
             self.assertTrue(any('source scope' in key for key in good['tests']['cell mutation']['verified_source']))
             page.write_text(happy.replace('R:2"', 'R:tmp"').replace('R:4"', 'R:2"').replace('R:tmp"', 'R:4"')
                 .replace('{uiText["R:text1"]}', '+12').replace('</span>\n    <span>', '</span><span>')
-                .replace('setOrigin(false); setDestination(true)', 'setDestination(true)'))
+                .replace('setOrigin(false); setDestination(true)', 'setDestination(true)')
+                .replace('alt="Guide"', 'alt=""').replace("['hill', '山']", "['hill']")
+                .replace('<p>Revision rejected.</p>', '<p hidden>Revision rejected.</p>')
+                .replace('<button onClick={() => setRejected(true)}>', '<p>Revision rejected.</p><button onClick={() => setRejected(true)}>')
+                .replace('Week pass ($11.00) 7 uses</p></section>', 'Week pass ($11) 7 uses</p></section><p>Week pass ($11.00) 7 uses</p>'))
             bad = acceptance.run(out, tree, 'mutated')
-            self.assertEqual((bad['passed'], bad['total']), (0, 4), bad)
-            self.assertTrue(Tools._verified(good).isdisjoint(Tools._verified(bad)))
+            self.assertEqual((bad['passed'], bad['total']), (0, len(cases)), bad)
+            shared = Tools._verified(good) & Tools._verified(bad)
+            # A click on the button's child still submits. Its stale error must not count as new feedback.
+            self.assertFalse(any(key.startswith('Visible feedback') for _, key in shared))
+            matched = [key for _, key in shared if key.startswith('Source outcome')]
+            self.assertEqual(len(matched), 1, shared)
+            self.assertIn('Day pass', matched[0])
+            for sid in ('D', 'P', 'Q', 'F'):
+                self.assertIn('aria', bad['tests'][sid+' mutation'], bad)
             self.assertIn('strict mode', json.dumps(bad['errors']))

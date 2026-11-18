@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from arcgen import checks, clock, contract, llm, log, requirements, shell, source_copy, source_locators, vision
+from arcgen import checks, clock, contract, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -50,6 +50,10 @@ Explicit requirement role/name markers take priority over screenshot decoration.
 instance of a kind of element (a label chip "urgent"(role=button)) locates every instance of that kind. Do not copy decorative
 asterisks/colons into labels or impose a control type unsupported by either source.
 Do not invent requirements beyond the source; do not weaken source assertions to accommodate an app.
+For a rejected change, assert the stated error in the relevant form before leaving it, then check the
+original state after any required reload or sign-in. Preserve all inputs in a duplicate-field scenario,
+including other fields that also collide. For a status change, create the specified record, act on that
+record, and check the status of the same record after reload. Use the exact scenario date and identity.
 When a step names the page or list a flow returns to ("returns to Recipez", "Recipez list returns"), or a
 page that opens or appears by name ("Order confirmation opens"), assert that page's visible heading with exactly
 that name as the source spells it, even if it looks misspelled.
@@ -70,7 +74,8 @@ def setup(output):
     harness, e2e = output / '.arcgen/harness', output / '.arcgen/e2e'
     harness.mkdir(parents=True, exist_ok=True)
     e2e.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(Path(__file__).with_name('acceptance_fixture.cjs'), harness / 'acceptance_fixture.cjs')
+    for name in ('acceptance_fixture.cjs', 'scenario_fixture.cjs'):
+        shutil.copyfile(Path(__file__).with_name(name), harness / name)
     # 3 s action/expect timeouts: a missing element fails fast and names its locator; the local app answers in ms.
     (harness / 'acceptance.config.cjs').write_text("module.exports = {testDir:'../e2e', timeout:10000, "
         "expect:{timeout:3000}, workers:1, retries:0, fullyParallel:false, reporter:'json', "
@@ -237,7 +242,9 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             pairs = [p for p in contract.index(tree).values() if p['requirement'] in {n.id for n in nodes}]
             # A unit that cannot be split retries a broken stream once instead of losing its tests (local Lite REQ-2).
             count = llm.ask_text(system, f'Assigned group {group}; scenario IDs: {ids}\nExact contracts:\n'
-                + json.dumps(pairs, ensure_ascii=False), f'acceptance:{group}', validate, attempts=2,
+                + json.dumps(pairs, ensure_ascii=False)
+                + scenario_checks.instructions({sid: outcomes[sid] for sid in ids if sid in outcomes}),
+                f'acceptance:{group}', validate, attempts=2,
                 slow_retries=0 if len(owners) > 1 else 1)
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except llm.CapacityError as error:
@@ -261,6 +268,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
 
     log.info(f"writing acceptance tests: {len(groups)} units, {sum(len(n.scenarios) for n in tree.nodes.values())} "
         f"scenarios, {workers or 'all'} at a time")
+    outcomes = scenario_checks.from_tree(tree)
     result = dict(zip([name for name, _ in groups], parallel_map(logged, groups, workers)))
     report = {'groups': result, 'scenarios': sum(v['scenarios'] for v in result.values()),
         'listed': sum(v['listed'] for v in result.values()), 'seconds': round(time.monotonic() - started, 1)}
@@ -354,7 +362,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline):
     stated = clock.extract(tree)
     bindings = source_copy.browser_bindings(source_copy.catalog(tree))
     binding_file = output / '.arcgen/harness/source-bindings.json'
-    binding_file.write_text(json.dumps(bindings))
+    binding_file.write_text(json.dumps({'scopes': bindings, 'scenarios': scenario_checks.from_tree(tree)}))
     with checks.Server(output, f'acceptance-{serial}') as server:
         if not server.start(timeout=max(1,min(30,deadline-time.monotonic()))):
             return {'passed': 0, 'tests': {}, 'server_error': server.log_tail()}

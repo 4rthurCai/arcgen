@@ -1,0 +1,151 @@
+"""Compile explicit scenario postconditions that a generated test might only check in part."""
+
+import json
+import re
+
+from arcgen import contract
+
+# Only the last step's positive, observable UI state can be checked after the test body.
+NAME = r'[^"\n,;:.()]{1,80}?'
+SCOPE = r'(?:dialog|region|group|navigation|toolbar|menu|form)'
+PARENT = re.compile(rf'^(?:The )?"?({NAME})"?\s*(?:\((?:role=)?({SCOPE})\)|\s+({SCOPE}))'
+                    r'\s+(?:displays|shows|contains|includes)\s+(.+)$', re.I)
+CHILD_ROLES = {'image': 'img', 'heading': 'heading', 'button': 'button', 'link': 'link', 'tab': 'tab'}
+ROLE = '|'.join(CHILD_ROLES)
+SHARED_NAME = re.compile(rf'^"?({NAME})"?\s+({ROLE})\s*(?:/|and)\s*({ROLE})(?=,|;|\.|$)', re.I)
+NAMED_CHILD = re.compile(rf'^(?:an? |the )?({ROLE}) (?:named|called|labelled|labeled) ["“]([^"”\n]+)["”]$', re.I)
+QUOTED = re.compile(r'["“]([^"”\n]{1,180})["”]')
+MONEY = re.compile(r'[$€£¥￥₹]\s*\d')
+WORDS = re.compile(r'\d+(?:\.\d+)?|[^\W\d_]+|[$€£¥￥₹%]', re.UNICODE)
+# Nothing here supplies a default field, role, query, item label, currency or literal display format.
+REPEAT = re.compile(rf'(?:Enter|Type) ("?[^,;\s]+"?) in (?:the )?"?({NAME})"?,\s*'
+    r'(?:choose|select) (.+?),\s*(?:then )?repeat with ("?[^,;\s]+"?) and (?:choose|select) the same suggestion\.?', re.I)
+EACH = re.compile(r'Each query shows (.+?) and exactly one (.+?) (button|option);\s*'
+    r'(?:choosing|selecting) it sets (.+?) to (?:canonical )?(.+?)\.?', re.I)
+LEAVES_STATE = re.compile(r'\b(?:after|before|then|until|navigate[sd]?|redirect(?:ed|s)?|return(?:s|ed)? to|reload(?:s|ed)?|close[sd]?)\b', re.I)
+APPEARS = re.compile(r'^(?:["“]([^"”]+)["”]|([A-Z][^\n;]{1,94}?))\s+appears\b')
+
+
+def _contains_tokens(literal, fragment):
+    """Allow abbreviated labels in a scenario only if its values occur in order in the quoted example."""
+    tokens = WORDS.findall(literal.casefold())
+    words = WORDS.findall(fragment.casefold())
+    if [w for w in tokens if w[0].isdigit()] != [w for w in words if w[0].isdigit()]:
+        return False
+    remaining = iter(tokens)
+    return all(word in remaining for word in words)
+
+
+def _scoped_checks(then, declared, description):
+    # A role-qualified container can give one visible name to multiple distinct child roles.
+    parent = None
+    content = ''
+    checks = []
+    if match := PARENT.match(then):
+        name, annotated, noun, content = match.groups()
+        role = (annotated or noun).lower()
+        if (name, role) not in declared:
+            return []
+        parent = [role, name]
+        positive = content.partition(';')[0].rstrip('.')
+        if re.search(r'\b(?:no|not|never|optional|either|or|may|might|unless|except|if|sometimes)\b', positive, re.I):
+            return []
+        if children := SHARED_NAME.match(positive):
+            child_name, first, second = children.groups()
+            checks.extend({'scope': parent, 'child': [CHILD_ROLES[r.lower()], child_name]}
+                          for r in dict.fromkeys((first, second)))
+        for clause in re.split(r',\s*(?:and\s+)?|\s+and\s+', positive):
+            if child := NAMED_CHILD.fullmatch(clause):
+                checks.append({'scope': parent, 'child': [CHILD_ROLES[child[1].lower()], child[2]]})
+    # Resolve a named region from the observed heading, then match each summarized amount against
+    # that requirement's quoted full examples. Ambiguous matches supply no assertion.
+    heading = re.match(r'^"?([^":;\n]+?):"? heading is visible[;.]*\s+the region\b', then, re.I)
+    if not parent and heading and (heading[1], 'region') in declared:
+        parent = ['region', heading[1]]
+        contents = re.search(r'\b(?:displays|shows|contains)\s+([^;]+)', then[heading.end():], re.I)
+        content = contents[1] if contents else ''
+    content = content.partition(';')[0]
+    if not parent or not MONEY.search(content) or re.search(r'\b(?:not|either|or|may|might|if|except|unless)\b', content, re.I):
+        return checks
+    examples = set(s for s in QUOTED.findall(description) if MONEY.search(s))
+    for fragment in re.split(r',\s+(?:and\s+)?|\s+and\s+', content):
+        if not MONEY.search(fragment):
+            continue
+        matches = [s for s in examples if _contains_tokens(s, fragment)]
+        if len(matches) == 1:
+            checks.append({'scope': parent, 'text': matches[0]})
+    return checks
+
+
+def _repeated_choice(when, then, declared, description):
+    action, outcome = REPEAT.fullmatch(when), EACH.fullmatch(then)
+    if not action or not outcome:
+        return []
+    first, field, option, second = action.groups()
+    title, expected_option, role, expected_field, selected = outcome.groups()
+    if (field != expected_field or option != expected_option or (field, 'textbox') not in declared
+            or (option, role) not in declared):
+        return []
+    if selected != option and not option.startswith(selected + ' (') and selected not in QUOTED.findall(description):
+        return []  # The tail may describe another outcome after the value.
+    heading = (title, 'heading') in declared or bool(re.search(
+        r'\b(?:headed|heading(?: named)?)\s+["“]' + re.escape(title) + r'["”]', description, re.I))
+    return [{'field': field, 'queries': [first.strip('"'), second.strip('"')], 'choice': [role, option],
+             'label': title, 'heading': heading, 'selected': selected}]
+
+
+def _messages(when, then, description, declared):
+    """A message explicitly named in the expected result can disappear before reload or navigation."""
+    quoted = set(QUOTED.findall(description))
+    messages = []
+    for clause in then.split(';'):
+        if re.search(r'\b(?:unless|only if|only when|sometimes|optionally)\b', clause, re.I):
+            continue
+        match = APPEARS.match(clause.strip())
+        if not match:
+            continue
+        literal = match[1] or match[2]
+        if any(c in literal for c in '{}<>') or any(name == literal for name, _ in declared):
+            # A named region can appear with an aria-label alone. A template needs its scenario data.
+            continue
+        introduced = r'\b(?:displays?|shows?|reads?|with)\s+' + re.escape(literal) + r'(?=\s|[,.;]|$)'
+        if match[1] or literal in quoted or (len(literal.split()) >= 2 and re.search(introduced, description)):
+            messages.append({'message': literal, 'exact': bool(match[1] or literal in quoted)})
+    if len(messages) == 1:
+        clicks = {name for name, role in declared if role == 'button' and not any(c in name for c in '{}<>') and re.search(
+            r'\b(?:click|submit|activate)(?: the)?\s+["“]?' + re.escape(name) + r'(?![\w-])', when, re.I)}
+        # With multiple actions, bind only a button explicitly said to display this particular message.
+        if len(clicks) > 1:
+            clicks = {m[1] for m in contract.PAIR.finditer(description) if m[1] in clicks and
+                m[2].lower() == 'button' and re.match(r'\s+(?:displays?|shows?)\s+["“]?'
+                    + re.escape(messages[0]['message']) + r'(?!\w)', description[m.end():], re.I)}
+        if len(clicks) == 1:
+            messages[0]['after'] = ['button', clicks.pop()]
+    return messages
+
+
+def from_tree(tree):
+    result = {}
+    for node in tree.nodes.values():
+        declared = {(name, role.lower()) for name, role in contract.PAIR.findall(node.text)}
+        for scenario in node.scenarios:
+            steps = scenario.get('steps') or []
+            if not steps or not scenario.get('id'):
+                continue
+            step = {k.lower(): ' '.join(str(v).split()) for k, v in steps[-1].items() if k.lower() in ('when', 'then')}
+            when, then = step.get('when', ''), step.get('then', '')
+            checks = _messages(when, then, node.text, declared) if len(steps) == 1 else []
+            if then and not LEAVES_STATE.search(then):
+                checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
+            if checks:
+                result[scenario['id']] = checks
+    return result
+
+
+def instructions(checks):
+    if not checks:
+        return ''
+    return ('\nSource-derived browser checks. Show the specified feedback during its scenario, even if a later '
+            'action leaves the page. At the final state keep each child role or complete visible string inside '
+            'its declared container. For repeated selection the same field must support '
+            'every query after its previous selection.\n' + json.dumps(checks, ensure_ascii=False))
