@@ -2,19 +2,24 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-18 platform baseline: full 12306 run `4880d315994d` scored 116.54 with 95.8% of tests
+(136/142), 93.5% of features, 245 min and 7.6443 CNY. The user ran the preceding package.
+Verify its archive and the six failing scenarios against the run details, then use this result to
+compare the timing changes in 1a8a816. The run card supplies only aggregate measurements.
+
 2026-11-17 timing round: compare future 12306 runs on our own key with the 205 min baseline. Reuse the last
 complete suite on an unchanged revision and measure foreground model, tool and test time for build and repair.
 Validate offline with Chromium. The user runs the platform. The two agents use different keys.
 
 2026-11-17 round: use source IDs for exact app/test wording, verify scoped controls and raw DOM text in
-Chromium, and retain those observations when selecting repair snapshots. The latest measured full 12306 run
-is 3624c76 (85/142, 7.60 CNY). Compare the new package on the platform when the user runs it. See LOG.
+Chromium, and retain those observations when selecting repair snapshots. The baseline before these
+changes was 3624c76 (85/142, 7.60 CNY). See LOG.
 
 Goal: a broadly high score on all six full tasks (the overall board scores one submission over all of them),
 from general rules and deterministic checks, never from task-specific test suites. The user runs the
 platform; each result is read via the run APIs, compared with cirno's best run on the same task, and logged.
 
-Platform state (full tasks, `dist/` keeps the newest package and the latest platform-verified package, 3624c76):
+Platform state (full tasks, `dist/` keeps the newest package and the last verified archive):
 
 | Package | Task | Passed | CNY | Min | Main loss |
 |---|---|---:|---:|---:|---|
@@ -26,6 +31,8 @@ Platform state (full tasks, `dist/` keeps the newest package and the latest plat
 | e74544e | ctrip | 127/152 | 7.98 | 97 | best so far; repair drifted 121 -> 91 and stalled; 12 failures our own tests missed |
 | ba6ebf8 | 12306 | 0/142 | - | 35 | spec reply cut off three times on a slow endpoint; run ended with the template |
 | 0305649 | 12306 | 0/142 | 3.83 | 267 | slow proxy; build wrote 16 backend routes, then the 240-min deadline left every frontend file a stub |
+| 3624c76 | 12306 | 85/142 | 7.60 | 205 | renamed passenger menu link and joined text in search results |
+| preceding package, SHA unconfirmed | 12306 | 136/142 | 7.6443 | 245 | six failures, case IDs pending |
 | cirno | ctrip / stackoverflow / prestashop | 148 / 65 / 81 | 5.9-6.3 | 87-92 | |
 
 Previous package 97ff152 (unmeasured) added, since 2877fa1:

@@ -2097,3 +2097,16 @@ key, and the local record of that run gives no count of redundant test requests 
   The historical 12306 run has no measured saving from this change. No paid model calls were made.
 
 Validation: all 238 offline tests passed in 94.3 s with Node 24 and Chromium enabled.
+
+## 12306 reaches 95.8% on the preceding package (2026-11-18)
+
+The user shared the platform card for [run 4880d315994d](https://arc-bench.com/runs/4880d315994d).
+It shows score 116.54, 95.8% tests, 93.5% features, 245m 0s, 55.974M tokens and 7.6443 CNY.
+For the 142-test full task the displayed rate corresponds to 136 passed and six failed. Compared with
+run 973b255a7582 this gives 51 more passes and 47.01 more score points, in 40 more minutes
+with about 0.04 CNY more spend. The same-evening cirno run previously used for comparison had 121 passes.
+An earlier cirno submission (37) reached 138/142 on its own key.
+
+The user identified the preceding package. The card contains no archive hash. Both the run details
+and execution log require a signed-in session. The six case IDs, cause of the extra time, and individual
+fixes responsible for the gain remain unverified. Treat this result as a baseline for 1a8a816.
