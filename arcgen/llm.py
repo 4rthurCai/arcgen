@@ -163,24 +163,42 @@ class ReasoningRejected(ModelError):
     """The provider rejects reasoning_content in assistant history."""
 
 
+def _usage_totals():
+    return {"calls": 0, "failed": 0, "prompt_tokens": 0, "completion_tokens": 0, "cached_prompt_tokens": 0,
+        "reasoning_tokens": 0, "seconds": 0.0, "first_token_seconds": 0.0, "stream_seconds": 0.0,
+        "provider_wait_seconds": 0.0}
+
+
 class Usage:
     def __init__(self) -> None:
         self.lock = threading.Lock()
-        self.totals = {"calls": 0, "failed": 0, "prompt_tokens": 0, "completion_tokens": 0,
-            "cached_prompt_tokens": 0, "reasoning_tokens": 0, "seconds": 0.0}
+        self.totals = _usage_totals()
 
-    def add(self, usage, seconds: float, failed: bool = False) -> None:
+    def add(self, usage, seconds: float, failed: bool = False, first_token_after=None) -> None:
         mine = _thread_totals()
         with self.lock:
             for totals in (self.totals, mine):
                 totals["calls"] += 1
                 totals["failed"] += int(failed)
                 totals["seconds"] += seconds
+                if first_token_after is not None:
+                    totals["first_token_seconds"] += first_token_after
+                    totals["stream_seconds"] += seconds - first_token_after
                 if usage is not None:
                     totals["prompt_tokens"] += getattr(usage, "prompt_tokens", 0) or 0
                     totals["completion_tokens"] += getattr(usage, "completion_tokens", 0) or 0
                     totals["cached_prompt_tokens"] += cached_tokens(usage)
                     totals["reasoning_tokens"] += reasoning_tokens(usage)
+
+
+def provider_wait(delay: float):
+    """A local RPM wait or retry backoff, outside the request duration."""
+    started = time.monotonic()
+    time.sleep(delay)
+    seconds = time.monotonic() - started
+    with USAGE.lock:
+        USAGE.totals["provider_wait_seconds"] += seconds
+        _thread_totals()["provider_wait_seconds"] += seconds
 
 
 # Per-thread totals: a loop's budget must not pay for background work (local sample run 32c8728: the single-agent
@@ -190,8 +208,7 @@ _THREAD = threading.local()
 
 def _thread_totals() -> dict:
     if not hasattr(_THREAD, "totals"):
-        _THREAD.totals = {"calls": 0, "failed": 0, "prompt_tokens": 0, "completion_tokens": 0,
-            "cached_prompt_tokens": 0, "reasoning_tokens": 0, "seconds": 0.0}
+        _THREAD.totals = _usage_totals()
     return _THREAD.totals
 
 
@@ -236,7 +253,7 @@ class RateLimit:
                     self.starts.append(now)
                     return
                 delay = 60 - (now - self.starts[0]) + 0.05
-            time.sleep(delay)
+            provider_wait(delay)
 
 
 RATE = RateLimit(REQUESTS_PER_MINUTE)
@@ -323,18 +340,17 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         log.record('model_retry', label=label, attempt=attempt, delay=round(delay, 1), seconds=round(seconds, 1),
             reason=reason, error=str(error)[:500] if error else None)
         log.info(f'{label}: {reason} after {seconds:.0f}s{_received(started, timing)}; retrying in {delay:.1f}s')
-        time.sleep(delay)
+        provider_wait(delay)
     if failure is not None:
         error = failure
+        USAGE.add(None, time.monotonic() - started, failed=True)
         bad_request = getattr(error, 'status_code', None) in {400, 422}
         if getattr(error, 'status_code', None) in {400, 413, 422} and re.search(
                 r'context[_ -](?:length|window)|prompt.{0,40}too long|too many input tokens', str(error), re.I):
-            USAGE.add(None, time.monotonic() - started, failed=True)
             log.record('model_error', label=label, error=str(error))
             raise ContextOverflow(f'{label}: {error}') from error
         if tools and bad_request and ('reasoning_content' in str(error).lower() or
                 any(word in str(error).lower() for word in ('tools', 'function calling', 'tool_choice'))):
-            USAGE.add(None, time.monotonic() - started, failed=True)
             kind = ReasoningRejected if 'reasoning_content' in str(error).lower() else ToolsUnsupported
             log.record('model_error', label=label, error=str(error))
             raise kind(str(error)) from error
@@ -353,7 +369,6 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
             _json_mode[model] = False
             return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking, effort)
-        USAGE.add(None, time.monotonic() - started, failed=True)
         log.record("model_error", label=label, error=str(error), **_timing(started, timing))
         log.info(f"model {label} failed after {time.monotonic() - started:.0f}s{_received(started, timing)}: "
             f"{log.one_line(error, 200)}")
@@ -363,7 +378,8 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             raise capacity from error
         raise ModelError(f"{label}: request failed: {error}") from error
     seconds = time.monotonic() - started
-    USAGE.add(response.usage, seconds)
+    first = timing.get('first')
+    USAGE.add(response.usage, seconds, first_token_after=first - started if first is not None else None)
     choice = response.choices[0] if response.choices else None
     usage = response.usage
     completion = getattr(usage, "completion_tokens", None)
@@ -372,7 +388,6 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         cached_prompt_tokens=cached_tokens(usage) if usage is not None else None,
         reasoning_tokens=reasoning_tokens(usage) if usage is not None else None,
         finish=getattr(choice, "finish_reason", None), **_timing(started, timing))
-    first = timing.get('first')
     speed = f" {completion / max(.1, started + seconds - first):.0f} tok/s" if first and completion else ""
     log.info(f"model {label} {seconds:.0f}s" + (f" (first token {first - started:.0f}s)" if first else "")
         + f" in {log.tokens(getattr(usage, 'prompt_tokens', 0))} (cached {log.tokens(cached_tokens(usage) if usage else 0)})"

@@ -82,6 +82,13 @@ flowchart TD
 原始 `textContent` 和标识符边界。全量运行丢失最佳版本的一项已验证记录就恢复该版本，即使通过总数上升。
 断言前的步骤失败也会造成记录缺失，可以在 `agent.json` 的 `history[].lost_source` 中定位。
 
+修复会话在同一版源码上再次请求全量测试时，直接返回上次完整运行的成绩和证据路径。
+源码变动、回滚、执行 shell、只跑部分场景或运行器出错后，下一次全量请求会实际执行。
+怀疑结果不稳定时可用 `run_tests(fresh=true)` 强制重跑。
+构建会话和修复会话的前台耗时分别写入 `report.json` 的 `stages.modules.timing` 和 `stages.agent.timing`。
+`seconds_by_activity` 记录首 token 等待、后续输出、其余模型请求、限速与退避、全量测试、选定测试和工具耗时。
+初次全量测试单独记入 `stages.acceptance_initial`。
+
 ### 会话 hook
 
 [hooks.py](../arcgen/hooks.py) 是进程内的 hook 引擎，事件模型取自 Claude Code、pi、Gemini CLI 和 opencode 的共同部分；

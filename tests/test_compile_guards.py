@@ -145,8 +145,10 @@ class LocalCacheBudgetTest(unittest.TestCase):
                 self.output = output
                 self.revision, self.serial, self.compactions, self.reverts = 0, 0, 0, 0
                 self.calls, self.history, self.disputed, self.dirty, self.partial = {}, [], 0, False, False
+                self.tool_seconds, self.test_seconds, self.reused_suites = {}, {'full': 0, 'selected': 0}, 0
                 self.latest, self.best_score, self.stalled, self.finished = {'passed': 0, 'total': 1}, 0, 0, False
             passed = lambda self: False
+            needs_full_test = lambda self: False
             snapshot = lambda self: {}
             digest = lambda self, value: value
             spill = lambda self, value: ''

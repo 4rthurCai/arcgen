@@ -2,9 +2,8 @@
 
 import json
 import re
-import time
 
-from arcgen import hook_rules, log
+from arcgen import hook_rules, llm, log
 from arcgen.agent_context import prune
 from arcgen.hooks import Context, Hooks
 
@@ -69,7 +68,8 @@ class TurnRunner:
         wait = CUT_OFF_WAIT_SECONDS * 2 ** (self.cut_offs - 2) if self.cut_offs > 1 else 0
         log.info(f'{self.phase} {step}: reply cut off ({self.cut_offs} in a row); '
             + (f'waiting {wait} s, then asking again' if wait else 'asking for smaller work'))
-        time.sleep(wait)
+        if wait:
+            llm.provider_wait(wait)
         return True
 
     def progress(self, step, minutes, used, spent, budget):

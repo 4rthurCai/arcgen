@@ -17,7 +17,9 @@ def cost(usage):
 REPAIR_RULES = """Repair the whole app using tools. Compiler-owned files are immutable. The UI tests are hidden from you, as the
 graders' tests are: you get each failure's error, the failing source step and the page at failure. Make the app
 match the source requirements, not a guess about a test's code. Prefer edit_file over
-write_file. Fix causes, not assertions. Read failure evidence and implicated source, then execute the UI tests.
+write_file. Start with the shared prerequisite of the largest failure group. Request independent reads together.
+After a narrow edit, use grep for a representative failing scenario when its outcome determines your next edit.
+Run a full checkpoint after a related group of fixes.
 Use run_tests without grep for a full-suite checkpoint; subset runs do not establish a new best version.
 Never add a second control with the same name beside an existing one to satisfy a test (graders use strict
 locators): change the existing control's role or name instead.
@@ -72,7 +74,8 @@ FREE_BUILD_RULES = """Build the complete application with tools; do not stop unt
 5. Call check before finish to compare the pages with the declared roles and names. The UI tests run
    automatically after you finish; they stay hidden.
 Write files with write_file or edit_file (they normalise forms and imports), one or two files per turn, each under
-about 400 lines. Use remember to keep cross-file decisions and next steps; notes survive context compaction."""
+about 400 lines. Request independent reads together. A small page and its already-planned route registration
+can share a turn. Use remember to keep cross-file decisions and next steps; notes survive context compaction."""
 FREE_BUILD_STEPS = 250
 # Generous: high-effort reasoning is billed as output, and a budget stop leaves stub modules.
 BUILD_CNY_PER_SCENARIO = .07
@@ -104,6 +107,24 @@ def _spent(start, assumed=0):
     used = {k:llm.thread_usage()[k]-v for k,v in start.items()}
     used['cached_prompt_tokens'] += assumed
     return used
+
+
+def _phase_time(phase, state, used, started):
+    """Non-overlapping wall time in the foreground session. Background test writers have their own usage."""
+    elapsed = time.monotonic() - started
+    first, stream = used.get('first_token_seconds', 0), used.get('stream_seconds', 0)
+    buckets = {'first_token': first, 'stream': stream,
+        'other_requests': max(0, used.get('seconds', 0) - first - stream),
+        'rate_limit_and_backoff': used.get('provider_wait_seconds', 0),
+        'full_tests': state.test_seconds['full'], 'selected_tests': state.test_seconds['selected'],
+        'other_tools': sum(state.tool_seconds.values())}
+    buckets['other'] = max(0, elapsed - sum(buckets.values()))
+    seconds = {name: round(value, 2) for name, value in buckets.items()}
+    log.info(f"{phase} wall time {elapsed:.0f}s: " + ", ".join(f"{k} {v:.0f}s" for k, v in seconds.items())
+        + f"; {state.reused_suites} repeated full suites reused")
+    return {'wall_seconds': round(elapsed, 2), 'seconds_by_activity': seconds,
+        'other_tools_by_name_seconds': {k: round(v, 2) for k, v in state.tool_seconds.items()},
+        'full_suites_reused': state.reused_suites}
 
 
 def _note(messages, notes):
@@ -209,7 +230,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             break
     reason = reason or 'step_limit'
     # Untested edits can never silently replace the best tested, buildable source snapshot.
-    if state.dirty or state.partial:
+    if state.needs_full_test():
         try:
             state.run_tests()
         except Exception:
@@ -224,10 +245,11 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     if state.passed():
         reason = 'passed'
     used = {k:llm.thread_usage()[k]-v for k,v in usage.items()}
+    timing = _phase_time('repair', state, used, started)
     log.info(f"repair ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s; tests "
         f"{initial.get('passed', 0)} -> {state.latest.get('passed', 0)} of {state.latest.get('total', initial.get('total', 0))}"
         f"{', best version restored' if restored else ''}; {cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; hooks {hooks.counts}")
-    report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'usage':used,
+    report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'timing':timing, 'usage':used,
         'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)),
         'budget_cny':budget, 'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
         'total':state.latest.get('total',initial.get('total',0)), 'disputes':state.disputed, 'restored':restored,
@@ -327,10 +349,11 @@ def build(output, spec, tree, descriptions, remaining):
             reason = 'model_finished'
             break
     left = state.placeholders()
+    timing = _phase_time('build', state, _spent(usage, assumed), started)
     log.info(f"build ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s, "
         f"{cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; placeholders left: {', '.join(left) or 'none'}; "
         f"hooks {hooks.counts}")
-    report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'files':len(targets) - len(left),
+    report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'timing':timing, 'files':len(targets) - len(left),
         'placeholders':left, 'estimated_cny':cost(_spent(usage, assumed)), 'budget_cny':budget,
         'usage':_spent(usage), 'assumed_cached_tokens':assumed,
         'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,

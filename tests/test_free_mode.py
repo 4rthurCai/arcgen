@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from arcgen import agent, contract, free_scaffold, llm, requirements, scaffold
+from arcgen import acceptance, agent, contract, free_scaffold, llm, requirements, scaffold
 from arcgen.agent_tools import Tools, schema
 from arcgen.requirements import Requirement, Tree
 
@@ -63,6 +63,16 @@ class FreeModeTest(unittest.TestCase):
         self.assertEqual(state.placeholders()[0], 'frontend/src/components/Layout.tsx')
         self.assertIn('shell', [tool['function']['name'] for tool in schema(self.spec)])
         self.assertNotIn('shell', [tool['function']['name'] for tool in schema(scaffold.EMPTY_SPEC)])
+
+    def test_shell_invalidates_test_reuse_even_for_changes_outside_src(self):
+        known = {'passed': 1, 'total': 1, 'tests': {'x': {'passed': True}}, 'exit': 0}
+        state = Tools(self.out, self.spec, self.tree, known, lambda: 1000)
+        with patch.object(acceptance, 'run', return_value=known) as runner:
+            state.shell('mkdir -p frontend/public; touch frontend/public/icon.svg')
+            state.run_tests()
+            self.assertTrue(runner.call_args.args[4])  # Vite copies public assets during the build
+            self.assertIn('Reused full suite', state.run_tests())
+            runner.assert_called_once()
 
     def test_shell_changes_to_compiler_files_are_restored_and_app_changes_dirty_the_tested_state(self):
         state = Tools(self.out, self.spec, self.tree, {'passed': 0, 'total': 0, 'tests': {}}, lambda: 1000)

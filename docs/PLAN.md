@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-17 timing round: compare future 12306 runs on our own key with the 205 min baseline. Reuse the last
+complete suite on an unchanged revision and measure foreground model, tool and test time for build and repair.
+Validate offline with Chromium. The user runs the platform. The two agents use different keys.
+
 2026-11-17 round: use source IDs for exact app/test wording, verify scoped controls and raw DOM text in
 Chromium, and retain those observations when selecting repair snapshots. The latest measured full 12306 run
 is 3624c76 (85/142, 7.60 CNY). Compare the new package on the platform when the user runs it. See LOG.
@@ -10,7 +14,7 @@ Goal: a broadly high score on all six full tasks (the overall board scores one s
 from general rules and deterministic checks, never from task-specific test suites. The user runs the
 platform; each result is read via the run APIs, compared with cirno's best run on the same task, and logged.
 
-Platform state (full tasks, `dist/` keeps the newest package and 4151db8):
+Platform state (full tasks, `dist/` keeps the newest package and the latest platform-verified package, 3624c76):
 
 | Package | Task | Passed | CNY | Min | Main loss |
 |---|---|---:|---:|---:|---|

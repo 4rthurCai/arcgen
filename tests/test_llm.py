@@ -217,6 +217,7 @@ class StreamTest(unittest.TestCase):
     def test_each_call_logs_queueing_apart_from_generation_speed(self):
         # Full 12306 2644969590b7: turns of 1.5-5 tok/s; the trace could not say whether they waited or generated slowly.
         usage = SimpleNamespace(prompt_tokens=100, completion_tokens=40, prompt_cache_hit_tokens=90)
+        before = llm.thread_usage()
         clock = iter([0.0, 12.0, 12.5, 14.0])  # request sent, first delta at 12 s, finished at 14 s
         stream = iter([chunk(content='a'), chunk(content='b'), chunk(finish='stop'), chunk(usage=usage)])
         with patch.object(llm, 'client', return_value=self.client([stream])), patch.object(llm, '_stream', {'s': True}), \
@@ -225,6 +226,9 @@ class StreamTest(unittest.TestCase):
             llm._complete([], 'build:7', json_mode=False)
         call = next(c.kwargs for c in record.call_args_list if c.args[0] == 'model_call')
         self.assertEqual((call['first_token_seconds'], call['received_chars']), (12.0, 2))
+        after = llm.thread_usage()
+        self.assertEqual(after['first_token_seconds'] - before['first_token_seconds'], 12.0)
+        self.assertEqual(after['stream_seconds'] - before['stream_seconds'], 2.0)
         self.assertIn('model build:7 14s (first token 12s) in 100 (cached 90) out 40 (reasoning 0) 20 tok/s stop',
             info.call_args.args[0])
 

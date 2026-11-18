@@ -2077,3 +2077,23 @@ Validation: 234 tests passed in 95.9 s with Node 24 and Chromium enabled. After 
 a repeatedly rejected binding and exercising both suggestion lists through real clicks, all 16 acceptance and
 source-copy tests passed in 34.8 s. The six Lite requirement packs loaded without model calls. The 12306 Lite
 source provided five explicit parent/child bindings. These counts measure checks, not benchmark performance.
+
+## Reuse complete test results and measure foreground time (2026-11-17)
+
+12306 took 205 min on our key. Building took 84 min over 142 steps. The platform comparison used another
+key, and the local record of that run gives no count of redundant test requests or breakdown of repair time.
+
+- The repair session reuses the last full Playwright result and its evidence for the same source revision,
+  including the initial acceptance result. Source edits, restores, shell commands and selected runs invalidate
+  reuse. A failed runner, an interrupted test or a full report missing listed tests also requires a real run.
+  `fresh=true` explicitly replays a suite on a new database. Cache hits do not promote a checkpoint or count
+  as stalled repairs.
+- Build and repair record wall time for the foreground session. Successful streams split at the first token.
+  Other requests, local throttling and retry sleeps, full and selected UI suites, other tools by name and the
+  remaining time each have their own totals. The initial suite has its own pipeline stage. The prompt encourages
+  grouping independent reads and trying a representative failing scenario before the next full checkpoint.
+- On a previously built Vite app with four reproducible Chromium failures, an explicit full replay took
+  13.777 s. Repeating the same request returned the same evidence in 0.000028 s without starting a second runner.
+  The historical 12306 run has no measured saving from this change. No paid model calls were made.
+
+Validation: all 238 offline tests passed in 94.3 s with Node 24 and Chromium enabled.

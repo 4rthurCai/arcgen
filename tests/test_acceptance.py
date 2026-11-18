@@ -14,6 +14,23 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_incomplete_browser_report_cannot_supply_a_full_result(self):
+        tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'Fixture', '', None)})
+        with TemporaryDirectory() as directory, patch.object(acceptance.checks, 'Server'), \
+                patch.object(acceptance, 'command', return_value=(0, '')):
+            output = Path(directory)
+            acceptance.setup(output)
+            (output / '.arcgen/acceptance-generation.json').write_text('{"listed": 2}')
+            for grep, status, error in [(None, 'passed', '1 of 2'), ('one', 'interrupted', 'did not finish'),
+                    ('one', 'passed', None)]:
+                raw = {'suites': [{'specs': [{'title': 'one', 'tests': [{'results': [{'status': status}]}]}]}]}
+                with self.subTest(grep=grep, status=status), patch.object(acceptance, '_take', return_value=json.dumps(raw)):
+                    result = acceptance._execute(output, tree, 'test', grep, False, 10)
+                    if error:
+                        self.assertIn(error, result['runner_error'])
+                    else:
+                        self.assertNotIn('runner_error', result)
+
     def test_source_screenshot_control_facts_reach_test_generator(self):
         tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Choice','Choose a mode.',None,
             images=[{'reference':'reference/choice.png'}],scenarios=[{'id':'FLOW-1'}])})

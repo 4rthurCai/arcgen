@@ -177,6 +177,31 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual((self.out/page).read_text(),'better')
         self.assertFalse((self.out/'frontend/src/components/a/Extra.tsx').exists())
 
+    def test_full_suite_reuse_requires_a_completed_run_at_the_current_revision(self):
+        known = {**result(4), 'exit': 1}
+        state = Tools(self.out, self.spec, self.tree, known, lambda: 1000)
+        broken = {**result(9), 'exit': 124, 'runner_error': 'interrupted'}
+        incomplete = Tools(self.out, self.spec, self.tree, broken, lambda: 1000)
+        with patch.object(acceptance, 'run', return_value=known):
+            incomplete.run_tests()
+            self.assertEqual(incomplete.best_score, known['passed'])
+        with patch.object(acceptance, 'run', side_effect=[known, known, known, broken, known, known]) as runner:
+            self.assertIn('Reused full suite', state.run_tests())  # initial acceptance is a full run
+            state.write_file('frontend/src/pages/A.tsx', 'updated')
+            state.run_tests()
+            self.assertEqual(runner.call_count, 1)
+            state.write_file('frontend/src/pages/A.tsx', 'updated')  # identical write preserves the evidence
+            previous = (state.serial, state.stalled, list(state.history), state.full_evidence)
+            self.assertIn('Reused full suite', state.run_tests())
+            self.assertEqual(previous, (state.serial, state.stalled, state.history, state.full_evidence))
+            state.run_tests('selected')
+            state.run_tests()  # selected evidence never substitutes for this full run
+            state.run_tests(fresh=True)
+            state.run_tests()  # retries the runner failure despite no edit
+            state.restore()
+            state.run_tests()  # test the restored files
+            self.assertEqual((runner.call_count, state.reused_suites), (6, 2))
+
     def test_subset_cannot_claim_full_pass_or_save_snapshot(self):
         with patch.object(acceptance,'run',return_value=result(10)):
             self.state.run_tests('selected')
@@ -482,16 +507,16 @@ class SingleAgentBuildTest(unittest.TestCase):
         writes = [calls(('write_file', {'path': path, 'content': 'implemented'})) for path in self.targets]
         script = [writes[0], cut, cut, cut] + writes[1:] + [calls(('finish', {'summary': 'built'}))]
         with patch.object(llm, '_complete', side_effect=script) as model, \
-                patch('arcgen.agent_turns.time.sleep') as sleep:
+                patch('arcgen.llm.time.sleep') as sleep:
             session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
         self.assertEqual((session['reason'], session['placeholders']), ('finished', []))
         self.assertEqual(session['cut_off_recoveries'], 3)
-        self.assertEqual([c.args[0] for c in sleep.call_args_list], [0, 30, 60])
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [30, 60])
         nudges = [m['content'] for m in session['messages'] if m['role'] == 'user' and 'did not arrive' in m['content']]
         self.assertEqual(len(nudges), 1)  # one request for smaller work per run of cut-offs
         self.assertIn('exactly one file per turn', nudges[0])
         self.assertTrue(all(c.kwargs['slow_retries'] == 0 for c in model.call_args_list))  # no slow retries inside a call
-        with patch.object(llm, '_complete', side_effect=[cut] * 8), patch('arcgen.agent_turns.time.sleep'):
+        with patch.object(llm, '_complete', side_effect=[cut] * 8), patch('arcgen.llm.time.sleep'):
             stopped = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
         self.assertEqual((stopped['reason'], stopped['cut_off_recoveries']), ('model_error', 6))
 

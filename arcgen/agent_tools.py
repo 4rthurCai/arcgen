@@ -3,6 +3,7 @@
 import fnmatch
 import json
 import re
+import time
 from pathlib import PurePosixPath
 
 from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, log, scaffold, seeds, shell, wording
@@ -13,7 +14,7 @@ PARAMS = {
     'search': ('Regex search readable source/test files; glob defaults to **/*.', {'pattern':'string', 'glob':'string'}, ['pattern']),
     'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
-    'run_tests': ('Fresh database, rebuild changed sources, run UI tests. Omit grep for full-suite score/checkpoint.', {'grep':'string'}, []),
+    'run_tests': ('Run UI tests on a fresh database. Omit grep for a full checkpoint. Repeated full requests reuse the last complete result for unchanged code; fresh=true reruns it to investigate flaky behavior.', {'grep':'string', 'fresh':'boolean'}, []),
     'check': ('Typecheck and deterministic role/label/interop/ARIA checks; static warnings can be false positives.', {}, []),
     'shell': ('Run a bash command in the app root (1 CPU, 2 GB; one heavy command at a time): npm run build, start the '
         'server on a free port with DATABASE_URL under .scratch/ and curl its API. Processes it starts stop when it '
@@ -61,10 +62,16 @@ REVERT_MARGIN = 2
 class Tools:
     def __init__(self, output, spec, tree, initial, remaining):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
-        self.initial = self.latest = self.best_result = initial
+        self.initial = self.latest = initial
+        self.best_result = {} if any(initial.get(k) for k in ('build_error', 'server_error', 'runner_error')) else initial
         self.dirty, self.partial, self.finished = False, False, False
         self.serial, self.stalled, self.spills, self.calls = 0, 0, 0, {}
         self.revision, self.compactions = 0, 0
+        self.full_revision = self.revision if self._reusable(initial) else None
+        self.reused_suites = 0
+        self._build_after_shell = False
+        self.test_seconds = {'full': 0.0, 'selected': 0.0}
+        self.tool_seconds = {}
         self.full_evidence, self.latest_evidence = None, None
         notes = self.output / '.arcgen/agent/notes.txt'
         self.notes = notes.read_text() if notes.is_file() else ''
@@ -74,7 +81,7 @@ class Tools:
         self.fixed = free_scaffold.fixed(scaffold.owned(spec)) if self.free else {}
         self.compiler = set(scaffold.owned(spec)) | {p for p in self.fixed if p.startswith(('frontend/src/', 'backend/src/'))}
         self.best = self.snapshot()
-        self.best_score = initial.get('passed', 0)
+        self.best_score = self.best_result.get('passed', 0)
 
     def path(self, relative, write=False):
         prefix = f'{self.output}/'
@@ -191,6 +198,9 @@ class Tools:
     def shell(self, command, timeout=None):
         if not self.free:
             raise ValueError('No shell in this mode')
+        # An arbitrary shell command can change generated assets even when the app sources compare equal.
+        self.full_revision = None
+        self._build_after_shell = True
         before = self.snapshot()
         result = shell.run(self.output, command, timeout)
         changed = [path for path, text in self.fixed.items()
@@ -226,11 +236,33 @@ class Tools:
                 notes.append(f'{path}: does not parse:\n{broken}')
         return notes
 
-    def run_tests(self, grep=None, automatic=False):
+    @staticmethod
+    def _reusable(result):
+        # Require a completed Playwright run, including its process exit and one result per listed test.
+        return (result.get('exit') in (0, 1) and bool(result.get('tests'))
+            and len(result['tests']) == result.get('total')
+            and not any(result.get(k) for k in ('build_error', 'server_error', 'runner_error')))
+
+    def run_tests(self, grep=None, automatic=False, fresh=False):
         """automatic: a run the auto_test hook started. It can set a new best, but its result says nothing about
         whether the session's own fixes work, so it never counts toward a stall."""
+        if not grep and not fresh and not self.dirty and not self.partial and self.full_revision == self.revision:
+            self.reused_suites += 1
+            if not self.full_evidence:
+                self.digest(self.latest)
+            message = (f"Reused full suite at revision {self.revision}: {self.latest['passed']} of {self.latest['total']} "
+                f"passed. Evidence: {self.full_evidence}. Edit the failing flow, or use fresh=true to verify timing.")
+            log.info(message)
+            return message
+        self.full_revision = None  # Subsets, infrastructure failures and reverts require a real full run next.
         self.serial += 1
-        result = acceptance.run(self.output, self.tree, self.serial, grep, self.dirty, max(1,min(acceptance.SUITE_SECONDS,self.remaining()-10)))
+        started = time.monotonic()
+        try:
+            result = acceptance.run(self.output, self.tree, self.serial, grep, self.dirty or self._build_after_shell,
+                max(1, min(acceptance.SUITE_SECONDS, self.remaining()-10)))
+        finally:
+            self.test_seconds['selected' if grep else 'full'] += time.monotonic() - started
+        self._build_after_shell = False
         self.dirty = bool(result.get('build_error'))
         self.partial = bool(grep)
         if not grep:  # only full-suite runs that fail to improve the best count as a stall
@@ -248,11 +280,13 @@ class Tools:
                 if lost:
                     return self._revert(result, lost)
                 score = result.get('passed', 0)
-                if score > self.best_score or (score == self.best_score and now > before):
+                if not self.best_result or score > self.best_score or (score == self.best_score and now > before):
                     self.best_score, self.best, self.best_result = score, self.snapshot(), result
                     self.stalled = 0
             if self._regressed(result):
                 return self._revert(result)
+            if self._reusable(result):
+                self.full_revision = self.revision
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':grep})
         return self.digest(result)
 
@@ -297,6 +331,8 @@ class Tools:
             return {**result, 'evidence': self.latest_evidence}
         lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. Full evidence per test (steps, aria "
                  f"snapshot at failure, console/API errors): {self.latest_evidence}"]
+        if result.get('runner_error'):
+            lines.append(f"Runner error (incomplete results): {str(result['runner_error'])[:1000]}")
         if result.get('server_log'):
             lines.append('Server log tail:\n' + result['server_log'][-800:])
         failing = [(name, test) for name, test in result['tests'].items() if not test.get('passed')]
@@ -322,9 +358,12 @@ class Tools:
         log.record('test_dispute', name=name, reason=reason)
         return {'disputed':self.disputed}
 
+    def needs_full_test(self):
+        return self.dirty or self.partial or self._build_after_shell
+
     def passed(self):
         tests = self.latest.get('tests', {})
-        return bool(tests) and not self.dirty and not self.partial and not self.latest.get('runner_error') and all(
+        return bool(tests) and not self.needs_full_test() and not self.latest.get('runner_error') and all(
             t['passed'] or name in self.disputed for name,t in tests.items())
 
     def finish(self, summary):
@@ -350,7 +389,7 @@ class Tools:
             'count': len(names), 'examples': names[:3]}
             for key, names in sorted(groups.items(), key=lambda item: -len(item[1]))[:6]]
         return json.dumps({'working_notes': self.notes, 'files': sorted(self.snapshot()),
-            'placeholders': self.placeholders(), 'untested_changes': self.dirty,
+            'placeholders': self.placeholders(), 'untested_changes': self.dirty or self._build_after_shell,
             'diagnostic_subset_since_full_suite': self.partial,
             'best_full_suite': {'passed': self.best_score, 'total': self.best_result.get('total', 0)},
             'latest_full_suite': {k: self.latest[k] for k in ('passed', 'total') if k in self.latest},
@@ -392,12 +431,16 @@ class Tools:
 
     def dispatch(self, name, args):
         self.calls[name] = self.calls.get(name, 0) + 1
+        started = time.monotonic()
         try:
             if name not in PARAMS:
                 raise ValueError('Unknown tool')
             value = getattr(self, name)(**args)
         except Exception as error:
             value = {'error':f'{type(error).__name__}: {error}'}
+        finally:
+            if name != 'run_tests' and name in PARAMS:
+                self.tool_seconds[name] = self.tool_seconds.get(name, 0) + time.monotonic() - started
         # A test digest or a file read stays inline up to DIGEST_CHARS; anything else long goes to a spill file
         # (spilling a 400-line read made full prestashop c2dbad5266ca page spill files in 127 reads).
         inline = name in ('run_tests', 'read_file', 'shell', 'browse') and isinstance(value, str) and len(value) <= DIGEST_CHARS

@@ -364,9 +364,12 @@ def _execute(output, tree, serial, grep, rebuild, deadline):
         report = _take(target)
         raw = json.loads(report) if report else {}
         result, errors = {}, {}
+        incomplete = []
         for spec in specs(raw):
             test = spec['tests'][0]
             last = (test.get('results') or [{}])[-1]
+            if last.get('status') not in ('passed', 'failed', 'timedOut'):
+                incomplete.append(spec['title'])
             entry = {'passed': last.get('status') == 'passed'}
             for attachment in last.get('attachments', []):
                 if attachment['name'] == 'verified-source':
@@ -382,7 +385,13 @@ def _execute(output, tree, serial, grep, rebuild, deadline):
             result[spec['title']] = entry
         summary = {'passed': sum(t['passed'] for t in result.values()), 'total': len(result),
             'tests': result, 'errors': errors, 'exit': code, 'server_log': server.log_tail() if code else ''}
-        if raw.get('errors') or not result:
-            summary['runner_error'] = raw.get('errors') or text[-4000:] or 'No tests executed'
+        generation = output / '.arcgen/acceptance-generation.json'
+        expected = json.loads(generation.read_text())['listed'] if not grep and generation.exists() else None
+        if raw.get('errors') or code not in (0, 1) or not result:
+            summary['runner_error'] = raw.get('errors') or text[-4000:] or f'Runner exited {code} without a complete report'
+        elif incomplete:
+            summary['runner_error'] = 'Tests did not finish: ' + ', '.join(incomplete[:8])
+        elif expected is not None and len(result) != expected:
+            summary['runner_error'] = f'Full report contains {len(result)} of {expected} listed tests'
         log.record('acceptance', serial=serial, grep=grep, passed=summary['passed'], total=len(result))
         return summary
