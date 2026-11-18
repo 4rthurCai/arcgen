@@ -2049,3 +2049,31 @@ Changes:
 - CONVENTIONS: a name the source spells two ways in two places keeps each spelling in its place; one suggestion
   list or dropdown is open at a time.
 229 offline tests, the Node scaffold test (with the plugin's cases) and the free dry scaffold pass.
+
+## Protect source wording in browser-tested repair checkpoints (2026-11-17)
+
+The 85/142 result above measured 3624c76. The following changes and the d286411 fixes have no new platform score.
+
+- In free mode the compiler writes a read-only TypeScript map of requirement IDs to original names and quoted
+  punctuation-sensitive literals. Test generation reads those values from the requirements independently.
+  Named containment clauses can locate an element inside its parent. A legacy role call with two source spellings
+  can use its named container, an immediately preceding click on a source navigation path, or an unambiguous
+  scenario spelling. An unresolved literal call goes back to the test author for a source ID.
+- The fixture records successful source-bound actions, visibility assertions, exact DOM text and identifier
+  boundary checks, including the successful prefix of a later failing test. It also observes explicit named
+  parent/child pairs before actions and at the end of a scenario. The free JSX scanner resolves imports of the
+  generated map, and its unused entries do not satisfy the source coverage check.
+- Only a full suite promotes a repair checkpoint. A candidate that cannot reproduce a previously confirmed
+  source observation from the best checkpoint restores that checkpoint even if more scenarios passed.
+  An unrelated earlier failure can also prevent a later check from being reached. The report lists the lost
+  observations so the session can diagnose the cause. Never-visited states have no such protection.
+- Offline validation uses a production Vite build and Chromium. The clean app passes four scenarios. Mutations
+  swap differently capitalized links between menus, remove parentheses, glue an identifier to the next field,
+  and leave a second identical candidate visible. All four scenarios fail as expected. A separate checkpoint
+  test confirms that a higher total score and a selected test run cannot promote the broken version.
+- No paid model run. Platform pass rate, elapsed time and cost for this package are unmeasured.
+
+Validation: 234 tests passed in 95.9 s with Node 24 and Chromium enabled. After adding per-scenario recovery for
+a repeatedly rejected binding and exercising both suggestion lists through real clicks, all 16 acceptance and
+source-copy tests passed in 34.8 s. The six Lite requirement packs loaded without model calls. The 12306 Lite
+source provided five explicit parent/child bindings. These counts measure checks, not benchmark performance.

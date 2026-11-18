@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from arcgen import clock
+from arcgen import clock, source_copy
 
 TEMPLATE = Path(__file__).parent / "template"
 # Template files the session may change; every other template file is fixed.
@@ -79,7 +79,7 @@ export function registerRoutes(app: Express, db: Database.Database): void {
 def spec(tree) -> dict:
     """The stand-in spec: no tables, modules or owners, only what the scaffold derives from the source."""
     return {"free": True, "title": tree.nodes[tree.root].name, "auth": None, "tables": [], "seed": [],
-        "url_state": [], "modules": [], "clock": clock.extract(tree)}
+        "url_state": [], "modules": [], "clock": clock.extract(tree), "source_copy": source_copy.catalog(tree)}
 
 
 def session_frontend() -> str:
@@ -93,7 +93,8 @@ def session_frontend() -> str:
 
 
 def owned(spec: dict) -> dict[str, str]:
-    return {"backend/src/lib/clock-config.ts": clock.config_ts(spec.get("clock")),
+    return {**({source_copy.APP_PATH: source_copy.app_file(spec["source_copy"])} if "source_copy" in spec else {}),
+        "backend/src/lib/clock-config.ts": clock.config_ts(spec.get("clock")),
         "backend/src/lib/session.ts": SESSION_BACKEND, "frontend/src/lib/session.tsx": session_frontend()}
 
 

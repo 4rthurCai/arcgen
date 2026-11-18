@@ -8,14 +8,14 @@ Declared "Name"(role=x) pairs are checked with their roles by contract.evaluate_
 from pathlib import Path
 import re
 
-from arcgen import contract
+from arcgen import contract, source_copy
 
 NAME = r"[A-Z][\w'’-]*(?: [A-Z][\w'’-]*)*"
 # A capitalised name right after a verb of navigating or activating is a name in the interface, not test data.
 ACTION = re.compile(r"(?:\b(?:[Cc]licks?|[Ss]elects?|[Cc]hooses?|[Aa]ctivates?|[Oo]pens?|[Hh]overs?|[Rr]eturns? to|"
     rf"[Nn]avigates? to|[Rr]eaches)(?: the| on)? )({NAME})\b")
 PLACEHOLDER = re.compile(r"\b[Pp]laceholder (?:text )?([^,;:\n\"(]{3,80}?\.?)(?=,| and |;|\n|\s*$)")
-QUOTED = re.compile(r'["“]([^"”\n]{2,80})["”]')
+QUOTED = source_copy.QUOTED
 SOURCE_SUFFIXES = {".ts", ".tsx", ".css", ".html", ".json", ".sql"}
 MIN_LENGTH = 3
 SHOWN = 40
@@ -46,12 +46,15 @@ def app_text(output: Path) -> str:
         path = Path(output) / root
         items = [path] if path.is_file() else sorted(path.rglob("*")) if path.is_dir() else []
         parts += [item.read_text(encoding="utf-8", errors="replace") for item in items
-            if item.is_file() and item.suffix in SOURCE_SUFFIXES]
+            if item.is_file() and item.suffix in SOURCE_SUFFIXES and item != Path(output) / source_copy.APP_PATH]
     return "\n".join(parts)
 
 
 def missing(output: Path, tree) -> list[str]:
     """Absent names, action names first (they are controls and pages), then quoted text and placeholders."""
     text = app_text(output)
-    absent = [(0 if "action" in kinds else 1, name, kinds) for name, kinds in names(tree).items() if name not in text]
+    # Count an ID used by the app, never the compiler's dictionary of every possible spelling.
+    used = set(re.findall(r'''\buiText\s*\[\s*['"]([^'"]+)['"]\s*\]''', text))
+    mapped = {p['name'] for cid, p in source_copy.catalog(tree).items() if cid in used} if used else set()
+    absent = [(0 if "action" in kinds else 1, name, kinds) for name, kinds in names(tree).items() if name not in text and name not in mapped]
     return [f'"{name}" ({", ".join(sorted(kinds))})' for _, name, kinds in sorted(absent)][:SHOWN]

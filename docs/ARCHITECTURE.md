@@ -77,6 +77,11 @@ flowchart TD
 只执行参数完整的工具调用。连续重复相同调用会收到提示，相同内容的写入不会触发重建。检查点不额外调用模型生成摘要。
 日志和报告在执行过程中持续写入。没有可执行测试时会跳过修复；编译中途失败时保留部分应用，入口仍返回 0。
 
+默认模式把需求原文写进只读的 `frontend/src/lib/source-copy.ts`。测试编译器从同一份需求独立解析 ID，
+将明确的父子区域展开成带范围的精确定位器。Chromium 在生产构建中记录已成功的操作、可见性断言、
+原始 `textContent` 和标识符边界。全量运行丢失最佳版本的一项已验证记录就恢复该版本，即使通过总数上升。
+断言前的步骤失败也会造成记录缺失，可以在 `agent.json` 的 `history[].lost_source` 中定位。
+
 ### 会话 hook
 
 [hooks.py](../arcgen/hooks.py) 是进程内的 hook 引擎，事件模型取自 Claude Code、pi、Gemini CLI 和 opencode 的共同部分；

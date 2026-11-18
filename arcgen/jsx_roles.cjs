@@ -3,6 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(process.argv[2]);
 const ts = require(path.join(root, 'node_modules/typescript'));
+const copyPath = path.join(root, 'frontend/src/lib/source-copy.ts');
+// The compiler writes a JSON object as a TypeScript constant. Never execute app code.
+const copyText = fs.existsSync(copyPath) ? fs.readFileSync(copyPath, 'utf8') : '';
+const copyMatch = /^export const uiText = (\{[\s\S]*\}) as const;\s*$/.exec(copyText);
+const copy = copyMatch ? JSON.parse(copyMatch[1]) : {};
 const result = [];
 const UNKNOWN = '\u0000';
 const NAME_FROM_CONTENT = new Set(['button', 'cell', 'checkbox', 'columnheader', 'gridcell', 'heading', 'link',
@@ -17,11 +22,16 @@ const combine = (a, b) => [...new Set(a.flatMap(x => b.map(y => x + y)))].slice(
 function inspect(filename) {
   const source = fs.readFileSync(filename, 'utf8');
   const sf = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const variables = new Map(), imports = new Map(), elements = [];
+  const variables = new Map(), copyImports = new Set(), imports = new Map(), elements = [];
   const tagOf = node => node.openingElement || node;
   const tagName = node => tagOf(node).tagName.getText(sf);
   function values(node, seen = new Set()) {
     if (!node) return [''];
+    if (ts.isElementAccessExpression(node) && copyImports.has(node.expression.getText(sf))
+        && ts.isStringLiteralLike(node.argumentExpression)) {
+      const key = node.argumentExpression.text;
+      return [Object.hasOwn(copy, key) ? copy[key] : UNKNOWN];
+    }
     if (ts.isStringLiteralLike(node) || ts.isNumericLiteral(node)) return [decode(node.text)];
     if (ts.isJsxText(node)) return [decode(node.text.replace(/\s+/g, ' '))];
     if (ts.isJsxExpression(node)) return node.expression ? values(node.expression, seen) : [''];
@@ -56,8 +66,12 @@ function inspect(filename) {
     if (ts.isImportDeclaration(node) && node.importClause && ts.isStringLiteral(node.moduleSpecifier)) {
       if (node.importClause.name) imports.set(node.importClause.name.text, node.moduleSpecifier.text);
       const bindings = node.importClause.namedBindings;
-      if (bindings && ts.isNamedImports(bindings)) for (const x of bindings.elements)
+      if (bindings && ts.isNamedImports(bindings)) for (const x of bindings.elements) {
         imports.set(x.name.text, node.moduleSpecifier.text);
+        const sourcePath = path.resolve(path.dirname(filename), node.moduleSpecifier.text).replace(/\.[jt]s$/, '');
+        if ((x.propertyName || x.name).text === 'uiText' && sourcePath + '.ts' === copyPath)
+          copyImports.add(x.name.text);
+      }
     }
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) elements.push(node);
     ts.forEachChild(node, visit);

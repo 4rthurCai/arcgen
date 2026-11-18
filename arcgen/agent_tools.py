@@ -110,8 +110,11 @@ class Tools:
         for path in self.snapshot().keys() - self.best.keys():
             self.path(path, write=True).unlink()
         for path, content in self.best.items():
-            self.path(path, write=True).write_text(content)
+            target = self.path(path, write=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content)
         self.dirty = True
+        self.revision += 1
 
     def read_file(self, path, offset=0, limit=400):
         lines = self.path(path).read_text().splitlines()
@@ -236,20 +239,36 @@ class Tools:
             if not automatic and not any(result.get(key) for key in ('build_error', 'server_error', 'runner_error')):
                 self.stalled += 1
             self.latest = result
-            if result.get('passed', 0) > self.best_score and not result.get('runner_error'):
-                self.best_score, self.best, self.best_result = result['passed'], self.snapshot(), result
-                self.stalled = 0
-            elif self._regressed(result):
+            complete = bool(result.get('tests')) and not any(result.get(k) for k in
+                ('runner_error', 'build_error', 'server_error'))
+            if complete:
+                before = self._verified(self.best_result)
+                now = self._verified(result)
+                lost = before - now
+                if lost:
+                    return self._revert(result, lost)
+                score = result.get('passed', 0)
+                if score > self.best_score or (score == self.best_score and now > before):
+                    self.best_score, self.best, self.best_result = score, self.snapshot(), result
+                    self.stalled = 0
+            if self._regressed(result):
                 return self._revert(result)
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':grep})
         return self.digest(result)
+
+    @staticmethod
+    def _verified(result):
+        # A fully specified named container on the same route can be verified by any scenario.
+        return {('page' if check.startswith('source scope ') else title, check)
+            for title, t in result.get('tests', {}).items()
+            for check in t.get('verified_source', ())}
 
     def _regressed(self, result):
         """A completed full suite clearly below the best tested version (not an infrastructure failure)."""
         return ('tests' in result and not any(result.get(k) for k in ('build_error', 'server_error', 'runner_error'))
             and result.get('passed', 0) < self.best_score - REVERT_MARGIN)
 
-    def _revert(self, result):
+    def _revert(self, result, lost=()):
         """Restore the best version at once, so later edits do not build on breakage, and say what changed."""
         before = self.best_result.get('tests', {})
         broke = sorted(n for n, t in result['tests'].items() if not t.get('passed') and before.get(n, {}).get('passed'))
@@ -257,9 +276,12 @@ class Tools:
         self.restore()
         self.latest, self.reverts = self.best_result, self.reverts + 1
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':None,
-            'reverted':True})
+            'reverted':True, **({'lost_source': sorted(lost)} if lost else {})})
         evidence = self.digest(result)
-        return (f"This full run passed {result.get('passed', 0)}, below the best {self.best_score}. Your edits since "
+        reason = (f"Lost {len(lost)} previously verified source checks: "
+            + "; ".join(f"{title}: {check}" for title, check in sorted(lost)[:8])
+            if lost else f"This full run passed {result.get('passed', 0)}, below the best {self.best_score}")
+        return (reason + ". Your edits since "
             f"that version broke {len(broke)} tests that passed there: {', '.join(broke[:20])}. Every source file "
             "was restored to the best version, which also undid these gains: "
             f"{', '.join(gained[:20]) or 'none'}. Redo only what fixed those, with narrow edits, and do not touch "

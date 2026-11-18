@@ -210,7 +210,12 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     reason = reason or 'step_limit'
     # Untested edits can never silently replace the best tested, buildable source snapshot.
     if state.dirty or state.partial:
-        state.run_tests()
+        try:
+            state.run_tests()
+        except Exception:
+            # A runner/parse exception at the budget boundary must not ship an unchecked final edit.
+            state.restore()
+            raise
     restored = state.latest.get('passed', 0) < state.best_score or any(
         state.latest.get(key) for key in ('build_error', 'server_error', 'runner_error'))
     if restored:

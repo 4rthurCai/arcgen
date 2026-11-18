@@ -1,0 +1,159 @@
+"""Compile source IDs in generated acceptance tests to ordinary immutable Playwright locators."""
+
+from bisect import bisect_right
+import json
+import re
+
+from arcgen import locators
+
+ID = r"""\s*(['"])([^'"\n]+)\1\s*"""
+ROLE = re.compile(r'\.bySource\(' + ID + r'\)')
+TEXT = re.compile(r'\bsourceText\(' + ID + r'\)')
+STRINGS_COMMENTS = re.compile(r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""")
+LITERAL_TEXT = re.compile(r"""getByText\(\s*(['"])([^'"\\\n]+)\1\s*(?:,\s*\{\s*exact\s*:\s*(?:true|false)\s*\}\s*)?\)""")
+TEST_TITLE = re.compile(r"""^\s*test\(\s*['"`]([^\s'"`]+)\s""", re.M)
+# Prefer an explicitly named owner when a test already scopes its role call to it.
+CHAIN = r'\s*\.\s*$'
+CLICK = r'\s*\.click\(\s*\)\s*;?\s*(?:await\s+)?[\w$]+\.\s*$'
+OWNER = re.compile(locators.CALL.pattern + CHAIN)
+OWNER_ID = re.compile(ROLE.pattern + CHAIN)
+PREVIOUS_CLICK = re.compile(locators.CALL.pattern + CLICK)
+PREVIOUS_ID = re.compile(ROLE.pattern + CLICK)
+
+
+def scenario_spellings(tree):
+    return {s['id']: '\n'.join(str(v).split('Seed prerequisites')[0] for step in s.get('steps', [])
+            for k, v in step.items() if k.lower() in {'given', 'when', 'then'})
+        for node in tree.nodes.values() for s in node.scenarios if 'id' in s}
+
+
+def compile_test(text, entries, scenarios):
+    """Resolve ambiguous legacy calls from a named owner or source scenario. Shared helpers must bind explicitly."""
+    ordinary = {}
+    for cid, p in entries.items():
+        if 'role' in p and 'scope' not in p:
+            ordinary.setdefault((p['role'], locators._key(p['name'])), {}).setdefault(p['name'], cid)
+    # Helpers declared between tests have no owning scenario.
+    blocks = [(m.start(), TEST_TITLE.match(text, m.start())) for m in re.finditer(r'^(?=[^\s})])', text, re.M)]
+
+    def source_at(position):
+        block = next((title for pos, title in reversed(blocks) if pos <= position), None)
+        return scenarios.get(block[1], '') if block else ''
+
+    def entry(cid):
+        if cid not in entries:
+            raise ValueError(f'Unknown source ID {cid!r}. Use an ID from the source contracts.')
+        return entries[cid]
+
+    def role_call(cid):
+        p = entry(cid)
+        if 'role' not in p:
+            raise ValueError(f'{cid} is literal text; use sourceText({cid!r}).')
+        return f'getByRole({json.dumps(p["role"])}, {{name: {json.dumps(p["name"])}, exact: true}})'
+
+    def marked(call, cid, site):
+        # A site identifies this immutable test action even if the test fails on a later step.
+        label = f'arc-source {site} {cid} {entries[cid]["role"]} {entries[cid]["name"]}'
+        return call + f'.describe({json.dumps(label)})'
+
+    def context_name(position, role, choices):
+        prefix = text[max(0, position-500):position]
+        prefix = prefix.rstrip().removesuffix('.') + '.'
+        parent = None
+        if match := OWNER.search(prefix):
+            parent = (match[2], locators._literal(match))
+        elif match := OWNER_ID.search(prefix):
+            p = entry(match[2])
+            parent = (p.get('role'), p['name'])
+        if parent:
+            names = {p['name'] for p in entries.values() if p.get('scope') and p.get('role') == role
+                and p['name'] in choices and (entries[p['scope']]['role'], entries[p['scope']]['name']) == parent}
+            if len(names) == 1:
+                return names.pop()
+        prior = None
+        if match := PREVIOUS_CLICK.search(prefix):
+            prior = locators._literal(match)
+        elif match := PREVIOUS_ID.search(prefix):
+            prior = entry(match[2])['name']
+        if prior:
+            names = {p['name'] for p in entries.values() if p.get('role') == role and p['name'] in choices
+                and prior in p.get('after', ())}
+            if len(names) == 1:
+                return names.pop()
+        return None
+
+    def replace_call(m):
+        name, role = locators._literal(m), m[2]
+        choices = ordinary.get((role, locators._key(name)), {}) if name else {}
+        if role in locators.CONTENT_NAMED or not choices:
+            return m[0]
+        if len(choices) == 1:
+            cid = next(iter(choices.values()))
+        elif local := context_name(m.start(), role, choices):
+            cid = choices[local]
+        else:
+            source = source_at(m.start())
+            names = [n for n in choices if re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', source)]
+            if len(names) != 1:
+                raise ValueError(f'Ambiguous {role} {name!r}. Select the source ID for its location and use '
+                    f'container.bySource("ID"): {choices}. Use page.bySource for a scoped ID.')
+            cid = choices[names[0]]
+        return marked(role_call(cid), cid, m.start())
+
+    def replace_id(m):
+        cid = m[2]
+        call = role_call(cid)
+        p = entries[cid]
+        variants = ordinary[(p['role'], locators._key(p['name']))]
+        if len(variants) > 1:
+            local = context_name(m.start(), p['role'], variants)
+            if local and local != p['name']:
+                raise ValueError(f'{cid} names {p["name"]!r}, but this source location requires {local!r} '
+                    f'({variants[local]}). Use its source ID.')
+        owner = p.get('scope')
+        if owner is None and re.search(r'\bpage$', text[:m.start()]):
+            # An explicit page-root lookup of a case variant must include its declared container.
+            scoped = [key for key in entries if key.startswith(cid + '@')]
+            if len(variants) > 1 and scoped:
+                if len(scoped) > 1:
+                    raise ValueError(f'{cid} is declared in multiple containers. Choose a scoped ID: {scoped}')
+                cid = scoped[0]
+                owner = entries[cid]['scope']
+        if owner:
+            call = role_call(owner) + '.' + call
+        return '.' + marked(call, cid, m.start())
+
+    def literal_text(m):
+        # Restore outer brackets only with independent scenario evidence. A bare code can be valid elsewhere.
+        written = m[2]
+        source = source_at(m.start())
+        if not source or written in {p['name'] for p in entries.values()}:
+            return m[0]
+        candidates = {p['name'] for p in entries.values() if 'role' not in p and
+            p['name'] in source and (p['name'][0], p['name'][-1]) in {('(', ')'), ('[', ']')}
+            and p['name'][1:-1] == written}
+        if len(candidates) == 1:
+            return f'getByText({json.dumps(candidates.pop())}, {{exact: true}})'
+        return m[0]
+
+    spans = list(STRINGS_COMMENTS.finditer(text))
+    starts = [m.start() for m in spans]
+    edits = []
+    for pattern, expand in ((locators.CALL, replace_call), (ROLE, replace_id),
+            (TEXT, lambda m: json.dumps(entry(m[2])['name'])), (LITERAL_TEXT, literal_text)):
+        for match in pattern.finditer(text):
+            i = bisect_right(starts, match.start()) - 1
+            if i >= 0 and spans[i].end() > match.start():
+                continue
+            replacement = expand(match)
+            if replacement != match[0]:
+                edits.append((match.start(), match.end(), replacement))
+    for marker in re.finditer(r'\.bySource\s*\(|\bsourceText\s*\(', text):
+        i = bisect_right(starts, marker.start()) - 1
+        if i >= 0 and marker.start() < spans[i].end():
+            continue
+        if not (ROLE.match(text, marker.start()) or TEXT.match(text, marker.start())):
+            raise ValueError('bySource and sourceText take a quoted constant ID; expand dynamic helpers per location.')
+    for start, end, replacement in sorted(edits, reverse=True):
+        text = text[:start] + replacement + text[end:]
+    return text

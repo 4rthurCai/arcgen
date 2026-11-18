@@ -39,7 +39,7 @@ class FreeModeTest(unittest.TestCase):
     def test_scaffold_keeps_only_spec_independent_code_and_starts_the_rest_as_stubs(self):
         owned = scaffold.owned(self.spec)
         self.assertEqual(sorted(owned), ['backend/src/lib/clock-config.ts', 'backend/src/lib/session.ts',
-            'frontend/src/lib/session.tsx'])
+            'frontend/src/lib/session.tsx', 'frontend/src/lib/source-copy.ts'])
         self.assertIn('export type User', owned['frontend/src/lib/session.tsx'])
         self.assertNotIn('./types', owned['frontend/src/lib/session.tsx'])
         self.assertEqual(list(scaffold.stubs(self.spec))[0], 'frontend/src/components/Layout.tsx')

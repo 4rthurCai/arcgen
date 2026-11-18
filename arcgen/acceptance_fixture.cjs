@@ -71,6 +71,22 @@ async function sharedNames(page) {
 
 const ACTIONS = ['click', 'dblclick', 'tap', 'hover', 'fill', 'type', 'pressSequentially', 'press', 'check',
   'uncheck', 'setChecked', 'selectOption'];
+const scopeBindings = process.env.ARC_SOURCE_BINDINGS ? JSON.parse(
+  require('node:fs').readFileSync(process.env.ARC_SOURCE_BINDINGS, 'utf8')) : [];
+
+async function observeScopes(page, verified) {
+  // A closed menu proves nothing. Record each binding once per scenario when the real DOM exposes it.
+  await Promise.all(scopeBindings.map(async binding => {
+    const key = 'source scope ' + JSON.stringify([new URL(page.url()).pathname, ...binding]);
+    if (verified.has(key)) return;
+    const [outerRole, outerName, role, name] = binding;
+    const parent = page.getByRole(outerRole, {name: outerName, exact: true});
+    if (await parent.count() !== 1) return;
+    const target = parent.getByRole(role, {name, exact: true});
+    if (await target.count() === 1 && await target.isVisible()) verified.add(key);
+  }));
+}
+const VERIFIED = Symbol('verifiedSource');
 const BEFORE_ACTION = Symbol.for('arcgen.beforeAction');
 
 // Wraps Locator actions once per worker; each test registers its own check on its page.
@@ -84,16 +100,61 @@ function watchActions(page) {
     proto[name] = async function (...args) {
       const check = this.page()[BEFORE_ACTION];
       if (check) await check();
-      return original.apply(this, args);
+      const result = await original.apply(this, args);
+      recordLocator(this);
+      return result;
     };
   }
+}
+
+function recordLocator(locator) {
+  const label = locator.description();
+  if (label?.startsWith('arc-source ')) locator.page()[VERIFIED]?.add(label);
+}
+
+// A heading or message is often only asserted, never clicked. Keep Playwright's own matcher, options and errors.
+const fixtureExpect = new Proxy(expect, {
+  apply(target, receiver, args) {
+    const assertion = Reflect.apply(target, receiver, args);
+    const locator = args[0];
+    if (typeof locator?.description !== 'function' || !locator.description()?.startsWith('arc-source ')) return assertion;
+    return new Proxy(assertion, {
+      get(assertions, property) {
+        if (property !== 'toBeVisible') return Reflect.get(assertions, property);
+        return async options => {
+          await assertions.toBeVisible(options);
+          if (options?.visible !== false) recordLocator(locator);
+        };
+      },
+    });
+  },
+});
+
+// Poll until the *visible container's raw DOM text* has the required form. A child span or a CSS gap alone
+// does not establish a word boundary in its containing cell.
+async function expectExactText(target, wanted) {
+  await expect(target).toBeVisible();
+  await expect.poll(() => target.textContent()).toBe(wanted);
+  target.page()[VERIFIED]?.add('exact text ' + target.toString() + ' = ' + JSON.stringify(wanted));
+}
+
+async function expectTextToken(target, value) {
+  const token = String(value);
+  if (!token) throw new Error('An independently identifiable value must be nonempty');
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const boundary = new RegExp('(?<![\\p{L}\\p{N}_])' + escaped + '(?![\\p{L}\\p{N}_])', 'u');
+  await expect(target).toBeVisible();
+  await expect.poll(() => target.textContent()).toMatch(boundary);
+  target.page()[VERIFIED]?.add('text token ' + target.toString() + ' = ' + JSON.stringify(token));
 }
 
 const test = base.extend({
   evidence: [async ({page}, use, info) => {
     const earlier = new Map();
+    const verified = page[VERIFIED] = new Set();
     watchActions(page);
     page[BEFORE_ACTION] = async () => {
+      await observeScopes(page, verified);
       const names = await sharedNames(page).catch(() => []);
       const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
       for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
@@ -109,6 +170,9 @@ const test = base.extend({
     if (process.env.ARC_TEST_CLOCK) await page.clock.install({time:new Date(process.env.ARC_TEST_CLOCK)});
     await use();
     page[BEFORE_ACTION] = null;
+    if (!page.isClosed()) await observeScopes(page, verified);
+    if (verified.size) await info.attach('verified-source', {contentType:'application/json',
+      body:JSON.stringify([...verified].sort())});
     if (info.status === 'passed' && !page.isClosed()) {
       const final = await sharedNames(page).catch(() => []);
       const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
@@ -126,4 +190,4 @@ const test = base.extend({
     }
   }, {auto:true, timeout:5000}]
 });
-module.exports = {test, expect, sharedNames};
+module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken};

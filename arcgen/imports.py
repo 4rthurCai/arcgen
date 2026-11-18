@@ -43,6 +43,7 @@ LIB_SYMBOLS = {
     "lib/router": ("Link", "navigate", "useParams", "useSearchParams", "useLocation"),
     "lib/api": ("api", "useDataVersion"),
     "lib/session": ("useSession",),
+    "lib/source-copy": ("uiText",),
 }
 IMPORT = re.compile(r"""^import\s+(type\s+)?([^'";]*?)\s*from\s*(['"])([^'"]+)\3;?[ \t]*$""", re.M)
 
@@ -63,6 +64,8 @@ def _local_names(clause: str) -> set[str]:
 
 
 def _used(symbol: str, body: str) -> bool:
+    if symbol == "uiText":
+        return re.search(r"(?<![\w.$])uiText\s*\[", body) is not None
     if symbol[0].isupper():
         return re.search(rf"<{symbol}[\s/>]", body) is not None
     return re.search(rf"(?<![\w.$]){symbol}\s*(?:<[^()]*>)?\(", body) is not None

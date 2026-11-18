@@ -1,6 +1,6 @@
 """Whole-app work order: source evidence once, with a compact file/ownership index."""
 
-from arcgen import contract, requirements, seeds, vision
+from arcgen import contract, requirements, seeds, source_copy, vision
 from arcgen.spec import build_order, module_files, widgets_for
 
 
@@ -40,6 +40,7 @@ def render_free(tree, descriptions):
         + '\nExact role/name index (declared pairs the UI must expose):\n'
         + contract.checklist(tree, {}, list(contract.index(tree).values()))
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
+        + '\n' + source_copy.instructions(source_copy.catalog(tree))
         + ''.join('\n\n' + part for part in [seeds.render(tree)] if part)
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'
         + (vision.summary(descriptions, tree.image_references()) or '(none)'))

@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-17 round: use source IDs for exact app/test wording, verify scoped controls and raw DOM text in
+Chromium, and retain those observations when selecting repair snapshots. The latest measured full 12306 run
+is 3624c76 (85/142, 7.60 CNY). Compare the new package on the platform when the user runs it. See LOG.
+
 Goal: a broadly high score on all six full tasks (the overall board scores one submission over all of them),
 from general rules and deterministic checks, never from task-specific test suites. The user runs the
 platform; each result is read via the run APIs, compared with cirno's best run on the same task, and logged.

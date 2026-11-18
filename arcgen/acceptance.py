@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from arcgen import checks, clock, contract, llm, locators, log, requirements, shell, vision
+from arcgen import checks, clock, contract, llm, log, requirements, shell, source_copy, source_locators, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -20,7 +20,13 @@ URL: reach every other page by clicking visible links, buttons and tabs, as grad
 Use the source's literal values for UI-created entities, as graders do: all tests share one database and
 repeat their set-up, so the same account may create the same record again. Existing Given accounts/data
 are already seeded by the app.
-Use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
+When available, use container.bySource("ID") for a declared role and name. The compiler expands this into
+an exact locator. A scoped ID (with @) starts at page and includes its named parent. Choose the ID whose source
+passage describes this location, especially in shared navigation helpers. For visible punctuation-sensitive text,
+import expectExactText from the same fixture and use await expectExactText(theVisibleValueElement, sourceText("ID")).
+When the source requires an identifier independently readable in a table cell or record, import expectTextToken
+and use await expectTextToken(theContainingCellOrRecord, expectedIdentifier) with the scenario data. Check the
+containing cell, even when a nested span holds the identifier. For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with exactly getByRole(x, {name, exact:true}), as graders do (a "Password"(role=textbox)
 field too), never by label, placeholder or text. Without a declared role, an entry in a navigation landmark, menu
 or dropdown that opens a page is a link, every other control (Add item, View details, a record's actions) is a
@@ -131,8 +137,10 @@ TITLE_PUNCTUATION = re.compile(r'''(\btest\s*\(\s*['"`][^\s'"`]+?)[:;,.]+(?=\s)'
 TEST = re.compile(r'''test\s*\(\s*['"`]([^\s'"`]+)''')  # captures the scenario id that starts the title
 
 
-def without_bypasses(text: str) -> tuple[str, list[str]] | None:
-    """Drop top-level tests that contain a forbidden call; None if shared code has one or no test is left."""
+def without_bypasses(text: str, rejected=None) -> tuple[str, list[str]] | None:
+    """Drop rejected top-level tests, preserving shared code and at least one runnable test."""
+    if rejected is None:
+        rejected = lambda block: re.search(FORBIDDEN, block)
     lines = text.splitlines(keepends=True)
     starts = [i for i, line in enumerate(lines) if line.strip() and line[0] not in ' \t})]']
     if not starts:
@@ -141,7 +149,7 @@ def without_bypasses(text: str) -> tuple[str, list[str]] | None:
     kept, removed = [], []
     for block in blocks:
         test = TEST.match(block)
-        if not re.search(FORBIDDEN, block):
+        if not rejected(block):
             kept.append(block)
         elif test:
             removed.append(test.group(1))
@@ -159,7 +167,11 @@ def generate(tree, output, installed, descriptions=None, workers=None):
     source = requirements.render(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
-    quoted = list(contract.index(tree).values())  # every source pair: tests reach other requirements' pages
+    entries = source_copy.catalog(tree)
+    scenarios = source_locators.scenario_spellings(tree)
+    system += '\nSource IDs (ID, role or text, spelling, optional parent ID):\n' + '\n'.join(
+        f'{cid} {p.get("role", "text")} {json.dumps(p["name"], ensure_ascii=False)} {p.get("scope", "")}'.rstrip()
+        for cid, p in entries.items())
 
     def one(unit):
         group, node_ids = unit
@@ -185,7 +197,25 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 raise ValueError('Use only the fixture import and real UI actions; no test bypasses or API shortcuts. '
                     + (f'Remove {found} (each test must finish within the default 10 s). ' if found else '')
                     + (f"Imports must be exactly ['../harness/acceptance_fixture.cjs'], not {imports}." if imports != ['../harness/acceptance_fixture.cjs'] else ''))
-            text = locators.anchor(text, quoted) + '\n'
+            def compile_source(body):
+                return source_locators.compile_test(body, entries, scenarios)
+            try:
+                text = compile_source(text)
+            except ValueError:
+                if attempt[0] == 1:
+                    raise
+                def invalid_binding(block):
+                    try:
+                        compile_source(block)
+                        return False
+                    except ValueError:
+                        return True
+                kept = without_bypasses(text, invalid_binding)
+                if not kept:
+                    raise
+                text = compile_source(kept[0])
+                removed.extend(kept[1])
+            text += '\n'
             if not installed.result().get('ok'):
                 raise ValueError('Playwright unavailable')
             target = output / '.arcgen' / f'{path.stem}-list.json'
@@ -322,11 +352,15 @@ def _execute(output, tree, serial, grep, rebuild, deadline):
             return {'passed': 0, 'tests': {}, 'build_error': text}
     target = output / '.arcgen' / f'acceptance-{serial}.json'
     stated = clock.extract(tree)
+    bindings = source_copy.browser_bindings(source_copy.catalog(tree))
+    binding_file = output / '.arcgen/harness/source-bindings.json'
+    binding_file.write_text(json.dumps(bindings))
     with checks.Server(output, f'acceptance-{serial}') as server:
         if not server.start(timeout=max(1,min(30,deadline-time.monotonic()))):
             return {'passed': 0, 'tests': {}, 'server_error': server.log_tail()}
         code, text = command(output, ['--grep', grep] if grep else [], target,
-            {'ARC_TEST_URL': server.url, 'ARC_TEST_CLOCK': stated['start'] if stated else ''}, max(1,deadline-time.monotonic()))
+            {'ARC_TEST_URL': server.url, 'ARC_TEST_CLOCK': stated['start'] if stated else '',
+             'ARC_SOURCE_BINDINGS': str(binding_file)}, max(1,deadline-time.monotonic()))
         report = _take(target)
         raw = json.loads(report) if report else {}
         result, errors = {}, {}
@@ -334,6 +368,9 @@ def _execute(output, tree, serial, grep, rebuild, deadline):
             test = spec['tests'][0]
             last = (test.get('results') or [{}])[-1]
             entry = {'passed': last.get('status') == 'passed'}
+            for attachment in last.get('attachments', []):
+                if attachment['name'] == 'verified-source':
+                    entry['verified_source'] = json.loads(base64.b64decode(attachment['body']))
             if not entry['passed']:
                 message = '\n'.join(e.get('message', '') for e in last.get('errors', []))
                 key = next((k for k,v in errors.items() if error_key(v) == error_key(message)), str(len(errors)+1))
