@@ -106,6 +106,21 @@ class ToolsTest(unittest.TestCase):
         spill = text.split('errors): ')[1].split('\n')[0]
         self.assertEqual((self.out / spill).read_text().count('x'), 5000)  # full evidence kept
 
+    def test_digest_shares_only_identical_locations_and_pages(self):
+        page = 'Page details ' * 120
+        tests = {name: {'passed': False, 'error': group, 'aria': aria, 'url': url,
+            'failed_operation': {'group': 'Save changes', 'operation': 'click', 'target': 'Save'}}
+            for name, group, url, aria in [('CASE-1 first', '1', '/draft', page),
+                ('CASE-2 second', '1', '/draft', page), ('CASE-3 third', '1', '/archive', page),
+                ('CASE-4 fourth', '2', '/draft', page), ('CASE-5 fifth', '3', '/draft', page + ' changed')]}
+        digest = self.state.digest({'passed':0, 'total':5, 'tests':tests, 'errors':{}})
+        self.assertIn('CASE-1 first, CASE-2 second at: Save changes click Save (url /draft)', digest)
+        self.assertIn('CASE-3 third at: Save changes click Save (url /archive)', digest)
+        self.assertEqual(digest.count('same as group [1]'), 1)
+        self.assertEqual(digest.count('Page at failure:\n'), 2)
+        saved = json.loads((self.out / self.state.latest_evidence).read_text())
+        self.assertEqual(saved['tests'], tests)
+
     def test_src_relative_path_gets_an_app_root_hint(self):
         with self.assertRaisesRegex(ValueError, 'frontend/src/components/Layout.tsx'):
             self.state.read_file('src/components/Layout.tsx')

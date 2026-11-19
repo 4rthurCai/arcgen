@@ -5,6 +5,8 @@ from pathlib import Path
 
 import yaml
 
+from arcgen import seeds
+
 
 @dataclass
 class Requirement:
@@ -85,3 +87,8 @@ def render(tree: Tree, ids=None, scenarios: bool = True) -> str:
                             lines.append(f"  {key}: {value}")
         lines.append("")
     return "\n".join(lines).strip() + "\n"
+
+
+def prompt(tree: Tree, ids=None) -> str:
+    """Self-contained model view. Extractors and validation continue to use the original tree."""
+    return seeds.share_repeated(render(tree, ids))

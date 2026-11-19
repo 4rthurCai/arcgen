@@ -187,10 +187,17 @@ def generate(tree, output, installed, descriptions=None, workers=None):
     started = time.monotonic()
     setup(output)
     groups = units(tree)
-    source = requirements.render(tree)
+    source = requirements.prompt(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
     entries = source_copy.catalog(tree)
+    pairs_by_owner = {}
+    for cid, pair in contract.index(tree).items():
+        # Static names and roles are already in the shared ID index. Preserve dynamic names and prose notes.
+        item = cid if cid in entries else f'{cid} {pair["role"]} {json.dumps(pair["name"], ensure_ascii=False)}'
+        if pair.get('note'):
+            item += ' - ' + pair['note']
+        pairs_by_owner.setdefault(pair['requirement'], []).append(item)
     scenarios = source_locators.scenario_spellings(tree)
     system += '\nSource IDs (ID, role or text, spelling, optional parent ID):\n' + '\n'.join(
         f'{cid} {p.get("role", "text")} {json.dumps(p["name"], ensure_ascii=False)} {p.get("scope", "")}'.rstrip()
@@ -257,10 +264,9 @@ def generate(tree, output, installed, descriptions=None, workers=None):
 
         owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
         try:
-            pairs = [p for p in contract.index(tree).values() if p['requirement'] in {n.id for n in nodes}]
             # A unit that cannot be split retries a broken stream once instead of losing its tests (local Lite REQ-2).
-            count = llm.ask_text(system, f'Assigned group {group}; scenario IDs: {ids}\nExact contracts:\n'
-                + json.dumps(pairs, ensure_ascii=False)
+            count = llm.ask_text(system, f'Assigned group {group}; scenario IDs: {ids}\nContracts from the source ID index:\n'
+                + '\n'.join(item for rid in node_ids for item in pairs_by_owner.get(rid, ()))
                 + scenario_checks.instructions({sid: outcomes[sid] for sid in ids if sid in outcomes}),
                 f'acceptance:{group}', validate, attempts=2,
                 slow_retries=0 if len(owners) > 1 else 1)

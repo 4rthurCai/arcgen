@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-18 token round. The user's full evaluation of baeca6a is in progress. Reduce repeated
+prompt input while retaining the full source, scenario-specific data and repair evidence. Measure the
+change offline on the six Lite packs and report provider token usage by phase on subsequent runs.
+
 2026-11-18 correctness round: replay a source-selected pair of scenarios in order on one database, expose the
 failed browser operation to repair, and verify explicitly requested reloads. Exercise persistence,
 repeated writes and account scope with independent offline browser fixtures.

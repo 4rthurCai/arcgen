@@ -14,6 +14,18 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_test_author_keeps_dynamic_contracts_and_static_ids(self):
+        tree = Tree('R', {'R': Requirement('R','Items',
+            '"Queue"(role=region) contains "Open {title}"(role=button).', None, scenarios=[{'id':'S'}])})
+        def capture(system, user, *args, **kwargs):
+            self.assertIn('R:1 region "Queue"', system)
+            self.assertIn('R:1', user)
+            self.assertNotIn('"Queue"', user)
+            self.assertIn('R:2 button "Open {title}"', user)
+            return 1
+        with TemporaryDirectory() as directory, patch.object(llm, 'ask_text', side_effect=capture):
+            self.assertEqual(acceptance.generate(tree, Path(directory), None)['listed'], 1)
+
     def test_incomplete_browser_report_cannot_supply_a_full_result(self):
         tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'Fixture', '', None)})
         with TemporaryDirectory() as directory, patch.object(acceptance.checks, 'Server'), \

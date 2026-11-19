@@ -173,10 +173,29 @@ class Usage:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.totals = _usage_totals()
+        self.by_phase = {}
 
-    def add(self, usage, seconds: float, failed: bool = False, first_token_after=None) -> None:
+    def add(self, usage, seconds: float, failed: bool = False, first_token_after=None, label='') -> None:
         mine = _thread_totals()
+        prefix = re.split(r'[:\s]', label, maxsplit=1)[0]
+        phase = {'agent':'repair', 'module':'build', 'build':'build', 'vision':'vision',
+            'spec':'spec', 'acceptance':'acceptance'}.get(prefix, 'compile' if prefix.startswith('compile-fix') else 'other')
+        prompt = getattr(usage, 'prompt_tokens', 0) or 0
+        cached = _reported_cache(usage)
+        output = getattr(usage, 'completion_tokens', 0) or 0
+        reasoning = reasoning_tokens(usage)
         with self.lock:
+            bucket = self.by_phase.setdefault(phase, {'calls':0, 'calls_without_usage':0,
+                'cached_input':0, 'uncached_input':0, 'cache_unreported_input':0, 'output':0, 'reasoning':0})
+            bucket['calls'] += 1
+            bucket['calls_without_usage'] += int(usage is None)
+            if cached is None or not 0 <= cached <= prompt:
+                bucket['cache_unreported_input'] += prompt
+            else:
+                bucket['cached_input'] += cached
+                bucket['uncached_input'] += prompt - cached
+            bucket['output'] += output
+            bucket['reasoning'] += reasoning  # a subset of output
             for totals in (self.totals, mine):
                 totals["calls"] += 1
                 totals["failed"] += int(failed)
@@ -184,11 +203,10 @@ class Usage:
                 if first_token_after is not None:
                     totals["first_token_seconds"] += first_token_after
                     totals["stream_seconds"] += seconds - first_token_after
-                if usage is not None:
-                    totals["prompt_tokens"] += getattr(usage, "prompt_tokens", 0) or 0
-                    totals["completion_tokens"] += getattr(usage, "completion_tokens", 0) or 0
-                    totals["cached_prompt_tokens"] += cached_tokens(usage)
-                    totals["reasoning_tokens"] += reasoning_tokens(usage)
+                totals["prompt_tokens"] += prompt
+                totals["completion_tokens"] += output
+                totals["cached_prompt_tokens"] += cached or 0
+                totals["reasoning_tokens"] += reasoning
 
 
 def provider_wait(delay: float):
@@ -224,15 +242,19 @@ def reasoning_tokens(usage) -> int:
         else getattr(details, "reasoning_tokens", 0)) or 0)
 
 
-def cached_tokens(usage) -> int:
-    """Prompt tokens served from the provider's prefix cache (DeepSeek or OpenAI usage fields)."""
+def _reported_cache(usage):
     hit = getattr(usage, "prompt_cache_hit_tokens", None)
     if hit is None:
         details = getattr(usage, "prompt_tokens_details", None)
-        hit = getattr(details, "cached_tokens", None) if details is not None else None
+        hit = details.get('cached_tokens') if isinstance(details, dict) else getattr(details, 'cached_tokens', None)
     if hit is None and isinstance(getattr(usage, "model_extra", None), dict):
         hit = usage.model_extra.get("prompt_cache_hit_tokens")
-    return int(hit or 0)
+    return int(hit) if hit is not None else None
+
+
+def cached_tokens(usage) -> int:
+    """Known cache hits for budget accounting. The phase report tracks missing cache metadata separately."""
+    return _reported_cache(usage) or 0
 
 
 USAGE = Usage()
@@ -321,7 +343,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             response = raw if hasattr(raw, 'choices') else _collect(raw, timing)
             if not _empty(response) or retries >= MAX_RETRIES:
                 break
-            USAGE.add(response.usage, time.monotonic() - started)  # an empty answer still used tokens
+            USAGE.add(response.usage, time.monotonic() - started, label=label)  # an empty answer still used tokens
             retries, reason, seconds, error = retries + 1, 'empty response', time.monotonic() - started, None
             delay = _backoff(retries)
         except (OpenAIError, StreamInterrupted) as caught:
@@ -335,7 +357,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             else:
                 failure = error
                 break
-            USAGE.add(None, seconds, failed=True)
+            USAGE.add(None, seconds, failed=True, label=label)
             reason = f'provider error {getattr(error, "status_code", type(error).__name__)}'
         log.record('model_retry', label=label, attempt=attempt, delay=round(delay, 1), seconds=round(seconds, 1),
             reason=reason, error=str(error)[:500] if error else None)
@@ -343,7 +365,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         provider_wait(delay)
     if failure is not None:
         error = failure
-        USAGE.add(None, time.monotonic() - started, failed=True)
+        USAGE.add(None, time.monotonic() - started, failed=True, label=label)
         bad_request = getattr(error, 'status_code', None) in {400, 422}
         if getattr(error, 'status_code', None) in {400, 413, 422} and re.search(
                 r'context[_ -](?:length|window)|prompt.{0,40}too long|too many input tokens', str(error), re.I):
@@ -379,18 +401,19 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         raise ModelError(f"{label}: request failed: {error}") from error
     seconds = time.monotonic() - started
     first = timing.get('first')
-    USAGE.add(response.usage, seconds, first_token_after=first - started if first is not None else None)
+    USAGE.add(response.usage, seconds, first_token_after=first - started if first is not None else None, label=label)
     choice = response.choices[0] if response.choices else None
     usage = response.usage
     completion = getattr(usage, "completion_tokens", None)
+    reported_cache = _reported_cache(usage)
     log.record("model_call", label=label, model=model, seconds=round(seconds, 2),
         prompt_tokens=getattr(usage, "prompt_tokens", None), completion_tokens=completion,
-        cached_prompt_tokens=cached_tokens(usage) if usage is not None else None,
+        cached_prompt_tokens=reported_cache,
         reasoning_tokens=reasoning_tokens(usage) if usage is not None else None,
         finish=getattr(choice, "finish_reason", None), **_timing(started, timing))
     speed = f" {completion / max(.1, started + seconds - first):.0f} tok/s" if first and completion else ""
     log.info(f"model {label} {seconds:.0f}s" + (f" (first token {first - started:.0f}s)" if first else "")
-        + f" in {log.tokens(getattr(usage, 'prompt_tokens', 0))} (cached {log.tokens(cached_tokens(usage) if usage else 0)})"
+        + f" in {log.tokens(getattr(usage, 'prompt_tokens', 0))} (cached {log.tokens(reported_cache) if reported_cache is not None else 'unknown'})"
         + f" out {log.tokens(completion)} (reasoning {log.tokens(reasoning_tokens(usage) if usage else 0)}){speed}"
         + f" {getattr(choice, 'finish_reason', None)}")
     return choice
@@ -489,4 +512,4 @@ def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_p
 
 def usage_summary() -> dict:
     with USAGE.lock:
-        return dict(USAGE.totals)
+        return {**USAGE.totals, 'tokens_by_phase': {k: dict(v) for k, v in USAGE.by_phase.items()}}

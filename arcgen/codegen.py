@@ -309,7 +309,7 @@ def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
         "layout_ui IDs only; forms and business UI still belong to their declared owners.\n" if module.get("layout") else "")
     return (f"Your module: {module['id']} - {module.get('summary', '')}\n{shell}"
         f"Write ALL of these files:\n{paths}\nYou may add helpers under frontend/src/components/{module['id']}/.\n\n"
-        f"Your requirements:\n{requirements.render(tree, expanded)}\n"
+        f"Your requirements:\n{requirements.prompt(tree, expanded)}\n"
         f"Exact role/name checklist:\n{contract.checklist(tree, module, list(checklist.values()))}\n"
         f"Page-specific UI bindings (another page never counts):\n{chr(10).join(bindings) or '(none)'}\n"
         f"Your URL state contract (writer/reader and values are fixed):\n{compact(url_state)}\n"

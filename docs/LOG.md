@@ -2272,3 +2272,41 @@ No paid generation or platform run was started.
 All 243 offline tests passed in 152.831 seconds with Node 24, SQLite and Chromium. The prior
 12-case production-build control still passed all 12 on the working app and detected all
 12 faults on the mutated app.
+
+## Reducing repeated model input (2026-11-18)
+
+The user is evaluating `baeca6a` on the platform and reports preliminary pass rates of
+88%-100%. Full results are pending. This round builds on `ec95b87`, which also includes the
+ordered-replay and reload checks. The comparison below isolates the token changes against that parent.
+
+For repeated long JSON values in explicit seed blocks, prompts now carry one verbatim definition.
+Every occurrence keeps its own dataset name and position in the scenario. Distinct values, including
+conflicts, remain distinct. A source containing the reference marker uses the original text.
+The test author receives the static contract IDs from its shared index once, with the IDs for
+its own unit and any dynamic contracts or explanatory notes. Repair groups print identical
+failure locations and snapshots once. The full per-test evidence is still readable from the spill.
+
+With the real prompt builders from both revisions, the following counts are **characters**.
+The build column counts the static system and user messages once per task. The acceptance column
+counts the system and user messages for all 40 first-attempt units (9, 3, 9, 3, 8, 8 respectively).
+The model was stubbed, screenshot descriptions were empty in both runs, and neither tool schemas
+nor accumulated conversation history were included.
+
+| Lite pack | Build before | Build after | Acceptance before | Acceptance after |
+|---|---:|---:|---:|---:|
+| 12306 | 135,853 | 117,040 | 994,328 | 818,703 |
+| BookStack | 30,970 | 30,970 | 48,184 | 47,730 |
+| Ctrip | 109,901 | 94,890 | 826,819 | 682,930 |
+| Keep | 33,639 | 33,639 | 54,059 | 53,132 |
+| PrestaShop | 84,487 | 80,371 | 507,966 | 467,372 |
+| Stack Overflow | 78,998 | 72,734 | 463,609 | 408,744 |
+| Total | 473,848 | 429,644 | 2,894,965 | 2,478,611 |
+
+Expanding the references reproduced all six rendered sources exactly. Independent comparison with
+the parent confirmed identical merged data and conflicts, source IDs, browser checks and scenario
+assignments on all six packs. All 247 offline tests passed in 279.676 seconds with Node 24 and Chromium.
+
+New runs record provider-reported token counts by call phase in the final platform log and
+`report.json` under `usage.tokens_by_phase`. Cached, uncached and cache-unreported input are separate.
+Reasoning is included in output. Attempts without usage are counted. A metered offline fixture
+verified both outputs. Total platform token savings, cost and pass rate are unmeasured for this package.

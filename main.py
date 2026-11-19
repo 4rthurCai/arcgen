@@ -18,7 +18,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         from arcgen import pipeline
         report = pipeline.run(args.requirements_dir.resolve(), args.output_dir.resolve())
-        print(f"[arcgen] finished in {report.get('elapsed')}s, usage {report.get('usage')}", flush=True)
+        usage = dict(report.get('usage') or {})
+        for phase, counts in usage.pop('tokens_by_phase', {}).items():
+            print(f"[arcgen] tokens {phase}: {counts}", flush=True)
+        print(f"[arcgen] finished in {report.get('elapsed')}s, usage {usage}", flush=True)
     except Exception:  # noqa: BLE001 - a partial application is still deployed and scored
         traceback.print_exc()
         print("[arcgen] compilation ended early; the partial application was kept", flush=True)

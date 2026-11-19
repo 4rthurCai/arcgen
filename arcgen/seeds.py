@@ -5,10 +5,11 @@ needs. Merged once, the session sees the whole dataset it must seed, and values 
 """
 
 import json
+from collections import Counter
 from pathlib import Path
 import re
 
-HEADER = re.compile(r"Seed prerequisites[^\n]*:[ \t]*\n")
+HEADER = re.compile(r"Seed prerequisites[^\n]*:[ \t]*\r?\n")
 ENTRY = re.compile(r"^\s*-\s+([^:\n]+?):\s*([\[{].*[\]}])\s*$")
 # Keys that identify a record, in order of preference; their values are what tests type or look for.
 IDENTITY = ("id", "email", "username", "slug", "code", "name", "title")
@@ -16,21 +17,55 @@ SHOWN = ("email", "username", "slug", "code", "name", "title", "number")
 PROMPT_CHARS = 24000
 
 
+def _entries(text):
+    offset, inside = 0, False
+    for line in text.splitlines(keepends=True):
+        if HEADER.search(line):
+            inside = True
+        elif inside and (match := ENTRY.match(line)):
+            yield offset, match
+        elif line.strip():
+            inside = False
+        offset += len(line)
+
+
 def in_given(text: str) -> dict:
     """The JSON datasets a Given clause lists under its seed prerequisites."""
     found = {}
-    for header in HEADER.finditer(text):
-        for line in text[header.end():].splitlines():
-            match = ENTRY.match(line)
-            if not match:
-                if line.strip():
-                    break
-                continue
+    for _, match in _entries(text):
+        try:
+            found[match[1].strip()] = json.loads(match[2])
+        except ValueError:
+            continue
+    return found
+
+
+def share_repeated(text: str) -> str:
+    """Render repeated seed JSON once. Each occurrence retains its own dataset name and scenario."""
+    if '[[seed:' in text:
+        return text  # Source literals must never be mistaken for our references.
+    entries = [(offset + match.start(2), match[2]) for offset, match in _entries(text) if len(match[2]) >= 100]
+    refs = {}
+    for value, count in Counter(value for _, value in entries).items():
+        if count > 1:
             try:
-                found[match.group(1).strip()] = json.loads(match.group(2))
+                json.loads(value)
             except ValueError:
                 continue
-    return found
+            refs[value] = f'[[seed:{len(refs) + 1}]]'
+    if not refs:
+        return text
+    blocks = ['Shared seed values. Each reference below stands for its exact JSON in that scenario.\n']
+    blocks.extend(f'{ref} = {value}\n' for value, ref in refs.items())
+    blocks.append('\n')
+    last = 0
+    for start, value in entries:
+        if value in refs:
+            blocks.extend((text[last:start], refs[value]))
+            last = start + len(value)
+    blocks.append(text[last:])
+    compact = ''.join(blocks)
+    return compact if len(compact) < len(text) else text
 
 
 def _same(old, new) -> bool:

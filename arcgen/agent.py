@@ -162,7 +162,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     else:
         rules = (SOLO_FREE + '\n\n' if spec.get('free') else
             codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
-        messages = [{'role':'system', 'content':rules + repair_rules(spec)}, {'role':'user', 'content':'Source requirements:\n' + requirements.render(tree)
+        messages = [{'role':'system', 'content':rules + repair_rules(spec)}, {'role':'user', 'content':'Source requirements:\n' + requirements.prompt(tree)
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
     last_prune = 0 if session and session.get('messages') else last_prune

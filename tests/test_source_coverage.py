@@ -1,6 +1,8 @@
 """Seed prerequisites merged across scenarios, and source names checked against the app's code without a model."""
 
+import json
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -27,6 +29,22 @@ def tree():
 
 
 class SeedsTest(unittest.TestCase):
+    def test_prompt_references_round_trip_and_preserve_conflicting_values(self):
+        original = json.dumps({'note': '记录 Blue / green (+1)' * 14, 'valid': True}, ensure_ascii=False)
+        variant = original.replace('true', 'false')
+        block = 'Seed prerequisites:\r\n- records: ' + original
+        source = (f'First. {block}\r\n- alternatives: {variant}\r\n'
+            f'Second. {block}\r\nOther prose\r\n- outside seed block: {original}\r\nThird. {block}\r\n')
+        compact = seeds.share_repeated(source)
+        legend, body = compact.split('\n\n', 1)
+        values = dict(line.split(' = ', 1) for line in legend.splitlines()[1:])
+        self.assertEqual(list(values.values()), [original])
+        self.assertEqual(re.sub(r'\[\[seed:\d+\]\]', lambda m: values[m[0]], body), source)
+        self.assertIn('- alternatives: ' + variant, body)
+        self.assertIn('- outside seed block: ' + original, body)
+        for unchanged in (block, source + 'Literal [[seed:1]]', source.replace(original, '{' + 'x' * 180 + '}')):
+            self.assertEqual(seeds.share_repeated(unchanged), unchanged)
+
     def test_datasets_merge_by_record_identity_and_disagreements_are_listed(self):
         merged, conflicts = seeds.extract(tree())
         accounts = merged['account directory']['accounts']

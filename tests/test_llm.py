@@ -372,6 +372,26 @@ class RateLimitResponseTest(unittest.TestCase):
 
 
 class ThreadUsageTest(unittest.TestCase):
+    def test_phase_totals_keep_reported_zero_separate_from_unknown_cache(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        usage = llm.Usage()
+        with patch.object(llm, 'USAGE', usage), ThreadPoolExecutor(2) as workers:
+            rows = [('build:1', SimpleNamespace(prompt_tokens=90, completion_tokens=18,
+                prompt_tokens_details={'cached_tokens':60}, completion_tokens_details={'reasoning_tokens':4})),
+                ('acceptance:R #1', SimpleNamespace(prompt_tokens=30, completion_tokens=2, prompt_cache_hit_tokens=0)),
+                ('agent:1', SimpleNamespace(prompt_tokens=15, completion_tokens=3)), ('build:2', None)]
+            list(workers.map(lambda row: usage.add(row[1], 1, failed=row[1] is None, label=row[0]), rows))
+            report = llm.usage_summary()
+        phases = report['tokens_by_phase']
+        self.assertEqual(phases['build'], {'calls':2, 'calls_without_usage':1, 'cached_input':60,
+            'uncached_input':30, 'cache_unreported_input':0, 'output':18, 'reasoning':4})
+        self.assertEqual(phases['acceptance']['uncached_input'], 30)
+        self.assertEqual(phases['repair']['cache_unreported_input'], 15)
+        self.assertEqual(report['prompt_tokens'], sum(p[k] for p in phases.values()
+            for k in ('cached_input', 'uncached_input', 'cache_unreported_input')))
+        self.assertEqual(report['completion_tokens'], sum(p['output'] for p in phases.values()))
+
     def test_background_calls_do_not_count_for_this_thread(self):
         import threading
         from types import SimpleNamespace

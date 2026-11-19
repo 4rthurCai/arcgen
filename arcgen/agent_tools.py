@@ -376,18 +376,27 @@ class Tools:
         groups = {}
         for name, test in failing:
             groups.setdefault(test.get('error'), []).append((name, test))
+        snapshots = {}
         lines.append('Failures grouped by error, largest group first (one fix may clear a group):')
         for rank, (key, members) in enumerate(sorted(groups.items(), key=lambda item: -len(item[1]))):
             lines.append(f"\n[{key}] {len(members)} test(s): " + ANSI.sub('', result.get('errors', {}).get(key, ''))[:500])
+            locations = {}
             for name, test in members:
                 step = next((s.get('title', '') for s in test.get('steps', []) if s.get('error')), '')
                 action = test.get('failed_operation', {})
                 group = action.get('group') or step
                 point = acceptance.operation(test)
                 where = ' '.join(filter(None, (group[:160], point)))
-                lines.append(f"- {name} at: {where} (url {test.get('url', '')})")
+                locations.setdefault((where, test.get('url', '')), []).append(name)
+            for (where, url), titles in locations.items():
+                lines.append(f"- {', '.join(titles)} at: {where} (url {url})")
             if rank < SNAPSHOT_GROUPS and members[0][1].get('aria'):
-                lines.append('Page at failure:\n' + members[0][1]['aria'][:SNAPSHOT_CHARS])
+                snapshot = members[0][1]['aria']
+                if snapshot in snapshots:
+                    lines.append(f"Page at failure: same as group [{snapshots[snapshot]}].")
+                else:
+                    snapshots[snapshot] = key
+                    lines.append('Page at failure:\n' + snapshot[:SNAPSHOT_CHARS])
         return '\n'.join(lines)
 
     def dispute_test(self, name, reason):

@@ -28,7 +28,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 |---|---|
 | `config.py` | model, reasoning effort (low by default; `ARC_AGENT_REASONING=high` for the app session), worker counts, token budgets, a 720-min safety ceiling instead of a schedule (env overrides `ARC_*`) |
 | `llm.py` | shared client; JSON, file blocks and function calls; usage totals; trace; provider compatibility |
-| `requirements.py` | requirement tree loading and prompt rendering |
+| `requirements.py` | requirement tree loading and prompt rendering. Repeated long seed JSON has one verbatim definition and an exact reference at each scenario occurrence |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached |
 | `contract.py` / `jsx_roles.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks |
 | `navigation.py` | source navigation placement, shared Layout ownership and bindings on every page |
@@ -108,6 +108,9 @@ start/end lines. Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every mode
 `vision.json`, `browser-*.json` (observations), `acceptance-generation.json` (including dropped groups),
 `e2e/*.spec.ts`, `acceptance-*.json` (Playwright evidence), `agent.json`, `agent/spill/`, and `report.json`
 (stage timings, usage, remaining errors). Browser coverage counts are not scenario scores.
+The final log and `report.json` (`usage.tokens_by_phase`) separate cached, uncached and
+cache-unreported input by model-call phase. Reasoning is part of output. Calls without usage
+are counted separately; local prefix-cache estimates apply only to the agent's budget.
 Rejected spec candidates are in the trace (`spec_candidate`), with the deterministic fixes (`doctor`, `autobind`).
 `.arcgen/generated/*-requests.json` remembers capacity failures so pipeline retries do not repeat failed
 request scopes. Model calls stream by default (`ARC_STREAM=0` disables; a provider that rejects streaming falls back) and

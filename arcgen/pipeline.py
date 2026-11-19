@@ -184,7 +184,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         descriptions = vision.describe(requirements_dir, references, output / ".arcgen" / "vision.json")
         report.stage("vision", images=len(references), described=len(descriptions))
         if SPEC_STAGE:
-            spec = _spec(tree, requirements.render(tree), vision.summary(descriptions, references))
+            spec = _spec(tree, requirements.prompt(tree), vision.summary(descriptions, references))
             spec["clock"] = clock.extract(tree)  # deterministic: the server, the browser and our tests follow it
             (output / ".arcgen" / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
         else:

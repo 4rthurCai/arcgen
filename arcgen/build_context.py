@@ -22,7 +22,7 @@ def render(spec, tree, descriptions):
         'its descendants. Page-specific ui bindings and layout_ui in the spec determine control ownership; '
         'foreign requirement text does not transfer forms or business UI to Layout. The spec also fixes '
         'endpoints and url_state writers/readers.\n\n'
-        'Source requirements (complete, including every scenario):\n' + requirements.render(tree)
+        'Source requirements (complete, including every scenario):\n' + requirements.prompt(tree)
         + '\nExact role/name index (IDs used by the spec page ui bindings):\n'
         + contract.checklist(tree, {}, list(contract.index(tree).values()))
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
@@ -37,7 +37,7 @@ def render(spec, tree, descriptions):
 def render_free(tree, descriptions):
     """Without a spec: the source, its role/name index and the screenshot facts, nothing about modules."""
     return ('Build the application this source describes. Requirements are complete, including every scenario.\n'
-        + requirements.render(tree)
+        + requirements.prompt(tree)
         + '\nExact role/name index (declared pairs the UI must expose):\n'
         + contract.checklist(tree, {}, list(contract.index(tree).values()))
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
