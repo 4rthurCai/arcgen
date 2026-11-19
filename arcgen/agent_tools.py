@@ -15,6 +15,7 @@ PARAMS = {
     'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
     'run_tests': ('Run UI tests on a fresh database. Omit grep for a full checkpoint. Repeated full requests reuse the last complete result for unchanged code; fresh=true reruns it to investigate flaky behavior.', {'grep':'string', 'fresh':'boolean'}, []),
+    'replay_tests': ('Diagnose shared data by running two exact scenario IDs in the given order on one fresh database, each in a separate browser context. The IDs may be identical. Stops on the first failure.', {'first':'string', 'second':'string'}, ['first', 'second']),
     'check': ('Typecheck and deterministic role/label/interop/ARIA checks; static warnings can be false positives.', {}, []),
     'shell': ('Run a bash command in the app root (1 CPU, 2 GB; one heavy command at a time): npm run build, start the '
         'server on a free port with DATABASE_URL under .scratch/ and curl its API. Processes it starts stop when it '
@@ -254,6 +255,7 @@ class Tools:
                 f"passed. Evidence: {self.full_evidence}. Edit the failing flow, or use fresh=true to verify timing.")
             log.info(message)
             return message
+        same_full = self.full_revision == self.revision and not self.dirty and not self._build_after_shell
         self.full_revision = None  # Subsets, infrastructure failures and reverts require a real full run next.
         self.serial += 1
         started = time.monotonic()
@@ -288,7 +290,14 @@ class Tools:
             if self._reusable(result):
                 self.full_revision = self.revision
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':grep})
-        return self.digest(result)
+        evidence = self.digest(result)
+        if grep and same_full and self._reusable(result) and result['total'] == result['passed'] == 1:
+            title = next(iter(result['tests']))
+            if self.latest.get('tests', {}).get(title, {}).get('passed') is False:
+                sid = title.split(' ', 1)[0]
+                return (evidence + f'\n{sid} passed alone on the revision where it failed in the full suite. '
+                    f'Use replay_tests with a scenario sharing its setup first and {sid} second to test for order dependence.')
+        return evidence
 
     @staticmethod
     def _verified(result):
@@ -296,6 +305,34 @@ class Tools:
         return {('page' if check.startswith('source scope ') else title, check)
             for title, t in result.get('tests', {}).items()
             for check in t.get('verified_source', ())}
+
+    def replay_tests(self, first, second):
+        order = []
+        known = {**self.initial.get('tests', {}), **self.latest.get('tests', {})}
+        for sid in (first, second):
+            matches = [(title, test['location']) for title, test in known.items()
+                if title.split(' ', 1)[0] == sid and test.get('location')]
+            if len(matches) != 1:
+                raise ValueError(f'Expected one listed test for scenario ID {sid!r}, found {len(matches)}')
+            order.append(matches[0])
+        self.serial += 1
+        self.partial, self.full_revision = True, None
+        started = time.monotonic()
+        try:
+            outcome = acceptance.replay(self.output, self.tree, self.serial, order,
+                self.dirty or self._build_after_shell, max(1, min(acceptance.SUITE_SECONDS, self.remaining()-10)))
+        finally:
+            self.test_seconds['selected'] += time.monotonic() - started
+        steps = outcome.get('runs', [])
+        lines = ['Shared database replay (diagnostic).']
+        for index, result in enumerate(steps):
+            lines.append(f'Position {index + 1}, {order[index][0]}: ' + str(self.digest(result)))
+        for key in ('build_error', 'server_error', 'runner_error'):
+            if key in outcome:
+                lines.append(f'{key}: {outcome[key]}')
+        if len(steps) < len(order):
+            lines.append('Did not run: ' + ', '.join(title for title, _ in order[len(steps):]))
+        return '\n'.join(lines)
 
     def _regressed(self, result):
         """A completed full suite clearly below the best tested version (not an infrastructure failure)."""
@@ -344,7 +381,11 @@ class Tools:
             lines.append(f"\n[{key}] {len(members)} test(s): " + ANSI.sub('', result.get('errors', {}).get(key, ''))[:500])
             for name, test in members:
                 step = next((s.get('title', '') for s in test.get('steps', []) if s.get('error')), '')
-                lines.append(f"- {name} at: {step[:160]} (url {test.get('url', '')})")
+                action = test.get('failed_operation', {})
+                group = action.get('group') or step
+                point = acceptance.operation(test)
+                where = ' '.join(filter(None, (group[:160], point)))
+                lines.append(f"- {name} at: {where} (url {test.get('url', '')})")
             if rank < SNAPSHOT_GROUPS and members[0][1].get('aria'):
                 lines.append('Page at failure:\n' + members[0][1]['aria'][:SNAPSHOT_CHARS])
         return '\n'.join(lines)
@@ -439,11 +480,11 @@ class Tools:
         except Exception as error:
             value = {'error':f'{type(error).__name__}: {error}'}
         finally:
-            if name != 'run_tests' and name in PARAMS:
+            if name not in ('run_tests', 'replay_tests') and name in PARAMS:
                 self.tool_seconds[name] = self.tool_seconds.get(name, 0) + time.monotonic() - started
         # A test digest or a file read stays inline up to DIGEST_CHARS; anything else long goes to a spill file
         # (spilling a 400-line read made full prestashop c2dbad5266ca page spill files in 127 reads).
-        inline = name in ('run_tests', 'read_file', 'shell', 'browse') and isinstance(value, str) and len(value) <= DIGEST_CHARS
+        inline = name in ('run_tests', 'replay_tests', 'read_file', 'shell', 'browse') and isinstance(value, str) and len(value) <= DIGEST_CHARS
         result = value if inline else self.spill(value)
         log.record('agent_tool', name=name, arguments=args, result=result)
         return result

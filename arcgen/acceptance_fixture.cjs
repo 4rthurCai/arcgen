@@ -159,6 +159,13 @@ async function expectRecordSet(collection, recordsIn, identityIn, expected) {
   collection.page()[VERIFIED]?.add('record identities in ' + collection.toString() + ' = ' + JSON.stringify(expected));
 }
 
+async function expectAcrossReload(page, label, assertState) {
+  await base.step('Before reload: ' + label, assertState);
+  await page.reload();
+  await base.step('After reload: ' + label, assertState);
+  page[VERIFIED]?.add('Same state across reload: ' + label);
+}
+
 const test = base.extend({
   evidence: [async ({page}, use, info) => {
     const earlier = new Map();
@@ -206,4 +213,4 @@ const test = base.extend({
     await verifyOutcomes(page, checks, use, info, page[VERIFIED], BEFORE_ACTION);
   }, {auto: true, timeout: 10000}]
 });
-module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken, expectRecordSet};
+module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken, expectRecordSet, expectAcrossReload};

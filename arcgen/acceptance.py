@@ -62,6 +62,12 @@ For a rejected change, assert the stated error in the relevant form before leavi
 original state after any required reload or sign-in. Preserve all inputs in a duplicate-field scenario,
 including other fields that also collide. For a status change, create the specified record, act on that
 record, and check the status of the same record after reload. Use the exact scenario date and identity.
+When a value or absence must hold both before and after reload, import expectAcrossReload from the fixture.
+Call await expectAcrossReload(page, 'source outcome', async () => { ... }) at that step. Put the same scoped
+assertions in the callback, waiting for the ready view before checking absence. Perform edits outside it.
+If only the post-reload state is specified, reload and assert at that point. For an account switch,
+verify the specified active identity before checking its records. Assert only the ownership or visibility
+the scenario requires. Shared data and private data can coexist.
 When a step names the page or list reached by navigation, verify the destination using the visible heading
 or landmark specified by the source and preserve its spelling.
 Each test has 10 seconds, one worker, zero retries, fresh browser context; the database is fresh per
@@ -81,11 +87,11 @@ def setup(output):
     harness, e2e = output / '.arcgen/harness', output / '.arcgen/e2e'
     harness.mkdir(parents=True, exist_ok=True)
     e2e.mkdir(parents=True, exist_ok=True)
-    for name in ('acceptance_fixture.cjs', 'scenario_fixture.cjs'):
+    for name in ('acceptance_fixture.cjs', 'scenario_fixture.cjs', 'failure_reporter.cjs'):
         shutil.copyfile(Path(__file__).with_name(name), harness / name)
     # 3 s action/expect timeouts: a missing element fails fast and names its locator; the local app answers in ms.
     (harness / 'acceptance.config.cjs').write_text("module.exports = {testDir:'../e2e', timeout:10000, "
-        "expect:{timeout:3000}, workers:1, retries:0, fullyParallel:false, reporter:'json', "
+        "expect:{timeout:3000}, workers:1, retries:0, fullyParallel:false, reporter:[['./failure_reporter.cjs'],['json']], "
         "use:{baseURL:process.env.ARC_TEST_URL, headless:true, actionTimeout:3000}, outputDir:'../test-results'};\n")
 
 
@@ -107,6 +113,11 @@ def specs(report):
 def error_key(message):
     clean = re.sub(r'\x1b\[[0-9;]*m', '', message)
     return re.split(r'\n\s*(?:>?\s*\d+\s*\||at )', clean, maxsplit=1)[0].strip()
+
+
+def operation(test):
+    point = test.get('failed_operation', {})
+    return ' '.join(value for value in (point.get('operation'), point.get('target')) if value)
 
 
 UNIT_SCENARIOS = 8
@@ -351,21 +362,23 @@ def _show(serial, grep, summary, seconds):
     groups = {}
     for title, test in summary['tests'].items():
         if not test['passed']:
-            groups.setdefault(test.get('error'), []).append(title.split(' ')[0].rstrip(':'))
+            groups.setdefault(test.get('error'), []).append((title.split(' ')[0].rstrip(':'), test))
     ranked = sorted(groups.items(), key=lambda item: -len(item[1]))
-    for key, titles in ranked[:GROUPS_SHOWN]:
-        log.info(f"{name}: {len(titles)} failing: {', '.join(titles[:8])} | "
-            f"{log.one_line(summary['errors'].get(key, ''), 240)}")
+    for key, members in ranked[:GROUPS_SHOWN]:
+        first = members[0][1]
+        point = ' / '.join(filter(None, (first.get('failed_operation', {}).get('group'), operation(first))))
+        titles = ', '.join(title for title, _ in members[:8])
+        log.info(f"{name}: {len(members)} failing: {titles} | "
+            + (log.one_line(point, 170) + ' | ' if point else '') + log.one_line(summary['errors'].get(key, ''), 240))
     if len(ranked) > GROUPS_SHOWN:
         log.info(f"{name}: ...and {len(ranked) - GROUPS_SHOWN} more failure groups")
 
 
-def _execute(output, tree, serial, grep, rebuild, deadline):
+def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
     if rebuild:
         code, text = checks.build(output, timeout=max(1,deadline-time.monotonic()))
         if code:
             return {'passed': 0, 'tests': {}, 'build_error': text}
-    target = output / '.arcgen' / f'acceptance-{serial}.json'
     stated = clock.extract(tree)
     bindings = source_copy.browser_bindings(source_copy.catalog(tree))
     binding_file = output / '.arcgen/harness/source-bindings.json'
@@ -373,40 +386,72 @@ def _execute(output, tree, serial, grep, rebuild, deadline):
     with checks.Server(output, f'acceptance-{serial}') as server:
         if not server.start(timeout=max(1,min(30,deadline-time.monotonic()))):
             return {'passed': 0, 'tests': {}, 'server_error': server.log_tail()}
-        code, text = command(output, ['--grep', grep] if grep else [], target,
-            {'ARC_TEST_URL': server.url, 'ARC_TEST_CLOCK': stated['start'] if stated else '',
-             'ARC_SOURCE_BINDINGS': str(binding_file)}, max(1,deadline-time.monotonic()))
-        report = _take(target)
-        raw = json.loads(report) if report else {}
-        result, errors = {}, {}
-        incomplete = []
-        for spec in specs(raw):
-            test = spec['tests'][0]
-            last = (test.get('results') or [{}])[-1]
-            if last.get('status') not in ('passed', 'failed', 'timedOut'):
-                incomplete.append(spec['title'])
-            entry = {'passed': last.get('status') == 'passed'}
+        env = {'ARC_TEST_URL': server.url, 'ARC_TEST_CLOCK': stated['start'] if stated else '',
+               'ARC_SOURCE_BINDINGS': str(binding_file)}
+        if order:
+            runs = []
+            for index, (title, (file, line)) in enumerate(order, 1):
+                if time.monotonic() >= deadline:
+                    return {'runs': runs, 'runner_error': 'Replay deadline reached before ' + title}
+                # Playwright file filters are regexes. Constrain the location and title independently.
+                select = [r'(^|/)' + re.escape(file) + '$:' + str(line), '--grep', re.escape(title)]
+                label = f'{serial}-{index}'
+                result = _report(output, label, select, server, env, deadline)
+                if not result.get('runner_error') and list(result['tests']) != [title]:
+                    result['runner_error'] = f'Replay expected exactly {title!r}, found {list(result["tests"])}'
+                runs.append(result)
+                _show(label, title, result, result['seconds'])
+                if result.get('runner_error') or not result['passed']:
+                    break
+            return {'runs': runs}
+        return _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline)
+
+
+def replay(output, tree, serial, order, rebuild, timeout):
+    """Each position gets a new Playwright context and the same running app. Repetitions are intentional."""
+    with on_disk(output, dict(suite(output))):
+        return _execute(output, tree, f'replay-{serial}', None, rebuild, time.monotonic() + timeout, order)
+
+
+def _report(output, serial, extra, server, env, deadline):
+    target = output / '.arcgen' / f'acceptance-{serial}.json'
+    started = time.monotonic()
+    code, text = command(output, extra, target, env, max(1, deadline - started))
+    report = _take(target)
+    raw = json.loads(report) if report else {}
+    result, errors, groups = {}, {}, {}
+    incomplete = []
+    for spec in specs(raw):
+        test = spec['tests'][0]
+        last = (test.get('results') or [{}])[-1]
+        if last.get('status') not in ('passed', 'failed', 'timedOut'):
+            incomplete.append(spec['title'])
+        entry = {'passed': last.get('status') == 'passed'}
+        if spec.get('file') and spec.get('line'):
+            # All generated units live directly in e2e. On macOS the reporter may prefix a symlinked temp path.
+            entry['location'] = [Path(spec['file']).name, spec['line']]
+        for attachment in last.get('attachments', []):
+            if attachment['name'] == 'verified-source':
+                entry['verified_source'] = json.loads(base64.b64decode(attachment['body']))
+        if not entry['passed']:
+            message = '\n'.join(e.get('message', '') for e in last.get('errors', []))
             for attachment in last.get('attachments', []):
-                if attachment['name'] == 'verified-source':
-                    entry['verified_source'] = json.loads(base64.b64decode(attachment['body']))
-            if not entry['passed']:
-                message = '\n'.join(e.get('message', '') for e in last.get('errors', []))
-                key = next((k for k,v in errors.items() if error_key(v) == error_key(message)), str(len(errors)+1))
-                errors.setdefault(key, message)  # raw report retains each test's full stack/code frame
-                entry.update(error=key, steps=last.get('steps', []))
-                for attachment in last.get('attachments', []):
-                    if attachment['name'] == 'failure-evidence':
-                        entry.update(json.loads(base64.b64decode(attachment['body'])))
-            result[spec['title']] = entry
-        summary = {'passed': sum(t['passed'] for t in result.values()), 'total': len(result),
-            'tests': result, 'errors': errors, 'exit': code, 'server_log': server.log_tail() if code else ''}
-        generation = output / '.arcgen/acceptance-generation.json'
-        expected = json.loads(generation.read_text())['listed'] if not grep and generation.exists() else None
-        if raw.get('errors') or code not in (0, 1) or not result:
-            summary['runner_error'] = raw.get('errors') or text[-4000:] or f'Runner exited {code} without a complete report'
-        elif incomplete:
-            summary['runner_error'] = 'Tests did not finish: ' + ', '.join(incomplete[:8])
-        elif expected is not None and len(result) != expected:
-            summary['runner_error'] = f'Full report contains {len(result)} of {expected} listed tests'
-        log.record('acceptance', serial=serial, grep=grep, passed=summary['passed'], total=len(result))
-        return summary
+                if attachment['name'] in ('failure-evidence', 'failure-point'):
+                    entry.update(json.loads(base64.b64decode(attachment['body'])))
+            key = groups.setdefault((error_key(message), operation(entry)), str(len(groups) + 1))
+            errors.setdefault(key, message)
+            entry.update(error=key, steps=last.get('steps', []))
+        result[spec['title']] = entry
+    summary = {'passed': sum(t['passed'] for t in result.values()), 'total': len(result),
+        'tests': result, 'errors': errors, 'exit': code, 'seconds': round(time.monotonic() - started, 2), 'server_log': server.log_tail() if code else ''}
+    generation = output / '.arcgen/acceptance-generation.json'
+    expected = json.loads(generation.read_text())['listed'] if not extra and generation.exists() else None
+    if raw.get('errors') or code not in (0, 1) or not result:
+        summary['runner_error'] = raw.get('errors') or text[-4000:] or f'Runner exited {code} without a complete report'
+    elif incomplete:
+        summary['runner_error'] = 'Tests did not finish: ' + ', '.join(incomplete[:8])
+    elif expected is not None and len(result) != expected:
+        summary['runner_error'] = f'Full report contains {len(result)} of {expected} listed tests'
+    log.record('acceptance', serial=serial, grep=extra[-1] if '--grep' in extra else None,
+        passed=summary['passed'], total=len(result))
+    return summary

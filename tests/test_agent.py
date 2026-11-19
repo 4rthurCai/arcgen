@@ -41,6 +41,17 @@ class ToolsTest(unittest.TestCase):
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
 
+    def test_replay_hint_only_for_an_isolated_recovery_on_the_same_revision(self):
+        initial = {'exit': 1, 'passed': 0, 'total': 1, 'tests': {'FLOW Choose': {'passed': False}}}
+        selected = {'exit': 0, 'passed': 1, 'total': 1, 'tests': {'FLOW Choose': {'passed': True}}}
+        with patch.object(acceptance, 'run', return_value=selected):
+            for edited in (False, True):
+                state = Tools(self.out, self.spec, self.tree, initial, lambda: 1000)
+                if edited:
+                    state.write_file('frontend/src/pages/A.tsx', 'edited')
+                self.assertEqual('passed alone' in state.run_tests('FLOW'), not edited)
+                self.assertEqual(state.best_score, 0)
+
     def test_a_full_run_clearly_below_the_best_is_reverted_at_once(self):
         with patch.object(acceptance, 'run', return_value=result(8)):
             self.state.run_tests()

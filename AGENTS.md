@@ -48,7 +48,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `forms.py` | adds `noValidate` to collected JSX forms so the app's own validation messages render, and `role="textbox"` to password inputs (sources declare them textboxes; HTML gives them no role) |
 | `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `locators.py` | rewrites generated getByRole calls for source-quoted role/name pairs to the source's exact name (`exact: true`), the strictest form graders use |
-| `acceptance.py` / `acceptance_fixture.cjs` | immutable tests from requirements and source screenshot facts, list/coverage validation, fresh-server execution and failure evidence |
+| `acceptance.py` / `acceptance_fixture.cjs` / `failure_reporter.cjs` | immutable requirement tests, listing and execution. Ordered diagnostics share a server across two scenarios. The reporter captures the browser operation and target at failure when available |
 | `scenario_checks.py` / `scenario_fixture.cjs` | source-derived browser checks for feedback across navigation, named children, formatted values, distinct result rows and consecutive selections. Test authors can also use the fixture's `expectRecordSet` with the source collection, record and identity locators |
 | `agent.py` / `agent_tools.py` | single-agent build (default, `ARC_SINGLE_AGENT=1`: one session writes every module file from shared source and a file ownership index, Layout and entry page first, then module by module) and whole-app function-calling repair continuing that session, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
 | `build_context.py` / `agent_context.py` / `agent_turns.py` | deduplicated whole-app source, working-state checkpoints with archived history, tool dispatch through the hooks, bounded truncation/cut-off/context recovery |
@@ -88,6 +88,10 @@ is overridden (role="menuitem" hides the link role) and '#' links used as button
 app root (builds, a server on a free port, curl) and browse (flows in Chromium as graders locate them); with one it has neither. It never reads the hidden suite.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
+In repair, `replay_tests(first, second)` runs exact scenario IDs, including the same ID twice, each in a fresh
+browser context against one database. A failure at the first position ends the replay. Scenarios explicitly
+requiring a browser reload can be checked against Navigation Timing. Use `expectAcrossReload` when the source
+requires the same scoped state on both sides of that reload.
 Working notes saved through `remember` survive build/repair and compaction; a new compilation clears them.
 Compaction keeps source instructions, a factual checkpoint and six recent exchanges; older full exchanges
 remain in immutable spill files. A confirmed context overflow gets one smaller retry keeping one exchange.

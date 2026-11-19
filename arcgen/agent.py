@@ -19,9 +19,10 @@ graders' tests are: you get each failure's error, the failing source step and th
 match the source requirements, not a guess about a test's code. Prefer edit_file over
 write_file. Start with the shared prerequisite of the largest failure group. Request independent reads together.
 After a narrow edit, use grep for a representative failing scenario when its outcome determines your next edit.
-If a flow passes alone on unchanged code but fails in the full suite, select it together with the preceding
-scenario that uses the same records. Each suite starts with a fresh database; scenarios within it share writes.
-Check where the second setup first diverges, preserving the source's duplicate validation and persistence.
+If a flow passes alone but fails in the full suite, call replay_tests(first, second) with the preceding
+scenario that uses the same records and the failing scenario. To inspect repeated setup, pass the same ID twice.
+Compare the first failing action against the source's ownership, uniqueness and persistence rules.
+Replaying a creation can invalidate its original Given. Check that precondition before editing the app.
 Run a full checkpoint after a related group of fixes.
 Use run_tests without grep for a full-suite checkpoint; subset runs do not establish a new best version.
 Never add a second control with the same name beside an existing one to satisfy a test (graders use strict

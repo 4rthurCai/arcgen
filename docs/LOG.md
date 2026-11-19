@@ -2236,3 +2236,39 @@ link. No model generation, formal suite or platform run was started. The score i
 All 240 offline tests passed in 81.564 seconds with Node 24 and Chromium enabled. All 12 scenarios
 passed on the production build and all 12 failed on the corresponding faulty build. Two focused
 reruns also accepted source-required feedback in two places and rejected merged or extra result rows.
+
+## Reproducing failures that depend on earlier actions (2026-11-18)
+
+The 99/142 platform export contained 29 whole-test timeouts. Eighteen shared a setup helper.
+Their actual stalled actions and database state remain unknown. The following checks use a
+separate bookmark example with real Chromium and SQLite.
+
+- Repair can run two listed scenario IDs in the requested order on one fresh app database.
+  Each position opens a fresh browser context. The same ID can appear twice. A first-position
+  failure stops the sequence. Each position has its own raw report and evidence. A replay
+  cannot replace a full checkpoint. A single test passing alone immediately after failing in
+  a full run on unchanged code now produces an explicit prompt to investigate order.
+- A Playwright reporter captures the action or assertion associated with the terminal error,
+  its locator when available, and its surrounding test step. An unfinished operation can also
+  identify what was pending at the test deadline. These details reach the repair digest and
+  the compiler log. The reporter only takes the operation and target from browser calls.
+- For an explicit unconditional browser reload in a When step, the harness observes a
+  same-origin main document with navigation type `reload`. A second visit to the same URL
+  fails this check. For a source outcome required on both sides, the author can use
+  `expectAcrossReload` to run the same scoped assertions before and after reload and retain
+  the result in the repair checkpoint. A reload observation alone only establishes the action.
+- On the six Lite requirement packs, 18 of 181 scenarios match the explicit reload rule.
+  This brings the number with at least one independently derived check from 20 to 36.
+  These counts describe extraction coverage.
+
+The browser controls exercised two cases that pass in isolation. Uniqueness accidentally
+shared across owners broke the second owner's bookmark. Dropping the uniqueness constraint
+let one owner create two copies on the second run. With the intended constraint, repeating
+the same scenario passed twice. A separate mutation retained the row for the first read and
+lost it on reload. It failed the post-reload assertion. A deliberately missing Preferences
+button hit the whole-test deadline and reported the pending click and its exact locator.
+No paid generation or platform run was started.
+
+All 243 offline tests passed in 152.831 seconds with Node 24, SQLite and Chromium. The prior
+12-case production-build control still passed all 12 on the working app and detected all
+12 faults on the mutated app.

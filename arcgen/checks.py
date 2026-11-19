@@ -121,10 +121,10 @@ class Server:
     def start(self, timeout: float = 60) -> bool:
         for suffix in ("", "-wal", "-shm"):
             Path(f"{self.database}{suffix}").unlink(missing_ok=True)
-        stream = self.log_path.open("w", encoding="utf-8")
-        self.process = subprocess.Popen(["node", "backend/dist/server.js"], cwd=self.output, stdout=stream,
-            stderr=subprocess.STDOUT, env=_environment({"PORT": str(self.port), "DATABASE_URL": str(self.database)}),
-            start_new_session=True)
+        with self.log_path.open("w", encoding="utf-8") as stream:
+            self.process = subprocess.Popen(["node", "backend/dist/server.js"], cwd=self.output, stdout=stream,
+                stderr=subprocess.STDOUT, env=_environment({"PORT": str(self.port), "DATABASE_URL": str(self.database)}),
+                start_new_session=True)
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if self.process.poll() is not None:

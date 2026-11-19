@@ -163,6 +163,23 @@ def _messages(when, then, description, declared):
     return messages
 
 
+RELOAD_ACTION = re.compile(r'(?:^|[,;.]\s*|\b(?:and|then)\s+)reload'
+    r'(?:\s+(?:the|this|that|current)\s+(?:(?:current|same)\s+)?(?:page|tab|homepage|view))?'
+    r'(?=\s*(?:$|[,;.]|\b(?:and|then)\b))', re.I)
+
+
+def requires_reload(steps):
+    for step in steps:
+        for key, text in step.items():
+            if key.lower() != 'when':
+                continue
+            action = QUOTED.sub('LABEL', str(text))
+            if (RELOAD_ACTION.search(action)
+                    and not re.search(r"\b(?:if|unless|optional\w*|without|instead|never|not|or|may|can)\b", action, re.I)):
+                return True
+    return False
+
+
 def from_tree(tree):
     result = {}
     for node in tree.nodes.values():
@@ -177,6 +194,8 @@ def from_tree(tree):
             if then and not LEAVES_STATE.search(then):
                 checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
                 checks.extend(_result_rows(then, node.text))
+            if requires_reload(steps):
+                checks.append({'reload': True})
             if checks:
                 result[scenario['id']] = checks
     return result

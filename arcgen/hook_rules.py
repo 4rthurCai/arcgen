@@ -212,7 +212,7 @@ def default_hooks() -> list[Hook]:
         Hook('before_model', 'budget_notice', budget_notice, limit=1),
         Hook('before_model', 'names_baseline', names_baseline),
         Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
-        Hook('before_tool', 'tests_after_build', tests_after_build, tools=('run_tests', 'dispute_test'), phases=build),
+        Hook('before_tool', 'tests_after_build', tests_after_build, tools=('run_tests', 'dispute_test', 'replay_tests'), phases=build),
         Hook('after_tool', 'track_build', track_build, tools=('shell',)),
         Hook('after_tool', 'track_full_run', track_full_run, tools=('run_tests',), phases=repair),
         Hook('after_tool', 'repeated_call', repeated_call),

@@ -51,7 +51,7 @@ class SourceCopyTest(unittest.TestCase):
             for value in ('Day pass ($4.50) 2 uses', 'Week pass ($11.00) 7 uses')])
         self.assertEqual(checks['Q'], [{'field':'Location', 'queries':['hill', '山'], 'choice':['button', 'Hill (山)'],
             'label':'Matches', 'heading':True, 'selected':'Hill'}])
-        self.assertEqual(checks['F'], [{'message':'Revision rejected.', 'exact':True, 'after':['button','Submit revision']}])
+        self.assertEqual(checks['F'], [{'message':'Revision rejected.', 'exact':True, 'after':['button','Submit revision']}, {'reload':True}])
         self.assertEqual(checks['M'], [{'message':'Duplicate entry.', 'exact':False}])
         self.assertEqual(checks['T'], [{'columns':['Item ID', 'Lane'], 'rowIds':['X17', 'X29']}])
         tree = outcome_source()
@@ -78,10 +78,11 @@ class SourceCopyTest(unittest.TestCase):
         tree.nodes['F'].text = '"Archive"(role=region) appears when selected.'
         tree.nodes['F'].scenarios[0]['steps'][0]['Then'] = 'Archive appears and contains a list.'
         checks = scenario_checks.from_tree(tree)
-        self.assertEqual(list(checks), ['P'])
+        self.assertEqual(set(checks), {'P', 'F'})
+        self.assertEqual(checks['F'], [{'reload':True}])
         self.assertEqual([c['text'] for c in checks['P']], ['Week pass ($11.00) 7 uses'])
         tree.nodes['P'].scenarios[0]['steps'][0]['Then'] = 'The "Options" region shows either Day $4.50 or Week $11.00.'
-        self.assertEqual(scenario_checks.from_tree(tree), {})
+        self.assertEqual(scenario_checks.from_tree(tree), {'F':[{'reload':True}]})
         tree.nodes['F'].text = '"Send {item}"(role=button) shows "Item sent.".'
         tree.nodes['F'].scenarios[0]['steps'] = [{'When': 'Click Send {item}.', 'Then': 'Item sent. appears.'}]
         self.assertEqual(scenario_checks.from_tree(tree)['F'], [{'message':'Item sent.', 'exact':True}])

@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-18 correctness round: replay a source-selected pair of scenarios in order on one database, expose the
+failed browser operation to repair, and verify explicitly requested reloads. Exercise persistence,
+repeated writes and account scope with independent offline browser fixtures.
+
 2026-11-18 generalization round. Trace earlier changes to the requirement extractor, app and test
 prompts, and browser fixture. Check that a destination phrase cannot invent a heading and that record
 identity, duplicate handling, navigation and saved progress follow the source. Verify stable explicit

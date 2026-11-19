@@ -159,6 +159,18 @@ async function watchFeedback(page, checks, use, verified, beforeAction) {
 }
 
 async function verifyOutcomes(page, checks, use, info, verified, beforeAction) {
+  if (checks.some(c => c.reload)) {
+    // Navigation Timing distinguishes a real browser reload from an SPA redraw or another goto.
+    const appOrigin = new URL(process.env.ARC_TEST_URL).origin;
+    await page.context().exposeBinding('__arcgenReload', ({frame, page: owner}) => {
+      if (frame === owner.mainFrame() && new URL(frame.url()).origin === appOrigin)
+        verified.add('Source action: browser reload');
+    });
+    await page.context().addInitScript(() => {
+      if (window === window.top && performance.getEntriesByType('navigation')[0]?.type === 'reload')
+        void window.__arcgenReload();
+    });
+  }
   const messages = checks.filter(c => c.message);
   let ambiguous;
   if (messages.length) ambiguous = await watchFeedback(page, messages, use, verified, beforeAction);
@@ -167,6 +179,11 @@ async function verifyOutcomes(page, checks, use, info, verified, beforeAction) {
   if (ambiguous) throw new Error(ambiguous.key + ' matched ' + ambiguous.duplicates
     + ' elements by exact text. Render the feedback once in the active surface.');
   for (const check of checks) {
+    if (check.reload) {
+      await expect.poll(() => verified.has('Source action: browser reload'),
+        {message: 'The source requires a browser reload during this scenario'}).toBe(true);
+      continue;
+    }
     if (check.message) {
       await expect.poll(() => verified.has('Visible feedback ' + check.message),
         {message: 'Expected visible feedback' + (check.after ? ' after ' + check.after.join(' ') : ' during the scenario')
