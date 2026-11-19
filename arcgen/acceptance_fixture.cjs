@@ -71,6 +71,21 @@ async function sharedNames(page) {
       if (names.has(key)) found.push(clean(element.getAttribute('aria-label')) + ' (twice in one container)');
       names.add(key);
     }
+    // A control directly in a named area and one with its name in a named part of it: graders scoping to the area
+    // find both (full stackoverflow 3bf65834ce89: Profile navigation held Activity navigation, each with Reputation).
+    const areas = 'nav[aria-label],[role=navigation][aria-label],section[aria-label],[role=region][aria-label],' +
+      '[role=dialog][aria-label],form[aria-label]';
+    for (const area of document.querySelectorAll(areas)) {
+      if (!area.getClientRects().length) continue;
+      const direct = new Set(), nested = new Set();
+      for (const element of area.querySelectorAll('a[href],button,[role=link],[role=button]')) {
+        if (!element.getClientRects().length) continue;
+        const name = clean(element.getAttribute('aria-label') || element.textContent).toLowerCase();
+        if (name) (element.parentElement.closest(areas) === area ? direct : nested).add(name);
+      }
+      direct.forEach(name => { if (nested.has(name))
+        found.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`); });
+    }
     return [...new Set(found)];
   }, SCOPES);
 }
@@ -197,8 +212,8 @@ const test = base.extend({
         .map(([name, path]) => `${name} (on ${path})`)];
       if (shared.length) throw new Error('Strict-mode hazard on a page this test acted on: a link and a button share ' +
         'a name in one section, a header control repeats a page control, a field label equals a container ' +
-        'aria-label, one collection contains indistinguishable named items, or one container holds two regions ' +
-        'with one name. Check these elements against the source and its intended scope. Names: ' + shared.slice(0, 5).join(' | '));
+        'aria-label, one collection contains indistinguishable named items, one container holds two regions ' +
+        'with one name, or a named area and a named part of it each hold a control with one name. Check these elements against the source and its intended scope. Names: ' + shared.slice(0, 5).join(' | '));
     }
     if (info.status !== 'passed') {
       await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);

@@ -20,7 +20,8 @@ when the source explicitly tests direct entry or a deep link. Follow specified U
 Use the source's literal values for UI-created entities, as graders do: all tests share one database and
 repeat their set-up, so the same account may create the same record again. Existing Given accounts/data
 are already seeded by the app.
-When available, use container.bySource("ID") for a declared role and name. The compiler expands this into
+When available, use page.bySource("ID"), or locator.bySource("ID") on a locator you hold, for a declared
+role and name (there is no container fixture or import). The compiler expands this into
 an exact locator. A scoped ID (with @) starts at page and includes its named parent. Choose the ID whose source
 passage describes this location, especially in shared navigation helpers. For visible punctuation-sensitive text,
 import expectExactText from the same fixture and use await expectExactText(theVisibleValueElement, sourceText("ID")).
@@ -50,12 +51,14 @@ else. A value a Then names is getByText(value, {exact:true}) inside its region. 
 list appears") is getByRole('region', {name}) (navigation for navigations). A status named as a count/score/
 votes/reputation/total holds only its number: assert it with toHaveText(/^-?\\d+$/) or the exact number.
 A message the source describes without quoting it ("an empty-list message", "a missing-title alert") is
-asserted by the description's own words (/empty/i, /missing|title/i), never by wording an app might choose.
+asserted by all of the description's own words in order (/empty/i, /missing.*title/i), numbers as digits
+(/at least 8 characters/i), never by wording an app might choose.
 status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).
 Explicit requirement role/name markers take priority over screenshot decoration. A role the source gives one
-instance of a kind of element (a label chip "urgent"(role=button)) locates every instance of that kind. Do not copy decorative
+instance of a kind of element (a label chip "urgent"(role=button)) locates every instance of that kind; a tag or category label on records is a button or link with exactly that
+name in every record showing it. Do not copy decorative
 asterisks/colons into labels or impose a control type unsupported by either source.
 Do not invent requirements beyond the source; do not weaken source assertions to accommodate an app.
 For a rejected change, assert the stated error in the relevant form before leaving it, then check the
@@ -68,8 +71,9 @@ assertions in the callback, waiting for the ready view before checking absence. 
 If only the post-reload state is specified, reload and assert at that point. For an account switch,
 verify the specified active identity before checking its records. Assert only the ownership or visibility
 the scenario requires. Shared data and private data can coexist.
-When a step names the page or list reached by navigation, verify the destination using the visible heading
-or landmark specified by the source and preserve its spelling.
+When a step names the page or list reached by navigation, verify the destination by a heading with
+exactly the name the source gives that page or area (and its landmark when the source names one), preserving
+its spelling and case.
 Each test has 10 seconds, one worker, zero retries, fresh browser context; the database is fresh per
 suite, not per test.
 Clock from source is installed by the fixture. Shared database means each test must create its own mutable
@@ -158,6 +162,32 @@ FORBIDDEN = (r'\b(?:require|fetch|eval)\s*\(|\.(?:request|evaluate|waitForTimeou
 # 'SCN-1: name' fails coverage as 'SCN-1:' and costs a repair call (local Lite prestashop REQ-3.4).
 TITLE_PUNCTUATION = re.compile(r'''(\btest\s*\(\s*['"`][^\s'"`]+?)[:;,.]+(?=\s)''')
 TEST = re.compile(r'''test\s*\(\s*['"`]([^\s'"`]+)''')  # captures the scenario id that starts the title
+# "container.bySource" means page or a locator; tests that destructured or imported `container` listed nothing
+# (44 of 150 first attempts on four full tasks of baeca6a, and 9 units with 51 scenarios were dropped).
+TEST_FIXTURES = re.compile(r'''(\btest\s*\(\s*['"`][^'"`]*['"`]\s*,\s*async\s*)\(\s*\{([^{}]*)\}([^()]*)\)\s*=>\s*\{''')
+FIXTURE_IMPORT = re.compile(r'''(import\s*\{)([^{}]*)(\}\s*from\s*['"]\.\./harness/acceptance_fixture\.cjs['"])''')
+DECLARED_CONTAINER = re.compile(r'''\b(?:const|let|var)\s+container\b|\bfunction\b[^(]*\([^)]*\bcontainer\b[^)]*\)'''
+    r'''|\(([^()]*\bcontainer\b[^()]*)\)\s*(?::[^=]*)?=>''')
+
+
+def container_root(text: str) -> str:
+    """Bind an undeclared `container` to the test's page instead of a fixture or import that does not exist."""
+    def names(listed: str) -> list[str]:
+        return [name.strip() for name in listed.split(',') if name.strip()]
+
+    text = FIXTURE_IMPORT.sub(lambda m: f"{m[1]} {', '.join(n for n in names(m[2]) if n != 'container')} {m[3]}", text)
+    used = re.search(r'\bcontainer\b', TEST_FIXTURES.sub('', text))
+    undeclared = bool(used) and not DECLARED_CONTAINER.search(TEST_FIXTURES.sub('', text))
+
+    def fixtures(match):
+        listed = names(match[2])
+        if 'container' not in listed and not undeclared:
+            return match[0]
+        kept = [n for n in listed if n != 'container']
+        kept = kept if 'page' in kept else ['page', *kept]
+        return f"{match[1]}({{ {', '.join(kept)} }}{match[3]}) => {{ const container = page;"
+
+    return TEST_FIXTURES.sub(fixtures, text)
 
 
 def without_bypasses(text: str, rejected=None) -> tuple[str, list[str]] | None:
@@ -217,6 +247,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             removed.clear()
             text = re.sub(r'^```(?:typescript|ts)?\s*|\s*```$', '', text.strip())
             text = TITLE_PUNCTUATION.sub(r'\1', text)
+            text = container_root(text)
             imports = re.findall(r'\bfrom\s+[\'\"]([^\'\"]+)', text)
             found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
             if found and attempt[0] > 1 and (kept := without_bypasses(text)):

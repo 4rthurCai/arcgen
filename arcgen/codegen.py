@@ -167,12 +167,23 @@ How the graders run (these rules hold in every module)
   element. A control a step activates by its text ("activate Paris - Rome within Recent searches") has exactly
   that text as its name, separators included.
 - A naming pattern the source gives records of a kind ("Record <name>", "Item <title>") applies to every list
-  showing those records, including selections, search results and summaries on other pages.
+  showing those records, including selections, search results and summaries on other pages. A control the
+  source describes once behaves that way in every instance (each slide of a carousel, each card).
 - A named region or amount is rendered everywhere its name applies: detail pages, dialogs, every card and
   row. Everything the source lists for a page goes inside that page's region, not beside it. A control the
   source says a region exposes or offers, or that a step uses in it ("Click Oldest in Item list"), sits
   inside that region's element on every page that shows the region; mount a widget providing it inside too.
-- A described message also writes a stated limit as words and digits ("eight (8) characters").
+- A message or text the source only describes (an over-limit alert, a minimum-length rule, a description of
+  a record) contains the description's own words in its case and order, with numbers as digits next to their
+  unit ("exceeds the limit", "at least 8 characters"), and a record's description names the record as written;
+  never wording taken from a real product or a screenshot instead.
+- A page or area the source names has a heading with exactly that name and case, even where a screenshot or the
+  real product titles it otherwise; capitals in a screenshot come from CSS uppercase, never from the markup.
+  Labels the source gives values (Created, Updated) are shown as written; a status's name never replaces them.
+- A record's image has alt equal to the record's name. Without a page size in the source, a list shows all
+  its records on one page (tests add records and still expect the seeded ones there); a pagination control
+  the source names stays, disabled. A named navigation, region or dialog never holds a named part repeating
+  one of its own control names.
 - "Hidden" or "not shown" means not rendered, never CSS-hidden. Leave out optional extra dialogs ("if a
   confirmation is offered") unless a scenario needs one; a confirmation appears before its action applies.
 - A rejected action changes nothing and creates no session. Every route works when opened directly and
@@ -186,8 +197,8 @@ How the graders run (these rules hold in every module)
   and fail when it appears in two elements: no summaries, history lines, helper sentences or extra labels that
   repeat a status or key word already shown. This removes text only; it never turns a link or button into text.
 - A label shown on a record that also works as a filter or a destination (a tag, a category) is a link or a
-  button named exactly that label wherever it appears; so is a record's title in a list or in search
-  suggestions. All options of one sort or filter group use the same kind of control.
+  button named exactly that label wherever it appears, in every summary, card and row too; so is a record's
+  title in a list or in search suggestions. All options of one sort or filter group use the same kind of control.
 - A control a scenario clicks in some sign-in state is shown in that state. Navigation that belongs to a
   section (a sidebar, tabs) stays on every page of that section, and clicking a group's heading never hides
   the group's links while one of them is the current page.

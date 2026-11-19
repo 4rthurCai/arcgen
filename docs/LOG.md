@@ -2310,3 +2310,48 @@ New runs record provider-reported token counts by call phase in the final platfo
 `report.json` under `usage.tokens_by_phase`. Cached, uncached and cache-unreported input are separate.
 Reasoning is included in output. Attempts without usage are counted. A metered offline fixture
 verified both outputs. Total platform token savings, cost and pass rate are unmeasured for this package.
+
+## Prestashop 76/86 and stackoverflow 59/66 with baeca6a, reproduced locally; test units lost to `container` (2026-11-19)
+
+Platform (submission44, baeca6a): 12306 134/142, bookstack 35/35, ctrip 139/152, keep 33/33, prestashop 76/86
+(6.72 CNY), stackoverflow 59/66 (7.19 CNY); 476/515, score 108.73, 37.51 CNY. With the user's permission the
+generated apps of db3cc0fe6e93 and 3bf65834ce89 were downloaded and run with the public suites (code-philia/
+arc-bench, Playwright 1.57: 10 s per test and per expect, one worker, one database for the whole suite). Prestashop
+failed the same 10 tests; stackoverflow the same 7 plus REQ-5.4 (a five-minute edit window).
+Causes:
+- Source wording replaced by a screenshot's or the real product's: heading "POPULAR PRODUCTS" for the
+  "Popular Products" region (REQ-1.1, 1.2); "Your order is confirmed" for the Order confirmation page (REQ-5.6 x2);
+  "only 50 left in stock" for an insufficient-stock alert (REQ-3.2); "Cotton" from seed data where the source
+  says "a cotton Data sheet" (REQ-3.4); a category description saying "men's" (REQ-2.1); "View count" as the
+  visible label where the source lists Viewed (stackoverflow REQ-3.2); "at least eight (8) characters" and
+  "8+ characters" against /(minimum|at least) 8 characters/ (REQ-2.2; the "words and digits" rule was ours).
+- Tags in question summaries rendered as text, not buttons or links (stackoverflow REQ-1.1, 6.1, 6.5); a
+  product image with alt="" (REQ-2.2); no Sale price region in the Quick view dialog (REQ-1.7); a carousel slide
+  whose Shop now opened CLOTHES (REQ-1.4).
+- Profile navigation held Activity navigation, both with a Reputation button (REQ-7.1, strict mode).
+- The question feed paginated at 15 while earlier tests had created questions, so the seeded pair fell off the
+  first page (REQ-6.4); the source says the fixture fits one page.
+- Our own suite: the prompt's `container.bySource("ID")` was taken for a fixture or an import. 44 of 56 rejected
+  first attempts on four tasks (prestashop 17 of 43 calls, stackoverflow 6/29, ctrip 14/38, 12306 7/40), 0.45 to
+  1.28 CNY of wasted output per task, and nine units failed twice: prestashop tested 72 of 86 scenarios (its
+  dropped unit was REQ-2.1..2.2, where two hidden failures are), ctrip 135/152, 12306 122/142.
+Cost (trace sums at the logged rates reproduce exactly half of each platform bill, so effectively 2 CNY/M
+uncached input, 0.04 cached, 8 output): prestashop 3.84 CNY output (acceptance 277K tokens, 211K of them
+reasoning; build 147K; repair 43K), 1.30 uncached input, 1.56 cached input (build context grows 71K to 264K over
+152 turns). Acceptance output is the largest item on every task (234K to 346K tokens, about 70% reasoning).
+Changes:
+- acceptance.container_root binds an undeclared `container` to the test's page (drops it from fixture
+  destructuring and the fixture import); the prompt says page.bySource or locator.bySource.
+- Test prompt: described messages asserted by all their words in order with digits; a page or area verified by
+  a heading with the source's exact name and case; tags and categories on records are buttons or links.
+- CONVENTIONS: described text keeps the source's words, case and digit numbers (replaces "words and digits");
+  named pages and areas get headings in the source's case (screenshot capitals via CSS); value labels as
+  written; record images alt = name; no pagination without a stated page size; no named part repeating its
+  area's control names; tags are actions in every summary; a described control behaves so on every instance.
+- wording.shouted: markup text in capitals that the source writes in mixed case, in check() and the
+  source_coverage gate (flags exactly "POPULAR PRODUCTS" on the prestashop app, nothing on stackoverflow).
+- Fixture guard: a control directly in a named area and one with its name in a named part of it (checked with
+  Chromium: the profile navigation case is flagged, tags repeated across question regions are not).
+Acceptance reasoning is left on: turning it off would save about 1.4 to 2 CNY per task (+2.4% score) but loses
+more than that if it costs two tests per task; measure the container fix first. 249 offline tests and the Node
+and Chromium integration tests pass.

@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-19 round (user: raise prestashop 76/86 and stackoverflow 59/66 first, then cost). Both runs of
+baeca6a were reproduced locally with the public suites against the generated apps (same failures). Fix the
+causes generally (source wording over screenshot wording, tags as actions, nested named areas, pagination, the
+`container` misuse that dropped whole test units), then cut cost where quality does not depend on it. No paid
+runs this round; the user runs the platform.
+
 2026-11-18 token round. The user's full evaluation of baeca6a is in progress. Reduce repeated
 prompt input while retaining the full source, scenario-specific data and repair evidence. Measure the
 change offline on the six Lite packs and report provider token usage by phase on subsequent runs.

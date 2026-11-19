@@ -58,3 +58,26 @@ def missing(output: Path, tree) -> list[str]:
     mapped = {p['name'] for cid, p in source_copy.catalog(tree).items() if cid in used} if used else set()
     absent = [(0 if "action" in kinds else 1, name, kinds) for name, kinds in names(tree).items() if name not in text and name not in mapped]
     return [f'"{name}" ({", ".join(sorted(kinds))})' for _, name, kinds in sorted(absent)][:SHOWN]
+
+
+# Literal JSX text between tags; a screenshot's capitals copied into the markup show up here.
+MARKUP_TEXT = re.compile(r">([^<>{}]*[A-Za-z][^<>{}]*)<")
+
+
+def shouted(output: Path, tree) -> list[str]:
+    """Markup text in capitals that the source writes in mixed case: full prestashop db3cc0fe6e93 headed
+    "Popular Products"(role=region) "POPULAR PRODUCTS" from the screenshot, and the graders' heading lookup failed."""
+    spellings: dict[str, set[str]] = {}
+    for name in [*names(tree), *(pair["name"] for pair in contract.index(tree).values())]:
+        spellings.setdefault(" ".join(name.split()).lower(), set()).add(name)
+    found: dict[str, str] = {}
+    root = Path(output) / "frontend/src"
+    for path in sorted(root.rglob("*.tsx")) if root.is_dir() else []:
+        for raw in MARKUP_TEXT.findall(path.read_text(encoding="utf-8", errors="replace")):
+            text = " ".join(raw.split())
+            if sum(char.isalpha() for char in text) < MIN_LENGTH or text != text.upper():
+                continue
+            source = sorted(spellings.get(text.lower(), set()))
+            if source and text not in source:
+                found.setdefault(text, f'"{text}" in {path.relative_to(output).as_posix()}: the source writes "{source[0]}"')
+    return list(found.values())[:SHOWN]

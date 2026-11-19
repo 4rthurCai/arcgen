@@ -84,6 +84,17 @@ class WordingTest(unittest.TestCase):
             missing = wording.missing(out, tree())
         self.assertEqual(missing, ['"Express" (action)', '"Close" (quoted)', '"Done" (quoted)', '"Order placed" (quoted)'])
 
+    def test_markup_capitals_of_a_mixed_case_source_name_are_listed(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / 'frontend/src/pages').mkdir(parents=True)
+            (out / 'frontend/src/pages/Home.tsx').write_text(
+                '<section aria-label="Save"><h2 className="uppercase">\n  ORDER PLACED\n</h2><b>DONE</b><i>Close</i>'
+                '<p>FILTER BY</p></section>')
+            shouted = wording.shouted(out, tree())
+        self.assertEqual(shouted, ['"ORDER PLACED" in frontend/src/pages/Home.tsx: the source writes "Order placed"',
+            '"DONE" in frontend/src/pages/Home.tsx: the source writes "Done"'])
+
 
 if __name__ == '__main__':
     unittest.main()

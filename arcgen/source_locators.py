@@ -96,7 +96,7 @@ def compile_test(text, entries, scenarios):
             names = [n for n in choices if re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', source)]
             if len(names) != 1:
                 raise ValueError(f'Ambiguous {role} {name!r}. Select the source ID for its location and use '
-                    f'container.bySource("ID"): {choices}. Use page.bySource for a scoped ID.')
+                    f'page.bySource("ID") or locator.bySource("ID"): {choices}. Use page.bySource for a scoped ID.')
             cid = choices[names[0]]
         return marked(role_call(cid), cid, m.start())
 

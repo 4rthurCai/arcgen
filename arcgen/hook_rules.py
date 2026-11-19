@@ -174,7 +174,8 @@ def source_coverage(ctx, kind):
     if not state.free:
         return None
     records, names = seeds.missing(state.output, state.tree), wording.missing(state.output, state.tree)
-    if not records and not names:
+    capitals = wording.shouted(state.output, state.tree)
+    if not records and not names and not capitals:
         return None
     parts = []
     if records:
@@ -183,6 +184,9 @@ def source_coverage(ctx, kind):
     if names:
         parts.append('These source names appear nowhere in the code. Show each page, heading, control or message '
             'with exactly this wording; a value that only exists at runtime needs no change:\n' + '\n'.join(names))
+    if capitals:
+        parts.append('This markup text is in capitals the source does not use; tests look for the source\'s spelling. '
+            'Write the source\'s case and show capitals with CSS uppercase:\n' + '\n'.join(capitals))
     return Effect(block='\n\n'.join(parts) + '\nFix them, then finish (finish again if the rest are runtime values).')
 
 
