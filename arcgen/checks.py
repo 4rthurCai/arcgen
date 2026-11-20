@@ -164,7 +164,7 @@ class Server:
         self.stop()
 
 
-def smoke(output: Path, spec: dict) -> dict:
+def smoke(output: Path, spec: dict, tree=None) -> dict:
     """Start the built app and probe health, the SPA shell, the session route and every page route."""
     with Server(output, "smoke") as server:
         if not server.start():
@@ -183,4 +183,7 @@ def smoke(output: Path, spec: dict) -> dict:
                     status, body = _get(server.url + endpoint["path"])
                     if status >= 500 or status == 0:
                         problems.append(f"{module['id']}: GET {endpoint['path']} -> {status} {body[:200]}")
+        if tree is not None and not problems:
+            from arcgen import entry
+            problems.extend(entry.probe(output, server.url, tree).get('entry_problems', []))
         return {"ok": not problems, "problems": problems, "log": server.log_tail() if problems else ""}

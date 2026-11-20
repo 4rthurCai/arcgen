@@ -283,6 +283,9 @@ def owned(spec: dict) -> dict[str, str]:
 
 def write(output: Path, spec: dict) -> None:
     files.write(output, {**stubs(spec), **owned(spec)})
+    if spec.get('free'):
+        # git archive omits empty directories. Shell writes can create the first route directly.
+        (output / 'backend/src/routes').mkdir(parents=True, exist_ok=True)
 
 
 EMPTY_SPEC = {"title": "", "auth": None, "tables": [], "seed": [], "modules": []}

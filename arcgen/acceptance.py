@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from arcgen import checks, clock, contract, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import checks, clock, contract, entry, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -221,6 +221,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
     groups = units(tree)
     source = requirements.prompt(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
+    system += entry.instructions(tree)
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
     entries = source_copy.catalog(tree)
     pairs_by_owner = {}
@@ -443,7 +444,10 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
                 if result.get('runner_error') or not result['passed']:
                     break
             return {'runs': runs}
-        return _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline)
+        result = _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline)
+        if not grep and not result.get('runner_error'):
+            result.update(entry.probe(output, server.url, tree, min(12, deadline - time.monotonic())))
+        return result
 
 
 def replay(output, tree, serial, order, rebuild, timeout):

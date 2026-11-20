@@ -1,0 +1,21 @@
+# Excerpts of the shared entry requirements. The adjacent HTML files contain the
+# anonymous navigation links rendered by the Layout component from each named run.
+id: REQ-1
+name: Account access
+description:
+  text: Global navigation is a single navigation landmark named Global navigation.
+children:
+- id: REQ-1.2
+  description:
+    text: Log in navigation opens the password form with Log in heading and "Account"(role=textbox) and "Password"(role=textbox).
+  scenarios:
+  - id: SCN-REQ-1.2-01
+    steps:
+    - Given: The visitor is signed out on the homepage; the benchmark clock is 2026-07-19 08:00 Asia/Shanghai.
+      When: Activate Log in within Global navigation.
+- id: REQ-1.5
+  scenarios:
+  - id: SCN-REQ-1.5-01
+    steps:
+    - Given: The visitor is signed out on the homepage; the benchmark clock is 2026-07-19 08:00 Asia/Shanghai.
+      When: Activate Register in Global navigation.

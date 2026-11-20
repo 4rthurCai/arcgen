@@ -91,6 +91,9 @@ At the repair step limit, pending edits receive a full-suite run. A new best pas
 25 steps can extend repair by 25 steps, at most twice, within its phase budget and deadline.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
+Completed full-suite pass counts rank repair snapshots first. Ties favor fewer measured home-entry problems,
+then retained source observations. `entry.py` and `entry_probe.cjs` check exact source-defined first
+actions in named home-page landmarks with a fresh browser context at smoke time and after a full suite.
 In repair, `replay_tests(first, second)` runs exact scenario IDs, including the same ID twice, each in a fresh
 browser context against one database. A failure at the first position ends the replay. Scenarios explicitly
 requiring a browser reload can be checked against Navigation Timing. Use `expectAcrossReload` when the source

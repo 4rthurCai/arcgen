@@ -3,6 +3,7 @@
 import os
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -116,3 +117,12 @@ router.post('/drafts/advance', (req, res) => {
     return res.status(409).end();
   }"""))
             self.assertFalse([s for s in checks.route_review(app) if route.name in s])
+            # Replay minimal handlers from the two generated sites with the shipped scanner.
+            archive = app.parent / 'archived-routes'
+            samples = Path(__file__).parent / 'fixtures/submission-48-routes'
+            shutil.copytree(samples, archive / 'backend/src/routes')
+            (archive / 'node_modules').symlink_to(app / 'node_modules', target_is_directory=True)
+            issues = checks.route_review(archive)
+            self.assertEqual(len(issues), 2, issues)
+            self.assertTrue(any('checkout.ts:' in s and 'writes checkout_states.stage' in s for s in issues), issues)
+            self.assertTrue(any('passengers.ts:' in s and 'id_number without user_id' in s for s in issues), issues)

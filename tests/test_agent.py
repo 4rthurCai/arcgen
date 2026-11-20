@@ -236,6 +236,21 @@ class ToolsTest(unittest.TestCase):
             self.state.run_tests('selected')
         self.assertEqual(self.state.best_score,0)
 
+    def test_tied_checkpoint_prefers_a_working_shared_entry(self):
+        blocked = {**result(10), 'entry_problems': ['Main navigation does not expose Join']}
+        blocked['tests']['test 0']['verified_source'] = ['alternate link']
+        good = {**result(10), 'entry_problems': []}
+        state = Tools(self.out, self.spec, self.tree, blocked, lambda: 1000)
+        self.assertFalse(state.passed())
+        path = 'frontend/src/pages/A.tsx'
+        with patch.object(acceptance, 'run', side_effect=[good, blocked]):
+            state.write_file(path, 'working entry')
+            self.assertIn('Kept the improved checkpoint', state.run_tests())
+            self.assertTrue(state.passed())
+            state.write_file(path, 'missing entry')
+            self.assertIn('entry checks regressed', state.run_tests())
+            self.assertEqual((self.out / path).read_text(), 'working entry')
+
     def test_diagnostic_subset_runs_never_count_as_a_stall(self):
         # Keep f822c58ef754 stopped as "stalled" after three subset runs with most of its budget left.
         with patch.object(acceptance,'run',return_value=result(1)):

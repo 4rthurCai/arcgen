@@ -281,10 +281,20 @@ class Tools:
                 before = self._verified(self.best_result)
                 now = self._verified(result)
                 lost = before - now
-                if lost:
-                    return self._revert(result, lost)
                 score = result.get('passed', 0)
-                if not self.best_result or score > self.best_score or (score == self.best_score and now > before):
+                entry_gain = 0
+                if 'entry_problems' in self.best_result and 'entry_problems' in result:
+                    entry_gain = len(self.best_result['entry_problems']) - len(result['entry_problems'])
+                improved = score > self.best_score
+                if score == self.best_score:
+                    if entry_gain < 0:
+                        return self._revert(result, entry_regressed=True)
+                    improved = entry_gain > 0 or now > before
+                if not improved and lost:
+                    return self._revert(result, lost)
+                if improved or not self.best_result:
+                    if lost:
+                        result['unobserved_source'] = len(lost)
                     self.best_score, self.best, self.best_result = score, self.snapshot(), result
                     self.stalled = 0
             if self._regressed(result):
@@ -341,7 +351,7 @@ class Tools:
         return ('tests' in result and not any(result.get(k) for k in ('build_error', 'server_error', 'runner_error'))
             and result.get('passed', 0) < self.best_score - REVERT_MARGIN)
 
-    def _revert(self, result, lost=()):
+    def _revert(self, result, lost=(), entry_regressed=False):
         """Restore the best version at once, so later edits do not build on breakage, and say what changed."""
         before = self.best_result.get('tests', {})
         broke = sorted(n for n, t in result['tests'].items() if not t.get('passed') and before.get(n, {}).get('passed'))
@@ -354,6 +364,8 @@ class Tools:
         reason = (f"Lost {len(lost)} previously verified source checks: "
             + "; ".join(f"{title}: {check}" for title, check in sorted(lost)[:8])
             if lost else f"This full run passed {result.get('passed', 0)}, below the best {self.best_score}")
+        if entry_regressed:
+            reason = 'The pass count tied but previously working home-page entry checks regressed'
         return (reason + ". Your edits since "
             f"that version broke {len(broke)} tests that passed there: {', '.join(broke[:20])}. Every source file "
             "was restored to the best version, which also undid these gains: "
@@ -370,6 +382,12 @@ class Tools:
             return {**result, 'evidence': self.latest_evidence}
         lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. Full evidence per test (steps, aria "
                  f"snapshot at failure, console/API errors): {self.latest_evidence}"]
+        if result.get('entry_problems'):
+            lines.append('Shared home-page entry failed in a fresh browser. Fix this before dependent flows:\n'
+                + '\n'.join(result['entry_problems'][:6]))
+        if result.get('unobserved_source'):
+            lines.append(f"Kept the improved checkpoint. {result['unobserved_source']} earlier source observations "
+                "did not recur. Review regressed flows in the failure evidence.")
         if result.get('runner_error'):
             lines.append(f"Runner error (incomplete results): {str(result['runner_error'])[:1000]}")
         if result.get('server_log'):
@@ -421,8 +439,9 @@ class Tools:
 
     def passed(self):
         tests = self.latest.get('tests', {})
-        return bool(tests) and not self.needs_full_test() and not self.latest.get('runner_error') and all(
-            t['passed'] or name in self.disputed for name,t in tests.items())
+        if self.needs_full_test() or self.latest.get('runner_error') or self.latest.get('entry_problems'):
+            return False
+        return bool(tests) and all(t['passed'] or name in self.disputed for name, t in tests.items())
 
     def finish(self, summary):
         self.finished = True

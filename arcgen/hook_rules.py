@@ -114,11 +114,11 @@ def build_passes(ctx, kind):
 def app_starts(ctx, kind):
     if not ctx.state.free or not ctx.memory.get('built'):
         return None
-    smoke = checks.smoke(ctx.state.output, ctx.state.spec)
+    smoke = checks.smoke(ctx.state.output, ctx.state.spec, ctx.state.tree)
     if smoke.get('ok'):
         return None
     problems = smoke.get('problems') or [smoke.get('problem', '')]
-    return Effect(block='The built app does not serve its entry page: ' + '; '.join(problems)
+    return Effect(block='The built app failed its entry check: ' + '; '.join(problems)
         + '\nServer log:\n' + str(smoke.get('log', ''))[-1500:])
 
 
@@ -221,6 +221,9 @@ def failures_remain(ctx, kind):
     state = ctx.state
     if kind != 'finish' or state.passed() or not ctx.budget or ctx.spent > ctx.budget / 2:
         return None
+    if state.latest.get('entry_problems'):
+        return Effect(block='Repair the shared home-page entry before finishing:\n'
+            + '\n'.join(state.latest['entry_problems'][:3]))
     failing = [name for name, test in state.latest.get('tests', {}).items()
         if not test.get('passed') and name not in state.disputed]
     if not failing:

@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-20 final Ctrip result. Compare the 68/152 and 134/152 runs, reproduce any shared
+entry regression on the archived components, and verify how repair selects a full-suite
+checkpoint. Exercise the submission archive offline with Node 24 and Chromium. The user
+runs paid evaluations. The per-task target remains 90%.
+
 2026-11-20 browser diagnostics. Apply the Playwright timing experiment to the agent's browse tool.
 Let the agent sample immediate visibility and wait for a specific outcome. Include bounded request
 evidence on failure. Verify with an offline Chromium flow and use the existing platform results.

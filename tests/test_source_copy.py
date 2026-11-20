@@ -181,21 +181,28 @@ class SourceCopyTest(unittest.TestCase):
             result = acceptance.generate(tree, Path(folder), SimpleNamespace(result=lambda: {'ok': True}))
         self.assertEqual(result['groups']['R'], {'scenarios': 2, 'listed': 1, 'removed': ['T']})
 
-    def test_lost_check_reverts_even_a_higher_score_after_a_partial_run(self):
+    def test_completed_flows_outweigh_missing_incidental_observations(self):
         tree = source()
-        old = {'passed': 1, 'total': 3, 'tests': {'S flow': {'passed': False, 'verified_source': ['menu']}}}
-        new = {'passed': 2, 'total': 3, 'tests': {'S flow': {'passed': False}}}
+        old = {'passed': 1, 'total': 3, 'tests': {'S flow': {'passed': False, 'verified_source': ['menu']},
+            'A': {'passed': True}, 'B': {'passed': False}}}
+        new = {'passed': 2, 'total': 3, 'tests': {'S flow': {'passed': False},
+            'A': {'passed': True}, 'B': {'passed': True, 'verified_source': ['saved record']}}}
         with TemporaryDirectory() as folder, patch.object(acceptance, 'run', return_value=new):
             out = Path(folder)
             page = out / 'frontend/src/App.tsx'
             page.parent.mkdir(parents=True)
             page.write_text('original')
             state = Tools(out, free_scaffold.spec(tree), tree, old, lambda: 1000)
-            state.write_file('frontend/src/App.tsx', 'regression')
+            state.write_file('frontend/src/App.tsx', 'more flows work')
             state.run_tests('S')
-            self.assertEqual(page.read_text(), 'regression')
-            self.assertIn('previously verified', state.run_tests())
-            self.assertEqual((state.best_score, page.read_text()), (1, 'original'))
+            self.assertEqual(state.best_score, 1)
+            self.assertIn('earlier source observations', state.run_tests())
+            self.assertEqual((state.best_score, page.read_text()), (2, 'more flows work'))
+            tied = {**new, 'tests': {**new['tests'], 'B': {'passed': True}}}
+            with patch.object(acceptance, 'run', return_value=tied):
+                state.write_file('frontend/src/App.tsx', 'same score with less evidence')
+                self.assertIn('previously verified', state.run_tests())
+                self.assertEqual(page.read_text(), 'more flows work')
 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 to run Chromium mutations')

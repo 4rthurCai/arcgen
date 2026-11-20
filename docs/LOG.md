@@ -2616,3 +2616,58 @@ absent, then visible after its delayed fetch. A save returned 409, nine reads su
 retry returned 200 while the expected completion message remained absent. Both write statuses
 appeared in the bounded failure report. No model calls or paid platform tests were run. The
 effect on platform pass rate and token usage is unmeasured.
+
+## Preserve shared home-page actions and full-suite gains (2026-11-20)
+
+Submission 48 used d0453c0. Ctrip passed 68/152, scored 50.33 and cost 8.3726 CNY.
+Submission 46 passed 134/152. Matching all 152 titles and files gives 72 newly failing tests,
+six newly passing and 12 failing both times. The platform reports an outer timeout for 81 of the
+84 failures. Their individual failing steps are unknown. [Submission 48](https://arc-bench.com/runs/aecb36d83b68)
+[Submission 46](https://arc-bench.com/runs/75ba40767c76)
+
+The fresh-home scenario activates Log in inside Global navigation. The public login helper uses
+an exact link there. Chromium rendered the actual Layout component from each run with an anonymous
+session and the template router. The newer layout exposed Log in and Register as a combined link
+and Register separately. The independent Log in link was missing. The preceding layout exposed
+the independent entries. This comparison exercised the two navigation components in isolation.
+[Published login helper](https://github.com/code-philia/arc-bench/blob/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/ctrip/tests/helpers.ts#L38)
+
+The shared entry check reads explicit first actions and their containing landmarks from requirements.
+It contributes the same small target list to build and acceptance prompts. A fresh Chromium context
+checks exact visible entries on the built home page during smoke and after completed full suites.
+The repair digest includes the scenario and observed landmark on a miss. The check runs only for
+matching source and needs the installed browser. There are no benchmark labels or routes in the code.
+
+On the archived agent log, full self-test run 22 passed 89/152. Loss of 120 intermediate source
+observations triggered a rollback. Repair finished at 65/152. Completed full-suite gains now
+establish the best snapshot. Ties prioritize fewer confirmed entry problems, then inclusion of
+previous source observations. Regression tests exercise promotion, a diagnostic subset, tied
+regression, and the actual restored file. Independent Chromium fixtures exercise misplaced,
+combined and wrong-role controls. No model calls or paid evaluations in this round.
+
+The Ctrip navigation regression now runs against two checked-in minimal DOM fixtures. Chromium
+rendered the archived anonymous components and exported their named navigation and login/register
+links, retaining hrefs and link text. The fixture inputs include the two relevant source actions.
+The test checks the precise missing scenario ID and requires the other entry to remain available.
+The independent arrival fixture covers a misleading prefix, the right name outside the landmark
+and a button in place of a navigation link. Existing tests also cover the BookStack misplaced
+control, 12306 JSX whitespace, and owner-scoped duplicate writes with separate examples.
+
+The first smoke run from the extracted zip failed before writing its first route. Git omits the
+empty template backend/src/routes directory. The default scaffold now creates it on a clean output,
+allowing direct route writes through the shell. This also has a clean-directory regression check.
+
+Two minimized parser fixtures also preserve the submission 48 passenger and checkout handlers.
+The local scanner reproduced the unscoped duplicate lookup in 12306 and the checkout GET that
+advances the saved stage in PrestaShop. The checked-in fixtures contain only the relevant handler
+code. They run in the Node scaffold test alongside the unrelated drafts example and its corrected
+forms. Replay the three sites locally with Node 24 and
+`ARC_NODE_TESTS=1 python -m unittest tests.test_entry tests.test_node_scaffold`.
+Git excludes all fixtures from the submission zip.
+
+Verification from the extracted release payload: all 260 offline tests passed in 124.4 s with
+Chromium and Node integrations enabled. The Node scaffold test passed again in 9.8 s after adding
+the two archived handler assertions. The free scaffold installed, typechecked, built, started and
+returned the logged-in session. A separate direct localhost check launched its real deploy.sh
+with a fresh DATABASE_URL and PORT, and verified health, the SPA and database creation. None of
+these measurements consumes model tokens or establishes a new platform score.

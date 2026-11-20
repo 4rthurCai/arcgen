@@ -127,10 +127,10 @@ def _guarded(function, *args) -> dict:
         return {"checker_error": f"{type(error).__name__}: {error}", "counts": {}}
 
 
-def _build_and_smoke(output, spec) -> dict:
+def _build_and_smoke(output, spec, tree) -> dict:
     code, text = checks.build(output)
     return {'build_exit':code, 'build_log':text if code else '',
-        'smoke':checks.smoke(output, spec) if not code else {}}
+        'smoke':checks.smoke(output, spec, tree) if not code else {}}
 
 
 def _cleanup(output: Path) -> None:
@@ -221,7 +221,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
             return
         if SPEC_STAGE and not SINGLE_AGENT:  # the single agent fixes its own type errors (check tool, then the repair loop)
             report.stage("compile", **_compile(spec, tree, descriptions, output))
-        built = _build_and_smoke(output, spec)
+        built = _build_and_smoke(output, spec, tree)
         report.stage("build", **built)
         browser_ready = browser_install.result()
         generated = tests.result()
@@ -237,4 +237,4 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         if SPEC_STAGE and built['build_exit'] == 0 and remaining() > 90:  # the probe visits the spec's pages
             evidence['browser'] = _guarded(browser_check.check, output, spec, tree, 'browser-initial', min(120,remaining()-30))
         report.stage('agent', **_guarded(agent.run, output, spec, tree, initial, evidence, remaining, session))
-        report.stage('final', **_build_and_smoke(output, spec))
+        report.stage('final', **_build_and_smoke(output, spec, tree))

@@ -1,0 +1,89 @@
+"""Exact controls explicitly activated from a fresh home page in a named landmark."""
+
+import json
+import re
+import shutil
+from pathlib import Path
+
+from arcgen import clock, contract, log
+
+HOME = re.compile(r'(?:(?:the |a |an )?(?:visitor|user) is (?:signed out |logged out )?(?:on|at) '
+    r'|(?:start|begin) (?:on|at) )(?:the )?(?:home ?page|landing page)\.?', re.I)
+ACTION = (r'(?:Activate|Click|Tap) ("[^"\n]+"|[\w][\w -]{0,60}?)(?:\s*\(role=(link|button|menuitem|tab)\))? '
+    r'(?:within|inside|in) (?:the )?')
+LANDMARK = re.compile(r'\b(navigation|toolbar|menu|dialog) landmark named\s+'
+    r'(?:"([^"\n]+)"|([\w][\w -]*))', re.I)
+CLOCK_TAIL = re.compile(r'\s*(?:the )?(?:benchmark |requirement )?clock is \d{4}-\d{2}-\d{2}'
+    r'(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?(?:Z|[+-]\d{2}:\d{2}| [\w/+:-]+)?\.?', re.I)
+
+
+def actions(tree):
+    found = {}
+    for node in tree.nodes.values():
+        if not node.scenarios:
+            continue
+        text = '\n'.join(tree.nodes[rid].text for rid in tree.lineage(node.id))
+        owners = {name: role.lower() for name, role in contract.PAIR.findall(text)
+            if role.lower() in {'navigation', 'toolbar', 'menu', 'dialog'}}
+        owners.update({(m[2] or m[3]).strip(): m[1].lower() for m in LANDMARK.finditer(text)})
+        if not owners:
+            continue
+        scopes = '|'.join(re.escape(s) for s in sorted(owners, key=len, reverse=True))
+        action = re.compile(ACTION + rf'("?)(?P<owner>{scopes})\3[.!]?', re.I)
+        for scenario in node.scenarios:
+            steps = scenario.get('steps') or []
+            if not steps:
+                continue
+            step = {k.lower(): str(v).strip() for k, v in steps[0].items()}
+            given = step.get('given', '').split('Seed prerequisites')[0].strip()
+            start, _, tail = given.partition(';')
+            if not HOME.fullmatch(start.strip()) or (tail and not CLOCK_TAIL.fullmatch(tail)):
+                continue
+            m = action.fullmatch(step.get('when', ''))
+            if not m:
+                continue
+            name, owner = m[1].strip('"'), m['owner']
+            if owner not in owners or (not m[1].startswith('"') and re.search(r'\b(?:then|or|if|unless)\b', name, re.I)):
+                continue
+            roles = ('link', 'button')
+            if m[2]:
+                roles = (m[2].lower(),)
+            elif owners[owner] == 'navigation' and re.search(
+                    rf'(?<!\w){re.escape(name)} navigation (?:opens|leads to)\b', text, re.I):
+                roles = ('link',)
+            found.setdefault((owner, name, roles), {'scope': [owners[owner], owner], 'name': name,
+                'roles': list(roles), 'source': scenario.get('id') or node.id})
+    return list(found.values())
+
+
+def instructions(tree):
+    targets = actions(tree)
+    if not targets:
+        return ''
+    return ('\nSource actions available directly on the fresh home page. Each needs its own exact accessible name '
+        'inside the given landmark. Use links for page navigation.\n' + '\n'.join(
+            f"- {t['source']}: {t['scope'][0]} {t['scope'][1]!r}, {t['name']!r} ({' or '.join(t['roles'])})"
+            for t in targets))
+
+
+def probe(output, url, tree, timeout=12):
+    from arcgen import checks
+    targets = actions(tree) if tree is not None else []
+    harness = output / '.arcgen/harness'
+    if not targets or timeout < 1 or not (harness / 'node_modules/@playwright/test').is_dir():
+        return {}
+    runner = 'entry_probe.cjs'
+    shutil.copyfile(Path(__file__).with_name(runner), harness / runner)
+    stated = clock.extract(tree) or {}
+    code, result = checks.run(['node', str(harness / runner), url, json.dumps(targets), stated.get('start', '')],
+        output, timeout=timeout, env={'PLAYWRIGHT_BROWSERS_PATH': str(harness / 'browsers')})
+    if not code:
+        try:
+            # checks.run appends stderr, which can include Node warnings after the JSON.
+            findings, _ = json.JSONDecoder().raw_decode(result.lstrip())
+            if isinstance(findings, list) and all(isinstance(item, str) for item in findings):
+                return {'entry_problems': findings}
+        except ValueError:
+            pass
+    log.info('Entry probe unavailable: ' + log.one_line(result[-350:]))
+    return {}

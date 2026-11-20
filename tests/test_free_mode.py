@@ -37,6 +37,9 @@ class FreeModeTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_scaffold_keeps_only_spec_independent_code_and_starts_the_rest_as_stubs(self):
+        with TemporaryDirectory() as clean:
+            scaffold.write(Path(clean), self.spec)
+            self.assertTrue((Path(clean) / 'backend/src/routes').is_dir())
         owned = scaffold.owned(self.spec)
         self.assertEqual(sorted(owned), ['backend/src/lib/clock-config.ts', 'backend/src/lib/session.ts',
             'frontend/src/lib/session.tsx', 'frontend/src/lib/source-copy.ts'])
