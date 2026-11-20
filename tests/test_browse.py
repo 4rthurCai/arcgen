@@ -1,11 +1,13 @@
 """The browse tool: its step syntax, its report, and where it exists."""
 
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from arcgen import browse, scaffold
+from arcgen import acceptance, browse, browser_check, scaffold
 from arcgen.agent_tools import schema
+from arcgen.requirements import Requirement, Tree
 
 
 class BrowseTest(unittest.TestCase):
@@ -37,6 +39,55 @@ class BrowseTest(unittest.TestCase):
             self.assertIn('not installed yet', browse.run(Path(directory), None, browse.parse('goto /')))
         self.assertIn('browse', [tool['function']['name'] for tool in schema({'free': True})])
         self.assertNotIn('browse', [tool['function']['name'] for tool in schema(scaffold.EMPTY_SPEC)])
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for Chromium integration')
+    def test_immediate_and_eventual_visibility_and_request_evidence(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            acceptance.setup(output)
+            harness = output / '.arcgen/harness'
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (harness / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(output)['ok'])
+            (output / 'package.json').write_text('{"scripts":{"build":"node --version"}}')
+            server = output / 'backend/dist/server.js'
+            server.parent.mkdir(parents=True)
+            server.write_text("""const {createServer} = require('node:http');
+createServer((req, res) => {
+  if (req.url === '/api/stage') return setTimeout(() => res.end('ready'), 900);
+  if (req.url.startsWith('/api/draft?')) { res.writeHead(409); return res.end('private response'); }
+  if (req.url.startsWith('/api/')) return res.end('ok');
+  res.setHeader('Content-Type', 'text/html');
+  res.end(`<button id="open">Open</button><main></main><script>
+    const main = document.querySelector('main');
+    document.querySelector('#open').onclick = async () => {
+      await fetch('/api/stage');
+      main.innerHTML = '<button>Save</button>';
+      main.querySelector('button').onclick = async () => {
+        await fetch('/api/draft?private-query=1', {method:'POST'});
+        for (let i = 0; i < 9; i++) await fetch('/api/list/' + i);
+        main.innerHTML = '<p>Conflict</p><button>Retry</button>';
+        main.querySelector('button').onclick = () => fetch('/api/retry', {method:'POST'});
+      };
+    };
+  </script>`);
+}).listen(process.env.PORT);""")
+            tree = Tree('R', {'R': Requirement('R', 'Drafts', '', None)})
+            steps = browse.parse('goto /\nclick button Open\nobserve button Save\nexpect button Save\n'
+                'observe button Save\nclick button Save\nexpect text Conflict\nclick button Retry\nexpect text Saved')
+            text = browse.run(output, tree, steps)
+            self.assertIn('observe button Save -> hidden or absent\nok   expect button Save\n'
+                'ok   observe button Save -> visible', text, text)
+            self.assertIn('FAIL expect text Saved', text)
+            network = text.split('App requests (step when started):\n')[1].split('\nConsole errors:')[0]
+            self.assertIn('POST /api/draft -> 409', network)
+            self.assertIn('GET /api/list/8 -> 200', network)
+            self.assertIn('POST /api/retry -> 200', network)
+            self.assertEqual(network.count('- step '), 8)
+            self.assertNotIn('private-query', network)
+            self.assertNotIn('private response', network)
 
 
 if __name__ == '__main__':

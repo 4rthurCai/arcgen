@@ -19,7 +19,8 @@ ROLES = {"alert", "article", "banner", "button", "cell", "checkbox", "columnhead
     "navigation", "option", "radio", "radiogroup", "region", "row", "rowheader", "searchbox", "slider", "spinbutton",
     "status", "switch", "tab", "table", "tablist", "tabpanel", "textbox", "tree", "treeitem"}
 SYNTAX = ("one step per line: goto /path | click <role> <name> | fill <label> = <value> | fill <role|placeholder> "
-    "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | expect <role|text|label> <name>")
+    "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | "
+    "observe <role|text|label> <name> | expect <role|text|label> <name>")
 
 
 def _name(text: str) -> str:
@@ -46,7 +47,7 @@ def parse(steps: str) -> list[dict]:
             left, value = rest.split(" = ", 1)
             by, name = _target(left, "label")
             parsed.append({"line": line, "op": op, "by": by, "name": name, "value": _name(value)})
-        elif op in {"click", "check", "expect"} and rest.strip():
+        elif op in {"click", "check", "expect", "observe"} and rest.strip():
             by, name = _target(rest, "label" if op == "check" else "text")
             parsed.append({"line": line, "op": op, "by": by, "name": name})
         else:
@@ -88,9 +89,17 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 def report(result: dict, server_log: str = "") -> str:
     lines = ["Fresh database; steps run until the first failure:"]
     for step in result.get("results", []):
-        lines.append(("ok   " if step["ok"] else "FAIL ") + step["line"]
-            + ("" if step["ok"] else "\n" + ANSI.sub("", step["error"])))
+        line = ("ok   " if step["ok"] else "FAIL ") + step["line"]
+        if not step["ok"]:
+            line += "\n" + ANSI.sub("", step["error"])
+        elif "visible" in step:
+            line += " -> visible" if step["visible"] else " -> hidden or absent"
+        lines.append(line)
     lines.append(f"Page: {result.get('url', '')}")
+    if result.get("requests"):
+        lines.append("App requests (step when started):")
+        for request in result["requests"]:
+            lines.append(f"- step {request['step']}: {request['method']} {request['path']} -> {request['status']}")
     if result.get("shared"):
         lines.append("Names graders' strict locators would find twice here: " + " | ".join(result["shared"][:8]))
     if result.get("errors"):

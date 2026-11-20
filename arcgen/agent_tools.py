@@ -22,10 +22,9 @@ PARAMS = {
         'server on a free port with DATABASE_URL under .scratch/ and curl its API. Processes it starts stop when it '
         'returns; timeout defaults to 120 s (max 600). The UI tests and .arcgen stay hidden; no new npm packages.',
         {'command':'string', 'timeout':'integer'}, ['command']),
-    'browse': ('Open the built app in Chromium on a fresh database and run steps the way the hidden tests do (exact '
-        'role names, strict mode), one per line: goto /path | click <role> <name> | fill <label> = <value> | fill '
-        '<role|placeholder> <name> = <value> | select <label> = <option> | check <role> <name> | press <key> | expect '
-        '<role|text|label> <name>. Builds first. Returns each step, names found twice and the accessibility snapshot.',
+    'browse': ('Build and walk the app in Chromium on a fresh database with strict, exact locators. ' + browse.SYNTAX
+        + '. Observe samples visibility immediately. Expect waits for the named target. Returns steps, the final '
+        'accessibility snapshot, duplicate names and recent app request statuses on failure.',
         {'steps':'string'}, ['steps']),
     'remember': ('Replace working notes: cross-file decisions, failed approaches and next steps. Notes survive context compaction. Maximum 8000 characters; file/test state is tracked automatically.', {'notes':'string'}, ['notes']),
     'dispute_test': ('Exclude a test only with a precise quoted source contradiction. Maximum 10% of tests.', {'name':'string','reason':'string'}, ['name','reason']),

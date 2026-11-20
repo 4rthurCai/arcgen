@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-20 browser diagnostics. Apply the Playwright timing experiment to the agent's browse tool.
+Let the agent sample immediate visibility and wait for a specific outcome. Include bounded request
+evidence on failure. Verify with an offline Chromium flow and use the existing platform results.
+
 2026-11-20 submission 48 repair. Address shared setup, passive workflow transitions and destination
 titles in the agent. Check the changes against the existing generated routes and independent offline
 fixtures. Preserve explicit duplicate errors, saved progress and source-defined accessibility names.

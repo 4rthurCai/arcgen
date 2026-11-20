@@ -2597,3 +2597,22 @@ as well as scenario IDs. The inline failure summary includes the method and path
 Verification used the local Node 24 and Chromium harness. The full offline suite passed 254 tests
 in 111 s. The final focused route, heading and hook checks passed 25 tests in 10 s. This round
 used zero model tokens and launched zero paid evaluations. Its platform pass rates are unmeasured.
+
+## Browser timing and request evidence (2026-11-20)
+
+The preceding local Playwright MCP experiment reproduced a timing difference on a delayed workflow.
+Submission agent `browse` now runs consecutive actions without an implicit network-idle wait. The
+new `observe` step reports immediate visibility and continues on a hidden or absent target.
+`expect` still waits for the named element. Both use the existing strict, exact locators.
+
+On a failed step, the report includes up to eight same-origin fetch, XHR or document POST requests,
+with their starting step, method, path and status. A recent failed request is retained even after
+subsequent successful traffic fills the buffer. The request summary omits query strings, headers
+and bodies. Successful flows with clean requests do not include a request list.
+
+The offline Python run passed 247 tests with nine opt-in integrations skipped. All four focused
+browse tests passed with Chromium enabled in 6.3 s. In the browser fixture a button was initially
+absent, then visible after its delayed fetch. A save returned 409, nine reads succeeded, and a
+retry returned 200 while the expected completion message remained absent. Both write statuses
+appeared in the bounded failure report. No model calls or paid platform tests were run. The
+effect on platform pass rate and token usage is unmeasured.
