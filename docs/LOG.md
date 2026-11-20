@@ -2389,3 +2389,44 @@ or empty response). Retry trace entries include first-token timing and received 
 
 251 offline tests passed with Node 24 and Chromium enabled, including the two new failure-injection tests.
 The focused model-client suite passed all 27 tests. No paid run or platform score was produced for this change.
+
+## BookStack login navigation and the slow submission (2026-11-19)
+
+The earlier BookStack run used baeca6a and passed 35/35 in 38m58s. Submission 46 used 8281e6e
+and passed 25/35 in 406m02s. In the earlier generated Layout the main navigation contains Shelves,
+Books and Login. In the later Layout the Login link sits in the header after the closing nav tag.
+The requirement explicitly puts this link in navigation. [Earlier run](https://arc-bench.com/runs/7f7241e6d712)
+and [later run](https://arc-bench.com/runs/90adc253ac0a).
+
+The platform reports a 10-second test timeout for each failure. Matching the ten titles to their
+published tests shows one calls the navigation helper for Login directly and nine call it through
+login setup. The helper first finds the navigation containing Shelves and Books, then searches it
+for Login. A local Chromium replay using that published helper against minimal versions of the two
+layouts clicked Login only in the earlier structure. A page-wide locator found it in both. The
+generated tests used page-wide login locators. Later steps of the ten platform flows remain
+unverified. [Public navigation and login helpers](https://github.com/code-philia/arc-bench/blob/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/bookstack/tests/helpers.ts#L27).
+
+| BookStack log measure | baeca6a | 8281e6e |
+|---|---:|---:|
+| Build foreground wall time | 606 s | 16,708 s |
+| Median build output tokens/s on calls reporting a rate | 179 | 8 |
+| Failed model request attempts / total attempts | 0/159 | 15/223 |
+| Generated acceptance scenarios | 35/35 | 35/35 |
+| Own tests passing at the start and end of repair | 9 to 9 | 22 to 22 |
+
+The later build recovered from three cut-off turns and wrote all starter files. Repair stopped after
+69 steps on the stall criterion, with 1.22 of 2.10 CNY spent in that phase. Transport degraded
+substantially. These logs do not isolate the API key as the cause.
+
+The compiler now extracts explicit source actions that place a named control in a navigation,
+toolbar, dialog or menu. An ambiguous phrase such as "menu button" needs separate evidence of
+placement. For applicable scenarios, the acceptance fixture observes the locator that actually
+received the action and checks its accessible role, exact name and enclosing role. A weak page-wide
+locator can still click a misplaced control, but the generated test now reports the missing placement
+to repair. The rule does not distinguish two regions of the same role by their contents.
+
+An unrelated production-build fixture clicked text inside a toolbar button. Moving that button just
+outside the toolbar left the click working and made the source check fail. The six Lite requirement
+packs yield no new placement assertions. The full BookStack source yields one, on the login-form
+scenario. All 252 offline tests passed with Node 24 and Chromium enabled, including the production
+fixture. No paid generation or platform rerun was performed.

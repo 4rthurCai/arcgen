@@ -180,6 +180,38 @@ def requires_reload(steps):
     return False
 
 
+ACTION_TARGET = (r'^(?:click|tap|activate)\s+(?:on\s+)?(?:the\s+)?'
+    r'(?P<target>"[^"\n]+"|“[^”\n]+”|[^,;\n]+?)\s+')
+LANDMARK = r'(?P<landmark>navigation|toolbar|dialog|menu)'
+CONTROL_ROLE = r'(?P<role>link|button|tab|menuitem)'
+ACTION_END = r'(?=[.,;]|$|\s+(?:and|then)\b)'
+ACTION_INSIDE = re.compile(ACTION_TARGET + CONTROL_ROLE + r'\s+(?:in|inside|within)\s+(?:the\s+)?'
+    + LANDMARK + ACTION_END, re.I)
+ACTION_COMPOUND = re.compile(ACTION_TARGET + LANDMARK + r'\s+' + CONTROL_ROLE + ACTION_END, re.I)
+
+
+def _landmark_actions(steps, description, declared):
+    """A source action names both a control and its enclosing accessibility role."""
+    checks = []
+    for step in steps:
+        when = next((str(v).strip() for k, v in step.items() if k.lower() == 'when'), '')
+        action = ACTION_INSIDE.match(when) or ACTION_COMPOUND.match(when)
+        if not action or re.search(r'\b(?:if|unless|optional\w*|instead|or)\b', QUOTED.sub('LABEL', when), re.I):
+            continue
+        name, role, owner = action['target'].strip('"“”'), action['role'].lower(), action['landmark'].lower()
+        if (name, role) not in declared or any(c in name for c in '{}<>'):
+            continue
+        # "Menu button" can name an opener outside a menu. Require independent placement evidence.
+        if action.re is ACTION_COMPOUND and not any(m[1] == name and m[2].lower() == role and re.match(
+                r'\s+(?:in|inside|within)\s+(?:the\s+)?' + owner + r'\b',
+                description[m.end():], re.I) for m in contract.PAIR.finditer(description)):
+            continue
+        check = {'actionScope': owner, 'control': [role, name]}
+        if check not in checks:
+            checks.append(check)
+    return checks
+
+
 def from_tree(tree):
     result = {}
     for node in tree.nodes.values():
@@ -191,6 +223,7 @@ def from_tree(tree):
             step = {k.lower(): ' '.join(str(v).split()) for k, v in steps[-1].items() if k.lower() in ('when', 'then')}
             when, then = step.get('when', ''), step.get('then', '')
             checks = _messages(when, then, node.text, declared) if len(steps) == 1 else []
+            checks.extend(_landmark_actions(steps, node.text, declared))
             if then and not LEAVES_STATE.search(then):
                 checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
                 checks.extend(_result_rows(then, node.text))
@@ -204,5 +237,8 @@ def from_tree(tree):
 def instructions(checks):
     if not checks:
         return ''
+    placement = (' An actionScope is the enclosing accessibility role. Put the control in the landmark '
+        'with its related controls and activate it there.'
+        if any(c.get('actionScope') for group in checks.values() for c in group) else '')
     return ('\nAdditional browser checks derived from the listed scenarios. Apply each at the step and '
-            'within the scope described by its source.\n' + json.dumps(checks, ensure_ascii=False))
+            'within the scope described by its source.' + placement + '\n' + json.dumps(checks, ensure_ascii=False))

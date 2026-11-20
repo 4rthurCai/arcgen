@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-19 BookStack round. Compare the generated navigation and the published login flow between
+the 35/35 and 25/35 runs. Verify control placement in Chromium when the source explicitly locates
+an action inside a region. Use offline checks and compare provider timings independently of the
+application failure. The user runs the platform.
+
 2026-11-19 follow-up. Compare the 455/515 submission with the preceding 476/515 baseline and investigate
 the longer runtimes. Verify transport failure handling offline and distinguish request failures from
 incomplete generation or application regressions. Prioritize the ten lost BookStack passes when its run

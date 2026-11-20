@@ -44,6 +44,23 @@ def outcome_source():
 
 
 class SourceCopyTest(unittest.TestCase):
+    def test_only_explicit_landmark_actions_become_checks(self):
+        node = Requirement('N', 'Workspace', 'Clicking "Work list"(role=link) in navigation opens a list. '
+            'The "Tools"(role=button) opens a menu.', None)
+        tree = Tree('N', {'N':node})
+        actions = {
+            'placed':'Click the Work list navigation link and inspect the list.',
+            'explicit':'Tap the Tools button inside the toolbar.',
+            'opener':'Click the Tools menu button.',
+            'alternative':'Click the Work list navigation link or use search.',
+            'destination':'Click the Tools button and open navigation.',
+            'different':'Click the Work list archive navigation link.',
+        }
+        node.scenarios = [{'id': sid, 'steps': [{'When': when}]} for sid, when in actions.items()]
+        self.assertEqual(scenario_checks.from_tree(tree), {
+            'placed':[{'actionScope':'navigation','control':['link','Work list']}],
+            'explicit':[{'actionScope':'toolbar','control':['button','Tools']}]})
+
     def test_scenario_outcomes_keep_scope_format_and_query_order(self):
         checks = scenario_checks.from_tree(outcome_source())
         self.assertEqual(checks['D'], [{'scope': ['dialog', 'Help'], 'child': [role, 'Guide']} for role in ('img', 'heading')])
@@ -187,6 +204,9 @@ class SourceBrowserTest(unittest.TestCase):
         for sid, statement in examples.items():
             tree.nodes['R'].children.append(sid)
             tree.nodes[sid] = Requirement(sid, sid, statement, 'R', scenarios=[{'id':sid, 'steps':[{'Then':statement}]}])
+        tree.nodes['R'].children.append('tools')
+        tree.nodes['tools'] = Requirement('tools', 'Editing', 'Clicking "Adjust"(role=button) in the toolbar opens the editor.',
+            'R', scenarios=[{'id':'tools', 'steps':[{'When':'Click the Adjust toolbar button.'}]}])
         spec = free_scaffold.spec(tree)
         entries = spec['source_copy']
         cases = [('menu', "await expect(page.bySource('R:2@1')).toBeVisible(); await page.bySource('R:2@1').click()"),
@@ -197,6 +217,7 @@ class SourceBrowserTest(unittest.TestCase):
         # Deliberately weak authored tests: only the compiler checks each scenario's detailed postcondition.
         cases.extend((sid, "await expect(page.getByRole('main')).toBeVisible()") for sid in ('D', 'P', 'Q', 'T'))
         cases.append(('M', "await page.getByRole('button', {name:'Save copy'}).click(); await page.reload()"))
+        cases.append(('tools', "await page.getByText('Adjust', {exact:true}).click()"))
         cases.append(('F', "await page.getByText('Submit revision', {exact:true}).click(); "
             "await expect(page.getByRole('button', {name:'Try again'})).toBeVisible(); await page.reload()"))
         cases.append(('assets', "for (const [name, ids] of [['Active inventory', [7, 42]], ['Retired inventory', []]]) "
@@ -230,6 +251,7 @@ export default function HomePage(){
   const [rejected, setRejected] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
   return <main>
+  <div role="toolbar" aria-label="Editing"><button><span>Adjust</span></button></div>
   <ul aria-label="Active inventory">
     <li aria-label="Batch"><a href="#first">42</a> Quantity 7</li>
     <li aria-label="Batch"><a href="#second">7</a> Quantity 42</li>
@@ -280,6 +302,7 @@ export default function HomePage(){
             self.assertTrue(any('source scope' in key for key in good['tests']['cell mutation']['verified_source']))
             page.write_text(happy.replace('R:2"', 'R:tmp"').replace('R:4"', 'R:2"').replace('R:tmp"', 'R:4"')
                 .replace('href="#first">42', 'href="#first">7')
+                .replace('<button><span>Adjust</span></button></div>', '</div><button><span>Adjust</span></button>')
                 .replace('<h2>预算 / Q2, v2</h2>', '<h2>预算</h2>', 1)
                 .replace('{uiText["R:text1"]}', '+12').replace('</span>\n    <span>', '</span><span>')
                 .replace('setOrigin(false); setDestination(true)', 'setDestination(true)')
@@ -300,6 +323,7 @@ export default function HomePage(){
             for sid in ('D', 'P', 'Q', 'F', 'M', 'T'):
                 self.assertIn('aria', bad['tests'][sid+' mutation'], bad)
             self.assertIn('matched 2 elements', bad['errors'][bad['tests']['M mutation']['error']])
+            self.assertIn('activate button Adjust inside toolbar', bad['errors'][bad['tests']['tools mutation']['error']])
             self.assertIn('in the visible cell text', bad['errors'][bad['tests']['T mutation']['error']])
             self.assertIn('X17North', bad['errors'][bad['tests']['T mutation']['error']])
             for sid in examples:

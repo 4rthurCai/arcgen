@@ -80,6 +80,34 @@ async function checkOutcome(page, check) {
   }
 }
 
+function activates(action, key) {
+  return ['click', 'dblclick', 'tap'].includes(action) || (action === 'press' && ['Enter', 'Space', ' '].includes(key));
+}
+
+function scopeEvidence(check) {
+  return 'Source action: activate ' + check.control.join(' ') + ' inside ' + check.actionScope;
+}
+
+async function watchLandmarkActions(page, checks, use, verified, beforeAction) {
+  const previous = page[beforeAction];
+  page[beforeAction] = async (locator, action, key) => {
+    const after = await previous(locator, action, key);
+    if (!activates(action, key) || key?.trial) return after;
+    await locator.first().waitFor({state: 'attached'});
+    const ancestors = locator.locator('xpath=ancestor-or-self::*');
+    const matches = [];
+    for (const check of checks) {
+      const scoped = named(page.getByRole(check.actionScope), check.control);
+      if (await ancestors.and(scoped).count()) matches.push(scopeEvidence(check));
+    }
+    return () => {
+      after?.();
+      for (const label of matches) verified.add(label);
+    };
+  };
+  try { await use(); } finally { page[beforeAction] = previous; }
+}
+
 async function watchFeedback(page, checks, use, verified, beforeAction) {
   const states = checks.map(check => {
     // A partial string passed to getByText ignores case. Preserve the spelling while allowing surrounding text.
@@ -125,8 +153,7 @@ async function watchFeedback(page, checks, use, verified, beforeAction) {
     await sample();
     await previous();
     const armed = [];
-    const activates = action === 'click' || action === 'tap' || (action === 'press' && ['Enter', 'Space', ' '].includes(key));
-    if (activates && states.some(state => state.trigger)) {
+    if (activates(action, key) && states.some(state => state.trigger)) {
       // Native locator actions wait for a target that is still rendering. A click on a child also activates the button.
       await locator.first().waitFor({state: 'attached'});
       const ancestors = locator.locator('xpath=ancestor-or-self::*');
@@ -172,13 +199,20 @@ async function verifyOutcomes(page, checks, use, info, verified, beforeAction) {
     });
   }
   const messages = checks.filter(c => c.message);
+  const actions = checks.filter(c => c.actionScope);
+  const run = actions.length ? () => watchLandmarkActions(page, actions, use, verified, beforeAction) : use;
   let ambiguous;
-  if (messages.length) ambiguous = await watchFeedback(page, messages, use, verified, beforeAction);
-  else await use();
+  if (messages.length) ambiguous = await watchFeedback(page, messages, run, verified, beforeAction);
+  else await run();
   if (info.status !== 'passed') return;
   if (ambiguous) throw new Error(ambiguous.key + ' matched ' + ambiguous.duplicates
     + ' elements by exact text. Render the feedback once in the active surface.');
   for (const check of checks) {
+    if (check.actionScope) {
+      if (!verified.has(scopeEvidence(check))) throw new Error(scopeEvidence(check) +
+        '. Check the control\'s accessible role and landmark placement, and that the test activated it there.');
+      continue;
+    }
     if (check.reload) {
       await expect.poll(() => verified.has('Source action: browser reload'),
         {message: 'The source requires a browser reload during this scenario'}).toBe(true);
