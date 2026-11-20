@@ -116,7 +116,7 @@ class SourceCopyTest(unittest.TestCase):
         tail = """getByRole('link', {name:'My items'}).click()"""
         owner = """page.getByRole('navigation', {name:'Account'})."""
         for query in (owner + tail, "await page.getByRole('link', {name:'Information management'}).click(); await page." + tail,
-                "page.bySource('R:2@1').click()"):
+                "page.bySource('R:2@1').click()", "page.getBySource('R:2@1').click()"):
             compiled = compile_test(query)
             self.assertIn('name: "My Items", exact: true', compiled)
             self.assertNotIn('name: "My items"', compiled)
@@ -128,10 +128,12 @@ class SourceCopyTest(unittest.TestCase):
             compile_test("await page.getByRole('link', {name:'Information management'}).click(); await page.bySource('R:4')")
         with self.assertRaisesRegex(ValueError, 'quoted constant ID'):
             compile_test('page.bySource(variable)')
+        with self.assertRaisesRegex(ValueError, 'quoted constant ID'):
+            compile_test('page.getBySource(variable)')
         with self.assertRaisesRegex(ValueError, 'Ambiguous'):
             compile_test("async function open(menu) { return menu." + tail + "; }")
         self.assertIn('name: "My Items"', compile_test("test('S flow', async ({page}) => {\n  await page." + tail + "\n})"))
-        comments = "// page.bySource('missing')\nconst example = \"sourceText('missing')\";"
+        comments = "// page.getBySource('missing')\nconst example = \"sourceText('missing')\";"
         self.assertEqual(compile_test(comments), comments)
 
     def test_prose_control_lists_supply_named_browser_scopes(self):

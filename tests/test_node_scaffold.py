@@ -84,3 +84,35 @@ export default function Probe({marked}) { return <>
             cell, sentence, row, card = json.loads(spaced.stdout)
             self.assertEqual(cell, '<td>\n  <span>G1</span>{" "}\n  <span>Shanghai</span>\n</td>')
             self.assertNotIn('{" "}', sentence + row + card)
+            route = app / 'backend/src/routes/workflow-probe.ts'
+            route.write_text("""
+router.get('/drafts', (req, res) => {
+  db.prepare('SELECT * FROM drafts WHERE owner_id = ?').all(req.user);
+  db.prepare('UPDATE drafts SET visits = visits + 1 WHERE owner_id = ?').run(req.user);
+  db.prepare('UPDATE drafts SET current_step = 2 WHERE owner_id = ?').run(req.user);
+});
+router.post('/drafts', (req, res) => {
+  const exists = db.prepare('SELECT * FROM drafts WHERE reference = ?').get(req.body.ref);
+  if (exists) return res.status(409).end();
+  db.prepare('INSERT INTO drafts (owner_id,reference,title) VALUES (?,?,?)').run(req.user, req.body.ref, req.body.title);
+});
+""")
+            findings = [s for s in checks.route_review(app) if route.name in s]
+            self.assertEqual(len(findings), 2, findings)
+            self.assertIn('drafts.current_step', findings[0])
+            self.assertIn('reference without owner_id', findings[1])
+            scoped = route.read_text().replace("  db.prepare('UPDATE drafts SET current_step", """
+});
+router.post('/drafts/advance', (req, res) => {
+  db.prepare('UPDATE drafts SET current_step""").replace(
+                "WHERE reference = ?').get(req.body.ref)", "WHERE owner_id = ? AND reference = ?').get(req.user, req.body.ref)")
+            route.write_text(scoped)
+            replay = [s for s in checks.route_review(app) if route.name in s]
+            self.assertEqual(len(replay), 1, replay)
+            self.assertIn('rejects every match', replay[0])
+            route.write_text(scoped.replace('if (exists) return res.status(409).end();', """
+  if (exists) {
+    if (exists.title === req.body.title) return res.json(exists);
+    return res.status(409).end();
+  }"""))
+            self.assertFalse([s for s in checks.route_review(app) if route.name in s])

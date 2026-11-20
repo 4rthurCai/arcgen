@@ -125,12 +125,31 @@ def app_starts(ctx, kind):
 def declared_pairs(ctx, kind):
     if not ctx.state.free:
         return None
-    problems = (contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree).get('problems') or {}).get('app') or []
-    if not problems:
+    report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree, review_titles=True)
+    problems = (report.get('problems') or {}).get('app') or []
+    titles = report.get('page_titles') or []
+    if not problems and not titles:
         return None
-    return Effect(block=f'{len(problems)} declared role/name pairs are missing or have another role, and the hidden tests '
-        'locate them exactly. Fix them, then finish (finish again if the source leaves one ambiguous):\n'
-        + '\n'.join(problems[:PAIR_LINES]))
+    return Effect(block='Review these source role/name and page-heading discrepancies before finishing:\n'
+        + '\n'.join(titles[:5] + problems[:PAIR_LINES]))
+
+
+def route_semantics(ctx, kind):
+    issues = checks.route_review(ctx.state.output)
+    if issues:
+        return Effect(block='Check these route operations against the scenario before finishing. '
+            'Keep behavior the source explicitly requires.\n' + '\n'.join(issues[:8]))
+
+
+def edited_routes(ctx, name, args, result):
+    path = str(args.get('path', ''))
+    if 'backend/src/' not in path or not path.endswith(('.ts', '.js')) or 'lines written' not in str(result):
+        return None
+    seen = ctx.memory.setdefault('route_findings', set())
+    new = [issue for issue in checks.route_review(ctx.state.output) if issue not in seen]
+    if new:
+        seen.update(new[:4])
+        return Effect(note='Review the affected flow while implementing its UI:\n' + '\n'.join(new[:4]))
 
 
 def _names_state(ctx) -> set | None:
@@ -221,6 +240,7 @@ def default_hooks() -> list[Hook]:
         Hook('after_tool', 'track_full_run', track_full_run, tools=('run_tests',), phases=repair),
         Hook('after_tool', 'repeated_call', repeated_call),
         Hook('after_tool', 'file_size', file_size, tools=('write_file', 'edit_file')),
+        Hook('after_tool', 'edited_routes', edited_routes, tools=('write_file', 'edit_file')),
         Hook('turn_end', 'kept_names', kept_names),
         Hook('turn_end', 'build_reminder', build_reminder, phases=build),
         Hook('turn_end', 'auto_test', auto_test, phases=repair),
@@ -228,6 +248,7 @@ def default_hooks() -> list[Hook]:
         Hook('before_stop', 'build_passes', build_passes, phases=build, limit=2),
         Hook('before_stop', 'app_starts', app_starts, phases=build, limit=2),
         Hook('before_stop', 'declared_pairs', declared_pairs, limit=1),
+        Hook('before_stop', 'route_semantics', route_semantics, limit=1),
         Hook('before_stop', 'source_coverage', source_coverage, phases=build, limit=1),
         Hook('before_stop', 'describe_without_acting', describe_without_acting, phases=repair, limit=2),
         Hook('before_stop', 'failures_remain', failures_remain, phases=repair, limit=1),

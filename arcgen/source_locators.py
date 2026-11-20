@@ -7,7 +7,7 @@ import re
 from arcgen import locators
 
 ID = r"""\s*(['"])([^'"\n]+)\1\s*"""
-ROLE = re.compile(r'\.bySource\(' + ID + r'\)')
+ROLE = re.compile(r'\.(?:bySource|getBySource)\s*\(' + ID + r'\)')
 TEXT = re.compile(r'\bsourceText\(' + ID + r'\)')
 STRINGS_COMMENTS = re.compile(r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""")
 LITERAL_TEXT = re.compile(r"""getByText\(\s*(['"])([^'"\\\n]+)\1\s*(?:,\s*\{\s*exact\s*:\s*(?:true|false)\s*\}\s*)?\)""")
@@ -148,7 +148,7 @@ def compile_test(text, entries, scenarios):
             replacement = expand(match)
             if replacement != match[0]:
                 edits.append((match.start(), match.end(), replacement))
-    for marker in re.finditer(r'\.bySource\s*\(|\bsourceText\s*\(', text):
+    for marker in re.finditer(r'\.(?:bySource|getBySource)\s*\(|\bsourceText\s*\(', text):
         i = bisect_right(starts, marker.start()) - 1
         if i >= 0 and marker.start() < spans[i].end():
             continue

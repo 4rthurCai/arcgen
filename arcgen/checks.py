@@ -1,5 +1,6 @@
 """Deterministic checks on the generated project: install, type check, build, start and smoke."""
 
+import json
 import os
 import re
 import signal
@@ -37,6 +38,17 @@ def run(argv: list[str], cwd: Path, timeout: float = COMMAND_TIMEOUT, env: dict 
         code, output = 127, str(error)
     log.record("command", argv=argv, cwd=str(cwd), code=code, seconds=round(time.monotonic() - started, 1))
     return code, output
+
+
+def route_review(output: Path) -> list[str]:
+    if not (output / 'backend/src').is_dir() or not (output / 'node_modules/typescript').is_dir():
+        return []
+    scanner = Path(__file__).with_name('route_review.cjs').resolve()
+    code, text = run(['node', str(scanner), str(output.resolve())], output, timeout=20)
+    if code:
+        log.info('Route review unavailable: ' + log.one_line(text[-350:]))
+        return []
+    return json.loads(text)
 
 
 # A registry mirror can list a version whose tarball it does not serve yet (full 12306 ed75dfe601e0: rollup 4.68.5

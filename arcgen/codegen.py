@@ -141,14 +141,17 @@ How the graders run (these rules hold in every module)
   tests repeat their set-up steps (the same account may create the same record again). Never assume a
   table is empty. Scope data to its specified owner and keep seeded accounts reusable.
   Use the source's record identity, uniqueness scope and operation to decide whether to create, update
-  or reject. Independent creations may share a display name. Apply idempotency where the operation requires it.
+  or reject. Match the database uniqueness constraint to that same scope. When repeated setup establishes
+  an already matching association, return the saved result if allowed. Preserve required duplicate errors
+  and independent creations, including records that share a display name.
 - Each test has 10 seconds for all its steps, and a missing element only shows as that timeout. No polling
   timers, artificial delays, long animations or slow debounces. A control a scenario uses is reachable at
   that step without opening anything the scenario does not open. When one scenario opens an entry directly
   ("Open Help and follow Contact") and another reaches it through a parent menu ("open Tools, then Help"),
   the entry is top-level and always visible, and opening the parent does not hide it.
 - In multi-step flows, derive the active step from the scenario's starting state and saved progress.
-  Implement the specified transitions for new, resumed and completed records.
+  Persist action-driven transitions in the action handler. Opening or refreshing the page must leave
+  its entry action usable and preserve saved progress unless the source specifies an automatic transition.
 - Until a list's first fetch finishes, render neither its region, its count nor its empty message (a test
   may read 0). An empty named region keeps a minimum height, because an element with no size is hidden.
 - Whatever opens on hover also opens on keyboard focus and stays reachable with Tab. Keyboard steps are
@@ -216,6 +219,9 @@ How the graders run (these rules hold in every module)
 - Never correct a source spelling. Words such as list, page, section or dialog after a name are not part
   of the name unless the source quotes the whole phrase. Screenshots show layout; stated text wins. A name the
   source spells two ways in two places (case, spacing) keeps each spelling in its own place.
+  A named list region and its page heading can differ. Match the heading on the destination screenshot.
+  If the reference depicts a record detail and the source leaves the list title open, use the destination's
+  established navigation name for an existing page title. Keep the specified region name.
 Keep code compact and complete: no stub logic, no tests, no new npm dependencies.
 
 """ + files.FORMAT

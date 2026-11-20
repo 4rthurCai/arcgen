@@ -2563,3 +2563,37 @@ Keep retained all 33 passes. None of the five repair sessions used the new step 
 foreground logs contain three build or repair model calls logged as failed. This comparison does not isolate
 the API key or an individual agent change as a cause. The investigation used existing runs, public
 test source, generated source and logs. No new evaluation was started.
+
+## Shared setup, workflow reads and destination headings (2026-11-20)
+
+This round changes the generator and its self-test harness. On backend edits, the agent gets the
+file and SQL line for two concrete patterns in inline Express handlers. A passive GET writes a
+workflow step, or an owned collection's create handler rejects every matching record with HTTP 409.
+The latter check compares the list, lookup and insert, and distinguishes an unconditional rejection
+from a branch that reuses matching records and rejects conflicting values. Both phases review findings
+again before finishing. Source-defined global uniqueness and automatic transitions remain valid.
+The scanner uses the app's installed TypeScript parser and handles direct literal prepared statements.
+
+On the archived submission 48 sources it reported passengers.ts line 68 and checkout.ts line 47.
+On submission 46's passenger route it raised no finding. An independent drafts example separates
+three cases: global lookup, owner-scoped rejection of every match, and owner-scoped reuse of the
+same record with a genuine conflict for a different payload. Moving the step update to an explicit
+write clears the GET warning. Reads that increment a visit counter produce no finding.
+
+Screenshot transcription now records the visible main heading in the existing call. Source wording
+and the destination navigation must corroborate it before the JSX checker flags a region name
+copied into its h1. With manually transcribed screenshot headings, the check found BooksPage.tsx
+line 39 in the archived app. The shelves reference shows the detail heading Internal Departments.
+It supplies no literal list-heading check. Generation guidance uses the established navigation
+label for an otherwise unspecified list title when the reference shows a detail page.
+
+The acceptance fixture now enters the app at the first locator operation on an untouched blank
+page. Chromium exercised a first assertion, read and click, explicit deep navigation with a feedback
+observer, and an inline test document (5/5). This fixes a reproducible self-test failure mode.
+The platform logs do not establish that every login timeout began on a blank page. The test compiler
+also recognizes getBySource with a constant source ID. Ordered replay accepts exact listed titles
+as well as scenario IDs. The inline failure summary includes the method and path for HTTP 409s.
+
+Verification used the local Node 24 and Chromium harness. The full offline suite passed 254 tests
+in 111 s. The final focused route, heading and hook checks passed 25 tests in 10 s. This round
+used zero model tokens and launched zero paid evaluations. Its platform pass rates are unmeasured.

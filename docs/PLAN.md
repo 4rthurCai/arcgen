@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-20 submission 48 repair. Address shared setup, passive workflow transitions and destination
+titles in the agent. Check the changes against the existing generated routes and independent offline
+fixtures. Preserve explicit duplicate errors, saved progress and source-defined accessibility names.
+The per-task target remains 90%. The user runs paid evaluations.
+
 2026-11-19 per-task accuracy round. The user's minimum is 90% platform test pass rate on **each**
 full task. Use the submission dashboard denominator and round the required pass count up.
 Compare both submissions by individual scenario, including regressions hidden by equal totals.

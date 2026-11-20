@@ -135,10 +135,18 @@ function inspect(filename) {
     const actualRole = role(node), candidates = names(node, actualRole).map(normalize);
     const props = tagOf(node).attributes.properties.filter(ts.isJsxAttribute)
       .flatMap(p => values(p.initializer)).filter(s => s && !s.includes(UNKNOWN));
+    const regionNames = [];
+    if (tagName(node) === 'h1') {
+      for (let ancestor = node.parent; ancestor && !ts.isFunctionLike(ancestor); ancestor = ancestor.parent) {
+        if (ts.isJsxElement(ancestor) && role(ancestor) === 'region')
+          regionNames.push(...names(ancestor, 'region').map(normalize).filter(name => name && !name.includes(UNKNOWN)));
+      }
+    }
     result.push({file:path.relative(root, filename).split(path.sep).join('/'),
       line:sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, tag:tagName(node), role:actualRole,
       names:[...new Set(candidates.filter(s => s && !s.includes(UNKNOWN)))],
       dynamic:candidates.some(s => s.includes(UNKNOWN)), prop_names:props,
+      ...(regionNames.length ? {region_names:regionNames} : {}),
       import_path:imports.get(tagName(node)) || null});
   }
 }

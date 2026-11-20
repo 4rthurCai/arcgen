@@ -110,17 +110,48 @@ async function observeScopes(page, verified) {
 }
 const VERIFIED = Symbol('verifiedSource');
 const BEFORE_ACTION = Symbol.for('arcgen.beforeAction');
+const ENTER = Symbol('enterApplication');
+const READS = ['count', 'all', 'allTextContents', 'allInnerTexts', 'isVisible', 'isHidden', 'isEnabled',
+  'isDisabled', 'isChecked', 'isEditable', 'innerText', 'textContent', 'inputValue', 'getAttribute', 'waitFor'];
+
+// A generated helper can start with a locator on Playwright's initial blank tab. Defer the default
+// entry until first use so explicit deep links, routing mocks and clock setup still run first.
+function defaultEntry(page) {
+  let started;
+  const goto = page.goto;
+  page.goto = function (...args) {
+    // An explicit goto wins even if a feedback observer reads locators before navigation commits.
+    delete page[ENTER];
+    return goto.apply(this, args);
+  };
+  const navigated = frame => {
+    if (frame === page.mainFrame()) delete page[ENTER];
+  };
+  page.on('framenavigated', navigated);
+  page[ENTER] = () => {
+    if (page.url() !== 'about:blank') return;
+    return started ??= (async () => {
+      if (!await page.evaluate(() => !!document.body?.hasChildNodes()))
+        await page.goto('/', {waitUntil: 'domcontentloaded'});
+      delete page[ENTER];
+    })();
+  };
+  return () => { page.goto = goto; page.off('framenavigated', navigated); delete page[ENTER]; };
+}
 
 // Wraps Locator actions once per worker; each test registers its own check on its page.
 function watchActions(page) {
   const proto = Object.getPrototypeOf(page.locator('body'));
   if (proto[BEFORE_ACTION]) return;
   proto[BEFORE_ACTION] = true;
-  for (const name of ACTIONS) {
+  for (const name of [...ACTIONS, ...READS]) {
     const original = proto[name];
     if (typeof original !== 'function') continue;
     proto[name] = async function (...args) {
-      const check = this.page()[BEFORE_ACTION];
+      const page = this.page();
+      if (page[ENTER]) await page[ENTER]();
+      if (!ACTIONS.includes(name)) return original.apply(this, args);
+      const check = page[BEFORE_ACTION];
       const after = check && await check(this, name, args[0]);
       const result = await original.apply(this, args);
       if (after) after();
@@ -135,28 +166,37 @@ function recordLocator(locator) {
   if (label?.startsWith('arc-source ')) locator.page()[VERIFIED]?.add(label);
 }
 
+function locatorAssertions(assertion, locator, positive = true) {
+  return new Proxy(assertion, {
+    get(assertions, property) {
+      const value = Reflect.get(assertions, property);
+      if (property === 'not') return locatorAssertions(value, locator, !positive);
+      if (typeof property !== 'string' || !property.startsWith('to') || typeof value !== 'function') return value;
+      return async (...options) => {
+        const page = locator.page();
+        if (page[ENTER]) await page[ENTER]();
+        const result = await value.apply(assertions, options);
+        if (positive && property === 'toBeVisible' && options[0]?.visible !== false) recordLocator(locator);
+        return result;
+      };
+    },
+  });
+}
+
 // A heading or message is often only asserted, never clicked. Keep Playwright's own matcher, options and errors.
 const fixtureExpect = new Proxy(expect, {
   apply(target, receiver, args) {
     const assertion = Reflect.apply(target, receiver, args);
     const locator = args[0];
-    if (typeof locator?.description !== 'function' || !locator.description()?.startsWith('arc-source ')) return assertion;
-    return new Proxy(assertion, {
-      get(assertions, property) {
-        if (property !== 'toBeVisible') return Reflect.get(assertions, property);
-        return async options => {
-          await assertions.toBeVisible(options);
-          if (options?.visible !== false) recordLocator(locator);
-        };
-      },
-    });
+    return typeof locator?.description === 'function' && typeof locator.page === 'function'
+      ? locatorAssertions(assertion, locator) : assertion;
   },
 });
 
 // Poll until the *visible container's raw DOM text* has the required form. A child span or a CSS gap alone
 // does not establish a word boundary in its containing cell.
 async function expectExactText(target, wanted) {
-  await expect(target).toBeVisible();
+  await fixtureExpect(target).toBeVisible();
   await expect.poll(() => target.textContent()).toBe(wanted);
   target.page()[VERIFIED]?.add('exact text ' + target.toString() + ' = ' + JSON.stringify(wanted));
 }
@@ -164,12 +204,13 @@ async function expectExactText(target, wanted) {
 async function expectTextToken(target, value) {
   const token = String(value);
   if (!token) throw new Error('An independently identifiable value must be nonempty');
-  await expect(target).toBeVisible();
+  await fixtureExpect(target).toBeVisible();
   await expect.poll(() => target.textContent()).toMatch(textToken(token));
   target.page()[VERIFIED]?.add('text token ' + target.toString() + ' = ' + JSON.stringify(token));
 }
 
 async function expectRecordSet(collection, recordsIn, identityIn, expected) {
+  if (collection.page()[ENTER]) await collection.page()[ENTER]();
   await assertRecordSet(collection, recordsIn, identityIn, expected);
   collection.page()[VERIFIED]?.add('record identities in ' + collection.toString() + ' = ' + JSON.stringify(expected));
 }
@@ -198,7 +239,7 @@ const test = base.extend({
     page.on('requestfailed', r => apiErrors.push({url:r.url(), error:r.failure()?.errorText}));
     page.on('response', r => {
       if (r.status() >= 400) pending.push(r.text().catch(String).then(body =>
-        apiErrors.push({url:r.url(), status:r.status(), body:body.slice(0,2000)})));
+        apiErrors.push({url:r.url(), method:r.request().method(), status:r.status(), body:body.slice(0,2000)})));
     });
     if (process.env.ARC_TEST_CLOCK) await page.clock.install({time:new Date(process.env.ARC_TEST_CLOCK)});
     await use();
@@ -225,7 +266,10 @@ const test = base.extend({
   // The evidence fixture starts first and tears down last, so a source assertion failure retains the page.
   sourceOutcomes: [async ({page, evidence}, use, info) => {
     const checks = bindings.scenarios?.[info.title.split(/\s+/)[0]] || [];
-    await verifyOutcomes(page, checks, use, info, page[VERIFIED], BEFORE_ACTION);
+    await verifyOutcomes(page, checks, async () => {
+      const endEntry = defaultEntry(page);
+      try { await use(); } finally { endEntry(); }
+    }, info, page[VERIFIED], BEFORE_ACTION);
   }, {auto: true, timeout: 10000}]
 });
 module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken, expectRecordSet, expectAcrossReload};

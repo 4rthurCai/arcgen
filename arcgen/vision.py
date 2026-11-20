@@ -12,7 +12,9 @@ from arcgen.config import VISION_MODEL
 from arcgen.parallel import parallel_map
 
 PROMPT = """Describe this web page screenshot as evidence for rebuilding its UI.
-Return {"layout": "...", "elements": ["..."], "style": "..."}.
+Return {"layout": "...", "page_heading": "...", "elements": ["..."], "style": "..."}.
+page_heading: transcribe the visible primary heading of the main content exactly, or use null if absent or unclear.
+On a record detail page transcribe the record title. Do not infer it from the filename, breadcrumb or navigation.
 layout: regions (header, navigation, sidebar, main, footer) and their arrangement.
 elements: every visible control and text in reading order. Quote visible text exactly,
 including capitalization and punctuation, and name the control type: text input, password
@@ -59,7 +61,9 @@ def summary(descriptions: dict, references) -> str:
     for reference in references:
         item = descriptions.get(reference)
         if item:
-            parts.append(f"[{reference}]\nLayout: {item.get('layout', '')}\nElements:\n"
+            title = item.get('page_heading')
+            heading = f"\nVisible main heading: {title}" if isinstance(title, str) and title.strip() else ''
+            parts.append(f"[{reference}]\nLayout: {item.get('layout', '')}{heading}\nElements:\n"
                 + "\n".join(f"- {element}" for element in item.get("elements", []))
                 + f"\nStyle: {item.get('style', '')}")
     return "\n\n".join(parts)

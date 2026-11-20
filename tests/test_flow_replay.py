@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from arcgen import acceptance, browser_check, free_scaffold, scenario_checks
 from arcgen.agent_tools import Tools
@@ -79,7 +80,8 @@ class FlowReplayTest(unittest.TestCase):
             for test in initial['tests'].values():
                 self.assertIn('Source action: browser reload', test['verified_source'])
                 self.assertIn('Same state across reload: exactly one saved copy', test['verified_source'])
-            self.assertIn('Position 2, CASE.A first account: passed 1 of 1', state.replay_tests(ids[0], ids[0]))
+            self.assertIn('Position 2, CASE.A first account: passed 1 of 1',
+                state.replay_tests('CASE.A first account', ids[0]))
             with self.assertRaises(ValueError):
                 state.replay_tests(ids[0], 'CASE')
             # Each defect passes on a fresh database and diverges on the second write.
@@ -127,3 +129,31 @@ test('TIME pending action', async ({page}) => {
             self.assertEqual(point['group'], 'Open saved preferences')
             self.assertIn('click', point['operation'].lower())
             self.assertIn('Preferences', point['target'])
+            acceptance.suite(out)['bookmarks.spec.ts'] = """import {test,expect} from '../harness/acceptance_fixture.cjs';
+test('ENTRY assertion before goto', async ({page}) => {
+  await expect(page.getByRole('button', {name:'Bookmark'})).not.toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe('/');
+});
+test('ENTRY read before goto', async ({page}) => {
+  expect(await page.getByRole('button', {name:'Bookmark'}).count()).toBe(1);
+});
+test('ENTRY action before goto', async ({page}) => {
+  await page.getByRole('button', {name:'Bookmark'}).click();
+  await expect(page.getByRole('listitem')).toHaveText('Field guide');
+});
+test('DEEP explicit navigation', async ({page}) => {
+  const visits = [];
+  page.on('request', r => { if (r.isNavigationRequest()) visits.push(new URL(r.url()).pathname); });
+  await page.goto('/deep');
+  await expect(page.getByRole('heading')).toHaveText('deep');
+  expect(visits).toEqual(['/deep']);
+});
+test('ENTRY inline document', async ({page}) => {
+  await page.setContent('<button>Example</button>');
+  await expect(page.getByRole('button', {name:'Example'})).toBeVisible();
+  expect(page.url()).toBe('about:blank');
+});"""
+            with patch.object(scenario_checks, 'from_tree',
+                    return_value={'DEEP':[{'message':'deep', 'exact':True}]}):
+                entry = acceptance.run(out, tree, 'entry', rebuild=False)
+            self.assertEqual((entry['passed'], entry['total']), (5, 5), entry)

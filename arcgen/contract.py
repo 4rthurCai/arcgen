@@ -313,14 +313,50 @@ def declared_in(tree, pair: dict, width: int = 120) -> str:
     return ""
 
 
-def check(output: Path, spec, tree) -> dict:
+def title_problems(tree, descriptions, evidence):
+    """Review an existing literal h1 only when the link, destination reference and region agree."""
+    issues = []
+    declared_headings = {p['name'] for p in extract(tree) if p['role'] == 'heading'}
+    headings = [e for e in evidence if e.get('role') == 'heading']
+    for node in tree.nodes.values():
+        pairs = list(PAIR.finditer(node.text))
+        if any(m[2].lower() == 'heading' for m in pairs):
+            continue
+        for link, region in zip(pairs, pairs[1:]):
+            if (link[2].lower(), region[2].lower()) != ('link', 'region') or region[1] in declared_headings or link[1] == region[1]:
+                continue
+            if not re.fullmatch(r'\s+(?:on (?:the|this) page\s+)?(?:displays?|shows?|opens?)\s+(?:the\s+)?',
+                    node.text[link.end():region.start()], re.I):
+                continue
+            refs = [image['reference'] for image in node.images
+                if str(image.get('page', '')).casefold() == link[1].casefold()
+                and (descriptions.get(image['reference']) or {}).get('page_heading') == link[1]]
+            if not refs:
+                continue
+            for item in headings:
+                if (item.get('tag') == 'h1' and not item.get('dynamic') and region[1] in item.get('region_names', ())
+                        and item['names'] == [region[1]]
+                        and not any(e['file'] == item['file'] and link[1] in e['names'] for e in headings)):
+                    issues.append(f"{item['file']}:{item['line']} uses the region name {region[1]!r} as its h1. "
+                        f"The destination reference {refs[0]} shows {link[1]!r} as its main heading "
+                        f"({node.id}). Check the page and retain the region name.")
+    return list(dict.fromkeys(issues))
+
+
+def check(output: Path, spec, tree, *, review_titles=False) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     code, text = checks.run(["node", str(scanner), str(output.resolve())], output, timeout=60)
     if code:
         return {"checker_error": text[-2000:], "problems": {}, "counts": {}}
     try:
-        if spec.get("free"):
-            return evaluate_free(tree, json.loads(text))
-        return evaluate(spec, tree, json.loads(text))
+        evidence = json.loads(text)
+        result = evaluate_free(tree, evidence) if spec.get('free') else evaluate(spec, tree, evidence)
+        cache = output / '.arcgen/vision.json'
+        if review_titles and cache.is_file():
+            try:
+                result['page_titles'] = title_problems(tree, json.loads(cache.read_text()), evidence)
+            except (OSError, ValueError, TypeError, AttributeError) as error:
+                result['title_checker_error'] = str(error)[:200]
+        return result
     except Exception as error:  # noqa: BLE001 - a checker bug must never stop compile and build
         return {"checker_error": f"{type(error).__name__}: {error}", "problems": {}, "counts": {}}

@@ -48,6 +48,22 @@ class RoleContractTest(unittest.TestCase):
         tree = requirements.load(Path(__file__).resolve().parents[1] / 'input')
         self.assertEqual(contract.extract(tree), [])
 
+    def test_region_heading_requires_destination_screenshot_and_matching_link(self):
+        tree = tree_with('Clicking "Recipes"(role=link) on the page displays "Recipe list"(role=region).')
+        node = tree.nodes['FEATURE']
+        node.images = [{'page':'recipes', 'reference':'view.png'}]
+        evidence = [{'file':'Page.tsx', 'line':8, 'role':'region', 'tag':'section', 'names':['Recipe list']},
+            {'file':'Page.tsx', 'line':9, 'role':'heading', 'tag':'h1', 'names':['Recipe list'], 'region_names':['Recipe list']}]
+        check = lambda title: contract.title_problems(tree, {'view.png':{'page_heading':title}}, evidence)
+        self.assertIn('Page.tsx:9', check('Recipes')[0])
+        for title in (None, '', 'A particular recipe'):
+            self.assertEqual(check(title), [])
+        evidence[1]['names'] = ['Recipes']
+        self.assertEqual(check('Recipes'), [])
+        evidence[1]['names'] = ['Recipe list']
+        node.text += ' The page displays "Recipe list"(role=heading).'
+        self.assertEqual(check('Recipes'), [])
+
     def test_parent_assignment_and_checklist_keep_exact_case(self):
         tree = tree_with('"Create Group"(role=button) and "Create Group"(role=button)')
         self.assertEqual(len(contract.extract(tree)), 2)

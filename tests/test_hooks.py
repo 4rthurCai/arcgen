@@ -18,6 +18,17 @@ def state(**fields):
 
 
 class EngineTest(unittest.TestCase):
+    def test_route_evidence_reaches_edits_and_stop(self):
+        for phase in ('build', 'repair'):
+            hooks = Hooks(hook_rules.default_hooks(), Context(state(), phase))
+            with patch.object(hook_rules.checks, 'route_review', return_value=['draft.ts:3 writes drafts.step']):
+                args = {'path':'backend/src/routes/draft.ts'}
+                self.assertIn('drafts.step', ' '.join(hooks.after_tool('write_file', args, '10 lines written')[1]))
+                self.assertNotIn('drafts.step', ' '.join(hooks.after_tool('edit_file', args, '9 lines written')[1]))
+                gate = Hooks([hook for hook in hook_rules.default_hooks() if hook.name == 'route_semantics'], hooks.context)
+                self.assertIn('drafts.step', gate.before_stop('finish'))
+                self.assertEqual(gate.before_stop('finish'), '')
+
     def test_hooks_match_event_phase_and_tool_and_respect_limits(self):
         seen = []
         hooks = Hooks([Hook('before_tool', 'shell_only', lambda c, n, a: seen.append(n), tools=('shell',)),
@@ -121,7 +132,7 @@ class RuleTest(unittest.TestCase):
                     patch.object(hook_rules.contract, 'check', return_value={'problems': {'app': ['R:1: missing']}}):
                 self.assertIn('GET / -> 500', hooks.before_stop('finish'))
                 self.assertIn('GET / -> 500', hooks.before_stop('finish'))
-                self.assertIn('1 declared role/name pairs', hooks.before_stop('finish'))  # smoke is limited to 2
+                self.assertIn('R:1: missing', hooks.before_stop('finish'))  # smoke is limited to 2
                 with patch.object(hook_rules.seeds, 'missing', return_value=['bob@example.com']), \
                         patch.object(hook_rules.wording, 'missing', return_value=['"Order placed" (quoted)']), \
                         patch.object(hook_rules.wording, 'shouted', return_value=['"DONE" in Home.tsx: the source writes "Done"']):

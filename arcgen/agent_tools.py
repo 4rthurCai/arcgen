@@ -5,6 +5,7 @@ import json
 import re
 import time
 from pathlib import PurePosixPath
+from urllib.parse import urlsplit
 
 from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, log, scaffold, seeds, shell, wording
 from arcgen import spec as specs
@@ -15,7 +16,7 @@ PARAMS = {
     'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
     'run_tests': ('Run UI tests on a fresh database. Omit grep for a full checkpoint. Repeated full requests reuse the last complete result for unchanged code; fresh=true reruns it to investigate flaky behavior.', {'grep':'string', 'fresh':'boolean'}, []),
-    'replay_tests': ('Diagnose shared data by running two exact scenario IDs in the given order on one fresh database, each in a separate browser context. The IDs may be identical. Stops on the first failure.', {'first':'string', 'second':'string'}, ['first', 'second']),
+    'replay_tests': ('Diagnose shared data by running two exact scenario IDs or listed test titles in order on one fresh database, each in a separate browser context. The IDs may be identical. Stops on the first failure.', {'first':'string', 'second':'string'}, ['first', 'second']),
     'check': ('Typecheck and deterministic role/label/interop/ARIA checks; static warnings can be false positives.', {}, []),
     'shell': ('Run a bash command in the app root (1 CPU, 2 GB; one heavy command at a time): npm run build, start the '
         'server on a free port with DATABASE_URL under .scratch/ and curl its API. Processes it starts stop when it '
@@ -184,7 +185,8 @@ class Tools:
         return self.write_file(path, content.replace(old, new, 1))
 
     def check(self):
-        return {'tsc':checks.typecheck(self.output), 'roles':contract.check(self.output, self.spec, self.tree),
+        return {'tsc':checks.typecheck(self.output), 'roles':contract.check(self.output, self.spec, self.tree, review_titles=True),
+            'route_review': checks.route_review(self.output),
             'labels':lint.label_problems(self.output), 'interop':lint.interop_files(self.output),
             'aria_current':lint.current_files(self.output, contract.state_values(self.tree).get('current', [])),
             'unfinished_files': self.placeholders(),
@@ -312,9 +314,9 @@ class Tools:
         known = {**self.initial.get('tests', {}), **self.latest.get('tests', {})}
         for sid in (first, second):
             matches = [(title, test['location']) for title, test in known.items()
-                if title.split(' ', 1)[0] == sid and test.get('location')]
+                if (title == sid or title.split(' ', 1)[0] == sid) and test.get('location')]
             if len(matches) != 1:
-                raise ValueError(f'Expected one listed test for scenario ID {sid!r}, found {len(matches)}')
+                raise ValueError(f'Expected one listed test for scenario ID or title {sid!r}, found {len(matches)}')
             order.append(matches[0])
         self.serial += 1
         self.partial, self.full_revision = True, None
@@ -391,6 +393,12 @@ class Tools:
                 locations.setdefault((where, test.get('url', '')), []).append(name)
             for (where, url), titles in locations.items():
                 lines.append(f"- {', '.join(titles)} at: {where} (url {url})")
+            conflicts = {f"{error.get('method', 'Request')} {urlsplit(error['url']).path}"
+                for _, test in members for error in test.get('apiErrors', [])
+                if error.get('status') == 409 and error.get('url')}
+            if conflicts:
+                lines.append('HTTP 409 during this group: ' + ', '.join(sorted(conflicts)[:5])
+                    + '. If this blocked a shared prerequisite, replay it and compare owner and record identity with the source.')
             if rank < SNAPSHOT_GROUPS and members[0][1].get('aria'):
                 snapshot = members[0][1]['aria']
                 if snapshot in snapshots:
