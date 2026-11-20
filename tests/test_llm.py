@@ -70,9 +70,24 @@ class ModelRepairTest(unittest.TestCase):
             self.assertNotIn('response_format', call.kwargs)
 
     def test_text_exhaustion(self):
-        self.client.chat.completions.create.return_value = response('')
+        self.client.chat.completions.create.return_value = response('missing file blocks')
         with self.assertRaisesRegex(llm.ModelError, 'after 2 attempts'):
             llm.ask_text('system', 'user', 'fake', files.parse_blocks)
+
+    def test_persistent_empty_replies_reach_cut_off_recovery_and_keep_reported_usage(self):
+        empty = response('')
+        self.client.chat.completions.create.return_value = empty
+        for label, tools, attempts in [('build:1', [{'type': 'function'}], 2),
+                                       ('acceptance:R', None, llm.MAX_RETRIES + 1)]:
+            with self.subTest(label=label), self.assertRaisesRegex(llm.CapacityError, 'empty response'):
+                llm._complete([], label, tools=tools)
+            self.assertEqual(self.client.chat.completions.create.call_count, attempts)
+            self.client.chat.completions.create.reset_mock()
+        report = llm.usage_summary()
+        self.assertEqual(report['failed_attempts_by_phase'], {
+            'build': {'empty_response': 2}, 'acceptance': {'empty_response': llm.MAX_RETRIES + 1}})
+        self.assertEqual(report['failed'], report['calls'])
+        self.assertEqual(report['completion_tokens'], report['calls'] * 5)
 
 
 class CachedTokensTest(unittest.TestCase):
@@ -162,10 +177,13 @@ class CapacityTest(unittest.TestCase):
         client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
             create=Mock(side_effect=[failure(502), failure(503), failure(429, {'retry-after': '7'}), answer]))))
         with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep') as sleep, \
-                patch.object(llm.random, 'random', return_value=0.5):
+                patch.object(llm.random, 'random', return_value=0.5), patch.object(llm, 'USAGE', llm.Usage()):
             self.assertIs(llm._complete([], 'transient-test'), answer.choices[0])
+            failures = llm.usage_summary()['failed_attempts_by_phase']
         # 1 s, 2 s, then the provider's Retry-After (7 s) because it is within the 20 s cap.
         self.assertEqual([c.args[0] for c in sleep.call_args_list], [1.0, 2.0, 7.0])
+        self.assertEqual(failures['other'],
+            {'http_502': 1, 'http_503': 1, 'http_429': 1})
         # Still failing fast after five retries: callers get a CapacityError and shrink the scope.
         client.chat.completions.create = Mock(side_effect=failure(502))
         with patch.object(llm, 'client', return_value=client), patch.object(llm.time, 'sleep') as sleep, \
@@ -231,6 +249,24 @@ class StreamTest(unittest.TestCase):
         self.assertEqual(after['stream_seconds'] - before['stream_seconds'], 2.0)
         self.assertIn('model build:7 14s (first token 12s) in 100 (cached 90) out 40 (reasoning 0) 20 tok/s stop',
             info.call_args.args[0])
+
+    def test_disconnect_after_a_finish_frame_keeps_the_choice_without_resending(self):
+        def stream(finish):
+            yield chunk(calls=[self.call(0, 'c', 'read_file', '{"path":"x"}')])
+            yield chunk(finish=finish)
+            raise OSError('disconnected before usage')
+
+        for finish in ('tool_calls', 'length'):
+            client = self.client([stream(finish)])
+            with self.subTest(finish=finish), patch.object(llm, 'client', return_value=client), \
+                    patch.object(llm, 'USAGE', llm.Usage()), patch.object(llm.log, 'record') as record:
+                choice = llm._complete([], 'agent:2', tools=[{'type': 'function'}])
+                self.assertEqual(choice.finish_reason, finish)
+                self.assertEqual(choice.message.tool_calls[0].function.arguments, '{"path":"x"}')
+                client.chat.completions.create.assert_called_once()
+                self.assertTrue(record.call_args.kwargs['trailer_interrupted'])
+                phase = llm.usage_summary()['tokens_by_phase']['repair']
+                self.assertEqual((phase['calls_without_usage'], phase['output']), (1, 0))
 
     def test_a_failed_stream_says_whether_any_token_arrived(self):
         with patch.object(llm, 'client', return_value=self.client([iter([chunk(content='')])])), \

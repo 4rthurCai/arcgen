@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-19 follow-up. Compare the 455/515 submission with the preceding 476/515 baseline and investigate
+the longer runtimes. Verify transport failure handling offline and distinguish request failures from
+incomplete generation or application regressions. Prioritize the ten lost BookStack passes when its run
+evidence is available. The user runs paid evaluations.
+
 2026-11-19 round (user: raise prestashop 76/86 and stackoverflow 59/66 first, then cost). Both runs of
 baeca6a were reproduced locally with the public suites against the generated apps (same failures). Fix the
 causes generally (source wording over screenshot wording, tags as actions, nested named areas, pagination, the

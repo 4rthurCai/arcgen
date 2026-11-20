@@ -1,6 +1,7 @@
 """Chat client for JSON and multi-file text responses, with repair, usage totals and tracing."""
 
 from collections import deque
+from contextlib import suppress
 from datetime import datetime, timezone
 import json
 import os
@@ -133,9 +134,13 @@ def _collect(stream, timing: dict | None = None) -> ChatCompletion:
                             slot['arguments'] += call.function.arguments or ''
                 finish = choice.finish_reason or finish
     except Exception as error:  # noqa: BLE001 - transport errors surface from the HTTP library mid-stream
-        raise StreamInterrupted(f'stream interrupted: {type(error).__name__}: {error}', ''.join(content)) from error
+        if finish is None:
+            raise StreamInterrupted(f'stream interrupted: {type(error).__name__}: {error}', ''.join(content)) from error
+        # A single-choice request is complete at its finish frame. Only optional usage / EOF follows.
+        timing['trailer_interrupted'] = True
     finally:
-        getattr(stream, 'close', lambda: None)()
+        with suppress(Exception):  # cleanup cannot invalidate a finish frame or replace a read error
+            getattr(stream, 'close', lambda: None)()
     if finish is None:
         raise StreamInterrupted('stream ended without a finish reason', ''.join(content))
     tools = [ChatCompletionMessageToolCall.model_construct(id=slot['id'] or f'call_{index}', type='function',
@@ -174,8 +179,10 @@ class Usage:
         self.lock = threading.Lock()
         self.totals = _usage_totals()
         self.by_phase = {}
+        self.failures_by_phase = {}
 
-    def add(self, usage, seconds: float, failed: bool = False, first_token_after=None, label='') -> None:
+    def add(self, usage, seconds: float, failed: bool = False, first_token_after=None, label='', *,
+            failure: str = '') -> None:
         mine = _thread_totals()
         prefix = re.split(r'[:\s]', label, maxsplit=1)[0]
         phase = {'agent':'repair', 'module':'build', 'build':'build', 'vision':'vision',
@@ -184,7 +191,12 @@ class Usage:
         cached = _reported_cache(usage)
         output = getattr(usage, 'completion_tokens', 0) or 0
         reasoning = reasoning_tokens(usage)
+        if failed and not failure:
+            failure = 'unspecified'
         with self.lock:
+            if failure:
+                counts = self.failures_by_phase.setdefault(phase, {})
+                counts[failure] = counts.get(failure, 0) + 1
             bucket = self.by_phase.setdefault(phase, {'calls':0, 'calls_without_usage':0,
                 'cached_input':0, 'uncached_input':0, 'cache_unreported_input':0, 'output':0, 'reasoning':0})
             bucket['calls'] += 1
@@ -198,7 +210,7 @@ class Usage:
             bucket['reasoning'] += reasoning  # a subset of output
             for totals in (self.totals, mine):
                 totals["calls"] += 1
-                totals["failed"] += int(failed)
+                totals["failed"] += int(bool(failure))
                 totals["seconds"] += seconds
                 if first_token_after is not None:
                     totals["first_token_seconds"] += first_token_after
@@ -341,14 +353,24 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         try:
             raw = client().chat.completions.create(**options)
             response = raw if hasattr(raw, 'choices') else _collect(raw, timing)
-            if not _empty(response) or retries >= MAX_RETRIES:
+            if not _empty(response):
                 break
-            USAGE.add(response.usage, time.monotonic() - started, label=label)  # an empty answer still used tokens
-            retries, reason, seconds, error = retries + 1, 'empty response', time.monotonic() - started, None
+            seconds = time.monotonic() - started
+            USAGE.add(response.usage, seconds, failure='empty_response', label=label)
+            # Tool sessions already have bounded cut-off recovery. Give an isolated empty reply one quick retry.
+            if retries >= (1 if tools else MAX_RETRIES):
+                reason = 'provider returned an empty response after retries'
+                log.record('model_error', label=label, error=reason, **_timing(started, timing))
+                log.info(f'{label}: {reason}')
+                raise CapacityError(f'{label}: {reason}')
+            retries, reason, error = retries + 1, 'empty response', None
             delay = _backoff(retries)
         except (OpenAIError, StreamInterrupted) as caught:
             error, seconds = caught, time.monotonic() - started
-            limit = MAX_RETRIES + (3 if getattr(error, 'status_code', None) == 429 else 0)
+            status = getattr(error, 'status_code', None)
+            kind = f'http_{status}' if status is not None else type(error).__name__
+            USAGE.add(None, seconds, failure=kind, label=label)
+            limit = MAX_RETRIES + (3 if status == 429 else 0)
             if retries < limit and _transient(error, seconds):
                 retries += 1
                 delay = _backoff(retries, error)
@@ -357,15 +379,13 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             else:
                 failure = error
                 break
-            USAGE.add(None, seconds, failed=True, label=label)
             reason = f'provider error {getattr(error, "status_code", type(error).__name__)}'
         log.record('model_retry', label=label, attempt=attempt, delay=round(delay, 1), seconds=round(seconds, 1),
-            reason=reason, error=str(error)[:500] if error else None)
+            reason=reason, error=str(error)[:500] if error else None, **_timing(started, timing))
         log.info(f'{label}: {reason} after {seconds:.0f}s{_received(started, timing)}; retrying in {delay:.1f}s')
         provider_wait(delay)
     if failure is not None:
         error = failure
-        USAGE.add(None, time.monotonic() - started, failed=True, label=label)
         bad_request = getattr(error, 'status_code', None) in {400, 422}
         if getattr(error, 'status_code', None) in {400, 413, 422} and re.search(
                 r'context[_ -](?:length|window)|prompt.{0,40}too long|too many input tokens', str(error), re.I):
@@ -410,7 +430,8 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         prompt_tokens=getattr(usage, "prompt_tokens", None), completion_tokens=completion,
         cached_prompt_tokens=reported_cache,
         reasoning_tokens=reasoning_tokens(usage) if usage is not None else None,
-        finish=getattr(choice, "finish_reason", None), **_timing(started, timing))
+        finish=getattr(choice, "finish_reason", None), trailer_interrupted=timing.get('trailer_interrupted', False),
+        **_timing(started, timing))
     speed = f" {completion / max(.1, started + seconds - first):.0f} tok/s" if first and completion else ""
     log.info(f"model {label} {seconds:.0f}s" + (f" (first token {first - started:.0f}s)" if first else "")
         + f" in {log.tokens(getattr(usage, 'prompt_tokens', 0))} (cached {log.tokens(reported_cache) if reported_cache is not None else 'unknown'})"
@@ -512,4 +533,5 @@ def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_p
 
 def usage_summary() -> dict:
     with USAGE.lock:
-        return {**USAGE.totals, 'tokens_by_phase': {k: dict(v) for k, v in USAGE.by_phase.items()}}
+        return {**USAGE.totals, 'tokens_by_phase': {k: dict(v) for k, v in USAGE.by_phase.items()},
+            'failed_attempts_by_phase': {k: dict(v) for k, v in USAGE.failures_by_phase.items()}}

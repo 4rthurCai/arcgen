@@ -2355,3 +2355,37 @@ Changes:
 Acceptance reasoning is left on: turning it off would save about 1.4 to 2 CNY per task (+2.4% score) but loses
 more than that if it costs two tests per task; measure the container fix first. 249 offline tests and the Node
 and Chromium integration tests pass.
+
+## Comparing the 455/515 submission and recovering valid replies on unreliable streams (2026-11-19)
+
+The two platform dashboards show score 108.73 to 103.69, passes 476/515 to 455/515, cost
+37.5082 to 36.6988 CNY and tokens 237.436M to 222.511M. Summed task runtime was 776m24s
+then 3080m53s (3.97x). The earlier package was baeca6a. The current screenshots do not show
+the submission ID, package hash, failed steps, stage exits or request errors.
+
+| Task | Previous pass rate | Current pass rate | Net passes | Previous runtime | Current runtime |
+|---|---:|---:|---:|---:|---:|
+| 12306 | 94.4% | 94.4% | 0 | 65m43s | 529m54s |
+| BookStack | 100% | 71.4% | -10 | 38m58s | 406m02s |
+| Ctrip | 91.4% | 88.2% | -5 | 123m41s | 620m36s |
+| Keep | 100% | 100% | 0 | 46m39s | 458m54s |
+| PrestaShop | 88.4% | 82.6% | -5 | 206m07s | 544m46s |
+| Stack Overflow | 88.1% | 86.6% | -1 | 295m16s | 520m41s |
+
+The per-task deltas are inferred from the dashboard rates and the 515-test total. Stack Overflow's
+platform figures correspond to 59/67 and 58/67. The preceding entry records a local suite of 66.
+All six tasks slowed down. Rate limits, slow generation and an interrupted build or repair require
+run-level evidence. Compare BookStack's stage exit reasons, generated suite coverage and failing
+scenario steps with its prior 35/35 before attributing its drop to the endpoint or changing app prompts.
+
+Offline fault injection against 8281e6e reproduced two client errors independently of either submission.
+Disconnecting after a finish frame discarded the complete response. Six consecutive responses without
+choices returned None to the caller and counted zero failed requests. The stream reader now retains a
+finished choice, including its output-limit status, when the trailer disconnects. Before a finish frame
+the existing recovery still applies. A persistent empty reply now enters bounded recovery and retains
+any usage the provider reported. Tool turns retry an isolated empty once before yielding to that recovery.
+The report and final stdout include `usage.failed_attempts_by_phase` (HTTP status, transport exception
+or empty response). Retry trace entries include first-token timing and received characters when available.
+
+251 offline tests passed with Node 24 and Chromium enabled, including the two new failure-injection tests.
+The focused model-client suite passed all 27 tests. No paid run or platform score was produced for this change.
