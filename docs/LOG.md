@@ -2495,3 +2495,71 @@ or platform rerun was performed.
 All 253 offline tests passed in 132 seconds with Node 24 and Chromium. The repair regression covers
 early gains, gains on the final step, a plateau during an extension and the two-extension maximum.
 The interrupted-stream test checks the request settings before, during and after recovery.
+
+## Five completed tasks in submission 48 (2026-11-20)
+
+Submission 48 used d0453c0. Its Ctrip dashboard row had no run ID or status and contributed zero
+at the time of inspection. Compare its five scored tasks with the same five in submission 46
+(8281e6e). Platform test files and titles match across every pair. Stack Overflow has 66 named
+tests in each run although the submission dashboard uses 67 as its denominator.
+
+| Task and current run | Previous passes | Current passes | New failures | Recoveries | Failed both | Passes needed for 90% |
+|---|---:|---:|---:|---:|---:|---:|
+| [12306](https://arc-bench.com/runs/f616ac6942a1) | 134 | 119/142 | 19 | 4 | 4 | 9 |
+| [BookStack](https://arc-bench.com/runs/82ee316c113a) | 25 | 31/35 | 4 | 10 | 0 | 1 |
+| [Keep](https://arc-bench.com/runs/38825c42fbef) | 33 | 33/33 | 0 | 0 | 0 | 0 |
+| [PrestaShop](https://arc-bench.com/runs/cda6fc7c118b) | 71 | 70/86 | 2 | 1 | 14 | 8 |
+| [Stack Overflow](https://arc-bench.com/runs/65a1aad1ae0f) | 58 | 65/67 | 0 | 7 | 1 | 0 |
+
+These five went from 321/363 to 318/363 (88.43% to 87.60%), 25.8614 to 28.3152 CNY,
+145.453M to 172.294M tokens, and 2460m17s to 594m23s of summed task runtime. Applying the
+documented score formula to just these five yields 103.80 then 101.80. Holding the old bill fixed
+gives 102.73 for the new pass count. The live partial submission score was 71.76. Ctrip would
+need 137/152 to match submission 46's six-task total of 455 passes.
+
+**12306.** All 21 whole-test timeouts use the passenger creation helper, directly or through
+booking, confirmation or order setup. The hierarchy and the exact spelling of My Passengers are
+present. The earlier API looked up a passport within the signed-in account and returned the
+existing record when the name and birth date matched. The new API checks the passport across all
+accounts and returns HTTP 409 for every match. The new UI leaves the form open after a rejected
+POST. The helper waits for the form to close and the saved row to appear. Multiple order accounts
+also use the same fallback passport in the helper. Seed inspection found only the 31 protected
+holder passengers and none of the four sampled setup passports.
+
+The unpaid-order entry, selected-journey entry and confirmation entry passed. Later cases reusing
+the same named account and passenger through the same helper timed out. This is evidence of a
+shared setup failure. The evaluator did not record the failing action for each timeout, so 21 is
+the number exposed to that path. The remaining two failures explicitly report duplicate exact
+matches for the same date button and the same payment total. The repair session stopped itself
+at step 149 on 83/142 self-tests, spending 2.56/8.52 CNY. The passenger route was written at
+build step 13 with no later logged edit_file or write_file for it. Several self-test groups for
+booking and passengers timed out at Login, before they could exercise the defective write.
+[Public passenger and booking helpers](https://github.com/code-philia/arc-bench/blob/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/12306/tests/helpers.ts#L147).
+
+**PrestaShop.** All eleven checkout cases in REQ-5.2 through REQ-5.9 that previously failed
+still timed out. The same loading race from the previous analysis remains possible. The new UI
+shows a loading message during GET /api/checkout. That GET advances signed-in users from stage 1
+to 2 and writes the change to the database. The first-stage Continue button disappears at stage 2.
+The published helper can choose to wait for that button during loading. The self-test checkpoint
+had a seven-case group blocked trying to sign in, before checkout. The old details-tab failure
+recovered. The two new failures concern product-card hover actions and cart-row totals. The
+latter also has a direct mismatch on its first cart-row image assertion. The generated alt text
+appends " thumbnail" to the required product name. The run ended at 150 steps with 56/86 self-tests,
+the same best recorded at steps 111 and 131.
+[Public checkout helper](https://github.com/code-philia/arc-bench/blob/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/prestashop/tests/helpers.ts#L114).
+
+**BookStack.** All ten previously failing login-dependent tests passed. The four new failures
+cover cancelling creation and confirming deletion for shelves and books. Each published test
+asserts the exact list-page heading Shelves or Books after that action. The generated list pages
+use Shelf list and Book list as both region names and headings. The list regions are expected to
+retain those names. The four failures have only the outer test timeout as execution evidence.
+[Shelf cancellation](https://github.com/code-philia/arc-bench/blob/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/bookstack/tests/REQ-4.3.spec.ts)
+and [book deletion](https://github.com/code-philia/arc-bench/blob/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/bookstack/tests/REQ-5.5.spec.ts).
+
+**Stack Overflow and Keep.** Stack Overflow recovered seven cases including revision history and
+the public comment entry. Only the published-question case still failed. The build completed
+with all starter files replaced, and its log has no failed foreground build or repair request.
+Keep retained all 33 passes. None of the five repair sessions used the new step extension. The five
+foreground logs contain three build or repair model calls logged as failed. This comparison does not isolate
+the API key or an individual agent change as a cause. The investigation used existing runs, public
+test source, generated source and logs. No new evaluation was started.
