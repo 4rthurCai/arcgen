@@ -24,6 +24,8 @@ def source():
 def outcome_source():
     tree = source()
     descriptions = [
+        ('V', '"Stockroom"(role=dialog) offers storage bins.',
+            'Inspect the bin.', 'Stockroom dialog contains a "Bin Z4" button showing "3 available".'),
         ('D', '"Help"(role=dialog) displays its illustration and heading.',
             'Open Help.', 'Help (dialog) displays Guide image/heading.'),
         ('P', '"Options"(role=region) offers "Day pass ($4.50) 2 uses" and "Week pass ($11.00) 7 uses".',
@@ -70,8 +72,11 @@ class SourceCopyTest(unittest.TestCase):
             'label':'Matches', 'heading':True, 'selected':'Hill'}])
         self.assertEqual(checks['F'], [{'message':'Revision rejected.', 'exact':True, 'after':['button','Submit revision']}, {'reload':True}])
         self.assertEqual(checks['M'], [{'message':'Duplicate entry.', 'exact':False}])
+        self.assertEqual(checks['V'], [{'scope':['dialog','Stockroom'], 'child':['button','Bin Z4'], 'displayed':'3 available'}])
         self.assertEqual(checks['T'], [{'columns':['Item ID', 'Lane'], 'rowIds':['X17', 'X29']}])
         tree = outcome_source()
+        tree.nodes['V'].scenarios[0]['steps'][0]['Then'] = 'Stockroom dialog shows a selected button displaying "3 available".'
+        self.assertNotIn('V', scenario_checks.from_tree(tree))
         tree.nodes['M'].scenarios[0]['steps'][0]['Then'] = 'Duplicate entry. appears in both the dialog and summary.'
         self.assertTrue(scenario_checks.from_tree(tree)['M'][0]['allowRepeatedText'])
         then = '2 results appear with exactly X17 and X29; Options, Filter and Item ID/Size and weight/Lane columns are visible.'
@@ -87,6 +92,7 @@ class SourceCopyTest(unittest.TestCase):
 
     def test_ambiguous_optional_and_intermediate_outcomes_are_not_enforced(self):
         tree = outcome_source()
+        tree.nodes['V'].scenarios[0]['steps'][0]['Then'] = 'Stockroom dialog may contain a Z4 button showing "3 available".'
         tree.nodes['T'].scenarios[0]['steps'][0]['Then'] = '2 results appear with exactly X17 or X29; Item ID/Lane columns are visible.'
         tree.nodes['M'].scenarios.clear()
         tree.nodes['D'].scenarios[0]['steps'] += [{'Then': 'The dialog closes.'}]
@@ -215,7 +221,7 @@ class SourceBrowserTest(unittest.TestCase):
             ('picker', "await page.getByRole('button', {name:'From'}).click(); "
                 "await page.getByRole('button', {name:'To',exact:true}).click(); await page.bySource('R:5').click()")]
         # Deliberately weak authored tests: only the compiler checks each scenario's detailed postcondition.
-        cases.extend((sid, "await expect(page.getByRole('main')).toBeVisible()") for sid in ('D', 'P', 'Q', 'T'))
+        cases.extend((sid, "await expect(page.getByRole('main')).toBeVisible()") for sid in ('D', 'P', 'Q', 'T', 'V'))
         cases.append(('M', "await page.getByRole('button', {name:'Save copy'}).click(); await page.reload()"))
         cases.append(('tools', "await page.getByText('Adjust', {exact:true}).click()"))
         cases.append(('F', "await page.getByText('Submit revision', {exact:true}).click(); "
@@ -268,6 +274,7 @@ export default function HomePage(){
   {rejected && <><p>Revision rejected.</p><button>Try again</button></>}
   <div role="dialog" aria-label="Help"><h2>Guide</h2><img alt="Guide" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="/></div>
   <section aria-label="Options"><p>Day pass ($4.50) 2 uses</p><p>Week pass ($11.00) 7 uses</p></section>
+  <section role="dialog" aria-label="Stockroom"><button aria-label="Bin Z4">Bin Z4 <b>3 available</b></button></section>
   <label>Location<input value={query} onChange={e => setQuery(e.target.value)}/></label>
   {['hill', '山'].includes(query) && <div><h3>Matches</h3><button onClick={() => setQuery('Hill')}>Hill (山)</button></div>}
   <nav aria-label="Account"><a href="#details">{uiText["R:2"]}</a></nav>
@@ -302,6 +309,7 @@ export default function HomePage(){
             self.assertTrue(any('source scope' in key for key in good['tests']['cell mutation']['verified_source']))
             page.write_text(happy.replace('R:2"', 'R:tmp"').replace('R:4"', 'R:2"').replace('R:tmp"', 'R:4"')
                 .replace('href="#first">42', 'href="#first">7')
+                .replace('Bin Z4 <b>3 available</b></button>', 'Bin Z4</button> <b>3 available</b>')
                 .replace('<button><span>Adjust</span></button></div>', '</div><button><span>Adjust</span></button>')
                 .replace('<h2>预算 / Q2, v2</h2>', '<h2>预算</h2>', 1)
                 .replace('{uiText["R:text1"]}', '+12').replace('</span>\n    <span>', '</span><span>')
@@ -320,7 +328,7 @@ export default function HomePage(){
             matched = [key for _, key in shared if key.startswith('Source outcome')]
             self.assertEqual(len(matched), 1, shared)
             self.assertIn('Day pass', matched[0])
-            for sid in ('D', 'P', 'Q', 'F', 'M', 'T'):
+            for sid in ('D', 'P', 'Q', 'F', 'M', 'T', 'V'):
                 self.assertIn('aria', bad['tests'][sid+' mutation'], bad)
             self.assertIn('matched 2 elements', bad['errors'][bad['tests']['M mutation']['error']])
             self.assertIn('activate button Adjust inside toolbar', bad['errors'][bad['tests']['tools mutation']['error']])

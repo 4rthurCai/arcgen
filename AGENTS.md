@@ -5,7 +5,8 @@ CS481 course project: a requirement-compilation agent for ARC-Bench. It reads a 
 Playwright tests score the app. Score `S = p / (b / E)^g` with p the pass percentage, b the cost in CNY,
 `E = 0.4 * passed tests` CNY, g = 0.1 while b <= E and 0.2 above it (cost floor 0.10, ratio clamped to
 0.01-100). So S grows like p^1.1 * b^-0.1: one more passed test is worth about as much as halving the cost.
-Spend tokens when they buy passed tests, and stay below 0.4 CNY per passed test.
+Target at least 90% platform test pass rate on every full task. Spend tokens when they buy passed tests,
+and stay below 0.4 CNY per passed test.
 
 Your current task is always `docs/PLAN.md` section 0. Do one round at a time and log it in `docs/LOG.md`.
 
@@ -86,6 +87,8 @@ while starter files are unwritten. A completed full run more than two tests belo
 version at once and names the tests the edits broke and the gains they undid. check() also flags links whose role
 is overridden (role="menuitem" hides the link role) and '#' links used as buttons. Identical writes do not dirty a tested snapshot. Without a spec it has a shell in the
 app root (builds, a server on a free port, curl) and browse (flows in Chromium as graders locate them); with one it has neither. It never reads the hidden suite.
+At the repair step limit, pending edits receive a full-suite run. A new best pass count in the preceding
+25 steps can extend repair by 25 steps, at most twice, within its phase budget and deadline.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
 In repair, `replay_tests(first, second)` runs exact scenario IDs, including the same ID twice, each in a fresh
@@ -97,8 +100,9 @@ Compaction keeps source instructions, a factual checkpoint and six recent exchan
 remain in immutable spill files. A confirmed context overflow gets one smaller retry keeping one exchange.
 Output-limit stops get at most three consecutive recovery turns; incomplete tool arguments never execute.
 A turn the proxy cuts off (broken stream, slow 502) is not resent at once: the session is told once that the reply did
-not arrive and to write one file (build) or one edit (repair) per turn; further cut-offs in a row wait 30, 60, 120,
-240 and 480 s before the next request, and the sixth in a row ends the phase; agent turns may output 12K tokens.
+not arrive and to write one file (build) or one edit (repair) per turn. Further consecutive cut-offs wait 30,
+60, 120, 240 and 480 s. After two cut-offs the next request disables thinking. A successful response restores
+the configured setting. Another cut-off after the last wait ends the phase. Agent turns may output 12K tokens.
 
 Run log (stdout, what the platform shows; `log.info` removes `sk-` keys and the API key): one line per model call
 (seconds, time to the first token, prompt/cached/output tokens, tok/s; a failed stream says whether any token

@@ -362,6 +362,22 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(report['reason'],'step_limit')
         self.assertEqual(report['steps'],60)  # 30 + 3 per scenario
 
+    def test_only_recent_full_suite_gains_extend_repair(self):
+        page = 'frontend/src/pages/A.tsx'
+        for gain_steps, end in [({5}, 60), ({60}, 85), ({60, 85, 110}, 110)]:
+            with self.subTest(gain_steps=gain_steps):
+                (self.out / page).write_text('original')
+                def respond(messages, label, *args, **kwargs):
+                    step = int(label.split(':')[1])
+                    if step in gain_steps:
+                        return turn('write_file', path=page, content=f'gain {step}')
+                    return turn('read_file', path=page)
+                scores = iter(range(1, len(gain_steps) + 1))
+                report = self.run_loop(respond, lambda *a, **kw: result(next(scores)))
+                self.assertEqual((report['steps'], report['reason']), (end, 'step_limit'))
+                self.assertEqual(report['after'], len(gain_steps))
+                self.assertEqual(report['step_extensions'], (end - 60) // 25)
+
     def test_reasoning_preserved_then_removed_after_rejection(self):
         histories = []
         def model(messages,*a,**kw):
@@ -542,6 +558,7 @@ class SingleAgentBuildTest(unittest.TestCase):
         self.assertEqual(len(nudges), 1)  # one request for smaller work per run of cut-offs
         self.assertIn('exactly one file per turn', nudges[0])
         self.assertTrue(all(c.kwargs['slow_retries'] == 0 for c in model.call_args_list))  # no slow retries inside a call
+        self.assertEqual([c.kwargs['thinking'] for c in model.call_args_list[:6]], [True, True, True, False, False, True])
         with patch.object(llm, '_complete', side_effect=[cut] * 8), patch('arcgen.llm.time.sleep'):
             stopped = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
         self.assertEqual((stopped['reason'], stopped['cut_off_recoveries']), ('model_error', 6))

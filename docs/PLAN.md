@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-19 per-task accuracy round. The user's minimum is 90% platform test pass rate on **each**
+full task. Use the submission dashboard denominator and round the required pass count up.
+Compare both submissions by individual scenario, including regressions hidden by equal totals.
+Prioritize shared entry failures, controls with missing content and productive repair stopped by
+the step ceiling. Keep model spending and time bounded. The user runs paid platform evaluations.
+
 2026-11-19 BookStack round. Compare the generated navigation and the published login flow between
 the 35/35 and 25/35 runs. Verify control placement in Chromium when the source explicitly locates
 an action inside a region. Use offline checks and compare provider timings independently of the

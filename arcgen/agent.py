@@ -96,6 +96,8 @@ TURN_IDLE_SECONDS = 240
 BUILD_PRUNE_TOKENS = 400000
 # Writing stops only this close to the safety ceiling: the initial suite and the final build need the time.
 BUILD_RESERVE_SECONDS = 1800
+REPAIR_EXTENSION_STEPS = 25
+MAX_REPAIR_EXTENSIONS = 2
 
 
 def repair_rules(spec):
@@ -140,6 +142,30 @@ def _note(messages, notes):
         messages.append({'role':'user', 'content':'\n'.join(notes)})
 
 
+def _agent_choice(messages, label, spec, cap, remaining, turns, keep_reasoning):
+    # After repeated broken streams spend the next reply on the requested small tool call.
+    options = dict(slow_retries=0, effort=config.AGENT_REASONING, thinking=turns.cut_offs < 2)
+    try:
+        choice = llm._complete(messages, label, False, cap, schema(spec),
+            timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), **options)
+    except llm.ReasoningRejected:
+        keep_reasoning = False
+        for message in messages:
+            message.pop('reasoning_content', None)
+        choice = llm._complete(messages, label + ':without-reasoning', False, cap, schema(spec),
+            timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), **options)
+    return choice, keep_reasoning
+
+
+def _test_pending(state):
+    if state.needs_full_test():
+        try:
+            state.run_tests()
+        except Exception:
+            state.restore()
+            raise
+
+
 def run(output, spec, tree, initial, evidence, remaining, session=None):
     state = Tools(output, spec, tree, initial, remaining)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
@@ -167,12 +193,15 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
     last_prune = 0 if session and session.get('messages') else last_prune
     log.info(f"repair started: tests {initial.get('passed', 0)} of {initial.get('total', 0)} pass, budget {budget:.2f} CNY, "
-        f"{max_steps} steps at most, " + ('continuing the build session' if session and session.get('messages') else 'new session'))
+        f"{max_steps} steps before review, " + ('continuing the build session' if session and session.get('messages') else 'new session'))
     reason = 'step_limit'
     keep_reasoning = session.get('keep_reasoning', True) if session else True
-    for step in range(1, max_steps + 1):
+    best_seen, last_gain, extensions = state.best_score, None, 0
+    while True:
         used = _spent(usage, assumed)
-        hooks.context.step, hooks.context.spent = step, cost(used)
+        hooks.context.step, hooks.context.spent = step + 1, cost(used)
+        if step == max_steps:
+            _test_pending(state)
         if state.finished and not state.passed():
             block = hooks.before_stop('finish')
             if block:
@@ -183,8 +212,17 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             'finished' if state.finished else 'deadline' if remaining() < 60 else
             'budget' if cost(used) >= budget - .008 else '')
         if reason:
-            step -= 1
             break
+        if state.best_score > best_seen:
+            best_seen, last_gain = state.best_score, step
+        if step == max_steps:
+            if extensions == MAX_REPAIR_EXTENSIONS or last_gain is None or step - last_gain >= REPAIR_EXTENSION_STEPS:
+                reason = 'step_limit'
+                break
+            extensions += 1
+            max_steps += REPAIR_EXTENSION_STEPS
+            log.info(f"repair extended to {max_steps} steps: full-suite best reached {best_seen} at step {last_gain}")
+        step += 1
         pruned = last_prompt > 120000 and step - last_prune >= 20
         if pruned:
             prune(messages, state)
@@ -193,13 +231,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         before = llm.thread_usage()
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(used)) / .000008)))
-            try:
-                choice = llm._complete(messages, f'agent:{step}', False, cap, schema(spec), timeout=min(TURN_IDLE_SECONDS,remaining()-10), slow_retries=0, effort=config.AGENT_REASONING)
-            except llm.ReasoningRejected:
-                keep_reasoning = False
-                for message in messages:
-                    message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'agent:{step}:without-reasoning', False, cap, schema(spec), timeout=max(1,min(TURN_IDLE_SECONDS,remaining()-10)), slow_retries=0, effort=config.AGENT_REASONING)
+            choice, keep_reasoning = _agent_choice(messages, f'agent:{step}', spec, cap, remaining, turns, keep_reasoning)
             turns.cut_offs = 0
             after = llm.thread_usage()
             prompt = after['prompt_tokens'] - before['prompt_tokens']
@@ -238,13 +270,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             break
     reason = reason or 'step_limit'
     # Untested edits can never silently replace the best tested, buildable source snapshot.
-    if state.needs_full_test():
-        try:
-            state.run_tests()
-        except Exception:
-            # A runner/parse exception at the budget boundary must not ship an unchecked final edit.
-            state.restore()
-            raise
+    _test_pending(state)
     restored = state.latest.get('passed', 0) < state.best_score or any(
         state.latest.get(key) for key in ('build_error', 'server_error', 'runner_error'))
     if restored:
@@ -257,7 +283,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     log.info(f"repair ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s; tests "
         f"{initial.get('passed', 0)} -> {state.latest.get('passed', 0)} of {state.latest.get('total', initial.get('total', 0))}"
         f"{', best version restored' if restored else ''}; {cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; hooks {hooks.counts}")
-    report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'timing':timing, 'usage':used,
+    report = {'reason':reason, 'steps':step, 'step_extensions':extensions, 'tool_calls':state.calls, 'timing':timing, 'usage':used,
         'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)),
         'budget_cny':budget, 'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
         'total':state.latest.get('total',initial.get('total',0)), 'disputes':state.disputed, 'restored':restored,
@@ -310,16 +336,7 @@ def build(output, spec, tree, descriptions, remaining):
         before = llm.thread_usage()
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
-            try:
-                choice = llm._complete(messages, f'build:{step}', False, cap, schema(spec),
-                    timeout=min(TURN_IDLE_SECONDS, remaining() - 10), slow_retries=0, effort=config.AGENT_REASONING)
-            except llm.ReasoningRejected:
-                keep_reasoning = False
-                for message in messages:
-                    message.pop('reasoning_content', None)
-                choice = llm._complete(messages, f'build:{step}:without-reasoning', False, cap, schema(spec),
-                    timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), slow_retries=0,
-                    effort=config.AGENT_REASONING)
+            choice, keep_reasoning = _agent_choice(messages, f'build:{step}', spec, cap, remaining, turns, keep_reasoning)
         except llm.ContextOverflow as error:
             if turns.recover_context(messages):
                 last_prompt, last_prune = 0, step

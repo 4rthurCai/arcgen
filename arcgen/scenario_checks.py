@@ -14,6 +14,11 @@ CHILD_ROLES = {'image': 'img', 'heading': 'heading', 'button': 'button', 'link':
 ROLE = '|'.join(CHILD_ROLES)
 SHARED_NAME = re.compile(rf'^"?({NAME})"?\s+({ROLE})\s*(?:/|and)\s*({ROLE})(?=,|;|\.|$)', re.I)
 NAMED_CHILD = re.compile(rf'^(?:an? |the )?({ROLE}) (?:named|called|labelled|labeled) ["“]([^"”\n]+)["”]$', re.I)
+# Only a quoted literal or a compact identifier supplies a child's name independently of its content.
+DISPLAYED_VALUE = re.compile(rf'^(?:The )?["“]?({NAME})["”]?\s+({SCOPE})\s+'
+    r'(?:opens with|contains|shows)\s+(?:an? |the )?("[^"\n]+"|“[^”\n]+”|[\w-]+)\s+'
+    r'(button|link|tab|option)\s+(?:displaying|showing)\s+'
+    r'("[^"\n]+"|“[^”\n]+”|[$€£¥￥₹]\s*\d+(?:[.,]\d+)*)\.?$', re.I)
 QUOTED = re.compile(r'["“]([^"”\n]{1,180})["”]')
 MONEY = re.compile(r'[$€£¥￥₹]\s*\d')
 WORDS = re.compile(r'\d+(?:\.\d+)?|[^\W\d_]+|[$€£¥￥₹%]', re.UNICODE)
@@ -71,6 +76,13 @@ def _contains_tokens(literal, fragment):
 
 
 def _scoped_checks(then, declared, description):
+    if value := DISPLAYED_VALUE.fullmatch(then):
+        area, scope, name, role, literal = value.groups()
+        identity = name.strip('"“”')
+        if ((area, scope.lower()) in declared and (identity != name or (identity, role.lower()) in declared
+                or any(c.isdigit() for c in identity))):
+            return [{'scope': [scope.lower(), area], 'child': [role.lower(), identity],
+                'displayed': literal.strip('"“”')}]
     # A role-qualified container can give one visible name to multiple distinct child roles.
     parent = None
     content = ''

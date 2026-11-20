@@ -2430,3 +2430,68 @@ outside the toolbar left the click working and made the source check fail. The s
 packs yield no new placement assertions. The full BookStack source yields one, on the login-form
 scenario. All 252 offline tests passed with Node 24 and Chromium enabled, including the production
 fixture. No paid generation or platform rerun was performed.
+
+## Per-task 90% pass-rate minimum and the remaining regressions (2026-11-19)
+
+Matched the two submissions by published test file and title. 40 previously passing cases failed
+and 19 previously failing cases passed. The dashboard fell from 476/515 to 455/515. The four tasks
+below 90% need 20 additional passes distributed as shown, assuming their current passes hold.
+
+| Task and latest run | Passes before | Passes now | Newly failing | Recovered | Failed both | Minimum passes | Gap |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [12306](https://arc-bench.com/runs/663ffc202996) | 134 | 134/142 | 3 | 3 | 5 | 128 | 0 |
+| [BookStack](https://arc-bench.com/runs/90adc253ac0a) | 35 | 25/35 | 10 | 0 | 0 | 32 | 7 |
+| [Ctrip](https://arc-bench.com/runs/75ba40767c76) | 139 | 134/152 | 12 | 7 | 6 | 137 | 3 |
+| [Keep](https://arc-bench.com/runs/cd83104e2fd3) | 33 | 33/33 | 0 | 0 | 0 | 30 | 0 |
+| [PrestaShop](https://arc-bench.com/runs/d474c93f6e91) | 76 | 71/86 | 10 | 5 | 5 | 78 | 7 |
+| [Stack Overflow](https://arc-bench.com/runs/a13b5c2287e8) | 59 | 58/67 | 5 | 4 | 3 | 61 | 3 |
+
+Stack Overflow lists 66 individual tests in each run. Its latest detail page gives 58 passes and
+8 failures (87.9%). The submission dashboard gives 86.6%, equivalent to 58/67. The gap of three
+uses the dashboard, and the paired changes cover the 66 named tests. Its cost-adjusted task score
+actually increased from 99.17 to 101.25. Test pass rate is the user's target.
+
+- PrestaShop has nine newly failing checkout cases across REQ-5.2 through 5.9 and one profile edit.
+  The nine use the same conditional checkout helper. The later generated page first renders a loading
+  message and then skips to Addresses for signed-in users. The helper can observe neither address
+  control during loading and then wait for a Personal Information Continue that never appears. The
+  earlier page exposed Continue even after advancing. In a minimal Chromium replay with the public
+  helper, already-rendered Addresses passed, delayed direct entry to Addresses timed out, and delayed
+  first-step entry passed. The passing signed-in REQ-5.1 explicitly waits for the user's email before
+  choosing a branch. The nine platform timeout messages do not identify the first failing operation.
+  [Public checkout helper](https://github.com/code-philia/arc-bench/blob/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/prestashop/tests/helpers.ts#L114).
+- Ctrip reports exact duplicate date buttons in REQ-2.7 and 2.13 when the compact date bar and expanded
+  picker are present together. In REQ-2.14 it renders both alternative submit buttons for one search.
+  The two REQ-2.8 timeouts also have a concrete source mismatch. The compact and monthly views both
+  render the fare in a sibling of the date button. The public assertions read the button's own text.
+  The earlier generated app put the fare inside the button and hid the compact choices when expanded.
+  [Public fare checks](https://github.com/code-philia/arc-bench/blob/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/ctrip/tests/REQ-2.8.spec.ts).
+- Stack Overflow omits Add a comment for anonymous visitors in REQ-5.1 and renders only revision
+  summaries in REQ-3.4, which requires the original and revised body. Its build ended on consecutive
+  broken streams at step 23 with four scaffold placeholders. Repair started at 0/64, spent its first
+  40 steps without a passing self-test and finished at 22/64. Individual platform timeouts lack a step
+  trace. 12306's new failures concern the public homepage, duplicate city candidates and transfer sort
+  order. Keep has no failures.
+
+All three newly investigated below-target tasks reached the 150-step repair limit. PrestaShop reached
+67/84 on its own suite at step 144, up from 64 at step 134. Ctrip's best was 76/151. Stack Overflow
+reached 22/64 at step 115. At exit their estimated repair spending was respectively 1.93/5.16,
+3.27/9.12 and 2.18/3.96 CNY. Self-test scores and platform passes track different suites.
+
+Repair now tests pending edits at the step boundary. A higher retained full-suite pass count in the
+last 25 steps can earn 25 more steps, at most twice, within the existing phase budget and deadline.
+A plateau, a cached or selected-only pass, and a tie earn no extension. After two consecutive
+interrupted replies, the next agent request asks for the small tool call with thinking disabled.
+A completed reply restores the normal setting. Partial tool arguments remain unexecuted.
+
+The build instructions describe stable entry steps, public entry actions, compact and expanded
+selectors, and values displayed inside controls. Tests wait for a legitimate branch on entry. An
+independent browser assertion checks a control's own visible value when a scenario identifies its
+parent, control and literal value. A warehouse fixture moving stock text from a button to a sibling
+keeps the section text identical and fails the new assertion. Reading the requirements of six Lite
+and six full packs activated the new assertion only for the monthly fare dialog. No paid generation
+or platform rerun was performed.
+
+All 253 offline tests passed in 132 seconds with Node 24 and Chromium. The repair regression covers
+early gains, gains on the final step, a plateau during an extension and the two-extension maximum.
+The interrupted-stream test checks the request settings before, during and after recovery.

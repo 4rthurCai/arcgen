@@ -53,6 +53,8 @@ votes/reputation/total holds only its number: assert it with toHaveText(/^-?\\d+
 A message the source describes without quoting it ("an empty-list message", "a missing-title alert") is
 asserted by all of the description's own words in order (/empty/i, /missing.*title/i), numbers as digits
 (/at least 8 characters/i), never by wording an app might choose.
+When a control displays a value, assert its own visible text before activating it. For a conditional
+step on page entry, wait for either allowed action to appear before choosing the branch.
 status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).

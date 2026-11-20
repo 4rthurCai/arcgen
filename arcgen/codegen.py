@@ -202,8 +202,15 @@ How the graders run (these rules hold in every module)
 - A control a scenario clicks in some sign-in state is shown in that state. Navigation that belongs to a
   section (a sidebar, tabs) stays on every page of that section, and clicking a group's heading never hides
   the group's links while one of them is the current page.
+- A control that displays a second value contains that visible value inside the control. Preserve any
+  separately specified accessible name with aria-label. A public entry action stays visible to visitors
+  when only completing the action requires signing in.
+- When the source allows starting at either of two steps, choose a stable entry. If deciding whether to
+  skip the first step needs async data, keep the explicit first-step action available once loaded.
 - Never render one element in two roles, and never switch its role by sign-in state, search text or page.
   One suggestion list or dropdown is open at a time: it closes when its field loses focus or an option is chosen.
+  When a compact selector and its expanded picker offer the same choices, show those choices in the active
+  view once. Restore the compact choices when the picker closes.
 - "A list headed X" means real elements: a heading X and a list. A color the source names is obvious in the
   element's computed style (that channel clearly the largest, from the reference image if there is one).
 - Never correct a source spelling. Words such as list, page, section or dialog after a name are not part

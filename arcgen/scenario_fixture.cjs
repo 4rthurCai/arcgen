@@ -60,7 +60,12 @@ async function checkOutcome(page, check) {
   if (check.scope) {
     const parent = named(page, check.scope);
     await expect(parent).toBeVisible();
-    if (check.child) await expect(named(parent, check.child)).toBeVisible();
+    if (check.displayed) {
+      const [role, name] = check.child;
+      const control = parent.getByRole(role, {name: textToken(name)});
+      await expect(control).toBeVisible();
+      await expect(control).toContainText(textToken(check.displayed), {useInnerText: true});
+    } else if (check.child) await expect(named(parent, check.child)).toBeVisible();
     else await expect(parent).toContainText(check.text);
     return;
   }
