@@ -343,19 +343,20 @@ def title_problems(tree, descriptions, evidence):
     return list(dict.fromkeys(issues))
 
 
-def check(output: Path, spec, tree, *, review_titles=False) -> dict:
+def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
-    if review_titles:
+    review = review_titles or review_feedback
+    if review:
         args.append('--review')
     code, text = checks.run(args, output, timeout=60)
     if code:
         return {"checker_error": text[-2000:], "problems": {}, "counts": {}}
     try:
         scan = json.loads(text)
-        evidence = scan['elements'] if review_titles else scan
+        evidence = scan['elements'] if review else scan
         result = evaluate_free(tree, evidence) if spec.get('free') else evaluate(spec, tree, evidence)
-        if review_titles and scan['feedback']:
+        if review and scan['feedback']:
             result['feedback_review'] = scan['feedback']
         cache = output / '.arcgen/vision.json'
         if review_titles and cache.is_file():

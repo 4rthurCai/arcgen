@@ -659,6 +659,17 @@ class SingleAgentBuildTest(unittest.TestCase):
                 self.assertEqual((model.call_count, waiting.called, session['probed_after_writers'], session['reason']),
                     (calls_made, waited, probed, reason))
 
+    def test_retry_delay_cannot_consume_the_build_reserve(self):
+        writers = Future()
+        remaining = lambda: agent.BUILD_RESERVE_SECONDS + 25
+        with patch.object(llm, '_complete', side_effect=llm.CapacityError('cut off')) as model, \
+                patch.object(llm, 'provider_wait') as sleep, patch.object(agent, 'wait') as drain:
+            session = agent.build(self.out, self.spec, self.tree, {}, remaining, writers)
+        self.assertEqual((session['reason'], session['steps'], session['cut_off_recoveries']), ('deadline', 2, 1))
+        sleep.assert_not_called()
+        drain.assert_not_called()
+        self.assertTrue(all(0 < call.kwargs['timeout'] <= 25 for call in model.call_args_list))
+
     def test_build_counts_assumed_cache_and_recovers_a_truncated_turn(self):
         truncated = SimpleNamespace(finish_reason='length', message=SimpleNamespace(
             model_dump=lambda **kw: {'role': 'assistant', 'reasoning_content': 'unfinished'}))

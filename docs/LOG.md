@@ -2756,3 +2756,42 @@ generation still active. Turn eight resumed the build, all starters were replace
 advanced 0/1 to 1/1. The output deploy.sh served the seeded API, both images and the expected
 destination in Chromium. The mock provider made zero network requests. The new package's paid
 pass rate and cost remain unmeasured.
+
+## Submission candidate recheck against the archived passenger flow (2026-11-21)
+
+The d8847b4 reviewer found the two alerts, but its finish hook discarded the feedback
+field. A session could also reach the step ceiling without asking to finish. Both paths
+now consume the existing JSX review. The session receives up to four findings once per
+phase, with file locations, before the next model request. A final edit followed immediately
+by finish can trigger the review at stop. Name regressions retain their own review allowance.
+The app can keep both copies when the source calls for them.
+
+Used the original generated passenger component, API client, Express passenger route,
+data helpers, cookie sessions and SQLite schema from run eb87aa862bd8. The isolated harness
+supplied the page shell, one account and a session setup endpoint. Both arms started with
+identical app inputs and the same scripted model policy. That policy applies the same
+prewritten edit only on receipt of the page/dialog diagnostic. These cases test delivery
+and validate the edit. They do not measure a live model's ability to select the edit.
+
+| Independent Chromium check | d8847b4 | Candidate |
+|---|---:|---:|
+| Empty form, duplicate identity, malformed email, one exact visible error each | 0/3 | 3/3 |
+| Unauthorized API access, rejected writes, cancel, valid create and reload | pass | pass |
+
+The three rejection requests returned HTTP 400, 409 and 400. Repeating the comparison with
+a two-turn build that introduced the duplicate on turn one and never called finish produced
+the same 0/3 and 3/3. The candidate sent the finding before turn two. Both runs ended at the
+step limit. The browser strictly matched rendered text and verified persisted state against
+the generated backend. These are local replay cases, separate from platform scores.
+
+With a simulated slow provider and 490 seconds left before the 1,800-second build reserve,
+d8847b4 waited 30, 60, 120, 240 and 480 seconds. It left 1,360 seconds. The candidate
+skipped the last backoff and left 1,840 seconds. It also limits build request idle timeouts
+by the time left for build. A streaming request may continue while data keeps arriving.
+
+All six Lite packs produced identical source prompts, free scaffold specs and derived scenario
+checks in the two packages with the same empty screenshot descriptions. The alert review had
+zero findings on the archived PrestaShop and Stack Overflow apps and the two Ctrip navigation
+fixtures. All 269 offline tests passed in 128.6 seconds with Node 24 and Chromium. The archived
+JSX fixture passed again in 10.5 seconds after tying its assertion to the actual repair hook.
+These checks made no provider calls or paid platform submissions.

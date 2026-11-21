@@ -123,15 +123,24 @@ def app_starts(ctx, kind):
 
 
 def declared_pairs(ctx, kind):
-    if not ctx.state.free:
+    if not ctx.state.free or ctx.memory.get('ui_review_revision') == ctx.state.revision:
         return None
     report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree, review_titles=True)
+    if report.get('checker_error'):
+        return None
+    ctx.memory['ui_review_revision'] = ctx.state.revision
     problems = (report.get('problems') or {}).get('app') or []
     titles = report.get('page_titles') or []
-    if not problems and not titles:
-        return None
-    return Effect(block='Review these source role/name and page-heading discrepancies before finishing:\n'
-        + '\n'.join(titles[:5] + problems[:PAIR_LINES]))
+    notes = []
+    if (problems or titles) and not ctx.memory.get('names_reviewed'):
+        ctx.memory['names_reviewed'] = True
+        notes.append('Review these source role/name and page-heading discrepancies before finishing:\n'
+            + '\n'.join(titles[:5] + problems[:PAIR_LINES]))
+    feedback = _feedback_note(ctx, report.get('feedback_review'))
+    if feedback:
+        notes.append(feedback)
+    if notes:
+        return Effect(block='\n'.join(notes))
 
 
 def route_semantics(ctx, kind):
@@ -154,7 +163,10 @@ def edited_routes(ctx, name, args, result):
 
 def _names_state(ctx) -> set | None:
     """IDs of declared pairs now present and IDs now missing or with another role; None when unchecked."""
-    statuses = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree).get('statuses')
+    report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree,
+        review_feedback=not ctx.memory.get('feedback_reviewed'))
+    ctx.memory['feedback_findings'] = report.get('feedback_review')
+    statuses = report.get('statuses')
     if statuses is None:
         return None
     ctx.memory['names_at'] = ctx.state.revision
@@ -165,6 +177,21 @@ def _names_state(ctx) -> set | None:
 def names_baseline(ctx):
     if ctx.state.free and 'present_names' not in ctx.memory:
         _names_state(ctx)
+
+
+def _feedback_note(ctx, findings):
+    if not findings or ctx.memory.get('feedback_reviewed'):
+        return ''
+    ctx.memory['feedback_reviewed'] = True
+    return '\n'.join(findings[:4])
+
+
+def dialog_feedback(ctx):
+    # The existing baseline and post-edit JSX scans supply the lines. Deliver them before the
+    # next request, including the first repair request after an interrupted build.
+    note = _feedback_note(ctx, ctx.memory.get('feedback_findings'))
+    if note:
+        return Effect(note=note)
 
 
 def kept_names(ctx):
@@ -237,6 +264,7 @@ def default_hooks() -> list[Hook]:
     return [
         Hook('before_model', 'budget_notice', budget_notice, limit=1),
         Hook('before_model', 'names_baseline', names_baseline),
+        Hook('before_model', 'dialog_feedback', dialog_feedback, limit=1),
         Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
         Hook('before_tool', 'tests_after_build', tests_after_build, tools=('run_tests', 'dispute_test', 'replay_tests'), phases=build),
         Hook('after_tool', 'track_build', track_build, tools=('shell',)),
@@ -250,7 +278,7 @@ def default_hooks() -> list[Hook]:
         Hook('before_stop', 'placeholders_left', placeholders_left, phases=build, limit=3),
         Hook('before_stop', 'build_passes', build_passes, phases=build, limit=2),
         Hook('before_stop', 'app_starts', app_starts, phases=build, limit=2),
-        Hook('before_stop', 'declared_pairs', declared_pairs, limit=1),
+        Hook('before_stop', 'declared_pairs', declared_pairs, limit=2),
         Hook('before_stop', 'route_semantics', route_semantics, limit=1),
         Hook('before_stop', 'source_coverage', source_coverage, phases=build, limit=1),
         Hook('before_stop', 'describe_without_acting', describe_without_acting, phases=repair, limit=2),

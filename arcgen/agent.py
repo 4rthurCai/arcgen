@@ -97,6 +97,7 @@ TURN_IDLE_SECONDS = 240
 BUILD_PRUNE_TOKENS = 400000
 # Writing stops only this close to the safety ceiling: the initial suite and the final build need the time.
 BUILD_RESERVE_SECONDS = 1800
+REPAIR_RESERVE_SECONDS = 60
 REPAIR_EXTENSION_STEPS = 25
 MAX_REPAIR_EXTENSIONS = 2
 
@@ -211,7 +212,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
                 _note(messages, [block])
         # Unwritten starters mean the app is unfinished, not that fixes stopped working (full 12306 2644969590b7).
         reason = complete or ('stalled' if state.stalled >= 3 and not state.placeholders() else
-            'finished' if state.finished else 'deadline' if remaining() < 60 else
+            'finished' if state.finished else 'deadline' if remaining() <= REPAIR_RESERVE_SECONDS else
             'budget' if cost(used) >= budget - .008 else '')
         if reason:
             break
@@ -261,9 +262,10 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             break
         except (llm.CapacityError, llm.StreamInterrupted) as error:
             log.record('agent_cut_off', step=step, error=str(error)[:300])
-            if turns.recover_cut_off(messages, step):
+            action = turns.recover_cut_off(messages, step, remaining() - REPAIR_RESERVE_SECONDS)
+            if action == 'retry':
                 continue
-            reason = 'model_error'
+            reason = 'deadline' if action == 'deadline' else 'model_error'
             log.record('agent_stopped', reason=reason, error=str(error))
             break
         except Exception as error:
@@ -311,6 +313,10 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
     budget = BUILD_CNY_PER_SCENARIO * scenarios
     hooks = Hooks(hook_rules.default_hooks(), Context(state, 'build', remaining, budget))
     turns = TurnRunner(state, building=True, hooks=hooks)
+
+    def build_remaining():
+        return remaining() - BUILD_RESERVE_SECONDS
+
     if spec.get('free'):
         max_steps = FREE_BUILD_STEPS
         messages = [{'role':'system', 'content':SOLO_FREE + '\n\n' + FREE_BUILD_RULES},
@@ -335,8 +341,8 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
                 break
             state.finished = False
             _note(messages, [block])
-        if remaining() < BUILD_RESERVE_SECONDS or hooks.context.spent >= budget:
-            reason, step = ('deadline' if remaining() < BUILD_RESERVE_SECONDS else 'budget'), step - 1
+        if build_remaining() <= 0 or hooks.context.spent >= budget:
+            reason, step = ('deadline' if build_remaining() <= 0 else 'budget'), step - 1
             break
         pruned = last_prompt > BUILD_PRUNE_TOKENS and step - last_prune >= 20
         if pruned:
@@ -347,7 +353,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
         competing = test_generation is not None and not test_generation.done()
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
-            choice, keep_reasoning = _agent_choice(messages, f'build:{step}', spec, cap, remaining, turns, keep_reasoning)
+            choice, keep_reasoning = _agent_choice(messages, f'build:{step}', spec, cap, build_remaining, turns, keep_reasoning)
         except llm.ContextOverflow as error:
             if turns.recover_context(messages):
                 last_prompt, last_prune = 0, step
@@ -357,12 +363,16 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
             break
         except (llm.CapacityError, llm.StreamInterrupted) as error:
             log.record('build_cut_off', step=step, error=str(error)[:300])
-            if turns.recover_cut_off(messages, step):
+            available = build_remaining()
+            action = turns.recover_cut_off(messages, step, available)
+            if action == 'retry':
                 continue
+            if action == 'deadline':
+                reason = 'deadline'
+                break
             # Test writers use the same endpoint. If the last failed call overlapped them, use the
             # pipeline's existing wait to try once under different conditions, in this same session.
-            available = remaining() - BUILD_RESERVE_SECONDS
-            if (competing and not probed_after_writers and step < max_steps and available > 0
+            if (competing and not probed_after_writers and step < max_steps
                     and cost(_spent(usage, assumed)) < budget and state.placeholders()):
                 log.info('build waiting for background test writers after repeated cut-offs')
                 done, _ = wait([test_generation], timeout=available)

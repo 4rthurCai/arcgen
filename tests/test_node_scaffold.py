@@ -78,8 +78,16 @@ export default function Probe({marked}) { return <>
                 report = contract.check(archive, {'free': True}, tree, review_titles=True)
                 self.assertIsNone(report['checker_error'])
                 return report.get('feedback_review', [])
-            self.assertEqual(len(review()), 1)
-            self.assertIn('PassengersPage.tsx:5 and :10', review()[0])
+            findings = review()
+            self.assertEqual(len(findings), 1)
+            self.assertIn('PassengersPage.tsx:5 and :10', findings[0])
+            from arcgen import hook_rules
+            from arcgen.agent_tools import Tools
+            from arcgen.hooks import Context, Hooks
+            session = Tools(archive, {'free': True}, tree, {}, lambda: 10000)
+            hooks = Hooks(hook_rules.default_hooks(), Context(session, 'repair'))
+            self.assertEqual(hooks.before_model(), findings)
+            self.assertEqual(hooks.before_model(), [])
             page.write_text(original.replace('{error &&', '{!addOpen && error &&', 1))
             self.assertEqual(review(), [])  # Different active surfaces legitimately use the same message.
             page.write_text(original.replace('<form>', '<form hidden>'))

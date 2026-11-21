@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-21 release recheck. Compare the packaged stop checks on the archived passenger
+component, exercise the error flows with its real backend, and verify that stream backoff
+leaves the repair reserve available. Keep paid evaluations with the user.
+
 2026-11-21 submission 50. Compare all six tasks with submissions 48 and 44. Recover an
 unfinished build after repeated stream failures while background test writers are active.
 Reuse the original build budget and reserve time for repair. Replay the observed duplicate

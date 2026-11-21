@@ -109,7 +109,10 @@ not arrive and to write one file (build) or one edit (repair) per turn. Further 
 60, 120, 240 and 480 s. After two cut-offs the next request disables thinking. A successful response restores
 the configured setting. Another cut-off after the last wait ends ordinary retries. An unfinished build whose
 last attempt overlapped background test writing can wait for those writers and probe once in the same session.
-This uses the original step and cost limits and preserves the repair reserve. Agent turns may output 12K tokens.
+This uses the original step and cost limits. Build requests cap their idle timeout by the remaining build time.
+A stream retry whose local backoff reaches the phase reserve ends the phase before sleeping. Agent turns may
+output 12K tokens. The existing JSX scans send page/dialog feedback findings once per phase, before the next model
+turn or at finish if the final edit introduced the finding.
 
 Run log (stdout, what the platform shows; `log.info` removes `sk-` keys and the API key): one line per model call
 (seconds, time to the first token, prompt/cached/output tokens, tok/s; a failed stream says whether any token

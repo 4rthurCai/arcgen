@@ -89,6 +89,41 @@ class RuleTest(unittest.TestCase):
             self.assertIn('450 lines', hooks.after_tool('write_file', {'path': 'Page.tsx'}, 'ok')[1][0])
             self.assertEqual(hooks.after_tool('edit_file', {'path': 'Page.tsx'}, 'ok')[1], [])
 
+    def test_finish_reports_dialog_feedback_even_after_a_name_review(self):
+        for phase in ('build', 'repair'):
+            hooks = Hooks([h for h in hook_rules.default_hooks() if h.name == 'declared_pairs'],
+                Context(state(), phase))
+            name = {'problems': {'app': ['Missing button']}}
+            copies = {'feedback_review': ['Alerts at Editor.tsx:12 and :35']}
+            with patch.object(contract, 'check', side_effect=[name, {**name, **copies}]) as scan:
+                self.assertIn('Missing button', hooks.before_stop('finish'))
+                self.assertEqual(hooks.before_stop('reply'), '')
+                hooks.context.state.revision += 1
+                note = hooks.before_stop('finish')
+                self.assertIn('Editor.tsx:12 and :35', note)
+                self.assertNotIn('Missing button', note)
+                self.assertEqual(hooks.before_stop('finish'), '')
+                self.assertEqual(scan.call_count, 2)
+
+    def test_dialog_feedback_reaches_the_next_request_without_an_extra_scan(self):
+        finding = 'Editor.tsx:12 and :35 render the same alert'
+        clean = {'statuses': {}}
+        copied = {**clean, 'feedback_review': [finding]}
+        for initial in (clean, copied):
+            hooks = self.hooks('repair')
+            with patch.object(contract, 'check', side_effect=[initial, copied, copied]) as scan:
+                first = hooks.before_model()
+                self.state.revision += 1
+                hooks.turn_end()
+                second = hooks.before_model()
+                self.state.revision += 1
+                hooks.turn_end()
+                self.assertEqual(hooks.before_model(), [])
+                self.assertEqual(first + second, [finding])
+                self.assertEqual(bool(first), initial is copied)
+                self.assertEqual(scan.call_count, 3)
+                self.assertFalse(scan.call_args.kwargs['review_feedback'])
+
     def test_build_reminder_counts_writes_since_the_last_successful_build(self):
         hooks = self.hooks()
         self.state.revision = 7

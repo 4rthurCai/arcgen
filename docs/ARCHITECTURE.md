@@ -124,6 +124,7 @@ gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），�
 |---|---|---|---|
 | before_model | budget_notice | 两者，1 次 | 预算用到 75% 时提醒先补缺失功能或最大失败组 |
 | before_model | names_baseline | 两者（无 spec） | 阶段开始时记下已经存在的声明角色/名称（只观察） |
+| before_model | dialog_feedback | 两者（无 spec），各 1 次 | 把现有 JSX 扫描发现的页面与弹窗重复报错位置送入下一轮请求 |
 | before_tool | shell_policy（gate） | 两者 | 拒绝 `.arcgen`、`/proc`、新 npm 包、watch/dev 服务器 |
 | before_tool | tests_after_build | build | 构建阶段不跑 UI 测试 |
 | after_tool | track_build / track_full_run | — | 记录最近一次成功构建和全量测试（只观察） |
@@ -136,7 +137,7 @@ gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），�
 | before_stop | placeholders_left | build，3 次 | 还有占位文件时不许结束 |
 | before_stop | build_passes | build（无 spec），2 次 | `npm run build` 失败时不许结束，附错误尾部 |
 | before_stop | app_starts | build（无 spec），2 次 | 构建后起服务器，首页不可用时不许结束 |
-| before_stop | declared_pairs | 两者（无 spec），各 1 次 | 检查声明的角色和名称，另核对有导航和目的页截图佐证的页面标题 |
+| before_stop | declared_pairs | 两者（无 spec） | 角色、名称与页面标题问题提示一次。最后一轮改动引入的弹窗报错问题也有一次独立提示机会 |
 | before_stop | route_semantics | 两者，各 1 次 | 复核账号范围、重复写入和流程步骤变更，可保留需求明确要求的行为 |
 | before_stop | source_coverage | build（无 spec），1 次 | 种子前提里的记录（用户名、邮箱、标题等）在后端文件里找不到，或需求里引用、点击、占位的名称在代码里找不到时列出来，再 finish 一次即可结束 |
 | before_stop | describe_without_acting | repair，2 次 | 只描述不调用工具时要求动手 |

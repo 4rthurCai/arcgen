@@ -53,25 +53,29 @@ class TurnRunner:
     def repeats(self):
         return self.hooks.context.memory.get('repeated_call', {}).get('repeats', 0)
 
-    def recover_cut_off(self, messages, step=0):
-        """After a reply the connection cut off, ask once for smaller work, then wait longer before each resend;
-        False once that keeps failing."""
+    def recover_cut_off(self, messages, step, available):
+        """Retry with smaller work only while another attempt fits before the phase's reserve."""
         self.cut_offs += 1
+        wait = CUT_OFF_WAIT_SECONDS * 2 ** (self.cut_offs - 2) if self.cut_offs > 1 else 0
+        if available <= 0:
+            return 'deadline'
         if self.cut_offs > MAX_CUT_OFF_TURNS:
             log.info(f'{self.phase} {step}: {self.cut_offs} replies in a row were cut off; ordinary retries exhausted')
-            return False
+            return 'exhausted'
+        if wait >= available:
+            log.info(f'{self.phase} {step}: {wait}s retry delay exceeds the {available:.0f}s left for this phase')
+            return 'deadline'
         self.cut_off_recoveries += 1
         if self.cut_offs == 1 or messages[-1].get('role') != 'user' or 'did not arrive' not in str(messages[-1].get('content')):
             work = ('work on exactly one file per turn. Aim for a single complete tool call under 500 tokens: '
                 'write a small working part, then extend it with edit_file in later turns'
                 if self.building else 'one targeted edit_file or one small file per turn')
             messages.append({'role': 'user', 'content': CUT_OFF.format(work=work)})
-        wait = CUT_OFF_WAIT_SECONDS * 2 ** (self.cut_offs - 2) if self.cut_offs > 1 else 0
         log.info(f'{self.phase} {step}: reply cut off ({self.cut_offs} in a row); '
             + (f'waiting {wait} s, then asking again' if wait else 'asking for smaller work'))
         if wait:
             llm.provider_wait(wait)
-        return True
+        return 'retry'
 
     def progress(self, step, minutes, used, spent, budget):
         """Every few steps: where the phase is, what it did and what it cost."""
