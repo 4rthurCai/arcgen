@@ -107,7 +107,9 @@ Output-limit stops get at most three consecutive recovery turns; incomplete tool
 A turn the proxy cuts off (broken stream, slow 502) is not resent at once: the session is told once that the reply did
 not arrive and to write one file (build) or one edit (repair) per turn. Further consecutive cut-offs wait 30,
 60, 120, 240 and 480 s. After two cut-offs the next request disables thinking. A successful response restores
-the configured setting. Another cut-off after the last wait ends the phase. Agent turns may output 12K tokens.
+the configured setting. Another cut-off after the last wait ends ordinary retries. An unfinished build whose
+last attempt overlapped background test writing can wait for those writers and probe once in the same session.
+This uses the original step and cost limits and preserves the repair reserve. Agent turns may output 12K tokens.
 
 Run log (stdout, what the platform shows; `log.info` removes `sk-` keys and the API key): one line per model call
 (seconds, time to the first token, prompt/cached/output tokens, tok/s; a failed stream says whether any token

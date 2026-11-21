@@ -1,6 +1,7 @@
 """Offline repair-loop tests use fake function-calling responses, never paid models."""
 import copy
 import json
+from concurrent.futures import Future
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -607,6 +608,56 @@ class SingleAgentBuildTest(unittest.TestCase):
         with patch.object(llm, '_complete', side_effect=[cut] * 8), patch('arcgen.llm.time.sleep'):
             stopped = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
         self.assertEqual((stopped['reason'], stopped['cut_off_recoveries']), ('model_error', 6))
+
+    def test_unfinished_build_continues_in_place_when_competing_writers_finish(self):
+        writers = Future()
+        cut = llm.StreamInterrupted('stream ended without a finish reason')
+        writes = [calls(('write_file', {'path': path, 'content': 'implemented'})) for path in self.targets]
+        script = iter([writes[0], *([cut] * 7), *writes[1:], calls(('finish', {'summary': 'done'}))])
+        def model(*args, **kwargs):
+            llm.USAGE.add(SimpleNamespace(prompt_tokens=100, completion_tokens=10), 1)
+            item = next(script)
+            if isinstance(item, Exception):
+                raise item
+            return item
+        def finish_writing(futures, timeout):
+            self.assertEqual(futures, [writers])
+            self.assertEqual(timeout, 10000 - agent.BUILD_RESERVE_SECONDS)
+            self.assertEqual((self.out / self.targets[0]).read_text().strip(), 'implemented')
+            writers.set_result(None)
+            return {writers}, set()
+        with patch.object(llm, '_complete', side_effect=model) as client, patch.object(llm, 'provider_wait'), \
+                patch.object(agent, 'wait', side_effect=finish_writing) as waiting:
+            session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000, writers)
+        waiting.assert_called_once()
+        self.assertTrue(session['probed_after_writers'])
+        self.assertEqual((session['reason'], session['placeholders']), ('finished', []))
+        self.assertEqual(session['usage']['prompt_tokens'], 100 * session['steps'])
+        self.assertFalse(client.call_args_list[8].kwargs['thinking'])
+        self.assertTrue(client.call_args_list[9].kwargs['thinking'])
+
+    def test_post_writer_retry_is_bounded_and_keeps_the_repair_reserve(self):
+        cut = llm.CapacityError('stream interrupted')
+        for case, failures, calls_made, waited, probed, reason in [
+            ('already done', cut, 7, False, False, 'model_error'),
+            ('still down', cut, 8, True, True, 'model_error'),
+            ('no time', cut, 7, True, False, 'deadline'),
+            ('permanent error', llm.ModelError('invalid credentials'), 1, False, False, 'model_error'),
+        ]:
+            with self.subTest(case=case):
+                writers = Future()
+                if case == 'already done':
+                    writers.set_result(None)
+                def drained(futures, timeout):
+                    if case == 'no time':
+                        return set(), {writers}
+                    writers.set_result(None)
+                    return {writers}, set()
+                with patch.object(llm, '_complete', side_effect=failures) as model, patch.object(llm, 'provider_wait'), \
+                        patch.object(agent, 'wait', side_effect=drained) as waiting:
+                    session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000, writers)
+                self.assertEqual((model.call_count, waiting.called, session['probed_after_writers'], session['reason']),
+                    (calls_made, waited, probed, reason))
 
     def test_build_counts_assumed_cache_and_recovers_a_truncated_turn(self):
         truncated = SimpleNamespace(finish_reason='length', message=SimpleNamespace(

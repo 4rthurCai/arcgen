@@ -2706,3 +2706,53 @@ The first offline suite exposed a stale budget-test double. The test now uses th
 Tools class and still asserts the original two-versus-24-turn cache budget behavior. The full
 offline suite on the extracted runtime passed 264 tests in 148.5 s with Node 24 and Chromium
 enabled. This round ran no paid platform evaluations. Per-task platform accuracy is unmeasured.
+
+## Submission 50 comparison and interrupted builds (2026-11-21)
+
+The user evaluated 3ef0a28 at 104.76 points, 458/515, 35.6028 CNY and 200.103M tokens.
+Submission 48 scored 86.54 with 386 passes. The previous best, submission 44 (baeca6a),
+scored 108.73 with 476 passes at 37.5082 CNY and 237.436M tokens.
+[Submission history](https://arc-bench.com/competitions/arc-bench-web?tab=history)
+
+| Task | Submission 48 | Submission 50 | Submission 44 | Additional passes for 90% on 50 |
+|---|---:|---:|---:|---:|
+| 12306 | 119/142 | 120/142 | 134/142 | 8 |
+| BookStack | 31/35 | 35/35 | 35/35 | 0 |
+| Ctrip | 68/152 | 139/152 | 139/152 | 0 |
+| Keep | 33/33 | 32/33 | 33/33 | 0 |
+| PrestaShop | 70/86 | 73/86 | 76/86 | 5 |
+| Stack Overflow | 65/67 | 59/67 | 59/67 | 2 |
+
+Individual title comparisons against submission 44 show 35 losses and 17 gains. The
+dashboard counts 67 Stack Overflow tests and the run details expose 66 titles. The table
+uses the dashboard denominators throughout.
+
+12306 build turns 10-16 all lost their response streams. After turn 16, six starters remained
+and the build had spent an estimated 0.50 of its 9.94 CNY allowance. The acceptance-generation
+stage then took another 8,373 seconds. Repair started at 0/141 self-tests and ended at 91/141
+after 150 turns. The platform passed 120/142. Its 22 failures included 17 whole-test timeouts
+without an identified operation, three duplicate validation messages, a repeated empty-result
+count and two matching date buttons. The run records transport failures and application
+defects. It does not isolate the key, concurrent load or the number of passes affected by each.
+[12306 run](https://arc-bench.com/runs/eb87aa862bd8)
+
+An unfinished build can now make one probe after concurrent test writing ends if ordinary
+transport retries were exhausted while the writers were active. The original session keeps
+its edits, step count, cost allowance and repair reserve. A second transport failure on the
+probe ends the build. The cutoff prompt asks for a small complete edit. The agent's check tool
+also reports both source lines when a JSX return renders the same message expression in a page
+alert and a dialog alert. This is advisory. The source can legitimately request two messages.
+
+The reviewer identified lines 77 and 182 of the original generated passenger page. In local
+Chromium the original component displayed two exact matches for each of the three observed
+validation messages. A page alert guarded by the dialog's closed state produced one each.
+This isolated replay supplied the shell, session and API error responses. A minimized archived
+fixture covers the same component structure and separate feedback variables, a hidden form and
+mutually exclusive rendering.
+
+All 266 offline tests passed in 129.1 seconds with Node 24 and Chromium. A separate exercise
+injected seven consecutive interrupted streams through the normal main.py entry with test
+generation still active. Turn eight resumed the build, all starters were replaced, and repair
+advanced 0/1 to 1/1. The output deploy.sh served the seeded API, both images and the expected
+destination in Chromium. The mock provider made zero network requests. The new package's paid
+pass rate and cost remain unmeasured.

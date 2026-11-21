@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-21 submission 50. Compare all six tasks with submissions 48 and 44. Recover an
+unfinished build after repeated stream failures while background test writers are active.
+Reuse the original build budget and reserve time for repair. Replay the observed duplicate
+validation feedback locally. The user runs paid platform evaluations.
+
 2026-11-20 release verification. Exercise repair checkpoints with imported images and Vite
 public assets, and distinguish an unavailable entry check from an observed pass or failure.
 Verify the release payload offline with Node 24, Chromium and the normal compiler entry.

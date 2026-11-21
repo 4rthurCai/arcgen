@@ -1,6 +1,7 @@
 // Parse source with the generated app's pinned TypeScript. Never execute generated code.
 const fs = require('node:fs');
 const path = require('node:path');
+const feedbackCopies = require('./jsx_feedback.cjs');
 const root = path.resolve(process.argv[2]);
 const ts = require(path.join(root, 'node_modules/typescript'));
 const copyPath = path.join(root, 'frontend/src/lib/source-copy.ts');
@@ -9,6 +10,7 @@ const copyText = fs.existsSync(copyPath) ? fs.readFileSync(copyPath, 'utf8') : '
 const copyMatch = /^export const uiText = (\{[\s\S]*\}) as const;\s*$/.exec(copyText);
 const copy = copyMatch ? JSON.parse(copyMatch[1]) : {};
 const result = [];
+const review = process.argv[3] === '--review', feedbackReview = [];
 const UNKNOWN = '\u0000';
 const NAME_FROM_CONTENT = new Set(['button', 'cell', 'checkbox', 'columnheader', 'gridcell', 'heading', 'link',
   'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'row', 'rowheader', 'switch', 'tab',
@@ -123,6 +125,7 @@ function inspect(filename) {
     if (actualRole && !NAME_FROM_CONTENT.has(actualRole)) return [];
     return children(node);
   }
+  const alerts = [];
   for (const node of elements) {
     let parent = node, hidden = false;
     while (parent) {
@@ -133,6 +136,7 @@ function inspect(filename) {
     }
     if (hidden) continue;
     const actualRole = role(node), candidates = names(node, actualRole).map(normalize);
+    if (review && actualRole === 'alert' && ts.isJsxElement(node)) alerts.push(node);
     const props = tagOf(node).attributes.properties.filter(ts.isJsxAttribute)
       .flatMap(p => values(p.initializer)).filter(s => s && !s.includes(UNKNOWN));
     const regionNames = [];
@@ -149,6 +153,12 @@ function inspect(filename) {
       ...(regionNames.length ? {region_names:regionNames} : {}),
       import_path:imports.get(tagName(node)) || null});
   }
+  // Review messages are separate from role/name evidence consumed by the binding checks.
+  for (const {field, page, dialog} of feedbackCopies(ts, alerts, role, tagName, sf)) {
+    feedbackReview.push(path.relative(root, filename) + ':' + page[0] + ' and :' + dialog[0] +
+      ' render {' + field + '} in a page alert and a dialog alert. Check both after a rejected submission. ' +
+      'Render feedback in its active surface unless the source explicitly requests both copies.');
+  }
 }
 function walk(directory) {
   for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
@@ -158,4 +168,4 @@ function walk(directory) {
   }
 }
 walk(path.join(root, 'frontend/src'));
-process.stdout.write(JSON.stringify(result));
+process.stdout.write(JSON.stringify(review ? {elements: result, feedback: feedbackReview.slice(0, 8)} : result));

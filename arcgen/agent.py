@@ -2,6 +2,7 @@
 
 import json
 import time
+from concurrent.futures import wait
 
 from arcgen import build_context, codegen, config, files, hook_rules, llm, log, requirements
 from arcgen.agent_context import prune
@@ -302,7 +303,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     return report
 
 
-def build(output, spec, tree, descriptions, remaining):
+def build(output, spec, tree, descriptions, remaining, test_generation=None):
     """Single-agent mode: one session writes every module file from the work orders; run() continues it."""
     state = Tools(output, spec, tree, {'passed':0, 'total':0, 'tests':{}}, remaining)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
@@ -324,6 +325,7 @@ def build(output, spec, tree, descriptions, remaining):
     started, usage, keep_reasoning, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), True, -20, 0
     assumed = 0
     reason, step = 'step_limit', 0
+    probed_after_writers = False
     for step in range(1, max_steps + 1):
         hooks.context.step, hooks.context.spent = step, cost(_spent(usage, assumed))
         if state.finished:  # stop gates: placeholders, a failing build, an app that does not start, missing pairs
@@ -342,6 +344,7 @@ def build(output, spec, tree, descriptions, remaining):
             last_prune = step
         _note(messages, hooks.before_model())
         before = llm.thread_usage()
+        competing = test_generation is not None and not test_generation.done()
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
             choice, keep_reasoning = _agent_choice(messages, f'build:{step}', spec, cap, remaining, turns, keep_reasoning)
@@ -355,6 +358,23 @@ def build(output, spec, tree, descriptions, remaining):
         except (llm.CapacityError, llm.StreamInterrupted) as error:
             log.record('build_cut_off', step=step, error=str(error)[:300])
             if turns.recover_cut_off(messages, step):
+                continue
+            # Test writers use the same endpoint. If the last failed call overlapped them, use the
+            # pipeline's existing wait to try once under different conditions, in this same session.
+            available = remaining() - BUILD_RESERVE_SECONDS
+            if (competing and not probed_after_writers and step < max_steps and available > 0
+                    and cost(_spent(usage, assumed)) < budget and state.placeholders()):
+                log.info('build waiting for background test writers after repeated cut-offs')
+                done, _ = wait([test_generation], timeout=available)
+                if not done or remaining() <= BUILD_RESERVE_SECONDS:
+                    reason = 'deadline'
+                    break
+                probed_after_writers = True
+                _note(messages, ['Background test writing has ended. Resume the unfinished app with one short '
+                    'tool call. Write a small working component or apply one edit to an existing file, then '
+                    'extend it in later turns. Remaining starter files: ' + ', '.join(state.placeholders())])
+                log.info('build trying one short turn after background test writing ended')
+                # Leave the cutoff counter high: use no reasoning and stop immediately if this probe fails.
                 continue
             reason = 'model_error'
             log.record('build_stopped', reason=reason, error=str(error))
@@ -391,6 +411,7 @@ def build(output, spec, tree, descriptions, remaining):
         'usage':_spent(usage), 'assumed_cached_tokens':assumed,
         'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'cut_off_recoveries':turns.cut_off_recoveries,
+        'probed_after_writers':probed_after_writers,
         'hooks':hooks.counts, 'prompt_chars':prompt_chars, 'seconds':round(time.monotonic() - started, 1)}
     (output / '.arcgen').mkdir(parents=True, exist_ok=True)
     (output / '.arcgen/build.json').write_text(json.dumps(report, indent=2))

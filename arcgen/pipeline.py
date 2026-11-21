@@ -201,7 +201,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
             if install_code != 0:  # still write the app: the platform's own install at deploy may succeed
                 log.info("npm install failed; building without node_modules (no shell builds or browse)")
         if SINGLE_AGENT or not SPEC_STAGE:
-            session = _guarded(agent.build, output, spec, tree, descriptions, remaining)
+            session = _guarded(agent.build, output, spec, tree, descriptions, remaining, tests)
             report.stage("modules", single_agent=True,
                 **{key: value for key, value in session.items() if key not in ("messages", "keep_reasoning")})
         else:

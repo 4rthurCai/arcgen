@@ -67,6 +67,25 @@ export default function Probe({marked}) { return <>
             self.assertIsNone(checked['checker_error'])
             self.assertEqual(checked['counts']['wrong_role'], 1)
             self.assertEqual(checked['counts']['present'], 0)
+            # Keep the generated page out of the build. The source reviewer only needs its JSX.
+            archive = app.parent / 'archived-feedback'
+            pages = archive / 'frontend/src/pages'
+            shutil.copytree(Path(__file__).parent / 'fixtures/submission-50-feedback', pages)
+            (archive / 'node_modules').symlink_to(app / 'node_modules', target_is_directory=True)
+            page = pages / 'PassengersPage.tsx'
+            original = page.read_text()
+            def review():
+                report = contract.check(archive, {'free': True}, tree, review_titles=True)
+                self.assertIsNone(report['checker_error'])
+                return report.get('feedback_review', [])
+            self.assertEqual(len(review()), 1)
+            self.assertIn('PassengersPage.tsx:5 and :10', review()[0])
+            page.write_text(original.replace('{error &&', '{!addOpen && error &&', 1))
+            self.assertEqual(review(), [])  # Different active surfaces legitimately use the same message.
+            page.write_text(original.replace('<form>', '<form hidden>'))
+            self.assertEqual(review(), [])
+            page.write_text(original.replace('{error}</div>', '{summary}</div>', 1))
+            self.assertEqual(review(), [])
             # A mismatched JSX tag fails vite's esbuild transform; the repair loop hears it at write time.
             from arcgen import checks
             (app / 'frontend/src/pages/BrokenPage.tsx').write_text(

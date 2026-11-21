@@ -58,11 +58,12 @@ class TurnRunner:
         False once that keeps failing."""
         self.cut_offs += 1
         if self.cut_offs > MAX_CUT_OFF_TURNS:
-            log.info(f'{self.phase} {step}: {MAX_CUT_OFF_TURNS} replies in a row were cut off; ending the {self.phase} phase')
+            log.info(f'{self.phase} {step}: {self.cut_offs} replies in a row were cut off; ordinary retries exhausted')
             return False
         self.cut_off_recoveries += 1
         if self.cut_offs == 1 or messages[-1].get('role') != 'user' or 'did not arrive' not in str(messages[-1].get('content')):
-            work = ('write exactly one file per turn, under 300 lines (split a larger file into components)'
+            work = ('work on exactly one file per turn. Aim for a single complete tool call under 500 tokens: '
+                'write a small working part, then extend it with edit_file in later turns'
                 if self.building else 'one targeted edit_file or one small file per turn')
             messages.append({'role': 'user', 'content': CUT_OFF.format(work=work)})
         wait = CUT_OFF_WAIT_SECONDS * 2 ** (self.cut_offs - 2) if self.cut_offs > 1 else 0
