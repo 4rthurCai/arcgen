@@ -57,7 +57,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `pipeline.py` | background installs, single-agent build or (`ARC_SINGLE_AGENT=0`) parallel module generation with compile repair, parallel test generation, test-gated repair, final build/smoke, report, cleanup |
 | `template/` | fixed app skeleton; dependency versions are pinned by `package-lock.json`; `frontend/jsx-spacing.ts` is a Vite plugin that puts back the space JSX drops between sibling elements on separate lines inside text elements (td, li, span, div...), so textContent, which tests read, matches what the page shows |
 
-Without a spec (default) the session owns every file under `frontend/src` and `backend/src` except the template
+Without a spec (default) the session owns files under `frontend/src`, `frontend/public` and `backend/src` except the template
 libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules
 below on modules, widgets and `url_state` apply only with `ARC_SPEC=1`.
 Ownership rules: compiler-owned files (`scaffold.owned`) are never written by the model. A module may write
@@ -94,6 +94,8 @@ capped at 10%, and never counted as passed tests. Static/browser checks supply e
 Completed full-suite pass counts rank repair snapshots first. Ties favor fewer measured home-entry problems,
 then retained source observations. `entry.py` and `entry_probe.cjs` check exact source-defined first
 actions in named home-page landmarks with a fresh browser context at smoke time and after a full suite.
+Snapshots preserve the exact bytes of app source and assets. An applicable home-page check that cannot run is
+reported as unverified. An otherwise passing suite needs no further model turn for that infrastructure outcome.
 In repair, `replay_tests(first, second)` runs exact scenario IDs, including the same ID twice, each in a fresh
 browser context against one database. A failure at the first position ends the replay. Scenarios explicitly
 requiring a browser reload can be checked against Navigation Timing. Use `expectAcrossReload` when the source

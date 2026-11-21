@@ -70,10 +70,17 @@ def probe(output, url, tree, timeout=12):
     from arcgen import checks
     targets = actions(tree) if tree is not None else []
     harness = output / '.arcgen/harness'
-    if not targets or timeout < 1 or not (harness / 'node_modules/@playwright/test').is_dir():
+    if not targets:
         return {}
+    if timeout < 1:
+        return {'entry_unavailable': 'No time left for the home-page check'}
+    if not (harness / 'node_modules/@playwright/test').is_dir():
+        return {'entry_unavailable': 'Playwright is unavailable for the home-page check'}
     runner = 'entry_probe.cjs'
-    shutil.copyfile(Path(__file__).with_name(runner), harness / runner)
+    try:
+        shutil.copyfile(Path(__file__).with_name(runner), harness / runner)
+    except OSError as error:
+        return {'entry_unavailable': f'Could not prepare the home-page check: {error}'}
     stated = clock.extract(tree) or {}
     code, result = checks.run(['node', str(harness / runner), url, json.dumps(targets), stated.get('start', '')],
         output, timeout=timeout, env={'PLAYWRIGHT_BROWSERS_PATH': str(harness / 'browsers')})
@@ -85,5 +92,6 @@ def probe(output, url, tree, timeout=12):
                 return {'entry_problems': findings}
         except ValueError:
             pass
-    log.info('Entry probe unavailable: ' + log.one_line(result[-350:]))
-    return {}
+    reason = log.one_line(result[-350:]) if code else 'Invalid browser report'
+    log.info('Entry probe unavailable: ' + reason)
+    return {'entry_unavailable': reason or f'Browser exited with code {code}'}

@@ -60,6 +60,15 @@ def schema(spec):
 REVERT_MARGIN = 2
 
 
+def _text(raw: bytes) -> str | None:
+    if b'\0' in raw:
+        return None
+    try:
+        return raw.decode('utf-8')
+    except UnicodeDecodeError:
+        return None
+
+
 class Tools:
     def __init__(self, output, spec, tree, initial, remaining):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
@@ -78,9 +87,10 @@ class Tools:
         self.notes = notes.read_text() if notes.is_file() else ''
         self.disputed, self.history, self.reverts = {}, [], 0
         self.free = bool(spec.get('free'))
+        self.roots = ('frontend/src', 'backend/src', 'frontend/public') if self.free else ('frontend/src', 'backend/src')
         # Without a spec the template libraries are fixed too; with one, module ownership keeps them read-only.
         self.fixed = free_scaffold.fixed(scaffold.owned(spec)) if self.free else {}
-        self.compiler = set(scaffold.owned(spec)) | {p for p in self.fixed if p.startswith(('frontend/src/', 'backend/src/'))}
+        self.compiler = set(scaffold.owned(spec)) | set(self.fixed)
         self.best = self.snapshot()
         self.best_score = self.best_result.get('passed', 0)
 
@@ -93,7 +103,7 @@ class Tools:
             raise ValueError('Path escapes output')
         # The acceptance tests stay unreadable, as the graders' are: a loop that reads them bends the app to their
         # guesses (Lite d85fbf30d62a added a same-named button per search result to satisfy one).
-        allowed = (relative.startswith(('frontend/src/', 'backend/src/', '.arcgen/agent/spill/'))
+        allowed = (any(relative.startswith(root + '/') for root in self.roots) or relative.startswith('.arcgen/agent/spill/')
             or relative in {'.arcgen/spec.json', '.arcgen/vision.json', '.arcgen/agent/notes.txt',
                 'package.json', 'frontend/package.json', 'backend/package.json'})
         if relative.startswith('src/'):
@@ -106,13 +116,23 @@ class Tools:
 
     def _owned(self, relative):
         if self.free:
-            return relative.startswith(('frontend/src/', 'backend/src/'))
+            return any(relative.startswith(root + '/') for root in self.roots)
         return any(specs.owns(m, relative) for m in self.spec['modules'])
 
-    def snapshot(self):
-        return {str(p.relative_to(self.output)):p.read_text() for root in ['frontend/src','backend/src']
-            for p in (self.output / root).rglob('*') if p.is_file() and not p.is_symlink()
-            and str(p.relative_to(self.output)) not in self.compiler and self._owned(str(p.relative_to(self.output)))}
+    def _app_files(self):
+        for root in self.roots:
+            folder = self.output / root
+            if folder.resolve() != folder:
+                continue
+            for path in folder.rglob('*'):
+                relative = path.relative_to(self.output)
+                if path.is_symlink() or not path.is_file() or '.env' in relative.parts or 'node_modules' in relative.parts:
+                    continue
+                yield str(relative), path
+
+    def snapshot(self) -> dict[str, bytes]:
+        return {name: path.read_bytes() for name, path in self._app_files()
+            if name not in self.compiler and self._owned(name)}
 
     def restore(self):
         for path in self.snapshot().keys() - self.best.keys():
@@ -120,12 +140,15 @@ class Tools:
         for path, content in self.best.items():
             target = self.path(path, write=True)
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content)
+            target.write_bytes(content)
         self.dirty = True
         self.revision += 1
 
     def read_file(self, path, offset=0, limit=400):
-        lines = self.path(path).read_text().splitlines()
+        content = _text(self.path(path).read_bytes())
+        if content is None:
+            return f'{path}: binary file'
+        lines = content.splitlines()
         if path.startswith('.arcgen/agent/spill/'):
             lines = [line[i:i+1000] for line in lines for i in range(0,max(1,len(line)),1000)]
         return '\n'.join(f'{i+1}: {line}' for i,line in enumerate(lines) if max(0,offset) <= i < max(0,offset)+min(800,limit))
@@ -136,14 +159,15 @@ class Tools:
         except re.error:  # e.g. an unbalanced `api\\(`; search the text literally instead
             regex = re.compile(re.escape(pattern))
         globs, matches = _braces(glob), []
-        for root in ['frontend/src', 'backend/src']:
-            for path in (self.output / root).rglob('*'):
-                if not path.is_file() or not any(fnmatch.fnmatch(str(path.relative_to(self.output)),g) for g in globs):
-                    continue
-                relative = str(path.relative_to(self.output))
-                for i,line in enumerate(self.path(relative).read_text().splitlines()):
-                    if regex.search(line):
-                        matches.append(f'{relative}:{i+1}: {line}')
+        for relative, path in self._app_files():
+            if not any(fnmatch.fnmatch(relative, g) for g in globs):
+                continue
+            content = _text(path.read_bytes())
+            if content is None:
+                continue
+            for i, line in enumerate(content.splitlines()):
+                if regex.search(line):
+                    matches.append(f'{relative}:{i+1}: {line}')
         return '\n'.join(matches)
 
     def _normalise(self, path, content):
@@ -158,7 +182,7 @@ class Tools:
         if problems:
             raise ValueError('\n'.join(problems))
         target.parent.mkdir(parents=True, exist_ok=True)
-        changed = not target.is_file() or target.read_text() != content
+        changed = not target.is_file() or target.read_bytes() != content.encode('utf-8')
         if changed:
             target.write_text(content)
             self.dirty = True
@@ -207,32 +231,42 @@ class Tools:
         before = self.snapshot()
         result = shell.run(self.output, command, timeout)
         changed = [path for path, text in self.fixed.items()
-            if not (self.output / path).is_file() or (self.output / path).read_text() != text]
+            if not (self.output / path).is_file() or (self.output / path).read_bytes() != text.encode('utf-8')]
         if changed:
             files.write(self.output, {path: self.fixed[path] for path in changed})
             result += '\nRestored compiler-owned files the command changed: ' + ', '.join(changed)
-        notes = self._after_shell(before)
-        if self.snapshot() != before:
+        after = self.snapshot()
+        notes = self._after_shell(before, after)
+        if after != before:
             self.dirty, self.revision = True, self.revision + 1
         return result + ''.join('\n' + note for note in notes)
 
-    def _after_shell(self, before):
+    def _after_shell(self, before, after):
         """App files a command changed get what write_file gives them: normalisation, the interop rule, a parse check."""
         notes = []
-        for path, text in sorted(self.snapshot().items()):
-            if before.get(path) == text:
+        for path, raw in sorted(after.items()):
+            if before.get(path) == raw:
                 continue
-            content = self._normalise(path, text)
-            problems = lint.interop_problems(content, path)
+            text = _text(raw)
+            if text is None:
+                if not path.endswith(('.ts', '.tsx', '.js', '.jsx', '.sql', '.json', '.css', '.html')):
+                    continue
+                problems = ['expected UTF-8 source text']
+            else:
+                content = self._normalise(path, text)
+                problems = lint.interop_problems(content, path)
             if problems:
                 if path in before:
-                    (self.output / path).write_text(before[path])
+                    (self.output / path).write_bytes(before[path])
+                    after[path] = before[path]
                 else:
                     (self.output / path).unlink()
+                    del after[path]
                 notes.append(f'{path}: change undone: ' + ' '.join(problems))
                 continue
             if content != text:
-                (self.output / path).write_text(content)
+                after[path] = content.encode('utf-8')
+                (self.output / path).write_bytes(after[path])
                 notes.append(f'{path}: normalised (lib imports, forms) as write_file does')
             broken = checks.syntax(self.output, path)
             if broken:
@@ -285,11 +319,13 @@ class Tools:
                 entry_gain = 0
                 if 'entry_problems' in self.best_result and 'entry_problems' in result:
                     entry_gain = len(self.best_result['entry_problems']) - len(result['entry_problems'])
+                elif self.best_result.get('entry_unavailable') and result.get('entry_problems') == []:
+                    entry_gain = 1
                 improved = score > self.best_score
                 if score == self.best_score:
                     if entry_gain < 0:
                         return self._revert(result, entry_regressed=True)
-                    improved = entry_gain > 0 or now > before
+                    improved = entry_gain > 0 or (now > before and not self.unverified_tie(result))
                 if not improved and lost:
                     return self._revert(result, lost)
                 if improved or not self.best_result:
@@ -346,6 +382,10 @@ class Tools:
             lines.append('Did not run: ' + ', '.join(title for title, _ in order[len(steps):]))
         return '\n'.join(lines)
 
+    def unverified_tie(self, result):
+        return (result.get('passed') == self.best_score and self.best_result.get('entry_problems') == []
+            and bool(result.get('entry_unavailable')))
+
     def _regressed(self, result):
         """A completed full suite clearly below the best tested version (not an infrastructure failure)."""
         return ('tests' in result and not any(result.get(k) for k in ('build_error', 'server_error', 'runner_error'))
@@ -385,6 +425,8 @@ class Tools:
         if result.get('entry_problems'):
             lines.append('Shared home-page entry failed in a fresh browser. Fix this before dependent flows:\n'
                 + '\n'.join(result['entry_problems'][:6]))
+        if result.get('entry_unavailable'):
+            lines.append('Shared home-page entry unverified: ' + result['entry_unavailable'])
         if result.get('unobserved_source'):
             lines.append(f"Kept the improved checkpoint. {result['unobserved_source']} earlier source observations "
                 "did not recur. Review regressed flows in the failure evidence.")
@@ -437,11 +479,15 @@ class Tools:
     def needs_full_test(self):
         return self.dirty or self.partial or self._build_after_shell
 
-    def passed(self):
+    def completion_reason(self):
         tests = self.latest.get('tests', {})
-        if self.needs_full_test() or self.latest.get('runner_error') or self.latest.get('entry_problems'):
-            return False
-        return bool(tests) and all(t['passed'] or name in self.disputed for name, t in tests.items())
+        if (self.needs_full_test() or self.latest.get('runner_error') or self.latest.get('entry_problems')
+                or not tests or not all(t['passed'] or name in self.disputed for name, t in tests.items())):
+            return ''
+        return 'entry_unverified' if self.latest.get('entry_unavailable') else 'passed'
+
+    def passed(self):
+        return self.completion_reason() == 'passed'
 
     def finish(self, summary):
         self.finished = True
@@ -481,7 +527,7 @@ class Tools:
         stubs = scaffold.stubs(self.spec)
         order = {path: i for i, path in enumerate(specs.work_files(self.spec) or stubs)}
         return sorted((path for path, stub in stubs.items() if path not in self.compiler
-            and (self.output / path).is_file() and (self.output / path).read_text() == stub),
+            and (self.output / path).is_file() and (self.output / path).read_bytes() == stub.encode('utf-8')),
             key=lambda path: (order.get(path, len(order)), path))
 
     def spill(self, value):

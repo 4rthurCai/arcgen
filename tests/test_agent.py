@@ -425,6 +425,33 @@ class ToolsTest(unittest.TestCase):
         model.assert_not_called()
         self.assertEqual(report['reason'],'passed')
 
+    def test_unavailable_entry_records_uncertainty_without_spending_model_turns(self):
+        initial = {**result(10), 'entry_unavailable': 'Browser unavailable'}
+        with patch.object(llm, '_complete') as model:
+            report = agent.run(self.out, self.spec, self.tree, initial, {}, lambda: 1000)
+        model.assert_not_called()
+        self.assertEqual((report['reason'], report['after']), ('entry_unverified', 10))
+        self.assertEqual(report['entry_unavailable'], initial['entry_unavailable'])
+
+    def test_final_tie_restores_verified_entry_but_preserves_a_higher_full_score(self):
+        path = 'frontend/src/pages/A.tsx'
+        initial = {**result(8), 'entry_problems': []}
+        for passed in [8, 9]:
+            with self.subTest(passed=passed):
+                (self.out / path).write_text('verified')
+                candidate = {**result(passed), 'entry_unavailable': 'Browser timeout'}
+                candidate['tests']['test 0']['verified_source'] = ['another observation']
+                replies = [turn('write_file', path=path, content='changed'), turn('run_tests'),
+                    llm.ToolsUnsupported('end scripted run')]
+                with patch.object(llm, '_complete', side_effect=replies), \
+                        patch.object(acceptance, 'run', side_effect=[candidate, initial]) as runner:
+                    report = agent.run(self.out, self.spec, self.tree, initial, {}, lambda: 1000)
+                tied = passed == 8
+                self.assertEqual(report['restored'], tied)
+                self.assertEqual(report['after'], passed)
+                self.assertEqual((self.out / path).read_text(), 'verified' if tied else 'changed')
+                self.assertEqual(runner.call_count, 2 if tied else 1)
+
 
 class PruningTest(unittest.TestCase):
     def setUp(self):

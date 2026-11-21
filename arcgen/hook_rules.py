@@ -115,7 +115,7 @@ def app_starts(ctx, kind):
     if not ctx.state.free or not ctx.memory.get('built'):
         return None
     smoke = checks.smoke(ctx.state.output, ctx.state.spec, ctx.state.tree)
-    if smoke.get('ok'):
+    if smoke.get('ok') or smoke.get('entry_unavailable'):
         return None
     problems = smoke.get('problems') or [smoke.get('problem', '')]
     return Effect(block='The built app failed its entry check: ' + '; '.join(problems)

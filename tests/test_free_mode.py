@@ -1,5 +1,6 @@
 """Without a spec (ARC_SPEC=0): one session owns every app file, with a shell, behind fixed compiler code."""
 
+import base64
 import copy
 import json
 from pathlib import Path
@@ -66,6 +67,29 @@ class FreeModeTest(unittest.TestCase):
         self.assertEqual(state.placeholders()[0], 'frontend/src/components/Layout.tsx')
         self.assertIn('shell', [tool['function']['name'] for tool in schema(self.spec)])
         self.assertNotIn('shell', [tool['function']['name'] for tool in schema(scaffold.EMPTY_SPEC)])
+
+    def test_full_checkpoint_restores_imported_and_public_assets_byte_for_byte(self):
+        png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQTp8FAAGlARVLdOVpAAAAAElFTkSuQmCC')
+        src = self.out / 'frontend/src/mark.png'
+        public = self.out / 'frontend/public/mark.png'
+        public.parent.mkdir(exist_ok=True)
+        src.write_bytes(png)
+        public.write_bytes(png)
+        good = {'passed': 4, 'total': 4, 'tests': {str(i): {'passed': True} for i in range(4)}, 'exit': 0}
+        state = Tools(self.out, self.spec, self.tree, good, lambda: 1000)
+        self.assertIn('binary file', state.read_file('frontend/src/mark.png'))
+        self.assertIn('frontend/src/App.tsx', state.search('Router'))
+        fixed = 'frontend/src/lib/api.ts'
+        restored = state.shell('cp frontend/src/mark.png ' + fixed + '; mv frontend/public/mark.png frontend/public/moved.png; '
+            'cp frontend/src/mark.png frontend/src/pages/HomePage.tsx; printf broken > frontend/src/mark.png')
+        self.assertIn('expected UTF-8 source text', restored)
+        self.assertEqual((self.out / fixed).read_text(), state.fixed[fixed])
+        self.assertTrue(state.dirty)
+        failed = {**good, 'passed': 0, 'tests': {str(i): {'passed': False} for i in range(4)}, 'exit': 1}
+        with patch.object(acceptance, 'run', return_value=failed):
+            state.run_tests()
+        self.assertEqual((src.read_bytes(), public.read_bytes()), (png, png))
+        self.assertFalse((public.parent / 'moved.png').exists())
 
     def test_shell_invalidates_test_reuse_even_for_changes_outside_src(self):
         known = {'passed': 1, 'total': 1, 'tests': {'x': {'passed': True}}, 'exit': 0}

@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from arcgen import agent, forms, imports, llm, pipeline
+from arcgen import agent, forms, imports, llm, pipeline, scaffold
 
 
 class LibImportTest(unittest.TestCase):
@@ -138,32 +138,20 @@ class LocalCacheBudgetTest(unittest.TestCase):
             totals['prompt_tokens'] += 100_000
             return type('Choice', (), {'message': type('M', (), {'model_dump': lambda self, **kw: {
                 'role': 'assistant', 'content': '', 'tool_calls': [{'id': 'c', 'type': 'function',
-                'function': {'name': 'read_file', 'arguments': '{"path": "x"}'}}]}})()})()
-
-        class Tools:
-            def __init__(self, output, *args):
-                self.output = output
-                self.revision, self.serial, self.compactions, self.reverts = 0, 0, 0, 0
-                self.calls, self.history, self.disputed, self.dirty, self.partial = {}, [], 0, False, False
-                self.tool_seconds, self.test_seconds, self.reused_suites = {}, {'full': 0, 'selected': 0}, 0
-                self.latest, self.best_score, self.stalled, self.finished = {'passed': 0, 'total': 1}, 0, 0, False
-            passed = lambda self: False
-            needs_full_test = lambda self: False
-            snapshot = lambda self: {}
-            digest = lambda self, value: value
-            spill = lambda self, value: ''
-            dispatch = lambda self, name, args: 'ok'
+                'function': {'name': 'read_file', 'arguments': '{"path": "frontend/src/page.tsx"}'}}]}})()})()
 
         for enabled, steps in ((False, 2), (True, 24)):
             totals.update(prompt_tokens=0)
             with TemporaryDirectory() as directory, self.subTest(enabled=enabled), \
                     patch.object(agent.config, 'ASSUME_PREFIX_CACHE', enabled), \
-                    patch.object(agent, 'Tools', Tools), patch.object(llm, '_complete', side_effect=complete), \
+                    patch.object(llm, '_complete', side_effect=complete), \
                     patch.object(llm, 'thread_usage', side_effect=lambda: dict(totals)), \
                     patch.object(agent.requirements, 'render', return_value=''), patch('arcgen.log.record'):
-                (Path(directory) / '.arcgen').mkdir()
+                page = Path(directory) / 'frontend/src/page.tsx'
+                page.parent.mkdir(parents=True)
+                page.write_text('export default function Page() { return null; }')
                 tree = type('T', (), {'nodes': {'A': type('N', (), {'scenarios': [1, 2, 3, 4, 5]})()}})()
-                report = agent.run(Path(directory), {}, tree, {'passed': 0, 'total': 1}, {}, lambda: 10_000)
+                report = agent.run(Path(directory), scaffold.EMPTY_SPEC, tree, {'passed': 0, 'total': 1}, {}, lambda: 10_000)
             # 0.30 CNY budget: uncached 100K prompts cost 0.20 each, a cached repeat 0.004.
             self.assertEqual(report['steps'], steps)
 

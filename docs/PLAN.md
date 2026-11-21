@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-20 release verification. Exercise repair checkpoints with imported images and Vite
+public assets, and distinguish an unavailable entry check from an observed pass or failure.
+Verify the release payload offline with Node 24, Chromium and the normal compiler entry.
+
 2026-11-20 final Ctrip result. Compare the 68/152 and 134/152 runs, reproduce any shared
 entry regression on the archived components, and verify how repair selects a full-suite
 checkpoint. Exercise the submission archive offline with Node 24 and Chromium. The user

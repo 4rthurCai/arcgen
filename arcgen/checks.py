@@ -183,7 +183,10 @@ def smoke(output: Path, spec: dict, tree=None) -> dict:
                     status, body = _get(server.url + endpoint["path"])
                     if status >= 500 or status == 0:
                         problems.append(f"{module['id']}: GET {endpoint['path']} -> {status} {body[:200]}")
+        probe = {}
         if tree is not None and not problems:
             from arcgen import entry
-            problems.extend(entry.probe(output, server.url, tree).get('entry_problems', []))
-        return {"ok": not problems, "problems": problems, "log": server.log_tail() if problems else ""}
+            probe = entry.probe(output, server.url, tree)
+            problems.extend(probe.get('entry_problems', []))
+        return {"ok": None if probe.get('entry_unavailable') else not problems,
+            "problems": problems, "log": server.log_tail() if problems else "", **probe}

@@ -2671,3 +2671,38 @@ the two archived handler assertions. The free scaffold installed, typechecked, b
 returned the logged-in session. A separate direct localhost check launched its real deploy.sh
 with a fresh DATABASE_URL and PORT, and verified health, the SPA and database creation. None of
 these measurements consumes model tokens or establishes a new platform score.
+
+## Release verification of repair snapshots and browser status (2026-11-20)
+
+On 770736c, creating a repair session with a PNG under frontend/src raised UnicodeDecodeError.
+The previous snapshot also omitted Vite public assets already used by the shell. Snapshots now
+retain the bytes of owned app files, including frontend/public in free mode. Shell normalization
+still applies to source text, and text search skips binary assets. A regression checks that a
+four-pass rollback restores the imported and public images, removes a newly moved file, and
+recovers a starter and a compiler file after invalid writes.
+
+An applicable home-page probe previously returned an empty result for a missing browser, and
+a completed suite then reported passed. The report now distinguishes this from a clean probe
+and from a task without matching requirements. A fully passing self-suite can stop with
+entry_unverified without another model turn. On equal full-suite counts, final selection can
+restore a prior version with a measured working entry. A strictly higher count still wins.
+Five focused offline tests passed, including unavailable, malformed and clean browser results,
+model-free termination and both branches of the final checkpoint comparison.
+
+From the extracted zip, the main.py entry processed a small source pack using scripted model
+replies and the installed local Chromium. It generated and listed the test, reported a real
+missing destination heading, repaired it from 0/1 to 1/1, rebuilt, and ran its normal cleanup.
+The resulting deploy.sh reinstalled and built the app. The deployed server used the supplied
+PORT and DATABASE_URL, served the expected PNG bytes, and returned the seeded row. Chromium
+followed the scoped link, checked the heading and decoded both the public and imported PNG.
+
+A second exercise used a copy of that generated application and real full-suite runs. After a
+winning edit, a scripted regression moved the public PNG, overwrote the imported image, and
+changed the destination heading. The full-suite scores were 0/1, 1/1, 0/1 and 1/1. The agent
+restored the winning page and both images byte-for-byte, the rebuilt static output had no stray
+image, and the server returned the original PNG. Both exercises made zero provider requests.
+
+The first offline suite exposed a stale budget-test double. The test now uses the production
+Tools class and still asserts the original two-versus-24-turn cache budget behavior. The full
+offline suite on the extracted runtime passed 264 tests in 148.5 s with Node 24 and Chromium
+enabled. This round ran no paid platform evaluations. Per-task platform accuracy is unmeasured.

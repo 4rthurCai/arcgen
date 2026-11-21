@@ -3,12 +3,27 @@ import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from arcgen import acceptance, browser_check, entry, requirements
 from arcgen.requirements import Requirement, Tree
 
 
 class EntryTest(unittest.TestCase):
+    def test_unavailable_browser_is_distinct_from_clean_and_inapplicable(self):
+        tree = requirements.load(Path(__file__).parent / 'fixtures/ctrip-home-entry')
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            self.assertEqual(entry.probe(out, '/', None), {})
+            self.assertIn('entry_unavailable', entry.probe(out, '/', tree))
+            (out / '.arcgen/harness/node_modules/@playwright/test').mkdir(parents=True)
+            with patch('arcgen.checks.run', side_effect=[(124, 'timeout'), (0, '{}'), (0, '[]')]) as runner:
+                self.assertIn('entry_unavailable', entry.probe(out, '/', tree, timeout=0))
+                self.assertIn('entry_unavailable', entry.probe(out, '/', tree))
+                self.assertIn('entry_unavailable', entry.probe(out, '/', tree))
+                self.assertEqual(entry.probe(out, '/', tree), {'entry_problems': []})
+                self.assertEqual(runner.call_count, 3)
+
     def test_prose_scopes_preserve_the_exact_independent_entry(self):
         root = Requirement('R', 'Home', 'The header is a navigation landmark named Main navigation.', None)
         given = 'The visitor is signed out on the homepage; the benchmark clock is 2030-05-01 UTC.'

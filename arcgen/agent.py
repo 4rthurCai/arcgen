@@ -202,13 +202,14 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         hooks.context.step, hooks.context.spent = step + 1, cost(used)
         if step == max_steps:
             _test_pending(state)
-        if state.finished and not state.passed():
+        complete = state.completion_reason()
+        if state.finished and not complete:
             block = hooks.before_stop('finish')
             if block:
                 state.finished = False
                 _note(messages, [block])
         # Unwritten starters mean the app is unfinished, not that fixes stopped working (full 12306 2644969590b7).
-        reason = ('passed' if state.passed() else 'stalled' if state.stalled >= 3 and not state.placeholders() else
+        reason = complete or ('stalled' if state.stalled >= 3 and not state.placeholders() else
             'finished' if state.finished else 'deadline' if remaining() < 60 else
             'budget' if cost(used) >= budget - .008 else '')
         if reason:
@@ -273,11 +274,16 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     _test_pending(state)
     restored = state.latest.get('passed', 0) < state.best_score or any(
         state.latest.get(key) for key in ('build_error', 'server_error', 'runner_error'))
+    if state.unverified_tie(state.latest) and state.snapshot() != state.best:
+        restored = True
     if restored:
         state.restore()
         state.run_tests()
-    if state.passed():
-        reason = 'passed'
+    final_completion = state.completion_reason()
+    if final_completion:
+        reason = final_completion
+    elif reason in ('passed', 'entry_unverified'):
+        reason = 'verification_failed'
     used = {k:llm.thread_usage()[k]-v for k,v in usage.items()}
     timing = _phase_time('repair', state, used, started)
     log.info(f"repair ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s; tests "
@@ -290,6 +296,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         'reverts':state.reverts, 'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'hooks':hooks.counts,
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}
+    if state.latest.get('entry_unavailable'):
+        report['entry_unavailable'] = state.latest['entry_unavailable']
     (output / '.arcgen/agent.json').write_text(json.dumps(report, indent=2))
     return report
 
