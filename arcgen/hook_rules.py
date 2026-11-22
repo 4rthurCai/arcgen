@@ -194,6 +194,18 @@ def dialog_feedback(ctx):
         return Effect(note=note)
 
 
+def inherited_runtime_names(ctx):
+    if not ctx.memory.get('runtime_names_checked'):
+        ctx.memory['runtime_names_checked'] = True
+        if note := checks.runtime_names(ctx.state.output):
+            return Effect(note=note)
+
+
+def check_runtime_names_at_stop(ctx, kind):
+    if note := checks.runtime_names(ctx.state.output):
+        return Effect(block=note)
+
+
 def kept_names(ctx):
     """A declared name an edit removed: full 12306 973b255a7582 renamed "My Passengers" to its own test's spelling."""
     state = ctx.state
@@ -265,6 +277,7 @@ def default_hooks() -> list[Hook]:
         Hook('before_model', 'budget_notice', budget_notice, limit=1),
         Hook('before_model', 'names_baseline', names_baseline),
         Hook('before_model', 'dialog_feedback', dialog_feedback, limit=1),
+        Hook('before_model', 'inherited_runtime_names', inherited_runtime_names, phases=repair),
         Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
         Hook('before_tool', 'tests_after_build', tests_after_build, tools=('run_tests', 'dispute_test', 'replay_tests'), phases=build),
         Hook('after_tool', 'track_build', track_build, tools=('shell',)),
@@ -277,6 +290,7 @@ def default_hooks() -> list[Hook]:
         Hook('turn_end', 'auto_test', auto_test, phases=repair),
         Hook('before_stop', 'placeholders_left', placeholders_left, phases=build, limit=3),
         Hook('before_stop', 'build_passes', build_passes, phases=build, limit=2),
+        Hook('before_stop', 'check_runtime_names_at_stop', check_runtime_names_at_stop, limit=1),
         Hook('before_stop', 'app_starts', app_starts, phases=build, limit=2),
         Hook('before_stop', 'declared_pairs', declared_pairs, limit=2),
         Hook('before_stop', 'route_semantics', route_semantics, limit=1),

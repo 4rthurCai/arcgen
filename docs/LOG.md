@@ -2795,3 +2795,55 @@ zero findings on the archived PrestaShop and Stack Overflow apps and the two Ctr
 fixtures. All 269 offline tests passed in 128.6 seconds with Node 24 and Chromium. The archived
 JSX fixture passed again in 10.5 seconds after tying its assertion to the actual repair hook.
 These checks made no provider calls or paid platform submissions.
+
+## Partial submission 100abc87e30c and archived route regression (2026-11-21)
+
+The platform ran three tasks with 633b975. The preceding package 3ef0a28 passed 332/380
+on the same tasks. The new submission passed 324/380, spent 26.4316 CNY versus 21.3653,
+and used 174.869M versus 126.805M tokens. BookStack, Keep and Stack Overflow had no run.
+
+| Task | Previous | 633b975 | Previously passing cases lost | Recovered |
+|---|---:|---:|---:|---:|
+| [12306](https://arc-bench.com/runs/11bdee95a7d6) | 120/142 | 110/142 | 23 | 13 |
+| [Ctrip](https://arc-bench.com/runs/b9ee120a46fc) | 139/152 | 133/152 | 10 | 4 |
+| [PrestaShop](https://arc-bench.com/runs/dc5900ed57e9) | 73/86 | 81/86 | 1 | 9 |
+
+In 12306, the empty passenger form and duplicate passport cases recovered. The invalid
+passenger email still timed out. All four password-change and four mailbox cases regressed.
+They open the same authenticated page. The archived component computes maskedMobile but
+calls an undeclared maskMobile at render. A Chromium replay with the archived page, shell,
+providers and a fixture session returned "maskMobile is not defined" and no mailbox region.
+Changing that reference alone in the replay made the password link, masked mobile number
+and mailbox edit form usable. The platform reported timeouts and did not identify their
+first failing step. The replay checks the common prerequisite, not the eight complete flows.
+[Published shared entry](https://github.com/code-philia/arc-bench/blob/4ea079aba16900d122b2eb1396eec573fc542f18/arc-bench/12306/tests/helpers.ts#L211).
+
+The compiler now reports unresolved frontend runtime identifiers on writes, edits and shell
+batches, on entering repair, and once at attempted finish when findings remain. It uses
+the frontend TypeScript project and omits type positions. Against the archived app it
+identified AccountSecurityPage.tsx line 70 and TypeScript suggested the available variable.
+
+The 12306 acceptance writer listed 134/142 scenarios. An ambiguous shared locator and
+then an invented source ID dropped a group of eight. Six of those eight platform cases
+failed. The test-author prompt now distinguishes dynamic controls from static source IDs.
+If ordinary repair and per-test salvage recover nothing after an invalid binding, each
+half gets one independent attempt. Both still pass the original validator and Playwright
+listing. With scripted replies and the real listing command the new path listed 8/8 when
+both halves were valid and 4/8 when one remained invalid, in four supplied replies each.
+
+In Ctrip the archived results page sorted copies of the filtered array at line 71 but
+rendered filtered.map at line 150. The compiler now reports the unused copy and render
+location to the writer. Chromium ran the original component, router, controls and API
+client with three archived seed rows supplied through an intercepted API response.
+All three buttons displayed departure order. In a second build changing only the
+rendered list, price, on-time and departure each produced its expected visible order.
+The checker also exercises an in-place sort, a result used elsewhere and a shadowed
+source. The compiler supplies diagnostics and leaves application edits to the model.
+
+Node 24 and Chromium passed all 270 tests in the full offline run (178.4 s). A final
+16-test run (41.2 s) covered the added provider-failure case and the final write, shell,
+repair-entry and finish diagnostics, including safe typeof probes. A candidate tree with
+the release runtime files also passed its normal compiler entry and deploy.sh with a
+scripted provider: 0/1 before repair, 1/1 after, seeded API, two decoded images and
+navigation in Chromium. The compiler report recorded zero provider calls and tokens.
+The new package has no measured platform pass rate or cost.

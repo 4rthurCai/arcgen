@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-21 partial evaluation of 633b975. Compare only the three executed tasks. Recover
+test groups rejected for invalid source bindings and diagnose rendered collections that
+ignore their computed sort order. Surface unresolved runtime names that Vite transpiles and
+that crash authenticated routes. Validate on archived code and independent offline cases.
+
 2026-11-21 release recheck. Compare the packaged stop checks on the archived passenger
 component, exercise the error flows with its real backend, and verify that stream backoff
 leaves the repair reserve available. Keep paid evaluations with the user.

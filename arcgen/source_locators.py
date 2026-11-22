@@ -6,6 +6,10 @@ import re
 
 from arcgen import locators
 
+
+class SourceBindingError(ValueError):
+    """The authored locator cannot be bound to the supplied source contracts."""
+
 ID = r"""\s*(['"])([^'"\n]+)\1\s*"""
 ROLE = re.compile(r'\.(?:bySource|getBySource)\s*\(' + ID + r'\)')
 TEXT = re.compile(r'\bsourceText\(' + ID + r'\)')
@@ -42,13 +46,14 @@ def compile_test(text, entries, scenarios):
 
     def entry(cid):
         if cid not in entries:
-            raise ValueError(f'Unknown source ID {cid!r}. Use an ID from the source contracts.')
+            raise SourceBindingError(f'Unknown source ID {cid!r}. Copy a listed source ID. If no ID is listed '
+                'for this control, use its exact Playwright locator from the source.')
         return entries[cid]
 
     def role_call(cid):
         p = entry(cid)
         if 'role' not in p:
-            raise ValueError(f'{cid} is literal text; use sourceText({cid!r}).')
+            raise SourceBindingError(f'{cid} is literal text; use sourceText({cid!r}).')
         return f'getByRole({json.dumps(p["role"])}, {{name: {json.dumps(p["name"])}, exact: true}})'
 
     def marked(call, cid, site):
@@ -95,7 +100,7 @@ def compile_test(text, entries, scenarios):
             source = source_at(m.start())
             names = [n for n in choices if re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', source)]
             if len(names) != 1:
-                raise ValueError(f'Ambiguous {role} {name!r}. Select the source ID for its location and use '
+                raise SourceBindingError(f'Ambiguous {role} {name!r}. Select the source ID for its location and use '
                     f'page.bySource("ID") or locator.bySource("ID"): {choices}. Use page.bySource for a scoped ID.')
             cid = choices[names[0]]
         return marked(role_call(cid), cid, m.start())
@@ -108,7 +113,7 @@ def compile_test(text, entries, scenarios):
         if len(variants) > 1:
             local = context_name(m.start(), p['role'], variants)
             if local and local != p['name']:
-                raise ValueError(f'{cid} names {p["name"]!r}, but this source location requires {local!r} '
+                raise SourceBindingError(f'{cid} names {p["name"]!r}, but this source location requires {local!r} '
                     f'({variants[local]}). Use its source ID.')
         owner = p.get('scope')
         if owner is None and re.search(r'\bpage$', text[:m.start()]):
@@ -116,7 +121,7 @@ def compile_test(text, entries, scenarios):
             scoped = [key for key in entries if key.startswith(cid + '@')]
             if len(variants) > 1 and scoped:
                 if len(scoped) > 1:
-                    raise ValueError(f'{cid} is declared in multiple containers. Choose a scoped ID: {scoped}')
+                    raise SourceBindingError(f'{cid} is declared in multiple containers. Choose a scoped ID: {scoped}')
                 cid = scoped[0]
                 owner = entries[cid]['scope']
         if owner:
@@ -153,7 +158,7 @@ def compile_test(text, entries, scenarios):
         if i >= 0 and marker.start() < spans[i].end():
             continue
         if not (ROLE.match(text, marker.start()) or TEXT.match(text, marker.start())):
-            raise ValueError('bySource and sourceText take a quoted constant ID; expand dynamic helpers per location.')
+            raise SourceBindingError('bySource and sourceText take a quoted constant ID; expand dynamic helpers per location.')
     for start, end, replacement in sorted(edits, reverse=True):
         text = text[:start] + replacement + text[end:]
     return text

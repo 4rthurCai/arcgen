@@ -190,7 +190,12 @@ class Tools:
         broken = checks.syntax(self.output, str(target.relative_to(self.output)))
         if broken:  # a full run would only report the build failure, a minute later
             return f'{path}: written, but it does not parse; fix this before run_tests:\n{broken}'
-        return (f'{path}: {len(content.splitlines())} lines written' if changed else f'{path}: unchanged') + self._compile_note()
+        result = f'{path}: {len(content.splitlines())} lines written' if changed else f'{path}: unchanged'
+        if changed and (note := checks.runtime_names(self.output, [str(target.relative_to(self.output))])):
+            result += '\n' + note
+        if changed and (note := checks.list_order(self.output, path, content)):
+            result += '\n' + note
+        return result + self._compile_note()
 
     def _compile_note(self):
         """While the last run could not build, each write reports tsc, so the loop knows when tests can run."""
@@ -243,7 +248,7 @@ class Tools:
 
     def _after_shell(self, before, after):
         """App files a command changed get what write_file gives them: normalisation, the interop rule, a parse check."""
-        notes = []
+        notes, parsed = [], []
         for path, raw in sorted(after.items()):
             if before.get(path) == raw:
                 continue
@@ -271,6 +276,12 @@ class Tools:
             broken = checks.syntax(self.output, path)
             if broken:
                 notes.append(f'{path}: does not parse:\n{broken}')
+            else:
+                parsed.append(path)
+                if note := checks.list_order(self.output, path, content):
+                    notes.append(note)
+        if parsed and (note := checks.runtime_names(self.output, parsed)):
+            notes.append(note)
         return notes
 
     @staticmethod

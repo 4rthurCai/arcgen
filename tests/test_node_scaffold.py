@@ -96,6 +96,47 @@ export default function Probe({marked}) { return <>
             self.assertEqual(review(), [])
             # A mismatched JSX tag fails vite's esbuild transform; the repair loop hears it at write time.
             from arcgen import checks
+            shutil.copyfile(app / 'frontend/tsconfig.json', archive / 'frontend/tsconfig.json')
+            relative = 'frontend/src/pages/ContactPage.tsx'
+            broken_contact = '''type Metadata = DeclaredElsewhere;
+export function Contact({value}) {
+  const display = String(value);
+  if (typeof optionalGlobal === 'undefined') console.log(display);
+  return <section>{formatDisplay(value)}</section>;
+}'''
+            result = session.write_file(relative, broken_contact)
+            self.assertIn("Cannot find name 'formatDisplay'", result)
+            self.assertNotIn('DeclaredElsewhere', result)
+            self.assertNotIn('optionalGlobal', result)
+            # An interrupted build can also leave this error for the first repair turn.
+            inherited = Tools(archive, {'free': True}, tree, {}, lambda: 10000)
+            runtime_hook = [h for h in hook_rules.default_hooks() if h.name == 'inherited_runtime_names']
+            followup = Hooks(runtime_hook, Context(inherited, 'repair'))
+            self.assertIn("Cannot find name 'formatDisplay'", '\n'.join(followup.before_model()))
+            self.assertEqual(followup.before_model(), [])
+            stop_hook = [h for h in hook_rules.default_hooks() if h.name == 'check_runtime_names_at_stop']
+            stopping = Hooks(stop_hook, Context(inherited, 'repair'))
+            self.assertIn("Cannot find name 'formatDisplay'", stopping.before_stop('finish'))
+            fixed_note = session.edit_file(relative, 'formatDisplay(value)', 'display')
+            self.assertNotIn('Unresolved runtime names', fixed_note)
+            result = session.shell("sed -i.bak 's/{display}/{wrongDisplay}/' " + relative)
+            self.assertIn("Cannot find name 'wrongDisplay'", result)
+            sort_path = 'frontend/src/pages/ListPage.tsx'
+            def sort_review(expression, display, prelude=''):
+                source = f'''function List({{items, mode}}) {{
+  const ordered = {expression};
+  {prelude}
+  return <ul>{{{display}.map(item => <li>{{item.name}}</li>)}}</ul>;
+}}'''
+                (app / sort_path).write_text(source)
+                return checks.list_order(app, sort_path, source)
+            copied = 'mode ? [...items].sort(compare) : items'
+            self.assertIn('JSX at line 4 renders items.map()', sort_review(copied, 'items'))
+            self.assertIn('sorted result is unused', sort_review('items.toSorted(compare)', 'items'))
+            self.assertEqual(sort_review(copied, 'ordered'), '')
+            self.assertEqual(sort_review('items.sort(compare)', 'items'), '')
+            self.assertEqual(sort_review(copied, 'items', 'onExport(() => ordered);'), '')
+            self.assertEqual(sort_review(copied, 'others', 'if (mode) { const items = local; return <ul>{items.map(render)}</ul>; }'), '')
             (app / 'frontend/src/pages/BrokenPage.tsx').write_text(
                 'export default function BrokenPage() { return <section><p>x</p></div>; }')
             self.assertIn('does not match', checks.syntax(app, 'frontend/src/pages/BrokenPage.tsx'))

@@ -14,6 +14,16 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_provider_failure_does_not_trigger_binding_recovery(self):
+        scenarios = [{'id': 'A'}, {'id': 'B'}]
+        tree = Tree('R', {'R': Requirement('R', 'Items', '', None, scenarios=scenarios)})
+        with TemporaryDirectory() as directory, patch.object(llm, '_complete',
+                side_effect=llm.ModelError('provider unavailable')) as provider:
+            report = acceptance.generate(tree, Path(directory), None)
+        self.assertEqual(provider.call_count, 1)
+        self.assertEqual(report['listed'], 0)
+        self.assertNotIn('parts', report['groups']['R'])
+
     def test_test_author_keeps_dynamic_contracts_and_static_ids(self):
         tree = Tree('R', {'R': Requirement('R','Items',
             '"Queue"(role=region) contains "Open {title}"(role=button).', None, scenarios=[{'id':'S'}])})
@@ -21,7 +31,8 @@ class CoverageTest(unittest.TestCase):
             self.assertIn('R:1 region "Queue"', system)
             self.assertIn('R:1', user)
             self.assertNotIn('"Queue"', user)
-            self.assertIn('R:2 button "Open {title}"', user)
+            self.assertIn('Dynamic button "Open {title}"', user)
+            self.assertNotIn('R:2', user)
             return 1
         with TemporaryDirectory() as directory, patch.object(llm, 'ask_text', side_effect=capture):
             self.assertEqual(acceptance.generate(tree, Path(directory), None)['listed'], 1)
@@ -148,6 +159,45 @@ class CoverageTest(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_invalid_shared_locator_recovers_each_half_independently(self):
+        ids = [f'FLOW-{n}' for n in range(8)]
+        tree = Tree('R', {'R': Requirement('R', 'Items', '"Save"(role=button)', None,
+            scenarios=[{'id': sid} for sid in ids])})
+        for invalid_second in (False, True):
+            with self.subTest(invalid_second=invalid_second), TemporaryDirectory() as directory:
+                out = Path(directory)
+                acceptance.setup(out)
+                harness = out / '.arcgen/harness'
+                if existing := os.getenv('ARC_TEST_HARNESS'):
+                    (harness / 'node_modules').symlink_to(Path(existing).resolve() / 'node_modules',
+                        target_is_directory=True)
+                else:
+                    self.assertTrue(browser_check.install(out)['ok'])
+                calls = []
+                def respond(messages, label, **options):
+                    calls.append(label)
+                    split = '.part' in label
+                    second = '.part2' in label
+                    assigned = ids[4:] if second else ids[:4] if split else ids
+                    source_id = 'R:1' if split and not (second and invalid_second) else 'missing:1'
+                    if split:
+                        self.assertIn('Unknown source ID', messages[1]['content'])
+                        self.assertEqual(options['slow_retries'], 0)
+                    code = ("import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
+                        f"const save = page => page.bySource('{source_id}');\n")
+                    for sid in assigned:
+                        code += f"test('{sid} shows action', async ({{page}}) => {{ await expect(save(page)).toBeVisible(); }});\n"
+                    return SimpleNamespace(message=SimpleNamespace(content=code), finish_reason='stop')
+                with patch.object(llm, '_complete', side_effect=respond):
+                    report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}))
+                self.assertEqual(calls, ['acceptance:R #1', 'acceptance:R #2',
+                    'acceptance:R.part1 #1', 'acceptance:R.part2 #1'])
+                self.assertEqual(report['scenarios'], 8)
+                self.assertEqual(report['listed'], 4 if invalid_second else 8, report)
+                expected = ['R~1.spec.ts'] if invalid_second else ['R~1.spec.ts', 'R~2.spec.ts']
+                self.assertEqual(sorted(acceptance.suite(out)), expected)
+                self.assertFalse(list((out / '.arcgen/e2e').iterdir()))
+
     def test_punctuation_after_a_scenario_id_is_dropped(self):
         # 'SCN-REQ-3.4-01: ...' listed as 'SCN-REQ-3.4-01:' and cost a repair call in a local Lite run.
         fixed = acceptance.TITLE_PUNCTUATION.sub(r'\1', "test('SCN-REQ-3.4-01: Update price: stock', async")

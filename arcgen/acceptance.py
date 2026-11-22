@@ -227,7 +227,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
     pairs_by_owner = {}
     for cid, pair in contract.index(tree).items():
         # Static names and roles are already in the shared ID index. Preserve dynamic names and prose notes.
-        item = cid if cid in entries else f'{cid} {pair["role"]} {json.dumps(pair["name"], ensure_ascii=False)}'
+        item = cid if cid in entries else f'Dynamic {pair["role"]} {json.dumps(pair["name"], ensure_ascii=False)} (bind the scenario value)'
         if pair.get('note'):
             item += ' - ' + pair['note']
         pairs_by_owner.setdefault(pair['requirement'], []).append(item)
@@ -236,13 +236,18 @@ def generate(tree, output, installed, descriptions=None, workers=None):
         f'{cid} {p.get("role", "text")} {json.dumps(p["name"], ensure_ascii=False)} {p.get("scope", "")}'.rstrip()
         for cid, p in entries.items())
 
-    def one(unit):
+    def one(unit, assigned=None, binding_hint='', part_number=None):
         group, node_ids = unit
         nodes = [tree.nodes[rid] for rid in node_ids]
-        ids = [s['id'] for n in nodes for s in n.scenarios]
+        ids = assigned if assigned is not None else [s['id'] for n in nodes for s in n.scenarios]
         if not ids:
             return {'scenarios': 0, 'listed': 0}
-        path = output / '.arcgen/e2e' / (re.sub(r'[^\w.-]', '_', group) + '.spec.ts')
+        basename = re.sub(r'[^\w.-]', '_', group)
+        if part_number is not None:
+            basename += f'~{part_number}'  # '~' cannot occur in a sanitized requirement name.
+            group += f'.part{part_number}'
+        path = output / '.arcgen/e2e' / (basename + '.spec.ts')
+        attempts = 1 if assigned is not None else 2
         removed, attempt = [], [0]
 
         def validate(text):
@@ -253,7 +258,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             text = container_root(text)
             imports = re.findall(r'\bfrom\s+[\'\"]([^\'\"]+)', text)
             found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
-            if found and attempt[0] > 1 and (kept := without_bypasses(text)):
+            if found and attempt[0] == attempts and (kept := without_bypasses(text)):
                 # A second bypass loses only the offending tests, not the whole group (Lite REQ-3: 8 scenarios).
                 text, removed[:] = kept
                 found = []
@@ -266,7 +271,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             try:
                 text = compile_source(text)
             except ValueError:
-                if attempt[0] == 1:
+                if attempt[0] < attempts:
                     raise
                 def invalid_binding(block):
                     try:
@@ -301,13 +306,14 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             # A unit that cannot be split retries a broken stream once instead of losing its tests (local Lite REQ-2).
             count = llm.ask_text(system, f'Assigned group {group}; scenario IDs: {ids}\nContracts from the source ID index:\n'
                 + '\n'.join(item for rid in node_ids for item in pairs_by_owner.get(rid, ()))
-                + scenario_checks.instructions({sid: outcomes[sid] for sid in ids if sid in outcomes}),
-                f'acceptance:{group}', validate, attempts=2,
-                slow_retries=0 if len(owners) > 1 else 1)
+                + scenario_checks.instructions({sid: outcomes[sid] for sid in ids if sid in outcomes})
+                + binding_hint,
+                f'acceptance:{group}', validate, attempts=attempts,
+                slow_retries=0 if assigned is not None or len(owners) > 1 else 1)
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except llm.CapacityError as error:
             suite(output).pop(path.name, None)
-            if len(owners) < 2:
+            if assigned is not None or len(owners) < 2:
                 return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
             # Never resend an identical scope after a proxy limit: one smaller call per requirement.
             parts = {rid: one((rid, [rid])) for rid in owners}
@@ -315,13 +321,25 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 'split_after': str(error)[:300], 'parts': parts}
         except Exception as error:  # invalid groups must not block deployment
             suite(output).pop(path.name, None)
+            binding = error.__cause__
+            if assigned is None and len(ids) > 1 and isinstance(binding, source_locators.SourceBindingError):
+                # A broken shared helper can invalidate every test. Give each half one independent
+                # attempt, keeping the same source, bypass checks and Playwright listing rules.
+                middle = (len(ids) + 1) // 2
+                hint = '\nThe previous shared test code had an invalid locator: ' + str(binding)[:500]
+                parts = {}
+                for index, half in enumerate((ids[:middle], ids[middle:]), 1):
+                    part = f'{group}.part{index}'
+                    parts[part] = one(unit, half, hint, index)
+                return {'scenarios': len(ids), 'listed': sum(p['listed'] for p in parts.values()),
+                    'split_after': str(binding)[:300], 'parts': parts}
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
     def logged(unit):
         outcome = one(unit)
         problem = outcome.get('dropped') or outcome.get('split_after')
         log.info(f"tests written for {unit[0]}: {outcome['listed']} of {outcome['scenarios']} scenarios"
-            + (f" ({'dropped' if outcome.get('dropped') else 'split per requirement'}: {log.one_line(problem, 160)})" if problem else ''))
+            + (f" ({'dropped' if outcome.get('dropped') else 'split'}: {log.one_line(problem, 160)})" if problem else ''))
         return outcome
 
     log.info(f"writing acceptance tests: {len(groups)} units, {sum(len(n.scenarios) for n in tree.nodes.values())} "

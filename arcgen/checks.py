@@ -94,6 +94,30 @@ def syntax(output: Path, relative: str) -> str:
     return "" if code == 0 else text.strip()[-1500:]
 
 
+def list_order(output: Path, relative: str, content: str) -> str:
+    if (not relative.endswith(('.jsx', '.tsx')) or '.map' not in content
+            or ('.sort' not in content and '.toSorted' not in content)
+            or not (output / 'node_modules/typescript').is_dir()):
+        return ''
+    code, text = run(['node', str(Path(__file__).with_name('list_order.cjs').resolve()),
+        str(output.resolve()), relative], output, timeout=30)
+    return text.strip()[:1200] if code == 0 else ''
+
+
+def runtime_names(output: Path, paths: list[str] | None = None) -> str:
+    if not (output / 'frontend/tsconfig.json').is_file() or not (output / 'node_modules/typescript').is_dir():
+        return ''
+    if paths is not None:
+        paths = [p for p in paths if p.startswith('frontend/src/') and p.endswith(('.ts', '.tsx'))]
+        if not paths:
+            return ''
+    code, text = run(['node', str(Path(__file__).with_name('runtime_names.cjs').resolve()),
+        str(output.resolve()), *(paths or [])], output, timeout=30)
+    if not code and text.strip():
+        return 'Unresolved runtime names can crash a page even after Vite builds. Fix the reference or import:\n' + text.strip()[:1400]
+    return ''
+
+
 def build(output: Path, timeout=COMMAND_TIMEOUT) -> tuple[int, str]:
     code, text = run(["npm", "run", "build"], output, timeout=timeout)
     return code, text[-6000:]

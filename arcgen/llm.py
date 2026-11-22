@@ -528,7 +528,7 @@ def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_p
             messages = [*messages[:2], {"role": "assistant", "content": content[:40000]},
                 {"role": "user", "content": f"Your previous response was rejected: {caught}\n"
                     "Return the complete corrected response in the required format."}]
-    raise ModelError(f"{label}: no acceptable response after {attempts} attempts: {error}")
+    raise ModelError(f"{label}: no acceptable response after {attempts} attempts: {error}") from error
 
 
 def usage_summary() -> dict:
