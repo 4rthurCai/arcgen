@@ -16,7 +16,8 @@ DEFAULT_SECONDS, MAX_SECONDS = 120, 600
 OUTPUT_CHARS = 6000
 SCRATCH = ".scratch"
 BLOCKED = [
-    (re.compile(r"\.arc"), "Run records and the hidden UI tests under .arcgen are not accessible."),
+    (re.compile(r"\.arc"), "Use read_file with the .arcgen/agent/spill/... path from the test report "
+        "and offset/limit for its evidence. The shell cannot read run records or hidden UI tests."),
     (re.compile(r"\b(?:npm|pnpm|yarn)\s+(?:i|install|add)\b(?:\s+-\S+)*\s+[^-\s&|;]"),
         "The template's dependencies are fixed: no new npm packages."),
     (re.compile(r"\bnpm\s+(?:pkg|uninstall|remove|rm)\b"), "The package files are fixed."),

@@ -215,10 +215,16 @@ async function verifyOutcomes(page, checks, use, info, verified, beforeAction) {
       if (frame === owner.mainFrame() && new URL(frame.url()).origin === appOrigin)
         verified.add('Source action: browser reload');
     });
-    await page.context().addInitScript(() => {
-      if (window === window.top && performance.getEntriesByType('navigation')[0]?.type === 'reload')
-        void window.__arcgenReload();
-    });
+    await page.context().addInitScript(origin => {
+      if (window !== window.top || location.origin !== origin) return;
+      // Playwright's virtual clock replaces performance.getEntriesByType. The browser
+      // still delivers native navigation entries to PerformanceObserver under that clock.
+      const observer = new PerformanceObserver(list => {
+        if (list.getEntries().some(entry => entry.type === 'reload')) void window.__arcgenReload();
+        observer.disconnect();
+      });
+      observer.observe({type: 'navigation', buffered: true});
+    }, appOrigin);
   }
   const messages = checks.filter(c => c.message);
   const actions = checks.filter(c => c.actionScope);

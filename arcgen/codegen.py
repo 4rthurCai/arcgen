@@ -144,6 +144,9 @@ How the graders run (these rules hold in every module)
   or reject. Match the database uniqueness constraint to that same scope. When repeated setup establishes
   an already matching association, return the saved result if allowed. Preserve required duplicate errors
   and independent creations, including records that share a display name.
+  Derive displayed availability and submission validation from the same item, variant, quantity and
+  source-defined reservation state. A prior transaction alone proves neither exhaustion nor a duplicate.
+  Apply any stated limit at its declared scope, including when the same owner repeats the flow.
 - Each test has 10 seconds for all its steps, and a missing element only shows as that timeout. No polling
   timers, artificial delays, long animations or slow debounces. A control a scenario uses is reachable at
   that step without opening anything the scenario does not open. When one scenario opens an entry directly

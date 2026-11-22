@@ -69,6 +69,33 @@ def _text(raw: bytes) -> str | None:
         return None
 
 
+def _visible_rejections(failing):
+    """Group rejected app mutations whose response message is still on the page at failure."""
+    groups = {}
+    for title, test in failing:
+        page = urlsplit(test.get('url') or '')
+        snapshot = ' '.join((test.get('aria') or '').split())
+        for error in test.get('apiErrors', []):
+            method, status = error.get('method'), error.get('status')
+            if method not in ('POST', 'PUT', 'PATCH', 'DELETE') or status not in (400, 409, 422):
+                continue
+            endpoint = urlsplit(error.get('url') or '')
+            if not page.netloc or (endpoint.scheme, endpoint.netloc) != (page.scheme, page.netloc):
+                continue
+            try:
+                body = json.loads(error.get('body') or '')
+            except (ValueError, TypeError):
+                continue
+            message = (body.get('error') or body.get('message')) if isinstance(body, dict) else None
+            if isinstance(message, str) and (message := ' '.join(message.split())) and message in snapshot:
+                groups.setdefault((method, endpoint.path, status, message), set()).add(title)
+    repeated = sorted(groups.items(), key=lambda item: -len(item[1]))
+    return [f'{method} {path} returned HTTP {status} and the page still displayed {message[:240]!r} '
+            f'in {len(titles)} failing scenarios. Check the rejected action and its prerequisites. '
+            f'Examples: {", ".join(sorted(titles)[:2])}'
+            for (method, path, status, message), titles in repeated[:3] if len(titles) >= 2]
+
+
 class Tools:
     def __init__(self, output, spec, tree, initial, remaining):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
@@ -459,6 +486,7 @@ class Tools:
             lines.append(f'Uncaught page error on {route} in {len(names)} failing test(s): '
                 + ANSI.sub('', ' '.join(message.split()))[:360] + '. Reproduce on this route before editing downstream controls. '
                 + 'Examples: ' + ', '.join(sorted(names)[:3]))
+        lines.extend(_visible_rejections(failing))
         groups = {}
         for name, test in failing:
             groups.setdefault(test.get('error'), []).append((name, test))

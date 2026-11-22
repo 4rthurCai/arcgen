@@ -157,3 +157,38 @@ test('ENTRY inline document', async ({page}) => {
                     return_value={'DEEP':[{'message':'deep', 'exact':True}]}):
                 entry = acceptance.run(out, tree, 'entry', rebuild=False)
             self.assertEqual((entry['passed'], entry['total']), (5, 5), entry)
+
+            # On a requirement clock, the browser's real reload must still be
+            # distinguishable from a second goto, an SPA edit, or an iframe reload.
+            tree.nodes['R'].text += ' The shared clock starts at 2026-07-21T00:00:00+08:00.'
+            actions = {
+                'BROWSER': 'await page.reload();',
+                'APP': """await Promise.all([page.waitForEvent('load'),
+                    page.getByRole('button', {name:'Refresh'}).click()]);""",
+                'GOTO': 'await page.goto(page.url());',
+                'SPA': "await page.getByRole('button', {name:'Filter'}).click();",
+                'FRAME': """const child = page.frames().find(f => f !== page.mainFrame());
+                    await Promise.all([child.waitForNavigation(), child.evaluate(() => location.reload())]);""",
+            }
+            tree.nodes['R'].scenarios = [{'id': sid, 'steps': [{'When': 'Reload the page.'}]} for sid in actions]
+            app.write_text(SERVER.replace("  const owner =", """  if (req.url === '/clock') {
+    res.setHeader('Content-Type','text/html');
+    return res.end(`<main>Ready</main><iframe src="/child"></iframe>
+      <button onclick="location.reload()">Refresh</button>
+      <button onclick="history.pushState({}, '', '/filtered')">Filter</button>`);
+  }
+  const owner ="""))
+            acceptance.suite(out)['bookmarks.spec.ts'] = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n" + '\n'.join(
+                f"""test('{sid} clock', async ({{page}}) => {{
+                    await page.goto('/clock');
+                    expect(await page.evaluate(() => new Date().toISOString().slice(0, 10))).toBe('2026-07-20');
+                    {action}
+                    await expect(page.getByRole('main')).toHaveText('Ready');
+                }});""" for sid, action in actions.items())
+            clocked = acceptance.run(out, tree, 'clocked', rebuild=False)
+            self.assertEqual(clocked['total'], len(actions), clocked)
+            for sid in actions:
+                case = clocked['tests'][sid + ' clock']
+                self.assertEqual(case['passed'], sid in ('BROWSER', 'APP'), (sid, clocked['errors']))
+                if not case['passed']:
+                    self.assertIn('source requires a browser reload', clocked['errors'][case['error']])

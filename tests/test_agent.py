@@ -138,6 +138,22 @@ class ToolsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'frontend/src/components/Layout.tsx'):
             self.state.read_file('src/components/Layout.tsx')
 
+    def test_rejected_mutation_still_visible_across_distinct_failures(self):
+        error = {'method':'POST', 'url':'http://shop/api/reservations?session=private', 'status':400,
+            'body':json.dumps({'error':'No units available.', 'detail':'private payload'})}
+        failed = {'passed':False, 'url':'http://shop/checkout', 'aria':'- alert: No units available.',
+            'apiErrors':[error, error]}
+        tests = {'CHECK-1':{**failed, 'error':'1'}, 'CHECK-2':{**failed, 'error':'2'},
+            'other origin':{**failed, 'url':'http://elsewhere/checkout'},
+            'already passed':{**failed, 'passed':True}, 'recovered':{**failed, 'aria':'Done'},
+            'read only':{**failed, 'apiErrors':[{**error, 'method':'GET'}]},
+            'non-JSON':{**failed, 'apiErrors':[{**error, 'body':'Bad request'}]}}
+        digest = self.state.digest({'tests':tests})
+        self.assertIn("POST /api/reservations returned HTTP 400 and the page still displayed 'No units available.' in 2 failing scenarios", digest)
+        self.assertLess(digest.index('POST /api/reservations'), digest.index('Failures grouped by error'))
+        self.assertNotIn('private', digest)
+        self.assertNotIn('returned HTTP', self.state.digest({'tests':{'one':failed}}))
+
     def test_absolute_path_inside_output_is_accepted(self):
         absolute = f'{self.state.output}/frontend/src/pages/A.tsx'
         self.assertIn('original', self.state.read_file(absolute))

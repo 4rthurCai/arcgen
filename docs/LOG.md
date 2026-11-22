@@ -2946,3 +2946,63 @@ a public PNG and a bundled PNG. No model credentials or platform evaluation were
 The full offline suite passed all 276 tests with Node 24 and Chromium in 311.9 s.
 The final focused regression also checked the actual exception text in the failure
 and its evidence on both failing routes, passing in 9.5 s.
+
+## 2026-11-22 - Rail score gap, clocked reloads and repeated order setup
+
+Compared submission 54 (e5ffb5b) with cirno-pi submission 63 on the same 142 rail
+tests. Our run passed 128, scored 107.57 and used 60.117M tokens and 8.7431 CNY.
+Cirno passed 136, scored 122.37 and used 25.832M tokens and 4.6924 CNY. Of our
+14 failures, three also failed for cirno. Eleven passed only for cirno and three
+passed only for us. The previous 633b975 run passed 110/142. At 8.7431 CNY even
+142/142 scores 120.58. At 136/142 the cost ceiling for a score of 122 is about
+4.84 CNY. These figures compare individual task scores.
+[Our run](https://arc-bench.com/runs/f57af8600f9e)
+[Cirno run](https://arc-bench.com/runs/88764e978e2a)
+
+The writer listed all 142 scenarios. The build took 176 turns. Repair took all
+150 turns and went from 88 to a best of 98 local passes. Fourteen scenarios in a
+late full self-test reported a missing browser reload. On Playwright 1.64.1 in
+Chromium, page.clock.install made performance.getEntriesByType('navigation')
+return no entry even after page.reload. The native PerformanceObserver delivered
+the reload entry on the same page. The fixture now subscribes to buffered
+navigation entries on the app's top-level document. Under the requirement clock,
+an explicit page.reload and a button invoking location.reload both passed. A
+second goto of the same URL, an SPA history update and a child-frame reload all
+failed the explicit reload check. The original unclocked ordered replay and the
+business-state assertions on both sides of the reload also passed. The 14 figure
+is a self-test failure group, not 14 projected hidden passes.
+
+Fetched the submitted site's 46 backend and frontend source files from the run.
+Built them on the matching template. Replayed public order cases offline using
+their real UI setup, shared SQLite database and real API. The first setup for
+each of two owners worked. Seven subsequent cases could not get to Order details:
+the page reported one business-class seat remaining while POST /api/orders
+returned HTTP 400 and the page showed that class was unavailable. The backend
+special-cased a previous paid or unpaid order by that owner for that service,
+independent of the seat class on that order. Two representative failing cases
+passed individually on fresh databases. The separate refund replay reached the
+history row and disagreed on status capitalization. Opening the date picker on
+results also reproduced two visible buttons with the same date. Those last two
+defects are outside the seven-order cluster.
+
+The repair digest now reports a repeated 400/409/422 mutation when the same-origin
+endpoint returned a JSON error message that was still on the page at failure.
+The archived order flow produced one diagnostic for seven distinct cases. This
+supplies the endpoint and visible reason even when the timed-out assertion is
+about a downstream control. The build rules ask the implementation to use the
+same availability data and declared reservation scope for display and validation.
+
+Acceptance generation returned 357,138 output tokens, including 268,605 reasoning
+tokens. The provider reported 48 acceptance calls, three without usage. Seven
+test-author replies were rejected for case-ambiguous names or nonliteral source
+ID calls. The author now receives the literal-ID restriction and the shared-helper
+pattern before generation. The shell's refused read of run records points to the
+existing paged read_file access for the supplied evidence. These changes retain
+the locator validator and the shell restrictions. Their effect on subsequent
+model usage requires a live run. No paid model or platform evaluation was launched.
+
+The complete offline suite passed 277 tests in 195.6 s with Node 24 and Chromium.
+The final prompt texts reached the default free-mode builder and test writer, and
+all five shell tests passed. A separate entry-to-deployment check used scripted
+model replies, improved its independent scenario from 0/1 to 1/1, and verified the
+seeded API, both images and destination heading through the deployed application.

@@ -21,9 +21,10 @@ Use the source's literal values for UI-created entities, as graders do: all test
 repeat their set-up, so the same account may create the same record again. Existing Given accounts/data
 are already seeded by the app.
 When available, use page.bySource("ID"), or locator.bySource("ID") on a locator you hold, for a declared
-role and name (there is no container fixture or import). The compiler expands this into
-an exact locator. A scoped ID (with @) starts at page and includes its named parent. Choose the ID whose source
-passage describes this location, especially in shared navigation helpers. For visible punctuation-sensitive text,
+role and name (there is no container fixture or import). The compiler needs a quoted literal at each
+bySource or sourceText call. Pass the resolved locator to a shared helper. When one role has two spellings
+that differ only by case, bind the ID at the call site where its menu or region is known.
+A scoped ID (with @) starts at page and includes its named parent. For visible punctuation-sensitive text,
 import expectExactText from the same fixture and use await expectExactText(theVisibleValueElement, sourceText("ID")).
 When the source requires an identifier independently readable in a table cell or record, import expectTextToken
 and use await expectTextToken(theContainingCellOrRecord, expectedIdentifier) with the scenario data. Check the

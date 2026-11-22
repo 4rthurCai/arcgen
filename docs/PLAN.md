@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-22 compare the 128/142 rail run against the same task at 136/142 and lower
+cost. Reproduce unnecessary repair work under the platform clock. Use the archived
+generated app and focused offline browser checks for shared failures. No paid runs.
+
 2026-11-21 release decision. Run the repair loop against a misleadingly green navigation
 test on an archived authenticated component. Verify the final app with independent business
 assertions. Exercise recovered pages and benign exceptions as controls, with no paid runs.
