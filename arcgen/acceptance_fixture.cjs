@@ -223,8 +223,62 @@ async function expectAcrossReload(page, label, assertState) {
   page[VERIFIED]?.add('Same state across reload: ' + label);
 }
 
+// Keep the error in the document that produced it. A reload, a child frame, or an error
+// from a different SPA location cannot establish that the final main document crashed.
+function watchDocumentErrors() {
+  if (window !== window.top) return;
+  const empty = () => {
+    const root = document.getElementById('root');
+    if (!root?.matches('div') || root.parentNode !== document.body || root.childElementCount || root.textContent.trim())
+      return false;
+    if (root.matches('[role],[aria-label],[aria-labelledby],[contenteditable]') || root.shadowRoot) return false;
+    // A modal portal, a drawable element, or text outside the root can be the active UI.
+    const inert = node => node === root || node.nodeType === Node.COMMENT_NODE
+      || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())
+      || (node.nodeType === Node.ELEMENT_NODE && node.matches('script,style,link,template,noscript'));
+    return [...document.body.childNodes].every(inert);
+  };
+  const state = window[Symbol.for('arcgen.documentError')] = {empty};
+  let recovery;
+  const record = value => {
+    const href = location.href;
+    // React can unmount the root during the same task. Ignore earlier exceptions on a working page.
+    queueMicrotask(() => {
+      if (href !== location.href || !empty()) return;
+      state.failure = {href, message: String(value).slice(0, 500)};
+      recovery?.disconnect();
+      recovery = new MutationObserver(() => {
+        if (href === location.href && empty()) return;
+        delete state.failure;
+        recovery.disconnect();
+      });
+      recovery.observe(document.documentElement, {childList: true, subtree: true, characterData: true, attributes: true});
+    });
+  };
+  window.addEventListener('error', e => { if (e.isTrusted && e instanceof ErrorEvent) record(e.error ?? e.message); });
+  window.addEventListener('unhandledrejection', e => { if (e.isTrusted) record(e.reason); });
+}
+
+function emptyAppAfterError(origin) {
+  const state = window[Symbol.for('arcgen.documentError')];
+  return location.origin === origin && state?.failure?.href === location.href && state.empty() ? state.failure : null;
+}
+
+async function crashedDestination(page, origin) {
+  const sample = () => page.evaluate(emptyAppAfterError, origin).catch(() => null);
+  const first = await sample();
+  if (!first) return '';
+  // Only an empty document with an uncaught error pays this wait. Allow a boundary or redirect to recover.
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  const last = await sample();
+  return last && first.href === last.href && first.message === last.message
+    ? 'Application root remained empty after an uncaught error on ' + new URL(last.href).pathname + ': ' + last.message : '';
+}
+
 const test = base.extend({
   evidence: [async ({page}, use, info) => {
+    const origin = process.env.ARC_TEST_URL && new URL(process.env.ARC_TEST_URL).origin;
+    if (origin) await page.addInitScript(watchDocumentErrors);
     const earlier = new Map();
     const verified = page[VERIFIED] = new Set();
     watchActions(page);
@@ -254,6 +308,7 @@ const test = base.extend({
     if (!page.isClosed()) await observeScopes(page, verified);
     if (verified.size) await info.attach('verified-source', {contentType:'application/json',
       body:JSON.stringify([...verified].sort())});
+    let crash = '';
     if (info.status === 'passed' && !page.isClosed()) {
       const final = await sharedNames(page).catch(() => []);
       const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
@@ -262,13 +317,15 @@ const test = base.extend({
         'a name in one section, a header control repeats a page control, a field label equals a container ' +
         'aria-label, one collection contains indistinguishable named items, one container holds two regions ' +
         'with one name, or a named area and a named part of it each hold a control with one name. Check these elements against the source and its intended scope. Names: ' + shared.slice(0, 5).join(' | '));
+      if (origin && pageErrors.length) crash = await crashedDestination(page, origin);
     }
-    if (info.status !== 'passed') {
+    if (info.status !== 'passed' || crash) {
       await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
       const aria = await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
       await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
         url:page.url(), aria:aria.slice(0,16000), consoleErrors:[...new Set(consoleErrors)], pageErrors, apiErrors})});
     }
+    if (crash) throw new Error(crash);
   }, {auto:true, timeout:5000}],
   // The evidence fixture starts first and tears down last, so a source assertion failure retains the page.
   sourceOutcomes: [async ({page, evidence}, use, info) => {

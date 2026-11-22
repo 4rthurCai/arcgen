@@ -1,6 +1,8 @@
 """Acceptance coverage and real browser evidence, independent of any paid model."""
 import json
 import os
+import time
+from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -256,6 +258,67 @@ class UnitTest(unittest.TestCase):
 
 
 class AcceptanceFixtureTest(unittest.TestCase):
+    def test_empty_app_and_uncaught_error_must_coincide(self):
+        root = '<div id="root"></div>'
+        failure = '<script>throw new TypeError("view failed")</script>'
+        pages = {
+            'fatal': root + failure,
+            'rejected': root + '<script>Promise.reject(new Error("view failed"))</script>',
+            'blank': root,
+            'console': root + '<script>console.error("view failed")</script>',
+            'usable': '<div id="root"><button>Save</button></div>' + failure,
+            'portal': root + '<dialog open>Review changes</dialog>' + failure,
+            'text': root + 'Ready' + failure,
+            'recovered': root + '<script>setTimeout(() => root.textContent = "Ready", 220)</script>' + failure,
+            'old': root + '<script>if (!sessionStorage.seen) {sessionStorage.seen=1; throw Error("old document");}</script>',
+            'stale': '<div id="root"><button onclick="root.replaceChildren()">Clear</button></div>' + failure,
+            'cleared': root + '<script>setTimeout(() => { const b = document.createElement("button"); '
+                'b.textContent = "Clear"; b.onclick = () => root.replaceChildren(); root.append(b); }, 220)</script>' + failure,
+            'frame': root + '<iframe src="/fatal" onload="this.remove()"></iframe>',
+        }
+        class PageHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html')
+                self.end_headers()
+                self.wfile.write(('<!doctype html><body>' + pages.get(self.path[1:], '')).encode())
+            def log_message(self, *args):
+                pass
+
+        with ThreadingHTTPServer(('127.0.0.1', 0), PageHandler) as http, TemporaryDirectory() as directory, ExitStack() as cleanup:
+            Thread(target=http.serve_forever, daemon=True).start()
+            cleanup.callback(http.shutdown)
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            tests = ["import {test,expect} from '../harness/acceptance_fixture.cjs';"]
+            for case in pages:
+                action = 'await page.reload();' if case == 'old' else ''
+                if case in ('stale', 'cleared'):
+                    action = "await page.getByRole('button').click();"
+                tests.append(f"""test('{case} destination', async ({{page}}) => {{
+                    await page.goto('/{case}'); {action}
+                    await expect(page).toHaveURL(new RegExp('/{case}$'));
+                }});""")
+            with acceptance.on_disk(out, {'destinations.spec.ts':'\n'.join(tests)}):
+                result = acceptance._report(out, 'destinations', [], SimpleNamespace(log_tail=lambda: ''),
+                    {'ARC_TEST_URL': f'http://127.0.0.1:{http.server_port}',
+                     'ARC_TEST_CLOCK': '2026-07-19T00:00:00.000Z'}, time.monotonic() + 90)
+            self.assertNotIn('runner_error', result)
+            self.assertEqual(result['total'], len(pages))
+            failed = {title.split()[0] for title, test in result['tests'].items() if not test['passed']}
+            self.assertEqual(failed, {'fatal', 'rejected'}, result['errors'])
+            for case in failed:
+                test = result['tests'][case + ' destination']
+                reason = result['errors'][test['error']]
+                self.assertIn('Application root remained empty', reason)
+                self.assertIn('view failed', reason)
+                self.assertTrue(any(e['route'] == '/' + case and 'view failed' in e['message'] for e in test['pageErrors']))
+
     def test_click_flow_failure_evidence_and_fixed_rerun(self):
         fixed={'value':False,'duplicate':False,'header':False,'rows':False}
         class Handler(BaseHTTPRequestHandler):

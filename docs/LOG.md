@@ -2898,3 +2898,51 @@ also replayed on both archived sites with the same five-probe results above.
 All 10 focused source and Chromium regression tests then passed in 90.7 s on the final
 matcher, including the additional unexpected-record case. The test's selection expression
 was corrected to match Playwright's file-prefixed title before that final run.
+
+## 2026-11-21 - Catch passing navigation tests that leave a crashed application
+
+Replayed the signed-in account security component from 12306 run 11bdee95a7d6.
+The component called an undefined mobile formatter. Both arms used the same original
+page, session data, normal Vite build and deliberately weak test that clicked the
+settings link and asserted only the new URL. The repair loop used an identical
+scripted policy in both arms. An independent browser flow then checked the password
+link, the masked phone number and the email editor on the version the loop delivered.
+
+| Result on the archived component | 46f705f | Candidate |
+|---|---|---|
+| URL-only test before repair | Passed on the blank page | Failed with the route and ReferenceError |
+| Scripted repair turns | 0 | 1 |
+| Independent flow on the delivered app | 0/1 | 1/1 |
+
+The acceptance fixture now checks for a top-level exception or unhandled rejection on
+the app's origin coinciding with an empty app root. It clears the observation on
+recovery and confirms the failure only if the tested destination is still blank after
+a second observation one second later. Tests with a functioning destination incur no
+one-second wait. The observation feeds the existing full-suite score and repair
+mechanism. It uses no app names, selectors from benchmark cases or new model calls
+on the normal passing path.
+
+A Chromium regression test exercised 12 destinations under the requirement clock.
+The two persistent failures produced the correct failing route and exception.
+The ten controls passed, including an intentional empty view, console output,
+visible content or a portal outside the root, delayed recovery, a fresh document
+at the same URL, an earlier error on a usable view, a recovered view intentionally
+cleared later, and a failing child frame. The historical comparison measures whether
+the agent sees the evidence and keeps the repaired app with a scripted model.
+A live model's response and the hidden pass rate remain unmeasured.
+
+The Ctrip regression replay used the previously archived flight component, three
+fixture records and the source bindings from the preceding release. On the original
+page the candidate rejected the price and on-time orders and accepted departure
+order. On the corrected component all three orders passed. An initial local replay
+accidentally used a pre-release binding format. Repeating it with the release bindings
+produced the results above. The compiler regenerates these bindings on each normal run.
+
+A separate scripted compiler-entry run built and repaired a small navigation app
+from 0/1 to 1/1. Its deploy.sh started a real server on a fresh database. The seeded
+API returned its record and Chromium opened the destination heading and decoded both
+a public PNG and a bundled PNG. No model credentials or platform evaluation were used.
+
+The full offline suite passed all 276 tests with Node 24 and Chromium in 311.9 s.
+The final focused regression also checked the actual exception text in the failure
+and its evidence on both failing routes, passing in 9.5 s.
