@@ -285,7 +285,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
     final_completion = state.completion_reason()
     if final_completion:
         reason = final_completion
-    elif reason in ('passed', 'entry_unverified'):
+    elif reason in ('passed', 'entry_unverified', 'coverage_incomplete'):
         reason = 'verification_failed'
     used = {k:llm.thread_usage()[k]-v for k,v in usage.items()}
     timing = _phase_time('repair', state, used, started)
@@ -301,6 +301,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}
     if state.latest.get('entry_unavailable'):
         report['entry_unavailable'] = state.latest['entry_unavailable']
+    if state.latest.get('scenario_coverage'):
+        report['scenario_coverage'] = state.latest['scenario_coverage']
     (output / '.arcgen/agent.json').write_text(json.dumps(report, indent=2))
     return report
 

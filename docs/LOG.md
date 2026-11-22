@@ -2847,3 +2847,54 @@ the release runtime files also passed its normal compiler entry and deploy.sh wi
 scripted provider: 0/1 before repair, 1/1 after, seeded API, two decoded images and
 navigation in Chromium. The compiler report recorded zero provider calls and tokens.
 The new package has no measured platform pass rate or cost.
+
+## Repair feedback and calibration on archived sites (2026-11-21)
+
+The previous release could report separate downstream locator failures while the uncaught
+exception shared by those scenarios appeared only in the full evidence file. The browser
+fixture now records uncaught exceptions with their route. The repair digest reports
+exceptions observed on the route where a scenario failed, ranked by the number of distinct
+failing scenarios. Repeated events within one scenario count once. Passing cases, ordinary
+console messages and errors from earlier routes do not contribute to that count. Individual
+assertion failures remain available.
+
+A scenario with an explicit final sequence, a source-named collection and a declared
+record-name template can now receive an independent order assertion. The browser checks
+the exact named records in the declared collection. Test authors may also use the existing
+record-set helper with its ordered option for other forms of requirements. Its default
+remains order-independent. The generator records precisely which scenario IDs Playwright
+listed. If every executable test passes while scenarios are missing, the agent ends with
+coverage_incomplete and reports the missing scenarios without another model turn.
+
+### Offline comparison against 561b5cb
+
+Used the archived results component and authenticated account security component from the
+two runs in the preceding entry. A fixture server supplied three historical flight records
+in departure order and a signed-in session. Both agents evaluated identical test bodies.
+The three sorting bodies deliberately clicked the control and checked only the result
+count, so they measure the additional coverage supplied by the compiler. Two independent
+entry probes checked the login-password link and security-mailbox region. The corrected
+arms changed only the rendered array or the undefined mobile-formatting reference.
+
+| Observation | 561b5cb | Candidate |
+|---|---|---|
+| Archived price and on-time sort failures detected | 0/2 | 2/2 |
+| Correct departure order on the same original page | pass | pass |
+| Two broken authenticated entry probes | two locator failures | both failures plus their shared ReferenceError in the inline digest |
+| Corrected pages, three sort and two entry probes | 5/5 | 5/5 |
+
+The source compilation comparison on all six Lite packs added three explicit order
+checks to Ctrip and preserved all previous checks. Independent dispatch-list mutations
+cover the same behavior without the archived site's data or names. These five probes
+measure the detector. They do not measure a live model's fixes or the platform score.
+No paid generation or platform evaluation was launched.
+
+Validation used Node 24 and Chromium. The full offline suite passed 275 tests in 262.7 s.
+An earlier concurrent verification hit EADDRINUSE when starting an ephemeral test server.
+The subsequent full run passed that replay. The scripted compiler entry improved the
+independent navigation fixture from 0/1 to 1/1, and deploy.sh served the seeded API,
+public and imported images, and destination heading. The final source-order matcher was
+also replayed on both archived sites with the same five-probe results above.
+All 10 focused source and Chromium regression tests then passed in 90.7 s on the final
+matcher, including the additional unexpected-record case. The test's selection expression
+was corrected to match Playwright's file-prefixed title before that final run.

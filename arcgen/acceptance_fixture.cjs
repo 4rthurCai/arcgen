@@ -209,10 +209,11 @@ async function expectTextToken(target, value) {
   target.page()[VERIFIED]?.add('text token ' + target.toString() + ' = ' + JSON.stringify(token));
 }
 
-async function expectRecordSet(collection, recordsIn, identityIn, expected) {
+async function expectRecordSet(collection, recordsIn, identityIn, expected, options) {
   if (collection.page()[ENTER]) await collection.page()[ENTER]();
-  await assertRecordSet(collection, recordsIn, identityIn, expected);
-  collection.page()[VERIFIED]?.add('record identities in ' + collection.toString() + ' = ' + JSON.stringify(expected));
+  await assertRecordSet(collection, recordsIn, identityIn, expected, options);
+  const label = options?.ordered ? 'record order in ' : 'record identities in ';
+  collection.page()[VERIFIED]?.add(label + collection.toString() + ' = ' + JSON.stringify(expected));
 }
 
 async function expectAcrossReload(page, label, assertState) {
@@ -233,8 +234,14 @@ const test = base.extend({
       const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
       for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
     };
-    const consoleErrors = [], apiErrors = [], pending = [];
-    page.on('pageerror', e => consoleErrors.push(String(e)));
+    const consoleErrors = [], pageErrors = [], apiErrors = [], pending = [];
+    page.on('pageerror', error => {
+      consoleErrors.push(String(error));
+      const route = new URL(page.url()).pathname;
+      const message = String(error).slice(0, 500);
+      if (pageErrors.length < 12 && !pageErrors.some(e => e.route === route && e.message === message))
+        pageErrors.push({route, message});
+    });
     page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
     page.on('requestfailed', r => apiErrors.push({url:r.url(), error:r.failure()?.errorText}));
     page.on('response', r => {
@@ -260,7 +267,7 @@ const test = base.extend({
       await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
       const aria = await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
       await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
-        url:page.url(), aria:aria.slice(0,16000), consoleErrors:[...new Set(consoleErrors)], apiErrors})});
+        url:page.url(), aria:aria.slice(0,16000), consoleErrors:[...new Set(consoleErrors)], pageErrors, apiErrors})});
     }
   }, {auto:true, timeout:5000}],
   // The evidence fixture starts first and tears down last, so a source assertion failure retains the page.

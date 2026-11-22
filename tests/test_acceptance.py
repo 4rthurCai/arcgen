@@ -54,6 +54,20 @@ class CoverageTest(unittest.TestCase):
                     else:
                         self.assertNotIn('runner_error', result)
 
+    def test_unlisted_source_scenarios_are_reported_only_for_full_suites(self):
+        raw = {'suites':[{'specs':[{'title':'S1 saved','tests':[{'results':[{'status':'passed'}]}]}]}]}
+        with TemporaryDirectory() as directory, patch.object(acceptance, 'command', return_value=(0,'')), \
+                patch.object(acceptance, '_take', return_value=json.dumps(raw)):
+            out = Path(directory)
+            acceptance.setup(out)
+            (out / '.arcgen/acceptance-generation.json').write_text(json.dumps(
+                {'listed':1, 'scenarios':2, 'unlisted':['S2']}))
+            full = acceptance._report(out, 'full', [], None, {}, 60)
+            self.assertNotIn('runner_error', full)
+            self.assertEqual(full['scenario_coverage'], {'listed':1, 'required':2, 'unlisted':['S2']})
+            selected = acceptance._report(out, 'one', ['--grep','S1'], None, {}, 60)
+            self.assertNotIn('scenario_coverage', selected)
+
     def test_source_screenshot_control_facts_reach_test_generator(self):
         tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Choice','Choose a mode.',None,
             images=[{'reference':'reference/choice.png'}],scenarios=[{'id':'FLOW-1'}])})
@@ -147,6 +161,7 @@ class CoverageTest(unittest.TestCase):
                 patch.object(llm,'ask_text',side_effect=model):
             report=acceptance.generate(tree,Path(directory),SimpleNamespace(result=lambda:{'ok':True}))
         self.assertEqual(report['groups']['ROOT'],{'scenarios':2,'listed':1,'removed':['A-2']})
+        self.assertEqual(report['unlisted'], ['A-2'])
         self.assertNotIn('evaluate',listed[0])
         self.assertIn("test('A-1 reads'",listed[0])
 

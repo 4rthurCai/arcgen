@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-21 repair evidence round. Surface shared browser exceptions, distinguish untested
+source scenarios from passing checks, and verify explicitly ordered record identities in
+the browser. Compare against archived broken and corrected apps without paid generation.
+
 2026-11-21 partial evaluation of 633b975. Compare only the three executed tasks. Recover
 test groups rejected for invalid source bindings and diagnose rendered collections that
 ignore their computed sort order. Surface unresolved runtime names that Vite transpiles and

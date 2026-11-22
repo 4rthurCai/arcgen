@@ -10,20 +10,21 @@ function textToken(value) {
 }
 
 // Compare one identity per record. The source decides the collection, record boundary and identity field.
-async function checkRecordSet(collection, expected, read, message) {
+async function checkRecordSet(collection, expected, read, message, ordered = false) {
   if (expected.length) await expect(collection).toBeVisible();
   else await expect(collection).toHaveCount(1); // An empty list can have zero height.
   let observed = [];
+  const compare = records => ordered ? records : records.sort();
   await expect.poll(async () => {
     observed = await read(collection);
-    return observed.map(record => record.ids).sort();
-  }, {message}).toEqual(expected.map(id => [id]).sort()).catch(error => {
+    return compare(observed.map(record => record.ids));
+  }, {message}).toEqual(compare(expected.map(id => [id]))).catch(error => {
     const sample = observed.slice(0, 8).map(record => record.text.map(value => value.slice(0, 120)));
     throw new Error(error.message + '\nObserved records: ' + JSON.stringify(sample).slice(0, 1600));
   });
 }
 
-async function expectRecordSet(collection, recordsIn, identityIn, expected) {
+async function expectRecordSet(collection, recordsIn, identityIn, expected, {ordered = false} = {}) {
   const normalize = value => String(value).trim().replace(/\s+/g, ' ');
   return checkRecordSet(collection, expected.map(normalize), async scope => {
     const records = await recordsIn(scope).filter({visible: true}).all();
@@ -31,7 +32,8 @@ async function expectRecordSet(collection, recordsIn, identityIn, expected) {
       const text = await identityIn(record).filter({visible: true}).allInnerTexts();
       return {ids: text.map(normalize), text};
     }));
-  }, 'Expected one visible identity per record in the source collection');
+  }, ordered ? 'Expected visible record identities in source order'
+    : 'Expected one visible identity per record in the source collection', ordered);
 }
 
 async function checkResultRows(page, {columns, rowIds}) {
@@ -57,6 +59,21 @@ async function checkResultRows(page, {columns, rowIds}) {
 
 async function checkOutcome(page, check) {
   if (check.rowIds) return checkResultRows(page, check);
+  if (check.orderedIds) {
+    const scope = named(page, check.scope);
+    await expect(scope).toBeVisible();
+    const [prefix, suffix] = check.nameParts;
+    const names = check.orderedIds.map(id => prefix + id + suffix);
+    // Count unexpected identities too. A table header can share the role without the record-name template.
+    const pattern = '^' + check.nameParts.map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+') + '$';
+    const records = scope.getByRole(check.recordRole, {name: new RegExp(pattern, 'u')});
+    await expect(records, 'Expected records ' + JSON.stringify(names) + ' in ' + check.scope[1]).toHaveCount(names.length);
+    for (const [position, name] of names.entries()) {
+      await expect(records.nth(position), 'Expected record ' + (position + 1) + ' of '
+        + JSON.stringify(names) + ' in ' + check.scope[1]).toHaveAccessibleName(name);
+    }
+    return;
+  }
   if (check.scope) {
     const parent = named(page, check.scope);
     await expect(parent).toBeVisible();

@@ -65,6 +65,37 @@ def _result_rows(then, description):
     return [{'columns': columns, 'rowIds': ids}]
 
 
+def _ordered_records(then, refs, node, tree):
+    """Bind a complete final order to the collection and record names specified by the source."""
+    order = re.fullmatch(r'(?:The|The [\w -]+ remain and their) (?:visible|displayed|accessible) order is '
+        r'([\w-]+(?:,\s*(?:and\s+)?[\w-]+|\s+and\s+[\w-]+)+)\.?', then, re.I)
+    if not order or re.search(r'\b(?:if|unless|may|might|optionally)\b', then, re.I):
+        return []
+    ids = re.split(r',\s*(?:and\s+)?|\s+and\s+', order[1])
+    if len(set(ids)) != len(ids):
+        return []
+    scopes = {(m[2].lower(), m[1]) for m in contract.PAIR.finditer(node.text)
+        if m[2].lower() in {'region', 'list', 'table', 'grid', 'group'}
+        and re.search(r'\b(?:sorts?|orders?)\s+(?:the\s+)?$', node.text[:m.start()], re.I)}
+    if len(scopes) != 1:
+        return []
+    descriptions = [node.text]
+    for ref in refs:
+        match = re.fullmatch(r'\\ref\[requirement\]\(([^)]+)\)', str(ref))
+        if match and match[1] in tree.nodes:
+            descriptions.append(tree.nodes[match[1]].text)
+    # Without a declared record role and name template the app may legally present the sequence differently.
+    templates = {(m[1].lower(), m[2]) for text in descriptions for m in re.finditer(
+        r'\b(listitem|row|option)s? (?:uniquely )?named ["“]([^"”\n]*?(?:<[^<>\n]+>|\{[^{}\n]+\})[^"”\n]*)["”]', text, re.I)}
+    if len(templates) != 1:
+        return []
+    role, template = templates.pop()
+    parts = re.split(r'<[^<>]+>|\{[^{}]+\}', template)
+    if len(parts) != 2 or not any(p.strip() for p in parts):
+        return []
+    return [{'scope': list(scopes.pop()), 'recordRole': role, 'nameParts': parts, 'orderedIds': ids}]
+
+
 def _contains_tokens(literal, fragment):
     """Allow abbreviated labels in a scenario only if its values occur in order in the quoted example."""
     tokens = WORDS.findall(literal.casefold())
@@ -239,6 +270,7 @@ def from_tree(tree):
             if then and not LEAVES_STATE.search(then):
                 checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
                 checks.extend(_result_rows(then, node.text))
+                checks.extend(_ordered_records(then, steps[-1].get('references') or [], node, tree))
             if requires_reload(steps):
                 checks.append({'reload': True})
             if checks:

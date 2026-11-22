@@ -433,6 +433,9 @@ class Tools:
             return {**result, 'evidence': self.latest_evidence}
         lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. Full evidence per test (steps, aria "
                  f"snapshot at failure, console/API errors): {self.latest_evidence}"]
+        if coverage := result.get('scenario_coverage'):
+            lines.append(f"Executable tests cover {coverage['listed']} of {coverage['required']} source scenarios. "
+                + 'Review these untested flows against their requirements: ' + ', '.join(coverage['unlisted'][:12]))
         if result.get('entry_problems'):
             lines.append('Shared home-page entry failed in a fresh browser. Fix this before dependent flows:\n'
                 + '\n'.join(result['entry_problems'][:6]))
@@ -446,6 +449,16 @@ class Tools:
         if result.get('server_log'):
             lines.append('Server log tail:\n' + result['server_log'][-800:])
         failing = [(name, test) for name, test in result['tests'].items() if not test.get('passed')]
+        crashes = {}
+        for name, test in failing:
+            route = urlsplit(test.get('url', '')).path
+            for error in test.get('pageErrors', []):
+                if route and error.get('route') == route and error.get('message'):
+                    crashes.setdefault((route, error['message']), set()).add(name)
+        for (route, message), names in sorted(crashes.items(), key=lambda item: -len(item[1]))[:3]:
+            lines.append(f'Uncaught page error on {route} in {len(names)} failing test(s): '
+                + ANSI.sub('', ' '.join(message.split()))[:360] + '. Reproduce on this route before editing downstream controls. '
+                + 'Examples: ' + ', '.join(sorted(names)[:3]))
         groups = {}
         for name, test in failing:
             groups.setdefault(test.get('error'), []).append((name, test))
@@ -495,6 +508,8 @@ class Tools:
         if (self.needs_full_test() or self.latest.get('runner_error') or self.latest.get('entry_problems')
                 or not tests or not all(t['passed'] or name in self.disputed for name, t in tests.items())):
             return ''
+        if self.latest.get('scenario_coverage'):
+            return 'coverage_incomplete'
         return 'entry_unverified' if self.latest.get('entry_unavailable') else 'passed'
 
     def passed(self):

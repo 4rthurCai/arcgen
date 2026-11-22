@@ -32,8 +32,8 @@ When the source specifies the entire membership of a collection, import expectRe
 Use await expectRecordSet(collection, scope => <record locator in scope>, record => <identity locator in record>,
 expectedValues) at the scene where that set is required. Use the source's actual collection and record roles,
 including lists or cards. The helper compares whole visible identity values and preserves multiplicity.
-Wait for the specified ready or empty state if results load asynchronously. Assert order separately only when
-required. For partial examples, assert just those records.
+Wait for the specified ready or empty state if results load asynchronously. When the source specifies the
+complete sequence, pass {ordered:true} as the fifth argument. For partial examples, assert just those records.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with exactly getByRole(x, {name, exact:true}), as graders do (a "Password"(role=textbox)
 field too), never by label, placeholder or text. Without a declared role, an entry in a navigation landmark, menu
@@ -232,6 +232,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             item += ' - ' + pair['note']
         pairs_by_owner.setdefault(pair['requirement'], []).append(item)
     scenarios = source_locators.scenario_spellings(tree)
+    listed_by_file = {}
     system += '\nSource IDs (ID, role or text, spelling, optional parent ID):\n' + '\n'.join(
         f'{cid} {p.get("role", "text")} {json.dumps(p["name"], ensure_ascii=False)} {p.get("scope", "")}'.rstrip()
         for cid, p in entries.items())
@@ -299,6 +300,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             if code or sorted(titles) != sorted(expected):
                 raise ValueError(f'--list failed or scenario coverage mismatch: expected {expected}, got {titles}. {error[-4000:]}')
             suite(output)[path.name] = text
+            listed_by_file[path.name] = titles
             return len(listed)
 
         owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
@@ -348,6 +350,9 @@ def generate(tree, output, installed, descriptions=None, workers=None):
     result = dict(zip([name for name, _ in groups], parallel_map(logged, groups, workers)))
     report = {'groups': result, 'scenarios': sum(v['scenarios'] for v in result.values()),
         'listed': sum(v['listed'] for v in result.values()), 'seconds': round(time.monotonic() - started, 1)}
+    if report['listed'] < report['scenarios']:
+        listed_ids = {sid for titles in listed_by_file.values() for sid in titles}
+        report['unlisted'] = sorted(scenarios.keys() - listed_ids)
     log.info(f"acceptance tests ready: {report['listed']} of {report['scenarios']} scenarios in {report['seconds']:.0f}s")
     (output / '.arcgen/acceptance-generation.json').write_text(json.dumps(report, indent=2))
     return report
@@ -506,7 +511,11 @@ def _report(output, serial, extra, server, env, deadline):
     summary = {'passed': sum(t['passed'] for t in result.values()), 'total': len(result),
         'tests': result, 'errors': errors, 'exit': code, 'seconds': round(time.monotonic() - started, 2), 'server_log': server.log_tail() if code else ''}
     generation = output / '.arcgen/acceptance-generation.json'
-    expected = json.loads(generation.read_text())['listed'] if not extra and generation.exists() else None
+    authored = json.loads(generation.read_text()) if not extra and generation.exists() else {}
+    expected = authored.get('listed')
+    if expected is not None and authored.get('scenarios', expected) > expected:
+        summary['scenario_coverage'] = {'listed': expected, 'required': authored['scenarios'],
+            'unlisted': authored.get('unlisted', [])}
     if raw.get('errors') or code not in (0, 1) or not result:
         summary['runner_error'] = raw.get('errors') or text[-4000:] or f'Runner exited {code} without a complete report'
     elif incomplete:

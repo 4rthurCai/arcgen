@@ -125,6 +125,15 @@ class ToolsTest(unittest.TestCase):
         saved = json.loads((self.out / self.state.latest_evidence).read_text())
         self.assertEqual(saved['tests'], tests)
 
+    def test_shared_page_exception_precedes_distinct_downstream_failures(self):
+        crash = {'route':'/profile', 'message':'TypeError: item is undefined'}
+        failed = {'passed':False, 'url':'http://local/profile', 'pageErrors':[crash, crash]}
+        tests = {'password':{**failed, 'error':'1'}, 'mailbox':{**failed, 'error':'2'},
+            'other':{**failed, 'url':'http://local/elsewhere'}, 'already passed':{**failed, 'passed':True}}
+        digest = self.state.digest({'tests':tests})
+        self.assertEqual(digest.count('Uncaught page error on /profile in 2 failing test(s)'), 1)
+        self.assertLess(digest.index('TypeError: item is undefined'), digest.index('Failures grouped by error'))
+
     def test_src_relative_path_gets_an_app_root_hint(self):
         with self.assertRaisesRegex(ValueError, 'frontend/src/components/Layout.tsx'):
             self.state.read_file('src/components/Layout.tsx')
@@ -425,6 +434,15 @@ class ToolsTest(unittest.TestCase):
             report = agent.run(self.out,self.spec,self.tree,result(10),{},lambda:1000)
         model.assert_not_called()
         self.assertEqual(report['reason'],'passed')
+
+    def test_complete_listed_suite_reports_missing_source_scenarios(self):
+        coverage = {'required':12, 'listed':10, 'unlisted':['S-11','S-12']}
+        initial = {**result(10), 'scenario_coverage':coverage}
+        with patch.object(llm, '_complete') as model:
+            report = agent.run(self.out, self.spec, self.tree, initial, {}, lambda: 1000)
+        model.assert_not_called()
+        self.assertEqual(report['reason'], 'coverage_incomplete')
+        self.assertEqual(report['scenario_coverage'], coverage)
 
     def test_unavailable_entry_records_uncertainty_without_spending_model_turns(self):
         initial = {**result(10), 'entry_unavailable': 'Browser unavailable'}
