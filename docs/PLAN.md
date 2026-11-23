@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-22 rail 137/142. Compare the 142 passing self-tests with the five
+platform failures. Replay the submitted app, including an in-flight registration
+response. Verify source-derived checks against broken and working archived
+implementations. Use offline checks and retain the platform-tested release.
+
 2026-11-22 submission 56. Compare the two 136/142 rail results on accuracy and cost.
 Replay the six failures on the submitted app. Check whether the agent catches the
 same defects with a weak authored test and accepts the corrected page. Reduce

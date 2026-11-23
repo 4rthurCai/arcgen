@@ -64,6 +64,11 @@ async function checkResultRows(page, {columns, rowIds}) {
 
 async function checkOutcome(page, check) {
   if (check.rowIds) return checkResultRows(page, check);
+  if (check.remainingRowText) {
+    const identity = page.getByRole('row').getByText(check.remainingRowText, {exact: true}).filter({visible: true});
+    await expect(identity.first(), 'Expected independently identifiable text in a remaining row: ' + check.remainingRowText).toBeVisible();
+    return;
+  }
   if (check.rowId) {
     const table = tableWithColumns(page, check.columns);
     const row = table.getByRole('row').filter({has: page.getByText(textToken(check.rowId))});

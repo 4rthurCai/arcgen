@@ -48,6 +48,41 @@ def outcome_source():
 
 
 class SourceCopyTest(unittest.TestCase):
+    def test_surviving_identity_requires_a_source_record_and_initial_data(self):
+        tree = outcome_source()
+        node = tree.nodes['T']
+        node.text = 'Rows can be selected. Names in records are independently identifiable visible text.'
+        step = node.scenarios[0]['steps'][0]
+        step.update(Given='The list contains team_blue and team_red.', When='Delete the red team.',
+            Then='The red team disappears and team_blue remains visible.')
+        self.assertEqual(scenario_checks.from_tree(tree)['T'], [{'remainingRowText':'team_blue'}])
+        for text in ('If protected, team_blue remains visible.', 'team_blue remains visible before leaving.',
+                     'team_green remains visible.', 'The summary remains visible.'):
+            step['Then'] = text
+            self.assertNotIn('T', scenario_checks.from_tree(tree))
+        step['Then'] = 'team_blue remains visible.'
+        node.text += ' "team_blue"(role=button) opens settings.'
+        self.assertNotIn('T', scenario_checks.from_tree(tree))
+
+    def test_persisted_value_uses_explicit_transition_and_unique_named_table(self):
+        tree = outcome_source()
+        node = tree.nodes['T']
+        node.text = 'Confirm changes the ticket to closed.'
+        tree.nodes['R'].text = 'The "Review queue" table has headers "Number", "State", and "Owner".'
+        step = node.scenarios[0]['steps'][0]
+        step.update(When='Confirm, then reload.', Then='B9 is closed in Review queue and remains closed after reload.')
+        reload = {'reload':True}
+        self.assertEqual(scenario_checks.from_tree(tree)['T'], [reload, {'columns':['Number','State','Owner'],
+            'rowId':'B9','value':'closed'}])
+        for text in ('B9 might be closed in Review queue and remains closed after reload.',
+                     'B9 is closed in Review queue and remains open after reload.',
+                     'B9 is closed in Other and remains closed after reload.'):
+            step['Then'] = text
+            self.assertEqual(scenario_checks.from_tree(tree)['T'], [reload])
+        step['Then'] = 'B9 is closed in Review queue and remains closed after reload.'
+        node.text += ' The "Review queue" table has headers "Number" and "Date".'
+        self.assertEqual(scenario_checks.from_tree(tree)['T'], [reload])
+
     def test_row_value_preserves_source_case_and_needs_the_identified_row(self):
         tree = outcome_source()
         node = tree.nodes['T']
@@ -286,6 +321,10 @@ class SourceBrowserTest(unittest.TestCase):
         tree.nodes['priority'] = Requirement('priority', 'Queue', 'Each lot has a "Lot" and a "Priority". K3 is urgent.',
             'R', scenarios=[{'id':'priority', 'steps':[{'When':'Inspect the K3 row.',
             'Then':'Lot and Priority headers appear, and K3 has urgent priority.'}]}])
+        tree.nodes['R'].children.append('retained')
+        tree.nodes['retained'] = Requirement('retained','Queue','Rows are selectable. '
+            'Names are independently identifiable visible text in their records.', 'R', scenarios=[{'id':'retained',
+            'steps':[{'Given':'Item team_blue is protected.', 'Then':'team_blue remains visible.'}]}])
         tree.nodes['R'].children.append('tools')
         tree.nodes['tools'] = Requirement('tools', 'Editing', 'Clicking "Adjust"(role=button) in the toolbar opens the editor.',
             'R', scenarios=[{'id':'tools', 'steps':[{'When':'Click the Adjust toolbar button.'}]}])
@@ -298,7 +337,7 @@ class SourceBrowserTest(unittest.TestCase):
                 "await page.getByRole('button', {name:'To',exact:true}).click(); await page.bySource('R:5').click()")]
         # Deliberately weak authored tests: only the compiler checks each scenario's detailed postcondition.
         cases.extend((sid, "await expect(page.getByRole('main')).toBeVisible()")
-            for sid in ('D', 'P', 'Q', 'T', 'V', 'O', 'lots', 'priority'))
+            for sid in ('D', 'P', 'Q', 'T', 'V', 'O', 'lots', 'priority', 'retained'))
         cases.append(('M', "await page.getByRole('button', {name:'Save copy'}).click(); await page.reload()"))
         cases.append(('tools', "await page.getByText('Adjust', {exact:true}).click()"))
         cases.append(('F', "await page.getByText('Submit revision', {exact:true}).click(); "
@@ -338,6 +377,7 @@ export default function HomePage(){
   return <main>
   <section aria-label="Pending"><article><b>K3</b> Lot K3</article><article>V8</article></section>
   <section aria-label="Ready"><article>K3</article><article>V8</article></section>
+  <aside>team_blue</aside><table><tbody><tr><td><span>team_blue</span> (owner)</td></tr></tbody></table>
   <table><thead><tr><th>Lot</th><th>Priority</th></tr></thead><tbody>
     <tr><td>K3</td><td>urgent</td></tr><tr><td>V8</td><td>urgent</td></tr></tbody></table>
   <table><thead><tr><th>Lot</th><th>Priority</th></tr></thead><tbody><tr><td>A4</td><td>urgent</td></tr></tbody></table>
@@ -396,6 +436,7 @@ export default function HomePage(){
             page.write_text(happy.replace('R:2"', 'R:tmp"').replace('R:4"', 'R:2"').replace('R:tmp"', 'R:4"')
                 .replace('<article><b>K3</b> Lot K3</article>', '<div><b>K3</b> Lot K3</div>')
                 .replace('<td>K3</td><td>urgent', '<td>K3</td><td>Urgent')
+                .replace('<span>team_blue</span> (owner)', 'team_blue (owner)')
                 .replace("['B9','A2']", "['A2','B9']")
                 .replace('href="#first">42', 'href="#first">7')
                 .replace('Bin Z4 <b>3 available</b></button>', 'Bin Z4</button> <b>3 available</b>')
@@ -423,6 +464,7 @@ export default function HomePage(){
             self.assertIn('Expected record 1', bad['errors'][bad['tests']['O mutation']['error']])
             self.assertIn('Expected visible article records in Pending', bad['errors'][bad['tests']['lots mutation']['error']])
             self.assertIn('Expected urgent in row K3', bad['errors'][bad['tests']['priority mutation']['error']])
+            self.assertIn('independently identifiable text', bad['errors'][bad['tests']['retained mutation']['error']])
             self.assertIn('Expected visible record identities in source order',
                 bad['errors'][bad['tests']['dispatch-order mutation']['error']])
             self.assertIn('activate button Adjust inside toolbar', bad['errors'][bad['tests']['tools mutation']['error']])

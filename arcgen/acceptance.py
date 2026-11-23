@@ -35,6 +35,8 @@ expectedValues) at the scene where that set is required. Use the source's actual
 including lists or cards. The helper compares whole visible identity values and preserves multiplicity.
 Wait for the specified ready or empty state if results load asynchronously. When the source specifies the
 complete sequence, pass {ordered:true} as the fifth argument. For partial examples, assert just those records.
+When a protected or unselected record must remain after deletion, locate its independently identifiable
+name inside the collection by exact text. The same name in an account header cannot establish survival.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with exactly getByRole(x, {name, exact:true}), as graders do (a "Password"(role=textbox)
 field too), never by label, placeholder or text. Without a declared role, an entry in a navigation landmark, menu
@@ -67,7 +69,7 @@ Do not invent requirements beyond the source; do not weaken source assertions to
 For a rejected change, assert the stated error in the relevant form before leaving it, then check the
 original state after any required reload or sign-in. Preserve all inputs in a duplicate-field scenario,
 including other fields that also collide. For a status change, create the specified record, act on that
-record, and check the status of the same record after reload. Use the exact scenario date and identity.
+record, and check the source's case-sensitive status in the same record after reload. Use the exact scenario date and identity.
 When a value or absence must hold both before and after reload, import expectAcrossReload from the fixture.
 Call await expectAcrossReload(page, 'source outcome', async () => { ... }) at that step. Put the same scoped
 assertions in the callback, waiting for the ready view before checking absence. Perform edits outside it.

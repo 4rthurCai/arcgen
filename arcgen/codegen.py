@@ -40,7 +40,7 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - Use the exact visible text from the requirements and screenshots for headings, links, buttons, labels and
   placeholders, keeping capitalization and punctuation. When the requirement quotes a name, use it verbatim.
   Where requirement text and a screenshot spell a name differently (a lowercase or stylized logo), show the
-  requirement's spelling and case as text.
+  requirement's spelling and case as text. Use the full source name for a named logo image's alt text.
 - Every input, select and textarea has a <label htmlFor> with the exact label text (or aria-label when nothing
   is visible). Text inputs, search boxes and textareas ALSO set placeholder to that exact name: reference
   UIs often show a field name only as a placeholder, so tests may use getByPlaceholder. The only exception
@@ -131,7 +131,9 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   in your frontend code. Compiler-owned router internals are already implemented. Outside-click,
   Escape and popstate listeners are allowed for their local behavior, never to guess another module's clicks.
 - While useSession().status is "loading", render neither signed-in nor signed-out controls.
-- After login, registration or logout, update the session (setUser / refresh / logout) before navigating.
+- Update the session before navigation on login or logout. Account creation preserves the current session
+  unless the source asks it to sign in or switch users. When it does, finish that transition before
+  the next page can offer actions for the old identity.
 - Data must persist in SQLite through the API; never keep business state only in the browser.
 - Edit forms render their fields only after the saved record has loaded (show a loading text until then),
   so tests cannot type into empty fields that a late prefill then overwrites with the old values.

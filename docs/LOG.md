@@ -3062,3 +3062,61 @@ validator. The release candidate ran through the normal compiler entry with
 scripted model replies, repaired its independent example from 0/1 to 1/1, and
 passed deploy.sh, seeded API, image decoding and browser navigation checks.
 No paid model call or platform rerun was launched.
+
+## 2026-11-22 - Rail 137/142, account creation and missed record observations
+
+df6ea9c passed 137/142 at 116.27, 89/93 features, 59.324M tokens, 8.4780 CNY
+and 82m05s. All six failures on c0f0ba6 passed, including the four transfer
+cases. The seven previously recovered shared order cases stayed green. Five
+others failed with 10 s timeouts. The comparison run for cirno from the same
+evening passed 140/142 at 129.75 and 3.5924 CNY.
+[Current run](https://arc-bench.com/runs/19cbc03d40d4),
+[previous run](https://arc-bench.com/runs/1396002df1b5),
+[cirno](https://arc-bench.com/runs/b2acbfefa8cc).
+
+The agent listed 142/142 self-tests in 960 s, up from 129/142 in 6,391 s.
+Test-writing calls fell from 54 to 32 and output from 442,606 tokens to 327,250.
+Repair improved its own suite from 121/142 to 142/142 in 82 steps, down from
+187 steps. At the project rates the acceptance/build/repair phases cost
+approximately 3.14/3.83/1.33 CNY, previously 4.13/2.29/2.54. The bulk of
+the token increase was cached build input. This run reported usage on every
+model call. The previous run had interrupted streams and missing usage records.
+The runs used different generated apps and the platform does not isolate the
+cause of the wall-time change.
+
+Rebuilt 49 submitted source files on the matching template and replayed the
+five failed public cases locally. The homepage logo had the accessible name
+of the brand alone. Refund succeeded and the history row rendered the stored
+status with an uppercase first letter. Batch deletion preserved the holder
+row, but the holder's name and annotation were one text node. The duplicate
+username test intermittently lost the registration link after returning home.
+One unmodified replay passed the duplicate-passport case. Holding the first
+successful registration response until after the optional sign-out check
+reproduced the missing second registration link in both cases.
+
+The existing shared build prompt included registration among operations that
+must update the session. It now preserves the current identity on ordinary
+account creation, and keeps the explicit sign-in path when required. The image
+rule also retains the full source name for a named logo. In the temporary app,
+removing implicit session creation on both client and server, preserving the
+full image name and status spelling, and separating the holder name from its
+annotation passed 5/5 on the same public cases. Both delayed-response cases
+also passed. These app edits are local experimental controls.
+
+New compiler observations check an independently identifiable surviving value
+inside a row, and the declared state of an identified row after a required
+reload. The named destination table must have an unambiguous header declaration
+before the latter check applies. With deliberately weak assertions the shipped
+fixture passed both defective flows. The candidate rejected both, accepted the
+corrected app and accepted the independent prior implementation (2/2 each).
+The registration and logo changes guide generation. Their effect on another
+generated app still requires a platform result.
+
+Source-only comparison added the two observations above on the full archived
+requirements and none on the six Lite packs. The test author's general
+instructions also check a protected identity inside its collection and preserve
+the source's case for a changed status. The complete offline suite passed
+282 tests in 346.8 s. All 28 focused source and test-author checks passed again
+with the final prompt. A separate release run through main.py with scripted model
+replies repaired its example from 0/1 to 1/1 and passed deployment, API and
+Chromium checks. No paid evaluation was started.

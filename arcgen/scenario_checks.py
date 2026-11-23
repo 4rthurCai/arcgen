@@ -96,6 +96,25 @@ def _ordered_records(then, refs, node, tree):
     return [{'scope': list(scopes.pop()), 'recordRole': role, 'nameParts': parts, 'orderedIds': ids}]
 
 
+def _remaining_row(then, description, steps):
+    """A final surviving record identity can share a cell with annotations and still be individually locatable."""
+    if (not re.search(r'\brows\b', description, re.I)
+            or not re.search(r'\b(?:in (?:their |the )?(?:records|rows) are independently identifiable visible text'
+                r'|independently identifiable visible text in (?:their |the )?(?:records|rows))\b', description, re.I)
+            or re.search(r'\b(?:if|unless|optional\w*|either|may|might|or)\b', then, re.I)):
+        return []
+    match = re.search(r'(?:^|[.;]\s*|\band\s+)([\w-]+) remains visible\.?$', then, re.I)
+    if not match:
+        return []
+    identity = match[1]
+    given = ' '.join(str(v) for step in steps for k, v in step.items() if k.lower() == 'given')
+    if (not any(c.isalpha() for c in identity) or not any(c in '_-' or c.isdigit() for c in identity)
+            or not re.search(r'(?<![\w-])' + re.escape(identity) + r'(?![\w-])', given)
+            or any(name == identity for name, _ in contract.PAIR.findall(description))):
+        return []
+    return [{'remainingRowText': identity}]
+
+
 def _row_value(when, then, description):
     """A named row and the table's headers disambiguate a literal field value from surrounding prose."""
     match = re.fullmatch(r'([^;.!?]+?) (?:column headers|headers|columns) (?:appear|are visible|are displayed)'
@@ -112,6 +131,31 @@ def _row_value(when, then, description):
             or not re.fullmatch(r'(?:Inspect|Examine|View) [^.;!?]*\b' + re.escape(identity) + r' row\.?', when, re.I)
             or value.casefold() in {'no', 'a', 'an', 'some', 'any', 'its', 'one', 'the', 'unchanged', 'unknown'}
             or not re.search(r'(?<!\w)' + re.escape(value) + r'(?!\w)', description)):
+        return []
+    return [{'columns': columns, 'rowId': identity, 'value': value}]
+
+
+def _table_headers(tree):
+    """Several requirements may describe the same named table. Only reuse an unambiguous heading list."""
+    tables = {}
+    for node in tree.nodes.values():
+        for match in re.finditer(r'["“]([^"”\n]+)["”] table has (?:column )?headers ([^.;\n]+)', node.text, re.I):
+            headers = QUOTED.findall(match[2])
+            remainder = QUOTED.sub('', match[2])
+            if len(headers) >= 2 and not re.sub(r'[\s,]|\band\b', '', remainder, flags=re.I):
+                tables.setdefault(match[1], set()).add(tuple(headers))
+    return {name: list(next(iter(groups))) for name, groups in tables.items() if len(groups) == 1}
+
+
+def _persisted_row(then, description, tables):
+    match = re.search(r'(?:^|[.;]\s+)([\w-]+) is ([\w-]+) in ([^.;\n]+?) and remains \2 after reload\.?$', then)
+    if not match:
+        return []
+    identity, value, area = match.groups()
+    columns = tables.get(area.strip('"“”'))
+    if (not columns or not any(c.isalpha() for c in identity) or not any(c.isdigit() for c in identity)
+            or re.search(r'\b(?:if|unless|optional\w*|either|may|might|or)\b', then, re.I)
+            or not re.search(r'\b(?:sets?|changes?) [^.;\n]{1,60}? to ' + re.escape(value) + r'(?![\w-])', description)):
         return []
     return [{'columns': columns, 'rowId': identity, 'value': value}]
 
@@ -310,6 +354,7 @@ def _landmark_actions(steps, description, declared):
 
 def from_tree(tree):
     result = {}
+    tables = _table_headers(tree)
     for node in tree.nodes.values():
         declared = {(name, role.lower()) for name, role in contract.PAIR.findall(node.text)}
         for scenario in node.scenarios:
@@ -325,9 +370,11 @@ def from_tree(tree):
                 checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
                 checks.extend(_result_rows(then, node.text))
                 checks.extend(_row_value(when, then, node.text))
+                checks.extend(_remaining_row(then, node.text, steps))
                 checks.extend(_ordered_records(then, steps[-1].get('references') or [], node, tree))
             if requires_reload(steps):
                 checks.append({'reload': True})
+                checks.extend(_persisted_row(then, node.text, tables))
             if checks:
                 result[scenario['id']] = checks
     return result
