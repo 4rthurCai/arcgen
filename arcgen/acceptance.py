@@ -42,8 +42,9 @@ as "Name"(role=x) is located with exactly getByRole(x, {name, exact:true}), as g
 field too), never by label, placeholder or text. Without a declared role, an entry in a navigation landmark, menu
 or dropdown that opens a page is a link, every other control (Add item, View details, a record's actions) is a
 button even if it opens a page, and a field is getByLabel. Use role menuitem only where the source calls the
-entry a menu item. For a picker use the control type described by its source, selecting native options by
-visible label unless the scenario specifies a stored value. Records the source names by a pattern ("Record
+entry a menu item. For a picker use the control type described by its source. A custom choice that
+updates the current field in place defaults to a button. Select native options by visible label unless
+the scenario specifies a stored value. Records the source names by a pattern ("Record
 <identity>") are located by that name, never by their text alone. A phrase a Then says is shown, quoted or not,
 is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from the scenario data, scope item controls inside the named item. The same name often appears twice: a
 banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
@@ -78,7 +79,8 @@ verify the specified active identity before checking its records. Assert only th
 the scenario requires. Shared data and private data can coexist.
 When a step names the page or list reached by navigation, verify the destination by a heading with
 exactly the name the source gives that page or area (and its landmark when the source names one), preserving
-its spelling and case.
+its spelling and case. Check each named form step's heading on entry, after advancing, and when a rejected
+submission keeps that step active.
 Each test has 10 seconds, one worker, zero retries, fresh browser context; the database is fresh per
 suite, not per test.
 Clock from source is installed by the fixture. Shared database means each test must create its own mutable

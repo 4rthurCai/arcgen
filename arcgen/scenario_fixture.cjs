@@ -105,7 +105,11 @@ async function checkOutcome(page, check) {
   if (check.scope) {
     const parent = named(page, check.scope);
     await expect(parent).toBeVisible();
-    if (check.displayed) {
+    if (check.recordName) {
+      const options = {name: check.recordName, exact: true};
+      const target = check.recordRoles.map(role => parent.getByRole(role, options)).reduce((all, item) => all.or(item));
+      await expect(target, 'Expected record ' + check.recordName + ' in ' + check.scope[1]).toBeVisible();
+    } else if (check.displayed) {
       const [role, name] = check.child;
       const control = parent.getByRole(role, {name: textToken(name)});
       await expect(control).toBeVisible();
@@ -135,7 +139,7 @@ function activates(action, key) {
 }
 
 function scopeEvidence(check) {
-  return 'Source action: activate ' + check.control.join(' ') + ' inside ' + check.actionScope;
+  return 'Source action: activate ' + (check.entry || check.control.join(' ')) + ' inside ' + check.actionScope;
 }
 
 async function watchLandmarkActions(page, checks, use, verified, beforeAction) {
@@ -147,7 +151,11 @@ async function watchLandmarkActions(page, checks, use, verified, beforeAction) {
     const ancestors = locator.locator('xpath=ancestor-or-self::*');
     const matches = [];
     for (const check of checks) {
-      const scoped = named(page.getByRole(check.actionScope), check.control);
+      const owner = page.getByRole(check.actionScope);
+      const scoped = check.entry
+        ? ['button', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio'].map(role => named(owner, [role, check.entry]))
+            .reduce((all, item) => all.or(item))
+        : named(owner, check.control);
       if (await ancestors.and(scoped).count()) matches.push(scopeEvidence(check));
     }
     return () => {

@@ -218,6 +218,10 @@ class Tools:
         if broken:  # a full run would only report the build failure, a minute later
             return f'{path}: written, but it does not parse; fix this before run_tests:\n{broken}'
         result = f'{path}: {len(content.splitlines())} lines written' if changed else f'{path}: unchanged'
+        if changed and path.endswith('.tsx'):
+            roles = lint.button_link_problems(content, path)
+            if roles:
+                result += '\n' + '\n'.join(roles[:3])
         if changed and (note := checks.runtime_names(self.output, [str(target.relative_to(self.output))])):
             result += '\n' + note
         if changed and (note := checks.list_order(self.output, path, content)):

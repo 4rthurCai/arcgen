@@ -48,6 +48,31 @@ def outcome_source():
 
 
 class SourceCopyTest(unittest.TestCase):
+    def test_menu_inspection_needs_the_same_entry_in_the_outcome(self):
+        node = Requirement('N', 'Workspace', '', None)
+        tree = Tree('N', {'N':node})
+        step = {'When':'Open Actions, inspect the menu, then choose Export.', 'Then':'The menu offers Export; Downloads opens.'}
+        node.scenarios = [{'id':'action', 'steps':[step]}]
+        self.assertEqual(scenario_checks.from_tree(tree), {'action':[{'actionScope':'menu','entry':'Export'}]})
+        step['Then'] = 'The menu offers Export history; Downloads opens.'
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+        step.update(When='If open, inspect the menu, then choose Export.', Then='The menu offers Export.')
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+
+    def test_collection_example_requires_a_record_template_roles_and_local_membership(self):
+        prose = ('"Incoming"(role=region) contains Cold storage, with a status per bin. '
+            'Bin records are uniquely named "Bin {key}". Another bin is "Bin A1"(role=row or group).')
+        node = Requirement('N', 'Depot', prose, None)
+        tree = Tree('N', {'N':node})
+        step = {'Then':'Incoming contains Cold storage with its current temperature.'}
+        node.scenarios = [{'id':'bins','steps':[step]}]
+        self.assertEqual(scenario_checks.from_tree(tree), {'bins':[{'scope':['region','Incoming'],
+            'recordName':'Bin Cold storage','recordRoles':['group','row']}]})
+        for change in [prose.replace('Bin A1','Rack A1'), prose.replace('Cold storage,','Dry storage,'),
+                       prose + ' Other records are named "Pallet {id}".']:
+            node.text = change
+            self.assertEqual(scenario_checks.from_tree(tree), {})
+
     def test_surviving_identity_requires_a_source_record_and_initial_data(self):
         tree = outcome_source()
         node = tree.nodes['T']
@@ -328,6 +353,12 @@ class SourceBrowserTest(unittest.TestCase):
         tree.nodes['R'].children.append('tools')
         tree.nodes['tools'] = Requirement('tools', 'Editing', 'Clicking "Adjust"(role=button) in the toolbar opens the editor.',
             'R', scenarios=[{'id':'tools', 'steps':[{'When':'Click the Adjust toolbar button.'}]}])
+        tree.nodes['R'].children.extend(['exports','stock'])
+        tree.nodes['exports'] = Requirement('exports','Exports','', 'R', scenarios=[{'id':'exports','steps':[{
+            'When':'Click Actions, inspect the menu, then activate Export.', 'Then':'The menu contains Export; Downloads opens.'}]}])
+        tree.nodes['stock'] = Requirement('stock','Storage','"Stock"(role=region) with Frozen, Ready and Dry. '
+            'Storage records are uniquely named "Bin <name>". "Bin Ready"(role=group or listitem) is ready.', 'R',
+            scenarios=[{'id':'stock','steps':[{'Then':'Stock contains Frozen with a temperature.'}]}])
         spec = free_scaffold.spec(tree)
         entries = spec['source_copy']
         cases = [('menu', "await expect(page.bySource('R:2@1')).toBeVisible(); await page.bySource('R:2@1').click()"),
@@ -340,6 +371,8 @@ class SourceBrowserTest(unittest.TestCase):
             for sid in ('D', 'P', 'Q', 'T', 'V', 'O', 'lots', 'priority', 'retained'))
         cases.append(('M', "await page.getByRole('button', {name:'Save copy'}).click(); await page.reload()"))
         cases.append(('tools', "await page.getByText('Adjust', {exact:true}).click()"))
+        cases.append(('exports', "await page.getByText('Export', {exact:true}).click()"))
+        cases.append(('stock', "await expect(page.getByRole('region',{name:'Stock'})).toContainText('Frozen')"))
         cases.append(('F', "await page.getByText('Submit revision', {exact:true}).click(); "
             "await expect(page.getByRole('button', {name:'Try again'})).toBeVisible(); await page.reload()"))
         cases.append(('assets', "for (const [name, ids] of [['Active inventory', [7, 42]], ['Retired inventory', []]]) "
@@ -384,6 +417,9 @@ export default function HomePage(){
   <section aria-label="Dispatch"><ul>{['B9','A2'].map(id =>
     <li key={id} aria-label={'Parcel ' + id}>{id}</li>)}</ul></section>
   <div role="toolbar" aria-label="Editing"><button><span>Adjust</span></button></div>
+  <div role="menu"><a href="#download"><span>Export</span></a></div>
+  <section aria-label="Stock"><ul><li aria-label="Bin Frozen">Frozen</li></ul></section>
+  <section aria-label="Overflow"><div role="group" aria-label="Bin Frozen">Frozen</div></section>
   <ul aria-label="Active inventory">
     <li aria-label="Batch"><a href="#first">42</a> Quantity 7</li>
     <li aria-label="Batch"><a href="#second">7</a> Quantity 42</li>
@@ -441,6 +477,8 @@ export default function HomePage(){
                 .replace('href="#first">42', 'href="#first">7')
                 .replace('Bin Z4 <b>3 available</b></button>', 'Bin Z4</button> <b>3 available</b>')
                 .replace('<button><span>Adjust</span></button></div>', '</div><button><span>Adjust</span></button>')
+                .replace('<div role="menu"><a href="#download">', '<div><a href="#download">')
+                .replace('<li aria-label="Bin Frozen">', '<li>')
                 .replace('<h2>预算 / Q2, v2</h2>', '<h2>预算</h2>', 1)
                 .replace('{uiText["R:text1"]}', '+12').replace('</span>\n    <span>', '</span><span>')
                 .replace('setOrigin(false); setDestination(true)', 'setDestination(true)')
@@ -468,6 +506,8 @@ export default function HomePage(){
             self.assertIn('Expected visible record identities in source order',
                 bad['errors'][bad['tests']['dispatch-order mutation']['error']])
             self.assertIn('activate button Adjust inside toolbar', bad['errors'][bad['tests']['tools mutation']['error']])
+            self.assertIn('activate Export inside menu', bad['errors'][bad['tests']['exports mutation']['error']])
+            self.assertIn('Expected record Bin Frozen in Stock', bad['errors'][bad['tests']['stock mutation']['error']])
             self.assertIn('in the visible cell text', bad['errors'][bad['tests']['T mutation']['error']])
             self.assertIn('X17North', bad['errors'][bad['tests']['T mutation']['error']])
             for sid in examples:

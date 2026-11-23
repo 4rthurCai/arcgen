@@ -93,7 +93,8 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   Do not implement item actions in a separate list or use global click listeners to infer item identity.
   Put per-item controls inside the item's named region, so scoped role queries can reach them.
   Menu/dialog openers expose aria-haspopup="menu"/"dialog" and aria-expanded where appropriate;
-  toggle buttons expose aria-pressed. Keep the menu trigger inside its owning item's region.
+  give the open popup its corresponding role and put its actions inside. Toggle buttons expose
+  aria-pressed. Keep the menu trigger inside its owning item's region.
 - Errors and validation messages render in an element with role="alert"; success notices use role="status".
   Playwright never names status, alert, region, dialog, group, navigation or menu elements from their
   text: when the requirement names one ("Note deleted"(role=status)), set aria-label to that exact name
@@ -155,10 +156,13 @@ How the graders run (these rules hold in every module)
   ("Open Help and follow Contact") and another reaches it through a parent menu ("open Tools, then Help"),
   the entry is top-level and always visible, and opening the parent does not hide it.
 - In multi-step flows, derive the active step from the scenario's starting state and saved progress.
+  Give each named step a visible heading with its source name, including when validation keeps it open.
   Persist action-driven transitions in the action handler. Opening or refreshing the page must leave
   its entry action usable and preserve saved progress unless the source specifies an automatic transition.
 - Until a list's first fetch finishes, render neither its region, its count nor its empty message (a test
   may read 0). An empty named region keeps a minimum height, because an element with no size is hidden.
+  If a flow reads existing records immediately on navigation, prepare the list for the active owner
+  while the navigation opens. Reuse that result on entry and invalidate it on writes or account changes.
 - Whatever opens on hover also opens on keyboard focus and stays reachable with Tab. Keyboard steps are
   literal: when Enter on a menu trigger reveals its submenu, Enter reveals it and stays on the page, even
   if clicking the same trigger navigates: onKeyDown={e => { if (e.key === "Enter") { e.preventDefault();
@@ -175,7 +179,8 @@ How the graders run (these rules hold in every module)
   element. A control a step activates by its text ("activate Paris - Rome within Recent searches") has exactly
   that text as its name, separators included.
 - A naming pattern the source gives records of a kind ("Record <name>", "Item <title>") applies to every list
-  showing those records, including selections, search results and summaries on other pages. A control the
+  showing those records, including selections, search results and summaries on other pages. Give the record
+  element itself that accessible name, even when only one item or a single line of text is shown. A control the
   source describes once behaves that way in every instance (each slide of a carousel, each card).
 - A named region or amount is rendered everywhere its name applies: detail pages, dialogs, every card and
   row. Everything the source lists for a page goes inside that page's region, not beside it. A control the

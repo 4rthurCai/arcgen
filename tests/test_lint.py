@@ -16,6 +16,16 @@ def scan(source: str) -> list[str]:
 
 
 class LabelLintTest(unittest.TestCase):
+    def test_in_place_button_role_and_real_links(self):
+        source = """<div>
+            <button onClick={() => pick(item)} role = {'link'}>Choose</button>
+            <button data-role="link" title={'role="link"'} onClick={choose}>Apply</button>
+            <button role="tab">Summary</button><a href="/summary">Summary</a>
+        </div>"""
+        notes = scan(source)
+        self.assertEqual(len(notes), 1, notes)
+        self.assertIn('FormPage.tsx:2: <button role="link">', notes[0])
+
     def test_hidden_marker_and_colon_inside_label_are_flagged(self):
         flagged = scan('<label htmlFor="p"><span aria-hidden="true">* </span>{label}<span aria-hidden="true">:</span></label>')
         self.assertEqual(len(flagged), 1)

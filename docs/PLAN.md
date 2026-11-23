@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-23 Ctrip 141/152. Compare individual scenarios with the previous 133/152
+and replay the remaining failures on the submitted application. Check which
+incorrect flows the agent's authored tests accept. Derive checks from explicit
+requirements and validate them on defective and corrected apps offline. The
+next paid evaluation stays with the user.
+
 2026-11-22 rail 137/142. Compare the 142 passing self-tests with the five
 platform failures. Replay the submitted app, including an in-flight registration
 response. Verify source-derived checks against broken and working archived

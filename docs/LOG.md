@@ -3120,3 +3120,54 @@ the source's case for a changed status. The complete offline suite passed
 with the final prompt. A separate release run through main.py with scripted model
 replies repaired its example from 0/1 to 1/1 and passed deployment, API and
 Chromium checks. No paid evaluation was started.
+
+## 2026-11-23 - Ctrip 141/152 and gaps in the agent's own tests
+
+Package a66680a gained 9 cases and lost 1 against 633b975. Ten failures persisted.
+The newly passing cases included both sorts, fare selection and booking, three
+calendar cases, Alipay and the unpaid itinerary. The new failure was the airport
+bus timetable. Tests rose from 133/152 to 141/152 and complete features from
+82/97 to 87/97. Score rose from 103.39 to 114.91. Tokens fell from 73.092M
+to 48.138M, cost from 10.0299 to 6.6311 CNY and time from 273m30s to 156m23s.
+[Previous platform run](https://arc-bench.com/runs/b9ee120a46fc)
+and [current platform run](https://arc-bench.com/runs/0335e0d11ca2).
+
+Both packages listed all 152 self-tests. The previous repair went from 91 to
+109 passes in 175 steps at 3.49 CNY. This run started repair with 126 passes
+and ended at 151 in 64 steps at 0.80 CNY, with one disputed case receiving
+no credit. The greater number of initial passes and shorter repair are both
+visible in the logs. The two runs do not isolate a provider or model effect.
+
+Rebuilt the 56 archived app files on the corresponding template. Nine of the
+eleven failed public cases reproduced together on an initially fresh database.
+Two city choices overrode their button role, two passenger summaries had
+unnamed records, two account links opened outside a semantic menu, two phone
+verification steps used paragraph titles, and the bus service details had no
+named record. The other two cases passed with an empty list. Running successful
+creation before invalid submission on one database reproduced both failures.
+The UI initially exposed zero rows before its GET completed. After validation
+it showed the one record from the earlier successful creation.
+
+The new browser fixture records a completed action in a menu when the scenario
+puts the same entry there in both the action and its outcome. It checks a
+record inside a named collection when the source specifies the collection
+member, record naming pattern and role alternatives. The compiler reports a
+literal link role on a native button at write time and in check(). The build and
+test prompts also cover field choices, named form steps, record names and loading
+the current owner's list before a flow reads its count. The shipped agent and
+tests contain no archived Ctrip selectors or application edits.
+
+With identical weak test bodies, the released fixture passed all three broken
+flows and the candidate rejected all three. After correcting the archive, the
+candidate passed 3/3. The unchanged public failure cases passed 11/11 and the
+two create-then-reject pairs passed 4/4 on a shared database after preparing
+the lists before navigation. Four adjacent passing public cases stayed green.
+These results measure the archived app corrections and the fixture's ability
+to report three specific defects. The new package has no platform score yet.
+
+Comparing compiled checks on six Lite sources added one menu observation on
+Ctrip Lite. The other five produced identical checks. The full offline suite
+passed 285 tests in 182.7 s with Node 24 and Chromium. A staged copy of the
+release ran through main.py with scripted replies, repaired a failing scenario
+from 0/1 to 1/1 and passed deploy.sh, seeded API, image and browser navigation
+checks. The smoke run used zero model tokens.

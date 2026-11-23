@@ -135,6 +135,36 @@ def _row_value(when, then, description):
     return [{'columns': columns, 'rowId': identity, 'value': value}]
 
 
+def _example_record(then, description, declared):
+    """A named collection contains an explicit example of a record whose accessible name is specified."""
+    match = re.fullmatch(r'(?:The )?([^,;.]+?) contains ([^,;.]+?) with [^;]+\.?', then)
+    if not match or re.search(r'\b(?:if|unless|either|may|might|or|optional\w*)\b', then, re.I):
+        return []
+    area, identity = (s.strip('"“”') for s in match.groups())
+    scopes = [(role, name) for name, role in declared if name == area and role in {'region', 'list', 'group', 'table'}]
+    templates = set(re.findall(r'\brecords are (?:uniquely )?named ["“]([^"”\n]+)["”]', description, re.I))
+    if len(scopes) != 1 or len(templates) != 1:
+        return []
+    parts = re.split(r'<[^<>]+>|\{[^{}]+\}', templates.pop())
+    if len(parts) != 2 or not any(p.strip() for p in parts):
+        return []
+    # Read the role alternatives from a concrete example using this same naming pattern.
+    name_pattern = re.escape(parts[0]) + r'[^"”\n]+' + re.escape(parts[1])
+    alternatives = set()
+    for roles in re.findall(r'["“]' + name_pattern + r'["”]\s*\(role=([a-z, -]+)\)', description):
+        allowed = tuple(sorted(set(re.split(r',\s*(?:or\s+)?|\s+or\s+', roles))))
+        if all(role in {'row', 'listitem', 'article', 'group', 'region', 'option', 'treeitem'} for role in allowed):
+            alternatives.add(allowed)
+    if len(alternatives) != 1:
+        return []
+    # Confirm the concrete member in the description of this exact collection, not an unrelated seed.
+    member = r'\s+(?:with|contains|shows)\s+["“]?' + re.escape(identity) + r'["”]?(?=[,.;]|$)'
+    if not any(m[1] == area and re.match(member, description[m.end():], re.I) for m in contract.PAIR.finditer(description)):
+        return []
+    return [{'scope': list(scopes[0]), 'recordName': parts[0] + identity + parts[1],
+             'recordRoles': list(alternatives.pop())}]
+
+
 def _table_headers(tree):
     """Several requirements may describe the same named table. Only reuse an unambiguous heading list."""
     tables = {}
@@ -335,8 +365,22 @@ def _landmark_actions(steps, description, declared):
     checks = []
     for step in steps:
         when = next((str(v).strip() for k, v in step.items() if k.lower() == 'when'), '')
+        if re.search(r'\b(?:if|unless|optional\w*|instead|or)\b', QUOTED.sub('LABEL', when), re.I):
+            continue
+        # Intermediate menus may disappear on navigation. The action and outcome must
+        # both place the same entry there before we require evidence from that click.
+        menu = re.search(r'\b(?:inspect|open|expand) (?:the |a )?menu,? (?:then |and )'
+            r'(?:click|activate|select|choose) (?:the )?([^,;.]+)\.?$', when, re.I)
+        if menu:
+            name = menu[1].strip('"“”')
+            then = next((str(v).strip() for k, v in step.items() if k.lower() == 'then'), '')
+            described = r'^(?:The )?menu (?:offers|contains|lists|shows) (?:the )?["“]?' + re.escape(name) + r'["”]?(?=[.;,]|$)'
+            if re.match(described, then, re.I) and not any(c in name for c in '{}<>'):
+                check = {'actionScope': 'menu', 'entry': name}
+                if check not in checks:
+                    checks.append(check)
         action = ACTION_INSIDE.match(when) or ACTION_COMPOUND.match(when)
-        if not action or re.search(r'\b(?:if|unless|optional\w*|instead|or)\b', QUOTED.sub('LABEL', when), re.I):
+        if not action:
             continue
         name, role, owner = action['target'].strip('"“”'), action['role'].lower(), action['landmark'].lower()
         if (name, role) not in declared or any(c in name for c in '{}<>'):
@@ -370,6 +414,7 @@ def from_tree(tree):
                 checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
                 checks.extend(_result_rows(then, node.text))
                 checks.extend(_row_value(when, then, node.text))
+                checks.extend(_example_record(then, node.text, declared))
                 checks.extend(_remaining_row(then, node.text, steps))
                 checks.extend(_ordered_records(then, steps[-1].get('references') or [], node, tree))
             if requires_reload(steps):

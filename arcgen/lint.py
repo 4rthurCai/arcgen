@@ -115,13 +115,27 @@ def list_entry_problems(source: str, relative: str) -> list[str]:
 
 
 LINK_TAG = re.compile(r"<(?:Link|a)\b[^>]*>")
+BUTTON_TAG = re.compile(r"<button\b" + ATTRS + r">", re.S)
+# Skip quoted values and JSX expressions of other attributes when looking for a literal role.
+BUTTON_ATTR = re.compile(r'''(?<![\w:-])(?P<link>role\s*=\s*(?:"link"|'link'|\{\s*(?:"link"|'link'|`link`)\s*\}))'''
+    r'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\{(?:[^{}]|\{[^{}]*\})*\}''', re.S)
 LINK_ROLE = re.compile(r"\brole=\{?[\"']([a-z]+)[\"']")
 HASH_HREF = re.compile(r"""\bhref=\{?[`"']#""")
 
 
-def link_problems(source: str, relative: str) -> list[str]:
-    """Links whose role is overridden (tests look them up as links) and '#' links used as buttons."""
+def button_link_problems(source: str, relative: str) -> list[str]:
     problems = []
+    for match in BUTTON_TAG.finditer(source):
+        if any(attr['link'] for attr in BUTTON_ATTR.finditer(match['attrs'])):
+            line = source.count("\n", 0, match.start()) + 1
+            problems.append(f'{relative}:{line}: <button role="link"> hides the button role. For an in-place '
+                'choice, keep the native button. For a source-defined link, render its real destination with href or Link.')
+    return problems
+
+
+def link_problems(source: str, relative: str) -> list[str]:
+    """Overridden native roles and placeholder links used for actions."""
+    problems = button_link_problems(source, relative)
     for match in LINK_TAG.finditer(source):
         tag, line = match.group(0), source.count("\n", 0, match.start()) + 1
         role = LINK_ROLE.search(tag)
