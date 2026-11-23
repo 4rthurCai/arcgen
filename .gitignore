@@ -10,3 +10,4 @@ dist/
 benchmarks/formal/
 benchmarks/lite/
 *.pdf
+.playwright-mcp/

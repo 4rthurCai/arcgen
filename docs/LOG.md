@@ -3171,3 +3171,45 @@ passed 285 tests in 182.7 s with Node 24 and Chromium. A staged copy of the
 release ran through main.py with scripted replies, repaired a failing scenario
 from 0/1 to 1/1 and passed deploy.sh, seeded API, image and browser navigation
 checks. The smoke run used zero model tokens.
+
+## 2026-11-23 - Prepared manual Sheet holdout launch
+
+The six regular tasks are available for development. Sheet and GitHub are
+held out for measuring generalization. The user will manually start one
+Sheet generation in the evening, China time. The reserved compiler is 0a300e1
+and the upstream benchmark is 4ea079a. No Sheet generation or official
+test execution occurred during preparation. No model tokens were used.
+
+On the prepared Mac, run the following from the project root:
+
+```sh
+.venv/bin/python scripts/sheet_holdout.py
+```
+
+The kit under outputs/sheet-holdout/kit contains verified copies of the
+release files, the requirements and reference images, and a separate grader.
+To rebuild that kit, invoke the same script with --prepare and a local Git
+checkout containing the pinned upstream commit. The upstream Playwright 1.57.0
+runner listed 100 Sheet cases in 24 files. The compiler uses its own pinned
+Playwright 1.64.1. Both browser installations and npm dependencies were
+exercised locally. A sandbox probe verified that the compiler Python process
+could import its dependencies and could not open the grader or temporary
+upstream checkout.
+
+The launcher detaches a worker, holds an exclusive lock and inhibits idle
+sleep. It logs generation in outputs/sheet-holdout/generation.log and
+stage transitions in run.log. After compilation it freezes the app, self-test
+counts and usage, deploys a copy with a fresh database, and runs the upstream
+suite once. The result file is outputs/sheet-holdout/result.json. Its official
+test data consists of aggregate counts and elapsed time. An interrupted launch
+does not automatically start a second paid generation.
+
+An independent arrival-board rehearsal supplied scripted model replies and a
+dummy loopback endpoint. The compiler repaired its own test from 0/1 to 1/1.
+The final launcher deployed the frozen app and the separate synthetic grader
+reported the expected 1/2, including a deliberate failure. A duplicate launch
+during compilation left the original worker running; a launch after completion
+returned the saved result. An earlier rehearsal caught a video-context close
+timeout in the browser preflight. The final rehearsal passed using an explicit
+context. All six archive packaging tests passed. This round changes local
+evaluation tooling and includes the pending .gitignore entry.

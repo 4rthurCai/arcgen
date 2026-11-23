@@ -2,6 +2,15 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-23 held-out evaluation. Prepare the local launcher now. The user will
+start one fresh Sheet generation in the evening (China time) using the
+frozen 0a300e1 release and the local school gateway. Supply only the upstream
+requirements and reference images. Freeze the final app and its self-test
+result before running the official suite once. Record the aggregate result,
+time and usage. Reserve GitHub for a separate evaluation. Development uses
+the six regular tasks. Keep both holdouts' test contents, failures and scores
+out of prompt, template and rule changes and out of candidate selection.
+
 2026-11-23 Ctrip 141/152. Compare individual scenarios with the previous 133/152
 and replay the remaining failures on the submitted application. Check which
 incorrect flows the agent's authored tests accept. Derive checks from explicit
@@ -157,9 +166,8 @@ effort, first full suite 10 (575 s of a 600 s cap), then the repair ran 38 steps
 180 min deadline. The current round gives repair time: deadline 240 min, 3 s action/assertion timeouts so a
 failing test costs less, and a 900 s suite cap. Settings for reasoning and budgets stay.
 
-The hidden suites are public (code-philia/arc-bench). Use them to diagnose platform failures and turn each cause
-into a general rule or deterministic fix; never put task-specific test content into the agent. Check
-generalization on the extra tasks (github, sheet) only after all six tasks score well (user decision).
+Historical policy for the six regular tasks allowed diagnoses from public suites
+(code-philia/arc-bench). The 2026-11-23 instruction above governs Sheet and GitHub.
 ctrip's 29 failures came from six general causes (LOG); the current round fixes them.
 
 Round in progress (user decision 2026-11-15, after cirno-pi scored 121): **no spec stage, and a shell for the app
