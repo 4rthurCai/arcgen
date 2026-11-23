@@ -48,6 +48,43 @@ def outcome_source():
 
 
 class SourceCopyTest(unittest.TestCase):
+    def test_row_value_preserves_source_case_and_needs_the_identified_row(self):
+        tree = outcome_source()
+        node = tree.nodes['T']
+        node.text = 'The table has "Code" and "Priority" columns. A17 is an urgent shipment.'
+        step = node.scenarios[0]['steps'][0]
+        step.update(When='Inspect the A17 row.', Then='Code and Priority columns are visible; A17 has urgent priority.')
+        self.assertEqual(scenario_checks.from_tree(tree)['T'], [{'columns':['Code','Priority'], 'rowId':'A17','value':'urgent'}])
+        for change in ('A17 has any priority.', 'A17 has urgent status.', 'A17 has Urgent priority.', 'B42 has urgent priority.'):
+            step['Then'] = 'Code and Priority columns are visible; ' + change
+            self.assertNotIn('T', scenario_checks.from_tree(tree))
+
+    def test_visible_record_order_requires_role_scope_and_complete_membership(self):
+        tree = outcome_source()
+        node = tree.nodes['O']
+        node.text = '"Dispatch"(role=region). Each parcel article shows its code as independently identifiable visible text.'
+        step = node.scenarios[0]['steps'][0]
+        step['When'] = 'Click Priority inside Dispatch, then click again.'
+        toggle = 'The first order is A2 then B9; the second is B9 then A2, retaining both parcels.'
+        direct = 'Dispatch shows exactly B9 then A2 by priority.'
+        expected = [{'scope':['region','Dispatch'], 'recordRole':'article', 'visibleOrder':['B9','A2']}]
+        for valid in (toggle, direct):
+            step['Then'] = valid
+            self.assertEqual(scenario_checks.from_tree(tree)['O'], expected)
+        for invalid in (direct + ' Then navigate home.', 'If ready, ' + direct, direct.replace('exactly ', ''),
+                        direct.replace('Dispatch', 'Archive'), direct.replace('B9', 'A2'),
+                        toggle.replace('second is B9', 'second is C3'), toggle.replace('both', 'some')):
+            step['Then'] = invalid
+            self.assertNotIn('O', scenario_checks.from_tree(tree))
+        step['Then'] = toggle
+        step['When'] = 'Click on Priority.'
+        self.assertNotIn('O', scenario_checks.from_tree(tree))
+        step['Then'] = direct
+        node.text += ' "Archive"(role=list) is also present.'
+        self.assertNotIn('O', scenario_checks.from_tree(tree))
+        node.text = '"Dispatch"(role=region) contains visible parcel IDs.'
+        self.assertNotIn('O', scenario_checks.from_tree(tree))
+
     def test_order_needs_explicit_sequence_scope_and_record_identity(self):
         tree = outcome_source()
         node = tree.nodes['O']
@@ -241,6 +278,14 @@ class SourceBrowserTest(unittest.TestCase):
         for sid, statement in examples.items():
             tree.nodes['R'].children.append(sid)
             tree.nodes[sid] = Requirement(sid, sid, statement, 'R', scenarios=[{'id':sid, 'steps':[{'Then':statement}]}])
+        tree.nodes['R'].children.append('lots')
+        tree.nodes['lots'] = Requirement('lots', 'Lots', '"Pending"(role=region). Each lot article displays its '
+            'code as independently identifiable visible text.', 'R', scenarios=[{'id':'lots',
+            'steps':[{'Then':'Pending shows exactly K3 then V8 by priority.'}]}])
+        tree.nodes['R'].children.append('priority')
+        tree.nodes['priority'] = Requirement('priority', 'Queue', 'Each lot has a "Lot" and a "Priority". K3 is urgent.',
+            'R', scenarios=[{'id':'priority', 'steps':[{'When':'Inspect the K3 row.',
+            'Then':'Lot and Priority headers appear, and K3 has urgent priority.'}]}])
         tree.nodes['R'].children.append('tools')
         tree.nodes['tools'] = Requirement('tools', 'Editing', 'Clicking "Adjust"(role=button) in the toolbar opens the editor.',
             'R', scenarios=[{'id':'tools', 'steps':[{'When':'Click the Adjust toolbar button.'}]}])
@@ -252,7 +297,8 @@ class SourceBrowserTest(unittest.TestCase):
             ('picker', "await page.getByRole('button', {name:'From'}).click(); "
                 "await page.getByRole('button', {name:'To',exact:true}).click(); await page.bySource('R:5').click()")]
         # Deliberately weak authored tests: only the compiler checks each scenario's detailed postcondition.
-        cases.extend((sid, "await expect(page.getByRole('main')).toBeVisible()") for sid in ('D', 'P', 'Q', 'T', 'V', 'O'))
+        cases.extend((sid, "await expect(page.getByRole('main')).toBeVisible()")
+            for sid in ('D', 'P', 'Q', 'T', 'V', 'O', 'lots', 'priority'))
         cases.append(('M', "await page.getByRole('button', {name:'Save copy'}).click(); await page.reload()"))
         cases.append(('tools', "await page.getByText('Adjust', {exact:true}).click()"))
         cases.append(('F', "await page.getByText('Submit revision', {exact:true}).click(); "
@@ -290,6 +336,11 @@ export default function HomePage(){
   const [rejected, setRejected] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
   return <main>
+  <section aria-label="Pending"><article><b>K3</b> Lot K3</article><article>V8</article></section>
+  <section aria-label="Ready"><article>K3</article><article>V8</article></section>
+  <table><thead><tr><th>Lot</th><th>Priority</th></tr></thead><tbody>
+    <tr><td>K3</td><td>urgent</td></tr><tr><td>V8</td><td>urgent</td></tr></tbody></table>
+  <table><thead><tr><th>Lot</th><th>Priority</th></tr></thead><tbody><tr><td>A4</td><td>urgent</td></tr></tbody></table>
   <section aria-label="Dispatch"><ul>{['B9','A2'].map(id =>
     <li key={id} aria-label={'Parcel ' + id}>{id}</li>)}</ul></section>
   <div role="toolbar" aria-label="Editing"><button><span>Adjust</span></button></div>
@@ -343,6 +394,8 @@ export default function HomePage(){
             self.assertTrue(all(t['verified_source'] for t in good['tests'].values()))
             self.assertTrue(any('source scope' in key for key in good['tests']['cell mutation']['verified_source']))
             page.write_text(happy.replace('R:2"', 'R:tmp"').replace('R:4"', 'R:2"').replace('R:tmp"', 'R:4"')
+                .replace('<article><b>K3</b> Lot K3</article>', '<div><b>K3</b> Lot K3</div>')
+                .replace('<td>K3</td><td>urgent', '<td>K3</td><td>Urgent')
                 .replace("['B9','A2']", "['A2','B9']")
                 .replace('href="#first">42', 'href="#first">7')
                 .replace('Bin Z4 <b>3 available</b></button>', 'Bin Z4</button> <b>3 available</b>')
@@ -368,6 +421,8 @@ export default function HomePage(){
                 self.assertIn('aria', bad['tests'][sid+' mutation'], bad)
             self.assertIn('matched 2 elements', bad['errors'][bad['tests']['M mutation']['error']])
             self.assertIn('Expected record 1', bad['errors'][bad['tests']['O mutation']['error']])
+            self.assertIn('Expected visible article records in Pending', bad['errors'][bad['tests']['lots mutation']['error']])
+            self.assertIn('Expected urgent in row K3', bad['errors'][bad['tests']['priority mutation']['error']])
             self.assertIn('Expected visible record identities in source order',
                 bad['errors'][bad['tests']['dispatch-order mutation']['error']])
             self.assertIn('activate button Adjust inside toolbar', bad['errors'][bad['tests']['tools mutation']['error']])
@@ -385,8 +440,10 @@ export default function HomePage(){
             self.assertTrue(combined['tests']['M mutation']['passed'])
             self.assertIn('in the visible cell text', str(combined['errors']))
             page.write_text(happy.replace('<tr><td>X29</td>', '<tr><td>Y55</td><td>C</td></tr><tr><td>X29</td>')
+                .replace('<article><b>K3</b> Lot K3</article><article>V8</article>', '<article>V8</article><article>Lot K3</article>')
                 .replace("['B9','A2']", "['B9','A2','C3']"))
-            extra = acceptance.run(out, tree, 'extra', grep=r'\b(T|O) mutation')
-            self.assertEqual((extra['passed'], extra['total']), (0, 2), extra)
+            extra = acceptance.run(out, tree, 'extra', grep=r'\b(T|O|lots) mutation')
+            self.assertEqual((extra['passed'], extra['total']), (0, 3), extra)
+            self.assertIn('Expected visible article records in Pending', extra['errors'][extra['tests']['lots mutation']['error']])
             self.assertIn('Y55', str(extra['errors']))
             self.assertIn('Expected records ["Parcel B9","Parcel A2"]', str(extra['errors']))

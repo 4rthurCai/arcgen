@@ -72,6 +72,7 @@ FREE_BUILD_RULES = """Build the complete application with tools; do not stop unt
 2. Design schema.sql and seed.json. Seed the records already present at startup. Create UI prerequisites
    through their stated actions. Match the scope of each uniqueness rule to its source: an account-owned
    list may reference a shared entity. When multiple fields collide on submission, show the specified error.
+   Show validation feedback inside the edited section unless the source places it elsewhere.
    For a rejected edit preserve the stored values and the specified retry state. Reflect committed changes
    in every view that reads that record, including after a reload.
 3. Write the shared Layout and the entry page first, then one feature at a time: its backend routes (registered in

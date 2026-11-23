@@ -36,9 +36,14 @@ async function expectRecordSet(collection, recordsIn, identityIn, expected, {ord
     : 'Expected one visible identity per record in the source collection', ordered);
 }
 
-async function checkResultRows(page, {columns, rowIds}) {
+function tableWithColumns(page, columns) {
   let table = page.getByRole('table').or(page.getByRole('grid'));
   for (const name of columns) table = table.filter({has: named(page, ['columnheader', name])});
+  return table;
+}
+
+async function checkResultRows(page, {columns, rowIds}) {
+  const table = tableWithColumns(page, columns);
   const ids = rowIds.map(id => [id, textToken(id)]);
   return checkRecordSet(table, rowIds, async scope => {
     const observed = [];
@@ -59,6 +64,24 @@ async function checkResultRows(page, {columns, rowIds}) {
 
 async function checkOutcome(page, check) {
   if (check.rowIds) return checkResultRows(page, check);
+  if (check.rowId) {
+    const table = tableWithColumns(page, check.columns);
+    const row = table.getByRole('row').filter({has: page.getByText(textToken(check.rowId))});
+    await expect(row, 'Expected ' + check.value + ' in row ' + check.rowId).toContainText(textToken(check.value), {useInnerText: true});
+    return;
+  }
+  if (check.visibleOrder) {
+    const scope = named(page, check.scope);
+    const records = scope.getByRole(check.recordRole);
+    const ids = check.visibleOrder;
+    const message = 'Expected visible ' + check.recordRole + ' records in ' + check.scope[1] + ' in order ' + JSON.stringify(ids);
+    await expect(scope).toBeVisible();
+    await expect(records, message).toHaveCount(ids.length);
+    for (const [index, id] of ids.entries()) {
+      await expect(records.nth(index), message).toContainText(textToken(id), {useInnerText: true});
+    }
+    return;
+  }
   if (check.orderedIds) {
     const scope = named(page, check.scope);
     await expect(scope).toBeVisible();

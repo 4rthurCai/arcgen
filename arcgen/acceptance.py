@@ -160,7 +160,7 @@ def units(tree):
     return ([(tree.root, [tree.root])] if root.scenarios else []) + [u for c in root.children for u in split(c)]
 
 
-FORBIDDEN = (r'\b(?:require|fetch|eval)\s*\(|\.(?:request|evaluate|waitForTimeout|setTimeout)\b'
+FORBIDDEN = (r'\b(?:require|import|fetch|eval)\s*\(|\.(?:request|evaluate|waitForTimeout|setTimeout)\b'
     r'|test\.(?:skip|fixme|only|fail|setTimeout)\b')
 # 'SCN-1: name' fails coverage as 'SCN-1:' and costs a repair call (local Lite prestashop REQ-3.4).
 TITLE_PUNCTUATION = re.compile(r'''(\btest\s*\(\s*['"`][^\s'"`]+?)[:;,.]+(?=\s)''')
@@ -258,16 +258,17 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             text = re.sub(r'^```(?:typescript|ts)?\s*|\s*```$', '', text.strip())
             text = TITLE_PUNCTUATION.sub(r'\1', text)
             text = container_root(text)
-            imports = re.findall(r'\bfrom\s+[\'\"]([^\'\"]+)', text)
+            imports = re.findall(r'''\b(?:from\s+|import\s*)['"]([^'"]+)''', text)
             found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
             if found and attempt[0] == attempts and (kept := without_bypasses(text)):
                 # A second bypass loses only the offending tests, not the whole group (Lite REQ-3: 8 scenarios).
                 text, removed[:] = kept
                 found = []
-            if found or imports != ['../harness/acceptance_fixture.cjs']:
+            invalid_imports = set(imports) != {'../harness/acceptance_fixture.cjs'}
+            if found or invalid_imports:
                 raise ValueError('Use only the fixture import and real UI actions; no test bypasses or API shortcuts. '
                     + (f'Remove {found} (each test must finish within the default 10 s). ' if found else '')
-                    + (f"Imports must be exactly ['../harness/acceptance_fixture.cjs'], not {imports}." if imports != ['../harness/acceptance_fixture.cjs'] else ''))
+                    + (f"Import from '../harness/acceptance_fixture.cjs' only. Found {imports}." if invalid_imports else ''))
             def compile_source(body):
                 return source_locators.compile_test(body, entries, scenarios)
             try:
@@ -304,6 +305,13 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             listed_by_file[path.name] = titles
             return len(listed)
 
+        def split_scenarios(reason, hint=''):
+            middle = (len(ids) + 1) // 2
+            parts = {f'{group}.part{index}': one(unit, half, hint, index)
+                for index, half in enumerate((ids[:middle], ids[middle:]), 1)}
+            return {'scenarios': len(ids), 'listed': sum(part['listed'] for part in parts.values()),
+                'split_after': str(reason)[:300], 'parts': parts}
+
         owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
         try:
             # A unit that cannot be split retries a broken stream once instead of losing its tests (local Lite REQ-2).
@@ -312,12 +320,14 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 + scenario_checks.instructions({sid: outcomes[sid] for sid in ids if sid in outcomes})
                 + binding_hint,
                 f'acceptance:{group}', validate, attempts=attempts,
-                slow_retries=0 if assigned is not None or len(owners) > 1 else 1)
+                slow_retries=int(assigned is None and len(ids) == 1))
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except llm.CapacityError as error:
             suite(output).pop(path.name, None)
-            if assigned is not None or len(owners) < 2:
+            if assigned is not None or len(ids) < 2:
                 return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
+            if len(owners) == 1:
+                return split_scenarios(error)
             # Never resend an identical scope after a proxy limit: one smaller call per requirement.
             parts = {rid: one((rid, [rid])) for rid in owners}
             return {'scenarios': len(ids), 'listed': sum(part['listed'] for part in parts.values()),
@@ -328,14 +338,8 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             if assigned is None and len(ids) > 1 and isinstance(binding, source_locators.SourceBindingError):
                 # A broken shared helper can invalidate every test. Give each half one independent
                 # attempt, keeping the same source, bypass checks and Playwright listing rules.
-                middle = (len(ids) + 1) // 2
                 hint = '\nThe previous shared test code had an invalid locator: ' + str(binding)[:500]
-                parts = {}
-                for index, half in enumerate((ids[:middle], ids[middle:]), 1):
-                    part = f'{group}.part{index}'
-                    parts[part] = one(unit, half, hint, index)
-                return {'scenarios': len(ids), 'listed': sum(p['listed'] for p in parts.values()),
-                    'split_after': str(binding)[:300], 'parts': parts}
+                return split_scenarios(binding, hint)
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
     def logged(unit):

@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-22 submission 56. Compare the two 136/142 rail results on accuracy and cost.
+Replay the six failures on the submitted app. Check whether the agent catches the
+same defects with a weak authored test and accepts the corrected page. Reduce
+avoidable test-author retries without relaxing scenario coverage. No paid runs.
+
 2026-11-22 compare the 128/142 rail run against the same task at 136/142 and lower
 cost. Reproduce unnecessary repair work under the platform clock. Use the archived
 generated app and focused offline browser checks for shared failures. No paid runs.

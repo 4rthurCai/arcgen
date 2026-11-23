@@ -3006,3 +3006,59 @@ The final prompt texts reached the default free-mode builder and test writer, an
 all five shell tests passed. A separate entry-to-deployment check used scripted
 model replies, improved its independent scenario from 0/1 to 1/1, and verified the
 seeded API, both images and destination heading through the deployed application.
+
+## 2026-11-22 - Submission 56, record semantics and test generation cost
+
+The platform accepted 136/142 rail cases on c0f0ba6, up from 128/142 on e5ffb5b.
+Thirteen previous failures passed, including all seven shared order failures.
+Five other cases regressed and one failed both times. The score rose from 107.57
+to 114.48, runtime fell from 213m46s to 183m16s, and tokens fell from 60.117M
+to 53.401M. Cost rose from 8.7431 to 9.1365 CNY. The compared cirno run also
+passed 136/142 and scored 122.37 at 4.6924 CNY.
+[Submission 56](https://arc-bench.com/runs/1396002df1b5),
+[previous submission](https://arc-bench.com/runs/f57af8600f9e),
+[cirno](https://arc-bench.com/runs/88764e978e2a).
+
+Rebuilt the submitted sources on the matching template. On the six frozen public
+browser cases the archived app failed 6/6. Four cases saw an empty collection:
+the named region displayed the correct services inside list items, and supplied
+zero articles. Wrapping each existing list item's contents in an article took
+those cases from 0/4 to 4/4, including both activations of all three sort controls.
+The fifth case found the target row and read a capitalized status. The sixth
+found the form still editable, with the rejection message outside the edited
+region. Keeping the stored status spelling and placing the error in the edited
+section took the corrected archive to 6/6 on the same cases with a fresh database.
+These were local controls on a fixed application.
+
+Added source-derived browser observations for explicitly ordered, visibly
+identified records of a declared role, and a named field value in a specifically
+identified table row. The build and test writer receive the same observations.
+Four deliberately weak tests found both identifiers anywhere in the collection.
+The previous fixture passed all four on the broken app. The new fixture failed
+all four there and passed all four on the article-only correction. The same new
+checks passed 4/4 on the independent e5ffb5b app whose transfer scenarios had
+already passed on the platform. A weak history
+test also failed on the capitalized status and passed after correction. Form
+feedback placement is build guidance. The source does not always prescribe a
+location for a message. Synthetic tests exercise other collections, unrelated
+tables, repeated identifiers in one record and a changed order. A source-only
+scan found no matches for the new assertions on the six local Lite packs.
+
+The run reported 442,606 acceptance output tokens, including 346,889 reasoning
+tokens, versus 357,138 and 268,605 previously. At the agent's rates the reported
+acceptance usage costs about 4.13 CNY versus 3.43 CNY. Seven acceptance calls had
+no reported usage. The suite listed 129/142 scenarios; the previous suite listed
+142. Repair finished with 128/129 listed self-tests passing. Repeated imports
+from the permitted fixture could reject a valid file. Validation now accepts
+multiple imports from that fixture and still requires the assigned titles to
+list in Playwright. When the proxy interrupts a single requirement with multiple
+scenarios, each half gets one smaller attempt. A scripted interruption of five
+scenarios kept three executable tests after Playwright listing and rejected the
+other two on a disallowed import. Live cost and next-run accuracy remain unmeasured.
+
+The offline suite passed all 280 tests in 246.9 s on Node 24 and Chromium.
+All 16 test authoring, coverage and import tests passed again on the final import
+validator. The release candidate ran through the normal compiler entry with
+scripted model replies, repaired its independent example from 0/1 to 1/1, and
+passed deploy.sh, seeded API, image decoding and browser navigation checks.
+No paid model call or platform rerun was launched.

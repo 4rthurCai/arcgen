@@ -96,6 +96,59 @@ def _ordered_records(then, refs, node, tree):
     return [{'scope': list(scopes.pop()), 'recordRole': role, 'nameParts': parts, 'orderedIds': ids}]
 
 
+def _row_value(when, then, description):
+    """A named row and the table's headers disambiguate a literal field value from surrounding prose."""
+    match = re.fullmatch(r'([^;.!?]+?) (?:column headers|headers|columns) (?:appear|are visible|are displayed)'
+        r'(?:, and|[.;])\s+([\w-]+) has ([\w-]+) ([\w-]+)\.?', then, re.I)
+    if not match:
+        return []
+    headers, identity, value, field = match.groups()
+    columns = re.split(r',\s*(?:and\s+)?|\s+and\s+', headers)
+    columns = [column.strip('"“”') for column in columns]
+    named_columns = set(QUOTED.findall(description))
+    if (len(columns) < 2 or not set(columns) <= named_columns
+            or field.casefold() not in {header.casefold() for header in columns}
+            or not any(c.isdigit() for c in identity) or not any(c.isalpha() for c in identity)
+            or not re.fullmatch(r'(?:Inspect|Examine|View) [^.;!?]*\b' + re.escape(identity) + r' row\.?', when, re.I)
+            or value.casefold() in {'no', 'a', 'an', 'some', 'any', 'its', 'one', 'the', 'unchanged', 'unknown'}
+            or not re.search(r'(?<!\w)' + re.escape(value) + r'(?!\w)', description)):
+        return []
+    return [{'columns': columns, 'rowId': identity, 'value': value}]
+
+
+def _visible_record_order(when, then, description, declared):
+    """Only bind a complete sequence when the source gives the collection, record role and visible IDs."""
+    record_roles = {role.lower() for role in re.findall(r'\beach (?:[\w-]+ ){0,3}(article|listitem|option) '
+        r'(?:exposes|shows|displays) its [^.;\n]+? as independently identifiable visible text\b', description, re.I)}
+    scopes = {(role, name) for name, role in declared if role in {'region', 'list', 'group', 'listbox'}}
+    if len(record_roles) != 1 or len(scopes) != 1:
+        return []
+    role, name = scopes.pop()
+    # "then" can separate identifiers as well as actions. Ignore it only inside an ID sequence.
+    ident = r'(?=[\w-]*\d)(?=[\w-]*[^\W\d_])[\w-]+'
+    seq = rf'{ident}(?: then {ident})+'
+    state = re.sub(seq, 'IDS', then, flags=re.I)
+    if LEAVES_STATE.search(state) or re.search(r'\b(?:if|unless|optional\w*|either|may|might|or)\b', state, re.I):
+        return []
+    collection = re.escape(name)
+    direct = re.search(rf'(?:^|[.;]\s*)(?:The )?"?{collection}"? (?:shows|contains|displays) exactly '
+        rf'({seq})(?=\s+by\b|, excluding\b|[.;]|$)', then, re.I)
+    if direct:
+        ids = re.split(' then ', direct[1], flags=re.I)
+    else:
+        # Two activations may have opposite orders. Only the final observation belongs after the test.
+        toggle = re.fullmatch(rf'The first order is ({seq}); the second is ({seq}), retaining '
+            r'(both|all) [\w-]+\.', then, re.I)
+        if not toggle or not re.search(rf'\b(?:within|inside) (?:the )?"?{collection}"?(?=[,.;]|$)', when, re.I):
+            return []
+        ids = re.split(' then ', toggle[2], flags=re.I)
+        if sorted(ids) != sorted(re.split(' then ', toggle[1], flags=re.I)) or (toggle[3].lower() == 'both' and len(ids) != 2):
+            return []
+    if len(ids) != len(set(ids)):
+        return []
+    return [{'scope': [role, name], 'recordRole': record_roles.pop(), 'visibleOrder': ids}]
+
+
 def _contains_tokens(literal, fragment):
     """Allow abbreviated labels in a scenario only if its values occur in order in the quoted example."""
     tokens = WORDS.findall(literal.casefold())
@@ -267,9 +320,11 @@ def from_tree(tree):
             when, then = step.get('when', ''), step.get('then', '')
             checks = _messages(when, then, node.text, declared) if len(steps) == 1 else []
             checks.extend(_landmark_actions(steps, node.text, declared))
+            checks.extend(_visible_record_order(when, then, node.text, declared))
             if then and not LEAVES_STATE.search(then):
                 checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
                 checks.extend(_result_rows(then, node.text))
+                checks.extend(_row_value(when, then, node.text))
                 checks.extend(_ordered_records(then, steps[-1].get('references') or [], node, tree))
             if requires_reload(steps):
                 checks.append({'reload': True})

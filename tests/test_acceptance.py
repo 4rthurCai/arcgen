@@ -176,6 +176,39 @@ class CoverageTest(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_capacity_split_keeps_valid_half_with_multiple_fixture_imports(self):
+        ids = ['A-1', 'A-2', 'A-3', 'A-4', 'A-5']
+        tree = Tree('R', {'R': Requirement('R', 'Items', '', None, scenarios=[{'id': sid} for sid in ids])})
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            harness = out / '.arcgen/harness'
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (harness / 'node_modules').symlink_to(Path(existing).resolve() / 'node_modules', target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            calls = []
+            def respond(messages, label, **options):
+                calls.append(label)
+                self.assertEqual(options['slow_retries'], 0)
+                if '.part' not in label:
+                    raise llm.CapacityError('interrupted')
+                second = '.part2' in label
+                code = ("import {test} from '../harness/acceptance_fixture.cjs';\n"
+                    "import {expect} from '../harness/acceptance_fixture.cjs';\n")
+                if second:
+                    code += "import 'node:fs';\nimport {join} from 'node:path';\n"
+                for sid in ids[3:] if second else ids[:3]:
+                    code += f"test('{sid} visit', async ({{page}}) => {{ await expect(page.getByRole('main')).toBeVisible(); }});\n"
+                return SimpleNamespace(message=SimpleNamespace(content=code), finish_reason='stop')
+            with patch.object(llm, '_complete', side_effect=respond):
+                report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}))
+            self.assertEqual(calls, ['acceptance:R #1', 'acceptance:R.part1 #1', 'acceptance:R.part2 #1'])
+            self.assertEqual((report['listed'], report['scenarios']), (3, 5), report)
+            self.assertIn('node:fs', report['groups']['R']['parts']['R.part2']['dropped'])
+            self.assertIn('node:path', report['groups']['R']['parts']['R.part2']['dropped'])
+            self.assertEqual(list(acceptance.suite(out)), ['R~1.spec.ts'])
+
     def test_invalid_shared_locator_recovers_each_half_independently(self):
         ids = [f'FLOW-{n}' for n in range(8)]
         tree = Tree('R', {'R': Requirement('R', 'Items', '"Save"(role=button)', None,
@@ -251,10 +284,11 @@ class UnitTest(unittest.TestCase):
         self.assertEqual((report['scenarios'], report['listed']), (16, 16))
         self.assertEqual(sorted(report['groups']['BIG.0..BIG.1']['parts']), ['BIG.0', 'BIG.1'])
         self.assertEqual(calls.call_count, 8)  # 4 units, 2 of them split into 2 single-requirement calls
-        # A unit that can still be split shrinks after a broken stream; a single requirement retries it once.
+        # A unit can shrink by owner or by scenario. Only a single unsplit scenario retries in place.
         retries = {call.args[2]: call.kwargs.get('slow_retries') for call in calls.call_args_list}
         self.assertEqual(retries['acceptance:BIG.0..BIG.1'], 0)
-        self.assertEqual(retries['acceptance:BIG.0'], 1)
+        self.assertEqual(retries['acceptance:BIG.0'], 0)
+        self.assertEqual(retries['acceptance:SMALL'], 1)
 
 
 class AcceptanceFixtureTest(unittest.TestCase):
