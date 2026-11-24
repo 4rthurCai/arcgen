@@ -3283,3 +3283,20 @@ All four browse tests passed separately with the final scope syntax. A
 scripted release rehearsal used the normal compiler entry, repaired its
 example from 0/1 to 1/1 and passed deployment, seeded API, image and browser
 checks. No paid model generation or platform evaluation was launched.
+
+## 2026-11-24 - Stack Overflow platform result for ea9aa07
+
+The run list identifies agent-ea9aa07.zip and 62 passing tests, with 48 of
+52 features implemented. The dashboard shows 92.5% tests, 92.3% features
+and a score of 104.25. The previous 0a300e1 run also passed 62/67 with
+48/52 features and scored 103.77. Tokens fell from 55,432,602 to
+45,231,190 (-18.4%) and cost from 7.8834 to 7.5289 CNY (-4.5%).
+Elapsed time rose from 415m21s to 455m24s (+40m03s).
+[ea9aa07 run](https://arc-bench.com/runs/a0baa1da0dec)
+and [0a300e1 run](https://arc-bench.com/runs/906a968d5b09).
+
+The current authenticated run detail returned an empty test list for both
+runs. The new run reports four failed tests in aggregate, while the dashboard
+denominator is 67. The current application's archive was unavailable during
+this comparison. Whether the two targeted scenarios recovered or different
+failures offset gains remains unverified. No new paid run was started.
