@@ -3300,3 +3300,21 @@ runs. The new run reports four failed tests in aggregate, while the dashboard
 denominator is 67. The current application's archive was unavailable during
 this comparison. Whether the two targeted scenarios recovered or different
 failures offset gains remains unverified. No new paid run was started.
+
+On reconnecting to submission64, the Test Results panel showed 62/66 and
+93.9%, alongside the competition dashboard's 62/67 and 92.5%. The run API
+still returned zero individual test records. The workspace file viewer
+returned 57 application source and build files. Rebuilding produced the
+same JavaScript and CSS asset names as the submitted deployment.
+
+A fresh database and the archived public suite reproduced 62/66 locally.
+Against the previous run's recorded titles, the search suggestions (6.3),
+reputation navigation (7.1) and activity navigation (7.4) passed this time.
+The published question (3.2) still failed on visible text beginning with
+"Viewed". Its caption and value are separate sibling spans, a layout the
+release's JSX caption check does not cover. Three previously passing cases
+failed in this replay. After saving the public identity (2.4), the edit
+action was unavailable on reopening. The activity view truncated the posted
+answer (4.1) at 120 characters. Reapplying the saved filter (6.5) could not
+locate its action inside the required collection. These titles are from the
+offline run. No model generation was needed.
