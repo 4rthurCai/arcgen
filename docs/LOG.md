@@ -3213,3 +3213,23 @@ returned the saved result. An earlier rehearsal caught a video-context close
 timeout in the browser preflight. The final rehearsal passed using an explicit
 context. All six archive packaging tests passed. This round changes local
 evaluation tooling and includes the pending .gitignore entry.
+
+## 2026-11-23 - Sheet held-out result
+
+The frozen 0a300e1 compiler generated Sheet from the upstream requirements
+and screenshots. The 4ea079a official suite ran once against the frozen
+deployment and passed 60/100 (60.0%). The scored archive's SHA-256 matched
+the pre-grading record. The compiler listed 92 of the 100 source scenarios
+in its own suite and passed 88/92. Repair ended at 150 steps.
+
+The generation report recorded 5,247 seconds and 310 model calls with zero
+failures in the completed run. Input was 33,396,776 tokens including
+32,752,256 cached. Output was 496,112 tokens, for 33,892,888 tokens total.
+At the project's token rates this is an estimated 6.57 CNY. The upstream
+suite took 438.8 seconds. Elapsed wall time from the generation start marker
+to result.json was 5,695 seconds (1 h 34 min 55 s), including deployment.
+
+An earlier routing failure was archived separately. It recorded 33 failed
+model calls, zero tokens and no grading attempt. The completed run used
+deepseek-flash. Only aggregate evaluation data was recorded. GitHub remains
+reserved. Local result: outputs/sheet-holdout/result.json.
