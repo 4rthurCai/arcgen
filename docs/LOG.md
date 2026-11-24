@@ -3318,3 +3318,14 @@ action was unavailable on reopening. The activity view truncated the posted
 answer (4.1) at 120 characters. Reapplying the saved filter (6.5) could not
 locate its action inside the required collection. These titles are from the
 offline run. No model generation was needed.
+
+### 2026-11-24 - Saved the Sheet and GitHub evaluation checkout
+
+The local checkout at `benchmarks/holdouts/upstream` pins
+`code-philia/arc-bench` at `4ea079aba16900d122b2eb1396eec573fc542f18`.
+Both tasks are under `arc-bench/` in that checkout. It has its own Git
+objects, so clearing temporary clones or generated outputs leaves it usable.
+Offline verification matched all 35 Sheet files, 76 GitHub files and 9
+upstream root files against their committed blobs. A portable copy of those
+120 files is in `benchmarks/holdouts/sheet-github-4ea079aba169.tar.gz`.
+The archive contents and file modes were also verified. No evaluation ran.

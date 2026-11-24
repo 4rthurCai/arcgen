@@ -9,5 +9,6 @@ outputs/
 dist/
 benchmarks/formal/
 benchmarks/lite/
+benchmarks/holdouts/
 *.pdf
 .playwright-mcp/
