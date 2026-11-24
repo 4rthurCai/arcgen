@@ -20,7 +20,9 @@ ROLES = {"alert", "article", "banner", "button", "cell", "checkbox", "columnhead
     "status", "switch", "tab", "table", "tablist", "tabpanel", "textbox", "tree", "treeitem"}
 SYNTAX = ("one step per line: goto /path | click <role> <name> | fill <label> = <value> | fill <role|placeholder> "
     "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | "
-    "observe <role|text|label> <name> | expect <role|text|label> <name>")
+    "observe <role|text|label> <name> | expect <role|text|label> <name>. Prefix a locator step with "
+    "within <role> [exact name] :: to use its source-defined container, e.g. within banner :: click link Home")
+SCOPE_PREFIX = re.compile(r"""([a-z]+)(?:\s+("[^"]*"|'[^']*'|[^"'\s].*?))?\s+::\s+(.+)""")
 
 
 def _name(text: str) -> str:
@@ -41,6 +43,19 @@ def parse(steps: str) -> list[dict]:
     for line in [line.strip() for line in str(steps).splitlines() if line.strip()]:
         op, _, rest = line.partition(" ")
         op = op.lower()
+        scope = None
+        if op == 'within':
+            match = SCOPE_PREFIX.fullmatch(rest.strip())
+            if not match:
+                raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
+            role, name, action = match.groups()
+            op, _, rest = action.strip().partition(' ')
+            op = op.lower()
+            if role not in ROLES or op not in {'click', 'check', 'expect', 'observe', 'fill', 'select'}:
+                raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
+            scope = {'role': role}
+            if name is not None:
+                scope['name'] = _name(name)
         if op in {"goto", "press"} and rest.strip():
             parsed.append({"line": line, "op": op, "value": rest.strip()})
         elif op in {"fill", "select"} and " = " in rest:
@@ -52,6 +67,8 @@ def parse(steps: str) -> list[dict]:
             parsed.append({"line": line, "op": op, "by": by, "name": name})
         else:
             raise ValueError(f"Cannot read step {line!r}; {SYNTAX}")
+        if scope:
+            parsed[-1]['scope'] = scope
     if not parsed or len(parsed) > MAX_STEPS:
         raise ValueError(f"Send 1-{MAX_STEPS} steps; {SYNTAX}")
     return parsed

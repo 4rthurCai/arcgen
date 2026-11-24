@@ -23,6 +23,9 @@ OWNER = re.compile(locators.CALL.pattern + CHAIN)
 OWNER_ID = re.compile(ROLE.pattern + CHAIN)
 PREVIOUS_CLICK = re.compile(locators.CALL.pattern + CLICK)
 PREVIOUS_ID = re.compile(ROLE.pattern + CLICK)
+VISIBLE_BEFORE_CLICK = r'\s*\)\s*\.toBeVisible\(\s*\)\s*;?\s*await\s+page\s*\.\s*$'
+VISIBLE_ROLE = re.compile(locators.CALL.pattern + VISIBLE_BEFORE_CLICK)
+VISIBLE_ID = re.compile(ROLE.pattern + VISIBLE_BEFORE_CLICK)
 
 
 def scenario_spellings(tree):
@@ -31,7 +34,7 @@ def scenario_spellings(tree):
         for node in tree.nodes.values() for s in node.scenarios if 'id' in s}
 
 
-def compile_test(text, entries, scenarios):
+def compile_test(text, entries, scenarios, outcomes=None):
     """Resolve ambiguous legacy calls from a named owner or source scenario. Shared helpers must bind explicitly."""
     ordinary = {}
     for cid, p in entries.items():
@@ -40,9 +43,9 @@ def compile_test(text, entries, scenarios):
     # Helpers declared between tests have no owning scenario.
     blocks = [(m.start(), TEST_TITLE.match(text, m.start())) for m in re.finditer(r'^(?=[^\s})])', text, re.M)]
 
-    def source_at(position):
-        block = next((title for pos, title in reversed(blocks) if pos <= position), None)
-        return scenarios.get(block[1], '') if block else ''
+    def scenario_at(position):
+        title = next((title for pos, title in reversed(blocks) if pos <= position), None)
+        return title[1] if title else None
 
     def entry(cid):
         if cid not in entries:
@@ -56,7 +59,24 @@ def compile_test(text, entries, scenarios):
             raise SourceBindingError(f'{cid} is literal text; use sourceText({cid!r}).')
         return f'getByRole({json.dumps(p["role"])}, {{name: {json.dumps(p["name"])}, exact: true}})'
 
-    def marked(call, cid, site):
+    def marked(call, cid, match):
+        site = match.start()
+        # A test can check that the required landmark is visible, then lose the
+        # scope by clicking from page. Preserve it when both sources identify it.
+        p = entries[cid]
+        placements = outcomes.get(scenario_at(site), ()) if outcomes else ()
+        if placements and not p.get('scope') and re.match(r'\s*\.click\(\s*\)', text[match.end():]):
+            prefix = text[max(0, site-500):site].rstrip().removesuffix('.') + '.'
+            owner = None
+            if (prior := VISIBLE_ROLE.search(prefix)) and re.search(r'\bexpect\(\s*page\.$', prefix[:prior.start()]):
+                owner = (prior[2], locators._literal(prior))
+            elif (prior := VISIBLE_ID.search(prefix)) and re.search(r'\bexpect\(\s*page$', prefix[:prior.start()]):
+                parent = entry(prior[2])
+                if 'scope' not in parent:
+                    owner = (parent.get('role'), parent['name'])
+            if owner and any((c.get('actionScope'), c.get('scopeName')) == owner
+                    and c.get('control') == [p['role'], p['name']] for c in placements):
+                call = f'getByRole({json.dumps(owner[0])}, {{name: {json.dumps(owner[1])}, exact: true}}).' + call
         # A site identifies this immutable test action even if the test fails on a later step.
         label = f'arc-source {site} {cid} {entries[cid]["role"]} {entries[cid]["name"]}'
         return call + f'.describe({json.dumps(label)})'
@@ -97,13 +117,13 @@ def compile_test(text, entries, scenarios):
         elif local := context_name(m.start(), role, choices):
             cid = choices[local]
         else:
-            source = source_at(m.start())
+            source = scenarios.get(scenario_at(m.start()), '')
             names = [n for n in choices if re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', source)]
             if len(names) != 1:
                 raise SourceBindingError(f'Ambiguous {role} {name!r}. Select the source ID for its location and use '
                     f'page.bySource("ID") or locator.bySource("ID"): {choices}. Use page.bySource for a scoped ID.')
             cid = choices[names[0]]
-        return marked(role_call(cid), cid, m.start())
+        return marked(role_call(cid), cid, m)
 
     def replace_id(m):
         cid = m[2]
@@ -126,12 +146,12 @@ def compile_test(text, entries, scenarios):
                 owner = entries[cid]['scope']
         if owner:
             call = role_call(owner) + '.' + call
-        return '.' + marked(call, cid, m.start())
+        return '.' + marked(call, cid, m)
 
     def literal_text(m):
         # Restore outer brackets only with independent scenario evidence. A bare code can be valid elsewhere.
         written = m[2]
-        source = source_at(m.start())
+        source = scenarios.get(scenario_at(m.start()), '')
         if not source or written in {p['name'] for p in entries.values()}:
             return m[0]
         candidates = {p['name'] for p in entries.values() if 'role' not in p and

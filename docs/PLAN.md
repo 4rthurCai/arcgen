@@ -2,6 +2,13 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-24 Stack Overflow 62/67. Replay the published-question failure and
+the three newly failing scenarios on the submitted application. Compare
+the observations with the requirements and the agent's own test evidence.
+Check shared login controls against their required scope. Validate any
+general correction on defective and working pages offline. Keep 0a300e1
+as the measured baseline and leave paid evaluations with the user.
+
 2026-11-23 held-out evaluation. Prepare the local launcher now. The user will
 start one fresh Sheet generation in the evening (China time) using the
 frozen 0a300e1 release and the local school gateway. Supply only the upstream

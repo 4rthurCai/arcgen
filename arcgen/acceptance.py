@@ -54,6 +54,8 @@ getByRole('navigation', {name})), never .first()/.nth(). Where the source allows
 else. A value a Then names is getByText(value, {exact:true}) inside its region. A named area without a role marker ("Order
 list appears") is getByRole('region', {name}) (navigation for navigations). A status named as a count/score/
 votes/reputation/total holds only its number: assert it with toHaveText(/^-?\\d+$/) or the exact number.
+On a page with labelled data, also check the visible caption shown for that value in the referenced UI.
+Use its stable wording with the scenario's current value. A check of the accessible name alone misses the caption.
 A message the source describes without quoting it ("an empty-list message", "a missing-title alert") is
 asserted by all of the description's own words in order (/empty/i, /missing.*title/i), numbers as digits
 (/at least 8 characters/i), never by wording an app might choose.
@@ -62,6 +64,8 @@ step on page entry, wait for either allowed action to appear before choosing the
 status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).
+When a flow moves through several views, check each view's offered actions in their named container
+while that view is open. Use an actionable locator for a record that the source makes selectable.
 Explicit requirement role/name markers take priority over screenshot decoration. A role the source gives one
 instance of a kind of element (a label chip "urgent"(role=button)) locates every instance of that kind; a tag or category label on records is a button or link with exactly that
 name in every record showing it. Do not copy decorative
@@ -274,7 +278,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                     + (f'Remove {found} (each test must finish within the default 10 s). ' if found else '')
                     + (f"Import from '../harness/acceptance_fixture.cjs' only. Found {imports}." if invalid_imports else ''))
             def compile_source(body):
-                return source_locators.compile_test(body, entries, scenarios)
+                return source_locators.compile_test(body, entries, scenarios, outcomes)
             try:
                 text = compile_source(text)
             except ValueError:

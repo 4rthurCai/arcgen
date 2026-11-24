@@ -360,13 +360,30 @@ ACTION_INSIDE = re.compile(ACTION_TARGET + CONTROL_ROLE + r'\s+(?:in|inside|with
 ACTION_COMPOUND = re.compile(ACTION_TARGET + LANDMARK + r'\s+' + CONTROL_ROLE + ACTION_END, re.I)
 
 
-def _landmark_actions(steps, description, declared):
+NAMED_ACTION = re.compile(r'(?:^|[,;]\s*|\b(?:and|then)\s+)(?:click|activate|tap)\s+(?:the\s+)?'
+    r'([^,;.\n]+?)\s+(?:in|inside|within)\s+(?:the\s+)?([^,;.\n]+?)\.?$', re.I)
+
+
+def _landmark_actions(steps, description, declared, owners):
     """A source action names both a control and its enclosing accessibility role."""
     checks = []
     for step in steps:
         when = next((str(v).strip() for k, v in step.items() if k.lower() == 'when'), '')
         if re.search(r'\b(?:if|unless|optional\w*|instead|or)\b', QUOTED.sub('LABEL', when), re.I):
             continue
+        # The scenario can name a landmark declared in another requirement. Bind
+        # the click only when this requirement also places that exact control there.
+        named_action = NAMED_ACTION.search(when) if not re.search(r'\b(?:not|never|without)\b', when, re.I) else None
+        if named_action:
+            name, area = (part.strip('"“”') for part in named_action.groups())
+            placement = (r'\s+(?:in|inside|within)\s+(?:the\s+)?["“]?' + re.escape(area)
+                + r'["”]?(?=\s*(?:[.,;]|$)|\s+(?:to|and)\b)')
+            roles = {m[2].lower() for m in contract.PAIR.finditer(description) if m[1] == name
+                and re.fullmatch(CONTROL_ROLE, m[2], re.I) and re.match(placement, description[m.end():], re.I)}
+            if len(roles) == 1 and len(owners.get(area, ())) == 1:
+                check = {'actionScope': next(iter(owners[area])), 'scopeName': area, 'control': [roles.pop(), name]}
+                if check not in checks:
+                    checks.append(check)
         # Intermediate menus may disappear on navigation. The action and outcome must
         # both place the same entry there before we require evidence from that click.
         menu = re.search(r'\b(?:inspect|open|expand) (?:the |a )?menu,? (?:then |and )'
@@ -399,6 +416,11 @@ def _landmark_actions(steps, description, declared):
 def from_tree(tree):
     result = {}
     tables = _table_headers(tree)
+    owners = {}
+    for node in tree.nodes.values():
+        for name, role in contract.PAIR.findall(node.text):
+            if role.lower() in {'navigation', 'region', 'toolbar', 'dialog', 'menu', 'form', 'group'}:
+                owners.setdefault(name, set()).add(role.lower())
     for node in tree.nodes.values():
         declared = {(name, role.lower()) for name, role in contract.PAIR.findall(node.text)}
         for scenario in node.scenarios:
@@ -408,7 +430,7 @@ def from_tree(tree):
             step = {k.lower(): ' '.join(str(v).split()) for k, v in steps[-1].items() if k.lower() in ('when', 'then')}
             when, then = step.get('when', ''), step.get('then', '')
             checks = _messages(when, then, node.text, declared) if len(steps) == 1 else []
-            checks.extend(_landmark_actions(steps, node.text, declared))
+            checks.extend(_landmark_actions(steps, node.text, declared, owners))
             checks.extend(_visible_record_order(when, then, node.text, declared))
             if then and not LEAVES_STATE.search(then):
                 checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
@@ -428,8 +450,8 @@ def from_tree(tree):
 def instructions(checks):
     if not checks:
         return ''
-    placement = (' An actionScope is the enclosing accessibility role. Put the control in the landmark '
-        'with its related controls and activate it there.'
+    placement = (' An actionScope is the enclosing accessibility role. A scopeName selects that exact '
+        'landmark. Locate it first and click its child, even when another landmark offers the same action.'
         if any(c.get('actionScope') for group in checks.values() for c in group) else '')
     return ('\nAdditional browser checks derived from the listed scenarios. Apply each at the step and '
             'within the scope described by its source.' + placement + '\n' + json.dumps(checks, ensure_ascii=False))

@@ -139,7 +139,8 @@ function activates(action, key) {
 }
 
 function scopeEvidence(check) {
-  return 'Source action: activate ' + (check.entry || check.control.join(' ')) + ' inside ' + check.actionScope;
+  return 'Source action: activate ' + (check.entry || check.control.join(' ')) + ' inside ' + check.actionScope
+    + (check.scopeName ? ' "' + check.scopeName + '"' : '');
 }
 
 async function watchLandmarkActions(page, checks, use, verified, beforeAction) {
@@ -151,7 +152,7 @@ async function watchLandmarkActions(page, checks, use, verified, beforeAction) {
     const ancestors = locator.locator('xpath=ancestor-or-self::*');
     const matches = [];
     for (const check of checks) {
-      const owner = page.getByRole(check.actionScope);
+      const owner = check.scopeName ? named(page, [check.actionScope, check.scopeName]) : page.getByRole(check.actionScope);
       const scoped = check.entry
         ? ['button', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio'].map(role => named(owner, [role, check.entry]))
             .reduce((all, item) => all.or(item))

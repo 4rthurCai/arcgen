@@ -181,6 +181,35 @@ class SourceCopyTest(unittest.TestCase):
             'placed':[{'actionScope':'navigation','control':['link','Work list']}],
             'explicit':[{'actionScope':'toolbar','control':['button','Tools']}]})
 
+    def test_named_action_requires_its_source_placement_and_unambiguous_owner(self):
+        node = Requirement('N', 'Review', 'Select "Archive"(role=button) in Review tools to finish.', None)
+        owner = Requirement('R', 'Toolbars', 'The "Review tools"(role=toolbar) stays visible.', None)
+        tree = Tree('R', {'R':owner, 'N':node})
+        node.scenarios = [{'id':'A','steps':[{'When':'Open the record and click Archive in Review tools.'}]}]
+        self.assertEqual(scenario_checks.from_tree(tree)['A'],
+            [{'actionScope':'toolbar', 'scopeName':'Review tools', 'control':['button','Archive']}])
+        owner.text += ' "Review tools"(role=region) lists the tools.'
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+        owner.text = '"Review tools"(role=toolbar).'
+        node.text = 'Select "Archive"(role=button) in Review tools settings to finish.'
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+
+    def test_checked_landmark_scopes_only_its_immediately_following_source_click(self):
+        entries = {'P': {'name':'Review tools','role':'toolbar'}, 'C': {'name':'Archive','role':'button'}}
+        outcomes = {'A':[{'actionScope':'toolbar','scopeName':'Review tools','control':['button','Archive']}]}
+        check = "  await expect(page.bySource('P')).toBeVisible();\n"
+        click = "  await page.getByRole('button', {name:'Archive'}).click();\n"
+        chained = 'getByRole("toolbar", {name: "Review tools", exact: true}).getByRole("button"'
+        def compile_body(body, sid='A'):
+            return source_locators.compile_test("test('" + sid + " review', async ({page}) => {\n" + body + "});",
+                entries, {}, outcomes)
+        self.assertIn(chained, compile_body(check + click))
+        self.assertIn(chained, compile_body(check.replace("bySource('P')", "getByRole('toolbar', {name:'Review tools'})")
+            + click.replace("getByRole('button', {name:'Archive'})", "bySource('C')")))
+        self.assertNotIn(chained, compile_body(check + click, 'B'))
+        self.assertNotIn(chained, compile_body(check + '  await otherStep();\n' + click))
+        self.assertNotIn(chained, compile_body(check + click.replace('page.', 'other.')))
+
     def test_scenario_outcomes_keep_scope_format_and_query_order(self):
         checks = scenario_checks.from_tree(outcome_source())
         self.assertEqual(checks['D'], [{'scope': ['dialog', 'Help'], 'child': [role, 'Guide']} for role in ('img', 'heading')])

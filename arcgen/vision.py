@@ -3,6 +3,7 @@
 import base64
 import io
 import json
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -12,7 +13,7 @@ from arcgen.config import VISION_MODEL
 from arcgen.parallel import parallel_map
 
 PROMPT = """Describe this web page screenshot as evidence for rebuilding its UI.
-Return {"layout": "...", "page_heading": "...", "elements": ["..."], "style": "..."}.
+Return {"layout": "...", "page_heading": "...", "elements": ["..."], "style": "...", "readout_groups": []}.
 page_heading: transcribe the visible primary heading of the main content exactly, or use null if absent or unclear.
 On a record detail page transcribe the record title. Do not infer it from the filename, breadcrumb or navigation.
 layout: regions (header, navigation, sidebar, main, footer) and their arrangement.
@@ -21,6 +22,8 @@ including capitalization and punctuation, and name the control type: text input,
 input, dropdown, radio group (with options), checkbox, button, link, tab, heading, label,
 table (with column headers), list, card, image, icon. Mention placeholders you can read.
 style: colors, typography, spacing, notable visual treatment.
+readout_groups: for adjacent labelled data values in one row or panel, list their visible captions in order,
+without the example values. Keep spelling and punctuation. Omit groups with unclear captions.
 Write in English but keep quoted UI text in its original language. Do not guess unreadable text."""
 
 
@@ -56,6 +59,22 @@ def describe(directory: Path, references: list[str], cache: Path) -> dict:
     return known
 
 
+def caption_groups(item):
+    groups = item.get('readout_groups')
+    if not isinstance(groups, list):
+        # Older transcriptions sometimes quote adjacent caption/value examples on one line.
+        groups = []
+        for line in item.get('elements') or []:
+            if not isinstance(line, str) or not re.match(r'^\s*(?:metadata|metrics|statistics|readouts)\s*:', line, re.I):
+                continue
+            examples = re.findall(r"""(["'])([^"'\n]+)\1""", line)
+            captions = [re.fullmatch(r'([^\d]+?)\s+\d.*', text) for _, text in examples]
+            if len(captions) >= 3 and all(captions):
+                groups.append([match[1].strip() for match in captions])
+    return [group for group in groups if isinstance(group, list) and 3 <= len(group) <= 12
+        and all(isinstance(c, str) and 0 < len(c.strip()) <= 64 for c in group) and len(set(group)) == len(group)]
+
+
 def summary(descriptions: dict, references) -> str:
     parts = []
     for reference in references:
@@ -65,5 +84,6 @@ def summary(descriptions: dict, references) -> str:
             heading = f"\nVisible main heading: {title}" if isinstance(title, str) and title.strip() else ''
             parts.append(f"[{reference}]\nLayout: {item.get('layout', '')}{heading}\nElements:\n"
                 + "\n".join(f"- {element}" for element in item.get("elements", []))
+                + ''.join('\nVisible data captions: ' + ' | '.join(group) for group in caption_groups(item))
                 + f"\nStyle: {item.get('style', '')}")
     return "\n\n".join(parts)

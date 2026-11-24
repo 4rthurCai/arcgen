@@ -13,6 +13,26 @@ def tree_with(text):
 
 
 class RoleContractTest(unittest.TestCase):
+    def test_visible_readout_captions_require_a_single_aligned_reference(self):
+        tree = tree_with('"Queued"(role=status), "Running"(role=status), "Completion count"(role=status).')
+        node = tree.nodes['FEATURE']
+        node.images = [{'reference': 'board.png'}]
+        evidence = [{'file': 'Panel.tsx', 'line': i, 'names': [name], 'readout': {'group': 10, 'caption': name}}
+            for i, name in enumerate(['Queued', 'Running', 'Completion count'], 1)]
+        descriptions = {'board.png': {'elements': ["Metrics: 'Queued 4', 'Running 2', 'Finished 10'"]}}
+        def findings():
+            return contract.caption_problems(tree, descriptions, evidence)
+        self.assertIn("shows 'Finished'", findings()[0])
+        evidence[-1]['readout']['caption'] = 'Finished'
+        self.assertEqual(findings(), [])
+        evidence[-1]['readout']['caption'] = 'Completion count'
+        node.images.append({'reference': 'summary.png'})
+        descriptions['summary.png'] = {'readout_groups': [['Queued', 'Running', 'Completion count']]}
+        self.assertEqual(findings(), [])
+        node.images.pop()
+        evidence[-1]['readout']['group'] = 20
+        self.assertEqual(findings(), [])
+
     def test_extracts_roles_names_unicode_punctuation_and_steps(self):
         tree = tree_with('Use "Create Group"(role=button), "Group list" (role=region), '
             '\u201cTitle\u201d\uff08role=textbox\uff09; plain "not annotated" is ignored.')

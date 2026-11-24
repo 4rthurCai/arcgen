@@ -19,7 +19,10 @@ class BrowseTest(unittest.TestCase):
             ('fill', 'textbox', 'Password', 'x'), ('select', 'label', 'Nationality', 'China'),
             ('check', 'checkbox', 'I agree', None), ('expect', 'text', 'Login successful', None),
             ('click', 'text', 'Sign in', None), ('press', None, None, 'Enter')])
-        for bad in ('jump /', 'fill Email', '', '\n'.join(['press Tab'] * 31)):
+        named = browse.parse('within region "Draft :: actions" :: fill label = review :: approve')[0]
+        self.assertEqual((named['scope'], named['value']), ({'role':'region','name':'Draft :: actions'}, 'review :: approve'))
+        for bad in ('jump /', 'fill Email', '', '\n'.join(['press Tab'] * 31),
+                    'within banner click button Open', 'within region Drafts :: goto /', 'within label A :: click Save'):
             with self.subTest(bad=bad[:20]), self.assertRaises(ValueError):
                 browse.parse(bad)
 
@@ -60,7 +63,8 @@ createServer((req, res) => {
   if (req.url.startsWith('/api/draft?')) { res.writeHead(409); return res.end('private response'); }
   if (req.url.startsWith('/api/')) return res.end('ok');
   res.setHeader('Content-Type', 'text/html');
-  res.end(`<button id="open">Open</button><main></main><script>
+  res.end(`<header><button id="open">Open</button></header>
+    <section aria-label="Other actions"><button>Open</button></section><main></main><script>
     const main = document.querySelector('main');
     document.querySelector('#open').onclick = async () => {
       await fetch('/api/stage');
@@ -75,7 +79,8 @@ createServer((req, res) => {
   </script>`);
 }).listen(process.env.PORT);""")
             tree = Tree('R', {'R': Requirement('R', 'Drafts', '', None)})
-            steps = browse.parse('goto /\nclick button Open\nobserve button Save\nexpect button Save\n'
+            steps = browse.parse('goto /\nwithin region "Other actions" :: expect button Open\n'
+                'within banner :: click button Open\nobserve button Save\nexpect button Save\n'
                 'observe button Save\nclick button Save\nexpect text Conflict\nclick button Retry\nexpect text Saved')
             text = browse.run(output, tree, steps)
             self.assertIn('observe button Save -> hidden or absent\nok   expect button Save\n'

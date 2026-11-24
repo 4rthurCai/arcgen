@@ -107,7 +107,8 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   exactly that name, wrapping the area's heading and content. Tests scope their queries inside it.
 - A status/region named as a metric (its name ends in count, score, votes, reputation or total, or the source
   calls it numeric) holds ONLY the number: <span role="status" aria-label="Item count">42</span>, with any words
-  ("views", "Viewed ... times") outside it. Only text the source quotes for that element may sit inside.
+  outside the value. Copy the visible caption from the matching reference detail or summary, even when
+  the accessible name uses different wording. Populate the value from the current record.
 - Do not duplicate a control. When two features need it, its owner renders it once.
   Page-specific UI bindings override the original requirement module for duplicated name/role pairs.
   A shared non-navigation action belongs to the feature that implements its behavior, not Layout.
@@ -115,7 +116,8 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   them on every route, subject only to the required session state. Pages and widgets never repeat
   Layout controls. Graders often locate by role and name without a scope, case-insensitively, so two
   visible elements never share a role and name on one page, except per-item controls inside their own
-  named item. One exception to every-route: when a header control opens a page whose own control has the
+  named item or where the source places an action in each of two distinct scopes. Keep the action operable
+  in both specified scopes. When an optional header control opens a page whose own control has the
   same name (a header "Sign in" button and the sign-in form's "Sign in" submit), the header control is
   not rendered on that page; a flow page (checkout) links to the header's action instead of adding a copy.
 - When the source allows alternatives ("X or Y", "may be links or buttons"), render exactly one of them.

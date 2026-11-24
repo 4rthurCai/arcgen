@@ -7,10 +7,12 @@ const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const STEP_MS = 3000;
 
 function locate(page, step) {
-  if (step.by === 'label') return page.getByLabel(step.name, {exact: true});
-  if (step.by === 'placeholder') return page.getByPlaceholder(step.name, {exact: true});
-  if (step.by === 'text') return page.getByText(step.name, {exact: true});
-  return page.getByRole(step.by, {name: step.name, exact: true});
+  const owner = step.scope ? page.getByRole(step.scope.role,
+    step.scope.name === undefined ? {} : {name: step.scope.name, exact: true}) : page;
+  if (step.by === 'label') return owner.getByLabel(step.name, {exact: true});
+  if (step.by === 'placeholder') return owner.getByPlaceholder(step.name, {exact: true});
+  if (step.by === 'text') return owner.getByText(step.name, {exact: true});
+  return owner.getByRole(step.by, {name: step.name, exact: true});
 }
 
 async function act(page, step) {

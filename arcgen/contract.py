@@ -5,7 +5,7 @@ import posixpath
 import re
 from pathlib import Path
 
-from arcgen import checks
+from arcgen import checks, vision
 
 PAIR = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]\s*[\(\uff08]\s*role\s*=\s*([a-z][a-z0-9-]*)\s*[\)\uff09]', re.I)
 EXAMPLES = {
@@ -343,6 +343,39 @@ def title_problems(tree, descriptions, evidence):
     return list(dict.fromkeys(issues))
 
 
+def caption_problems(tree, descriptions, evidence):
+    """Review a copied accessible name only when neighboring screenshot captions identify the same group."""
+    groups = {}
+    for e in evidence:
+        if e.get('readout') and len(e['names']) == 1:
+            groups.setdefault((e['file'], e['readout']['group']), []).append(e)
+    issues = []
+    for group in groups.values():
+        if len(group) < 3:
+            continue
+        names = {e['names'][0] for e in group}
+        if len(names) != len(group):
+            continue
+        actual = [e['readout']['caption'] for e in group]
+        candidates = {}
+        for node in tree.nodes.values():
+            if not names.issubset({m[1] for m in PAIR.finditer(node.text) if m[2].lower() == 'status'}):
+                continue
+            for image in node.images:
+                ref = image['reference']
+                for captions in vision.caption_groups(descriptions.get(ref) or {}):
+                    if len(captions) == len(actual) and sum(a != b for a, b in zip(actual, captions)) <= 1:
+                        candidates[tuple(captions)] = ref
+        if len(candidates) == 1:
+            captions, ref = next(iter(candidates.items()))
+            for e, current, caption in zip(group, actual, captions):
+                if current == e['names'][0] and current != caption:
+                    issues.append(f"{e['file']}:{e['line']} shows {current!r} beside the status of that name. "
+                        f"{ref} shows {caption!r} in this group. Check the visible caption separately "
+                        "and preserve the declared accessible name and the live value.")
+    return issues
+
+
 def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
@@ -361,7 +394,9 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
         cache = output / '.arcgen/vision.json'
         if review_titles and cache.is_file():
             try:
-                result['page_titles'] = title_problems(tree, json.loads(cache.read_text()), evidence)
+                descriptions = json.loads(cache.read_text())
+                result['page_titles'] = title_problems(tree, descriptions, evidence)
+                result['readout_captions'] = caption_problems(tree, descriptions, evidence)
             except (OSError, ValueError, TypeError, AttributeError) as error:
                 result['title_checker_error'] = str(error)[:200]
         return result

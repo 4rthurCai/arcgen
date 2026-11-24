@@ -3233,3 +3233,53 @@ An earlier routing failure was archived separately. It recorded 33 failed
 model calls, zero tokens and no grading attempt. The completed run used
 deepseek-flash. Only aggregate evaluation data was recorded. GitHub remains
 reserved. Local result: outputs/sheet-holdout/result.json.
+
+## 2026-11-24 - Stack Overflow 62/67 and scope lost during self-testing
+
+The dashboard scored 0a300e1 at 103.77 with 62/67 tests, 48/52 features,
+55,432,602 tokens, 7.8834 CNY and 415m21s. The run details name 66 tests
+and four failures. Reading a published question also failed in the earlier
+65/67 run. The other three named failures passed there. The task leaderboard
+showed cirno at 65/67, 117.92 and 3.6948 CNY.
+[Current run](https://arc-bench.com/runs/906a968d5b09),
+[previous 65/67](https://arc-bench.com/runs/65a1aad1ae0f),
+[cirno](https://arc-bench.com/runs/1d3fff7578fa).
+
+Rebuilt the 55 archived source/configuration files on the release template.
+Four public failures reproduced and two neighboring passing cases stayed green.
+The detail page exposed the correct numeric status name and value, but printed
+that name as the visible caption. The screenshot transcription already had
+the intended caption beside two other metadata fields. The original authored
+case passed unchanged. Search suggestions rendered titles as plain divs, the
+reputation button appeared in a different navigation, and a sorting action
+rendered as a span. Correcting the temporary app passed the same 6/6 public
+cases on a fresh database. These app edits remain outside the package.
+
+The compiler now compares groups of sibling status captions with the
+requirement's reference images. Two matching neighbors and one unambiguous
+reference sequence support a review note with the file, line and expected
+caption. It leaves the accessible name and value alone. The original screenshot
+transcription produced the note on the archived detail page, and the corrected
+page produced none. Controls with different owners and conflicting references
+are covered by independent tests.
+
+The original reputation test checked visibility of the intended navigation
+then clicked from the page root. The released fixture accepted the wrong
+navigation. On identical input the new fixture identified the misplaced click.
+When the scenario and requirement both name the owner, the test compiler can
+retain the just-verified landmark for an immediately following root click.
+Recompiling those locator expressions and running them against the corrected
+app passed with both navigation actions present. The six Lite packs acquired
+no additional named-action assertions. Three Ctrip browser controls passed.
+
+The build and repair browser tool accepts an optional container for each
+locator step. Both the banner login entry and the login region's submit were
+reached on the rebuilt app. A separate browser fixture with two same-named
+controls reached the requested one. Collision diagnostics put the affected
+names first so they survive the run log's message limit.
+
+The offline suite passed 288 tests in 175.2 s with Node 24 and Chromium.
+All four browse tests passed separately with the final scope syntax. A
+scripted release rehearsal used the normal compiler entry, repaired its
+example from 0/1 to 1/1 and passed deployment, seeded API, image and browser
+checks. No paid model generation or platform evaluation was launched.

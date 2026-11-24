@@ -132,6 +132,10 @@ def declared_pairs(ctx, kind):
     problems = (report.get('problems') or {}).get('app') or []
     titles = report.get('page_titles') or []
     notes = []
+    captions = report.get('readout_captions') or []
+    if captions and not ctx.memory.get('captions_reviewed'):
+        ctx.memory['captions_reviewed'] = True
+        notes.append('Review the visible captions against the cited screenshot:\n' + '\n'.join(captions[:4]))
     if (problems or titles) and not ctx.memory.get('names_reviewed'):
         ctx.memory['names_reviewed'] = True
         notes.append('Review these source role/name and page-heading discrepancies before finishing:\n'

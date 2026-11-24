@@ -313,10 +313,8 @@ const test = base.extend({
       const final = await sharedNames(page).catch(() => []);
       const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
         .map(([name, path]) => `${name} (on ${path})`)];
-      if (shared.length) throw new Error('Strict-mode hazard on a page this test acted on: a link and a button share ' +
-        'a name in one section, a header control repeats a page control, a field label equals a container ' +
-        'aria-label, one collection contains indistinguishable named items, one container holds two regions ' +
-        'with one name, or a named area and a named part of it each hold a control with one name. Check these elements against the source and its intended scope. Names: ' + shared.slice(0, 5).join(' | '));
+      if (shared.length) throw new Error('Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +
+        '. Check the controls in their source-defined scopes. Preserve separately required actions.');
       if (origin && pageErrors.length) crash = await crashedDestination(page, origin);
     }
     if (info.status !== 'passed' || crash) {

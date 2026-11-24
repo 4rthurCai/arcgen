@@ -137,6 +137,14 @@ function inspect(filename) {
     if (hidden) continue;
     const actualRole = role(node), candidates = names(node, actualRole).map(normalize);
     if (review && actualRole === 'alert' && ts.isJsxElement(node)) alerts.push(node);
+    // Only literal captions next to their own status value in adjacent wrappers.
+    let readout;
+    if (review && actualRole === 'status' && ts.isJsxElement(node.parent) && ts.isJsxElement(node.parent.parent)) {
+      const siblings = node.parent.children.filter(c => !ts.isJsxText(c) || normalize(c.text));
+      if (siblings[1] === node && ts.isJsxText(siblings[0]) && siblings.slice(2).every(ts.isJsxText)) {
+        readout = {caption: normalize(decode(siblings[0].text)), group: node.parent.parent.getStart(sf)};
+      }
+    }
     const props = tagOf(node).attributes.properties.filter(ts.isJsxAttribute)
       .flatMap(p => values(p.initializer)).filter(s => s && !s.includes(UNKNOWN));
     const regionNames = [];
@@ -150,6 +158,7 @@ function inspect(filename) {
       line:sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, tag:tagName(node), role:actualRole,
       names:[...new Set(candidates.filter(s => s && !s.includes(UNKNOWN)))],
       dynamic:candidates.some(s => s.includes(UNKNOWN)), prop_names:props,
+      ...(readout ? {readout} : {}),
       ...(regionNames.length ? {region_names:regionNames} : {}),
       import_path:imports.get(tagName(node)) || null});
   }
