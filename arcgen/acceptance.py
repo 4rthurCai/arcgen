@@ -6,6 +6,7 @@ import re
 import shutil
 import time
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
 
 from arcgen import acceptance_drafts, checks, clock, config, contract, entry, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
@@ -259,20 +260,38 @@ def _short_draft_steps(scenarios, *, small_task=False):
     return steps
 
 
-def _weak_drafts(text, steps):
-    weak = []
-    tests = list(TEST.finditer(text))
-    if {test[1] for test in tests} != set(steps):
+def _lexical_draft_evidence(text):
+    # The app install may still be pending when a test author finishes. Keep literal
+    # titles, but prevent words inside comments and strings from acting as call sites.
+    code = source_locators.STRINGS_COMMENTS.sub(lambda m: ' ' * len(m[0]), text)
+    tests = [m for m in TEST.finditer(text) if code.startswith('test', m.start())]
+    titles, checked = {}, set()
+    for i, test in enumerate(tests):
+        end = tests[i + 1].start() if i + 1 < len(tests) else len(text)
+        body = code[test.end():end]
+        titles[test[1]] = [m[2] for m in re.finditer(r"""await\s+test\.step\(\s*(['"\x60])([^\n]*?)\1""", text[test.end():end])
+            if body.startswith('await', m.start())]
+        for call in re.finditer(r'\bawait\s+expect(ExactText|TextToken|RecordSet|AcrossReload|(?:\s*\.\s*(?:soft|poll))?)\s*\(', body):
+            if call[1].isalpha():  # exported assertion helper
+                checked.add(test[1])
+                break
+            depth = 1
+            for paren in re.finditer(r'[()]', body[call.end():]):
+                depth += 1 if paren[0] == '(' else -1
+                if not depth:
+                    tail = body[call.end()+paren.end():]
+                    if re.match(r'(?:\s*\.\s*(?:not|resolves|rejects))*\s*\.\s*to[A-Z]\w*\s*\(', tail):
+                        checked.add(test[1])
+                    break
+    return titles, checked
+
+
+def _weak_drafts(text, steps, parts):
+    titles, checked = (parts['steps'], parts['checked']) if parts else _lexical_draft_evidence(text)
+    if set(titles) != set(steps):
         raise ValueError('Use a literal test title starting with each assigned scenario ID.')
-    for index, test in enumerate(tests):
-        sid = test[1]
-        body = text[test.end():tests[index + 1].start() if index + 1 < len(tests) else len(text)]
-        titles = re.findall(r"""await\s+test\.step\(\s*(['"\x60])([^\n]*?)\1""", body)
-        if (not any(re.search(r'(?<![\w.-])' + re.escape(steps[sid]) + r'(?![\w.-])', title)
-                for _, title in titles)
-                or not re.search(r'\bawait\s+expect(?:ExactText|TextToken|RecordSet|AcrossReload)?\s*\(', body)):
-            weak.append(sid)
-    return weak
+    return [sid for sid, step in steps.items() if sid not in checked
+        or not any(re.search(r'(?<![\w.-])' + re.escape(step) + r'(?![\w.-])', title) for title in titles[sid])]
 
 
 def generate(tree, output, installed, descriptions=None, workers=None):
@@ -331,7 +350,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             can_drop = completed is None and not direct and (direct_first or attempt[0] == attempts)
             text = re.sub(r'^```(?:typescript|ts)?\s*|\s*```$', '', text.strip())
             text = TITLE_PUNCTUATION.sub(r'\1', text)
-            if draft_steps and (weak := _weak_drafts(text, {sid: draft_steps[sid] for sid in completed or ids})):
+            if draft_steps and (weak := _weak_drafts(text, {sid: draft_steps[sid] for sid in completed or ids}, test_parts(text))):
                 def weak_test(block):
                     test = TEST.match(block)
                     return test and test[1] in weak
@@ -407,12 +426,14 @@ def generate(tree, output, installed, descriptions=None, workers=None):
 
         def usable_bodies(header, bodies):
             kept = {}
+            weak = []
+            if draft_steps and bodies:
+                combined = header + '\n' + '\n'.join(bodies.values())
+                weak = _weak_drafts(combined, {sid: draft_steps[sid] for sid in bodies}, test_parts(combined))
             for sid, body in bodies.items():
-                if re.search(FORBIDDEN, body):
+                if sid in weak or re.search(FORBIDDEN, body):
                     continue
                 try:
-                    if draft_steps and _weak_drafts(body, {sid: draft_steps[sid]}):
-                        continue
                     compile_source(header + body)
                 except ValueError:
                     continue
@@ -423,8 +444,14 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             text = header + '\n' + '\n'.join(bodies.values())
             validate(text, completed=list(bodies), in_place=True)
 
+        @lru_cache(maxsize=2)
+        def inspect_draft(source):
+            return acceptance_drafts.split(output, source)
+
         def test_parts(text):
-            return acceptance_drafts.split(output, TITLE_PUNCTUATION.sub(r'\1', text.strip()))
+            if not (output / 'node_modules/typescript').is_dir():
+                return None
+            return inspect_draft(TITLE_PUNCTUATION.sub(r'\1', text.strip()))
 
         def validate_attempt(text, direct=False):
             try:
@@ -438,8 +465,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 header, bodies = parts['header'], parts['bodies']
                 if list(bodies) != [sid for sid in ids if sid in bodies] or re.search(FORBIDDEN, header):
                     raise
-                # A helper-only body can be valid, but listing cannot verify its outcome.
-                # Preserve only tests with an actual awaited assertion in the original draft.
+                # Listing does not run assertions. Also check the original callback and the helpers it calls.
                 kept = usable_bodies(header, {sid: body for sid, body in bodies.items() if sid in parts['checked']})
                 if not kept or len(kept) == len(ids):
                     raise

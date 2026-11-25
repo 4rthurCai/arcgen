@@ -190,17 +190,19 @@ function recordLocator(locator) {
   if (label?.startsWith('arc-source ')) locator.page()[VERIFIED]?.add(label);
 }
 
-function locatorAssertions(assertion, locator, positive = true) {
+function locatorAssertions(assertion, locator, positive = true, soft = false) {
   return new Proxy(assertion, {
     get(assertions, property) {
       const value = Reflect.get(assertions, property);
-      if (property === 'not') return locatorAssertions(value, locator, !positive);
+      if (property === 'not') return locatorAssertions(value, locator, !positive, soft);
       if (typeof property !== 'string' || !property.startsWith('to') || typeof value !== 'function') return value;
       return async (...options) => {
         const page = locator.page();
         if (page[ENTER]) await page[ENTER]();
+        const errors = soft ? base.info().errors.length : 0;
         const result = await value.apply(assertions, options);
-        if (positive && property === 'toBeVisible' && options[0]?.visible !== false) recordLocator(locator);
+        if (positive && property === 'toBeVisible' && options[0]?.visible !== false
+            && (!soft || base.info().errors.length === errors)) recordLocator(locator);
         return result;
       };
     },
@@ -208,14 +210,21 @@ function locatorAssertions(assertion, locator, positive = true) {
 }
 
 // A heading or message is often only asserted, never clicked. Keep Playwright's own matcher, options and errors.
-const fixtureExpect = new Proxy(expect, {
-  apply(target, receiver, args) {
-    const assertion = Reflect.apply(target, receiver, args);
-    const locator = args[0];
-    return typeof locator?.description === 'function' && typeof locator.page === 'function'
-      ? locatorAssertions(assertion, locator) : assertion;
-  },
-});
+function wrapExpect(target, soft = false) {
+  return new Proxy(target, {
+    apply(fn, receiver, args) {
+      const assertion = Reflect.apply(fn, receiver, args);
+      const locator = args[0];
+      return typeof locator?.description === 'function' && typeof locator.page === 'function'
+        ? locatorAssertions(assertion, locator, true, soft) : assertion;
+    },
+    get(fn, property, receiver) {
+      if (property === 'soft') return soft ? receiver : wrapExpect(fn.soft, true);
+      return Reflect.get(fn, property, receiver);
+    },
+  });
+}
+const fixtureExpect = wrapExpect(expect);
 
 // Poll until the *visible container's raw DOM text* has the required form. A child span or a CSS gap alone
 // does not establish a word boundary in its containing cell.

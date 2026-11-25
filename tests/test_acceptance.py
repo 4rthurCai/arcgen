@@ -12,11 +12,26 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from arcgen import acceptance, browser_check, checks, free_scaffold, llm
+from arcgen import acceptance, acceptance_drafts, browser_check, checks, free_scaffold, llm
 from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_short_draft_during_install_requires_a_matcher_call(self):
+        head = "test('S board', async ({page}) => { await test.step('STEP open', async () => { "
+        cases = {
+            "await expect.soft(page.getByText(')')).not.toBeVisible();": True,
+            "await expect.poll(() => page.title()).toBe('Board');": True,
+            "await expectTextToken(page.getByRole('main'), '42');": True,
+            "await expect(page.getByRole('main'));": False,
+            "/* await expect(page).toHaveTitle('Board'); */": False,
+            """const example = "await expect(page).toHaveTitle('Board')";""": False,
+        }
+        for action, valid in cases.items():
+            with self.subTest(action=action):
+                self.assertEqual(acceptance._weak_drafts(head + action + ' }); });', {'S':'STEP'}, None),
+                    [] if valid else ['S'])
+
     def test_direct_draft_validation_and_singleton_stream_recovery(self):
         step = {'id': 'CHECK-1', 'Given': 'A queue is open.', 'When': 'Read its heading.', 'Then': 'Queue is visible.'}
         scenario = {'id': 'FLOW', 'steps': [step]}
@@ -316,6 +331,34 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_draft_matchers_follow_fixture_imports_and_called_helpers(self):
+        cases = {
+            'soft': "await check.soft(page.getByRole('main')).not.toBeHidden();",
+            'poll': "return check.poll(() => page.title()).toBe('Board');",
+            'helper': "await checkBoard(page);",
+            'all': "await Promise.all([check(page.getByRole('main')).toBeVisible()]);",
+            'comment': "/* await check(page).toHaveTitle('Board'); */",
+            'unused': "const unused = async () => check(page).toHaveTitle('Board');",
+            'shadow': "const check = x => ({toBeVisible: async () => {}}); await check(page).toBeVisible();",
+            'bare': "await check(page);",
+            'returned': "return; await check(page).toHaveTitle('Board');",
+            'conditional': "if (false) await check(page).toHaveTitle('Board');",
+        }
+        code = ("import {test, expect as check} from '../harness/acceptance_fixture.cjs';\n"
+            "async function checkBoard(page) { await check(page.getByRole('main')).toBeVisible(); }\n"
+            + ''.join(f"test('{sid} reads', async ({{page}}) => {{ await test.step('STEP-{sid}', async () => {{ {body} }}); }});\n"
+                for sid, body in cases.items())
+            + "test('wrong reads', async ({page}) => { /* await test.step('STEP-wrong') */ await checkBoard(page); });\n")
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            status, msg = checks.npm_install(out, waits=())
+            self.assertEqual(status, 0, msg)
+            parts = acceptance_drafts.split(out, code)
+            self.assertIsNotNone(parts)
+            self.assertEqual(acceptance._weak_drafts(code, {sid: 'STEP-'+sid for sid in [*cases, 'wrong']}, parts),
+                ['comment', 'unused', 'shadow', 'bare', 'returned', 'conditional', 'wrong'])
+
     def test_scoped_retry_preserves_verified_tests_order_and_shared_setup(self):
         ids = list('ABCD')
         tree = Tree('R', {'R': Requirement('R', 'Board', '', None, scenarios=[
@@ -546,6 +589,40 @@ class UnitTest(unittest.TestCase):
 
 
 class AcceptanceFixtureTest(unittest.TestCase):
+    def test_soft_and_polling_assertions_enter_the_app_and_record_only_observed_labels(self):
+        spec = """import {test,expect} from '../harness/acceptance_fixture.cjs';
+test.beforeEach(async ({page}) => {
+  await page.route('http://app.test/**', route => route.fulfill({contentType:'text/html', body:'<h1>Ready</h1>'}));
+});
+const heading = (page, name) => page.getByRole('heading', {name, exact:true}).describe('arc-source ' + name);
+test('soft first assertion', async ({page}) => {
+  await expect.soft(heading(page,'Ready')).toBeVisible();
+  await expect.soft(heading(page,'Absent')).not.toBeVisible();
+});
+test('failure continues', async ({page}) => {
+  await expect.soft(heading(page,'Missing')).toBeVisible({timeout:150});
+  await expect.soft(heading(page,'Ready')).toBeVisible();
+});
+test('poll first assertion', async ({page}) => {
+  await expect.poll(() => page.getByRole('heading').textContent()).toBe('Ready');
+});"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            with acceptance.on_disk(out, {'assertions.spec.ts': spec}):
+                result = acceptance._report(out, 'assertions', [], SimpleNamespace(log_tail=lambda: ''),
+                    {'ARC_TEST_URL': 'http://app.test'}, time.monotonic() + 60)
+            self.assertEqual((result['total'], result['passed']), (3, 2), result)
+            self.assertTrue(result['tests']['poll first assertion']['passed'])
+            for title, passed in [('soft first assertion', True), ('failure continues', False)]:
+                self.assertEqual(result['tests'][title]['passed'], passed)
+                self.assertEqual(result['tests'][title]['verified_source'], ['arc-source Ready'])
+
     def test_empty_app_and_uncaught_error_must_coincide(self):
         root = '<div id="root"></div>'
         failure = '<script>throw new TypeError("view failed")</script>'

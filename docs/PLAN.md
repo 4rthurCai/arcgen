@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-24 offline assertion round. Check that short test drafts actually call a
+matcher and name their source step. Compare valid soft, polling and shared
+assertions with inert lookalikes. Measure author rewrites and browser results
+on broken and corrected apps. Use offline development inputs only.
+
 2026-11-24 offline acceptance retry round. Reduce both generated output and
 repeated inputs when a unit has localized invalid or missing tests. Verify
 retained tests independently, preserve shared helpers and suite order, and

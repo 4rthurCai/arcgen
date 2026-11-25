@@ -3648,3 +3648,42 @@ build meter. The six-pack and deployment comparisons used zero paid requests.
 The final full offline regression run passed 307 tests in 355.7 s with
 Node 24 and Chromium. An earlier run timed out during Playwright page setup
 in an existing browser fixture. The same fixture passed on the full rerun.
+
+## Check the assertions in short acceptance drafts (2026-11-24)
+
+Compared 010511c with the candidate. The old short-draft check accepted
+a commented matcher or a bare awaited expect, and retried valid soft and
+polling matchers. Inspect the syntax of the test callback, bind its local
+fixture imports and follow the helpers it calls. Check literal step IDs
+and matcher calls, including expressions returned by an async callback.
+If the app parser is unavailable or cannot split the module, mask comments
+and strings and check the direct call syntax. These checks establish the
+presence of an assertion. Its business meaning still depends on the author
+and the subsequent browser test. Draft inspection uses local CPU only.
+
+In the six Lite development packs, scripted first drafts rotated among soft
+assertions, polling, a shared assertion helper and conventional assertions.
+Both versions listed 181 scenarios in 40 units. On this controlled input the
+old package made 22 reasoned rewrite calls covering 52 scenarios. The
+candidate made zero. Author output fell from 45,459 to 35,557 characters
+(21.8%). The omitted retry inputs totaled 1,097,578 characters including
+their shared cacheable prefixes. The fixture deliberately exercised these
+forms. This does not estimate their frequency in real generations, billed
+input tokens or provider cache hits. On two saved Stack Overflow test
+modules, the new parser retained assertions in all 15 original tests and
+found executable source step titles in each.
+
+In a four-scenario deployment control, the scripted author commented out
+the destination assertion. The old package reported 4/4 and left the wrong
+heading visible. The candidate requested only that scenario again, reported
+3/4 on the same app, then accepted a targeted app edit and reported 4/4.
+An independent Chromium visit through the real navigation link confirmed
+the respective headings after deploy.sh. The seed query and image checks
+also ran on both installations. Compiler report times were 77.1 and 76.1
+seconds, with overlapping local checks. The build meter was fed identical
+synthetic usage (56,000 input including 53,200 cached, 700 output).
+Provider calls, tokens and charges were zero. Platform accuracy and cost
+remain unmeasured.
+
+The full offline regression suite passed 310 tests in 288.5 seconds with
+Node 24 and Chromium.
