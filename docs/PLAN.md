@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-24 offline token and cache round. Factor exact repeated source prose
+and preserve inexpensive, recently cached build history when repair starts.
+Compare actual request contents and assignments on the six Lite development
+packs, check reversibility, and exercise the handoff, overflow and deployment.
+Keep the spending limits and test coverage fixed. Use no paid or holdout run.
+
 2026-11-24 small-task spending. Scale down the fixed build, task and
 repair allowances for short source packs. Reduce test-author reasoning for
 compact structured units and retain verified work when a direct draft hits

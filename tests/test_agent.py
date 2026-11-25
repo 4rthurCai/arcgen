@@ -536,6 +536,19 @@ class PruningTest(unittest.TestCase):
         self.state = Tools(self.out, scaffold.EMPTY_SPEC,
             Tree('ROOT', {'ROOT': Requirement('ROOT', 'Fixture', '', None)}), result(), lambda: 1000)
 
+    def test_warm_handoff_keeps_only_cheap_history_and_excludes_the_unsent_last_reply(self):
+        for old, recent, last, horizon, compact in [
+                (1800, 2600, 1, 200, False), (1800, 2600, 1, 0, True),
+                (1600, 1, 18000, 200, True), (17000, 28000, 1, 200, True)]:
+            with self.subTest(old=old, recent=recent, last=last, horizon=horizon):
+                history = [{'role':'system','content':'rules'}, {'role':'user','content':'requirements'}]
+                for size in [old, *([recent] * 5), last]:
+                    history.append({'role':'assistant','content':'a' * size})
+                before = copy.deepcopy(history)
+                self.assertEqual(agent.prune(history, self.state, warm_horizon=horizon), compact)
+                if not compact:
+                    self.assertEqual(history, before)
+
     def test_parallel_work_duration_does_not_override_stage_wall_time(self):
         with TemporaryDirectory() as directory, patch.object(pipeline.time,'monotonic',side_effect=[100,101,101,101]):
             report=pipeline.Report(Path(directory))
@@ -758,6 +771,7 @@ class SingleAgentBuildTest(unittest.TestCase):
         self.assertEqual(session['placeholders'], [])
         self.assertEqual(session['truncation_recoveries'], 1)
         self.assertEqual(session['assumed_cached_tokens'], (session['steps'] - 1) * 100000)
+        self.assertFalse(session['warm_build_prefix'])
         self.assertLess(session['estimated_cny'], session['budget_cny'])
 
     def test_file_reads_stay_inline(self):

@@ -15,6 +15,8 @@ WORKERS = int(os.getenv("ARC_WORKERS", "8"))
 CHECK_SLOTS = int(os.getenv("ARC_CHECK_SLOTS", "3"))
 MAX_OUTPUT_TOKENS = 64000
 SMALL_TASK_SCENARIOS = 40
+# Input prices in the project's cost model are 0.04 CNY/M cached and 2 CNY/M uncached.
+CACHED_INPUT_FRACTION = .02
 REQUEST_TIMEOUT = 600
 # Stream responses so the proxy sees data while a long answer is generated (deepseek-harness streams too).
 STREAM = os.getenv("ARC_STREAM", "1") != "0"

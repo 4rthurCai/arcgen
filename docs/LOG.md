@@ -3548,3 +3548,59 @@ and images, and the API returned the seeded record. report.json recorded
 26.5 s on the prior package and 25.8 s on the candidate, zero provider
 calls and zero tokens on both. The full offline suite passed 304 tests in
 200.6 s. No paid generation, competition submission or holdout was used.
+
+## Repeated source wording and prompt cache reuse (2026-11-24)
+
+Long identical prose lines keep their complete wording at the first occurrence
+in each rendered requirement pack. Later occurrences carry the same reference
+in their original location, including the Given, When or Then label. Spelling,
+spacing, punctuation and source order participate in exact matching. The
+renderer falls back to the original when a source uses the marker or the
+reference guide would outweigh the savings. Source extraction, validation,
+scenario assignment and spending allowances use their existing inputs.
+
+Compared b4f0b89 with this round on the six Lite development packs, with
+identical empty screenshot descriptions and scripted test writers. The build
+columns count system and user characters for the initial free build. The test
+columns sum the system and user characters on the first request for every unit.
+
+| Lite pack | Initial build before | After | Test writing before | After |
+|---|---:|---:|---:|---:|
+| 12306 | 123,426 | 119,432 | 854,303 | 818,357 |
+| BookStack | 35,771 | 35,771 | 55,134 | 55,134 |
+| Ctrip | 101,899 | 87,067 | 718,583 | 585,095 |
+| Keep | 38,365 | 38,081 | 60,407 | 59,555 |
+| PrestaShop | 85,910 | 79,169 | 492,635 | 438,707 |
+| Stack Overflow | 78,099 | 77,260 | 432,730 | 426,018 |
+| Total | 463,470 | 436,780 | 2,613,792 | 2,382,866 |
+
+Expanding the prose and seed references reproduced the original rendered
+requirements character for character on every pack. The expanded build and
+test prompts matched the previous release, including each of the 40 unit
+assignments covering 181 scenarios. All units within each task continued to
+send the same system prefix.
+
+At the build-to-repair handoff, a build request under 120K input tokens with
+at least half its input reported cached can keep a short older history. The
+comparison uses serialized message lengths as a proxy. It weighs the cost of
+carrying the older exchanges at the cached rate for the maximum number of
+repair steps against sending the retained recent exchanges cold once. The
+comparison excludes the last assistant reply and caps the older portion at
+16,384 characters. Unreported hits and local budget estimates do not activate
+this path. Ordinary compaction and confirmed context overflow use their
+existing recovery behavior.
+
+A seven-turn scripted build and one-turn repair compared the actual message
+lists at the model boundary. In the first repair request the identical message
+prefix grew from 27,416 to 40,285 characters, covering all 20 messages of the
+previous request. The whole repair request grew from 43,765 to 44,865 characters.
+Both deployments went from 3/4 to 4/4 and passed the independent SQLite API,
+asset and Chromium navigation checks. The compiler reports recorded 29.7 s
+and 26.7 s respectively. Both received identical synthetic usage of 56,000
+input tokens, including 53,200 cached, and 700 output tokens. Measured provider
+usage and fees were zero. Actual cache hits, charges and platform pass rates
+for this candidate are unmeasured.
+
+The full Node 24 and Chromium regression suite passed 306 tests in 200.3 s.
+After clarifying the reference guide, the 17 focused source, compaction and
+build-context tests passed again and all six prompt comparisons were repeated.

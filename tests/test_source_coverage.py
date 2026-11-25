@@ -6,7 +6,7 @@ import re
 from tempfile import TemporaryDirectory
 import unittest
 
-from arcgen import build_context, seeds, wording
+from arcgen import build_context, requirements, seeds, wording
 from arcgen.requirements import Requirement, Tree
 
 GIVEN_A = '''An account exists.
@@ -29,6 +29,22 @@ def tree():
 
 
 class SeedsTest(unittest.TestCase):
+    def test_repeated_prose_round_trips_with_each_scenario_clause_and_exact_spelling(self):
+        words = 'The "Desk"(role=region) shows (+86), Café and 桌. ' * 4
+        variant = words.replace('Desk', 'desk')
+        header = 'Scenario LONG: ' + words
+        source = (header + '\r\n' + words + '\r\n  Given: ' + words + '\n  When: ' + variant
+            + '\n  Then: ' + words + '\n' + header + '\n  Then: ' + words)
+        compact = requirements._share_prose(source)
+        self.assertLess(len(compact), len(source))
+        self.assertIn('  Given: [[line:1]]\n', compact)
+        self.assertIn('  When: ' + variant + '\n', compact)
+        self.assertEqual(compact.count(header), 2)
+        body = compact.split('\n\n', 1)[1].replace(words + ' [[line:1]]', words, 1)
+        self.assertEqual(body.replace('[[line:1]]', words), source)
+        for unchanged in (source + ' [[line:1]]', words, 'x' * 96 + '\n' + 'x' * 96):
+            self.assertEqual(requirements._share_prose(unchanged), unchanged)
+
     def test_prompt_references_round_trip_and_preserve_conflicting_values(self):
         original = json.dumps({'note': '记录 Blue / green (+1)' * 14, 'valid': True}, ensure_ascii=False)
         variant = original.replace('true', 'false')

@@ -12,7 +12,8 @@ from arcgen.hooks import Context, Hooks
 
 
 def cost(usage):
-    return 2 * (usage['prompt_tokens'] - .98 * usage['cached_prompt_tokens'] + 4 * usage['completion_tokens']) / 1_000_000
+    discount = 1 - config.CACHED_INPUT_FRACTION
+    return 2 * (usage['prompt_tokens'] - discount * usage['cached_prompt_tokens'] + 4 * usage['completion_tokens']) / 1_000_000
 
 
 REPAIR_RULES = """Repair the whole app using tools. Compiler-owned files are immutable. The UI tests are hidden from you, as the
@@ -94,6 +95,7 @@ TURN_MAX_TOKENS = 12000
 # about 150K tokens and every prune breaks the prompt cache and makes the model re-read what it wrote.
 TURN_IDLE_SECONDS = 240
 BUILD_PRUNE_TOKENS = 400000
+REPAIR_PRUNE_TOKENS = 120000
 # Writing stops only this close to the safety ceiling: the initial suite and the final build need the time.
 BUILD_RESERVE_SECONDS = 1800
 REPAIR_RESERVE_SECONDS = 60
@@ -206,10 +208,12 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     started, usage, step, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), 0, -20, 0
     assumed = 0  # prefix-cache tokens the provider did not report (ARC_ASSUME_PREFIX_CACHE, local only)
     failures, findings = _inline(state, state.digest(initial)), state.spill(evidence)
+    handoff = 'new_session'
     if session and session.get('messages'):
         # Single-agent mode: the session that wrote the app repairs it, keeping everything it learnt.
         messages = session['messages']
-        prune(messages, state)  # retain current state and evidence links instead of old file bodies
+        horizon = max_steps + MAX_REPAIR_EXTENSIONS * REPAIR_EXTENSION_STEPS if session.get('warm_build_prefix') else 0
+        handoff = 'compacted' if prune(messages, state, warm_horizon=horizon) else 'preserved'
         messages.append({'role':'user', 'content':'The build phase is over; continue with whole-app repair. '
             + repair_rules(spec) + '\nBuild stop reason: ' + str(session.get('reason', 'unknown'))
             + '\nFiles still holding scaffold placeholders:\n' + ('\n'.join(state.placeholders()) or '(none)')
@@ -254,7 +258,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             max_steps += REPAIR_EXTENSION_STEPS
             log.info(f"repair extended to {max_steps} steps: full-suite best reached {best_seen} at step {last_gain}")
         step += 1
-        pruned = last_prompt > 120000 and step - last_prune >= 20
+        pruned = last_prompt > REPAIR_PRUNE_TOKENS and step - last_prune >= 20
         if pruned:
             prune(messages, state)
             last_prune = step
@@ -321,7 +325,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         f"{initial.get('passed', 0)} -> {state.latest.get('passed', 0)} of {state.latest.get('total', initial.get('total', 0))}"
         f"{', best version restored' if restored else ''}; {cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; hooks {hooks.counts}")
     report = {'reason':reason, 'steps':step, 'step_extensions':extensions, 'tool_calls':state.calls, 'timing':timing, 'usage':used,
-        'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)),
+        'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)), 'build_handoff':handoff,
         'budget_cny':budget, 'task_target_cny':target, 'pre_repair_estimated_cny':prior_cny,
         'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
         'total':state.latest.get('total',initial.get('total',0)), 'disputes':state.disputed, 'restored':restored,
@@ -363,6 +367,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
     assumed = 0
     reason, step = 'step_limit', 0
     probed_after_writers = False
+    warm_build_prefix = False
     for step in range(1, max_steps + 1):
         hooks.context.step, hooks.context.spent = step, cost(_spent(usage, assumed))
         if state.finished:  # stop gates: placeholders, a failing build, an app that does not start, missing pairs
@@ -382,6 +387,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
         _note(messages, hooks.before_model())
         before = llm.thread_usage()
         competing = test_generation is not None and not test_generation.done()
+        warm_build_prefix = False
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
             choice, keep_reasoning = _agent_choice(messages, f'build:{step}', spec, cap, build_remaining, turns, keep_reasoning)
@@ -427,6 +433,8 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
         turns.cut_offs = 0
         after = llm.thread_usage()
         prompt = after['prompt_tokens'] - before['prompt_tokens']
+        cached = after['cached_prompt_tokens'] - before['cached_prompt_tokens']
+        warm_build_prefix = 0 < prompt < REPAIR_PRUNE_TOKENS and prompt / 2 <= cached <= prompt
         if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
             assumed += min(prompt, last_prompt)
         last_prompt = prompt
@@ -449,7 +457,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
         f"hooks {hooks.counts}")
     report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'timing':timing, 'files':len(targets) - len(left),
         'placeholders':left, 'estimated_cny':cost(_spent(usage, assumed)), 'budget_cny':budget,
-        'usage':_spent(usage), 'assumed_cached_tokens':assumed,
+        'usage':_spent(usage), 'assumed_cached_tokens':assumed, 'warm_build_prefix':warm_build_prefix,
         'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'cut_off_recoveries':turns.cut_off_recoveries,
         'probed_after_writers':probed_after_writers,

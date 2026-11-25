@@ -1,7 +1,9 @@
 """Load requirements.yaml into a tree and render compact requirement text for prompts."""
 
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
 
 import yaml
 
@@ -97,6 +99,34 @@ def render(tree: Tree, ids=None, scenarios: bool = True) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+_PROSE = re.compile(r'^(?P<clause>  (?:Given|When|Then): |)(?P<words>[^\W\d_][^\r\n]{95,})(?=\r?$)', re.M)
+_REFERENCE_GUIDE = ('[[line:N]] marks an exact source line at its first occurrence. At every later '
+    'reference use those words verbatim. Only the words belong in UI text and tests.\n\n')
+
+
+def _share_prose(source: str) -> str:
+    if '[[line:' in source:
+        return source
+    counts = Counter(m['words'] for m in _PROSE.finditer(source)
+        if not m['words'].startswith(('Scenario ', 'Reference image ', 'Depends on: ')) and 'Seed prerequisites' not in m['words'])
+    repeated = {words for words, count in counts.items() if count > 1}
+    if not repeated:
+        return source
+    refs = {}
+
+    def replace(match):
+        words = match['words']
+        if words not in repeated:
+            return match[0]
+        if words in refs:
+            return match['clause'] + refs[words]
+        refs[words] = f'[[line:{len(refs) + 1}]]'
+        return match[0] + ' ' + refs[words]
+
+    compact = _REFERENCE_GUIDE + _PROSE.sub(replace, source)
+    return compact if len(compact) < len(source) else source
+
+
 def prompt(tree: Tree, ids=None) -> str:
     """Self-contained model view. Extractors and validation continue to use the original tree."""
-    return seeds.share_repeated(render(tree, ids))
+    return _share_prose(seeds.share_repeated(render(tree, ids)))

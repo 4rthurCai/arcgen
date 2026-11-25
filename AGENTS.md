@@ -29,7 +29,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 |---|---|
 | `config.py` | model, reasoning effort (low by default; `ARC_AGENT_REASONING=high` for the app session), worker counts, token budgets, a 720-min safety ceiling instead of a schedule (env overrides `ARC_*`) |
 | `llm.py` | shared client; JSON, file blocks and function calls; usage totals; trace; provider compatibility |
-| `requirements.py` | requirement tree loading and prompt rendering. Repeated long seed JSON has one verbatim definition and an exact reference at each scenario occurrence |
+| `requirements.py` | requirement tree loading and prompt rendering. Shared seed values and long repeated prose have one verbatim definition. Each occurrence keeps its position and scenario clause |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached |
 | `contract.py` / `jsx_roles.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks |
 | `navigation.py` | source navigation placement, shared Layout ownership and bindings on every page |
@@ -107,6 +107,9 @@ requires the same scoped state on both sides of that reload.
 Working notes saved through `remember` survive build/repair and compaction; a new compilation clears them.
 Compaction keeps source instructions, a factual checkpoint and six recent exchanges; older full exchanges
 remain in immutable spill files. A confirmed context overflow gets one smaller retry keeping one exchange.
+At the build-to-repair handoff, a small older history may stay inline if measured cache hits
+and the relative size of the recent exchanges favor preserving the prefix. The agent report
+records the handoff decision.
 Output-limit stops get at most three consecutive recovery turns; incomplete tool arguments never execute.
 A turn the proxy cuts off (broken stream, slow 502) is not resent at once: the session is told once that the reply did
 not arrive and to write one file (build) or one edit (repair) per turn. Further consecutive cut-offs wait 30,
