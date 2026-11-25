@@ -144,6 +144,9 @@ extra attempts, and a spec stage that still fails gets one fresh try after a 60 
 A broken stream keeps the text it delivered; file-generating calls save its complete file blocks before
 shrinking, so only missing files are requested again.
 Acceptance tests are written in units of at most 8 scenarios and split per requirement after a 502.
+On a localized first-draft rejection, complete test declarations with awaited assertions can
+be retained after source validation, TypeScript compilation and Playwright listing. A scoped
+retry supplies the missing declarations in the same file, with the original setup and order.
 After an interrupted test response, a marked prefix can survive if its source bindings, TypeScript
 check and Playwright listing agree on the assigned IDs. Only missing scenarios are sent to the
 remaining writers. The generation report records recovered IDs separately from execution results.

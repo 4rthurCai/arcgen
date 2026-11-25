@@ -26,10 +26,11 @@ def _environment(extra: dict | None = None) -> dict:
     return env
 
 
-def run(argv: list[str], cwd: Path, timeout: float = COMMAND_TIMEOUT, env: dict | None = None) -> tuple[int, str]:
+def run(argv: list[str], cwd: Path, timeout: float = COMMAND_TIMEOUT, env: dict | None = None,
+        *, input_text: str | None = None) -> tuple[int, str]:
     started = time.monotonic()
     try:
-        result = subprocess.run(argv, cwd=cwd, env=_environment(env), capture_output=True, text=True,
+        result = subprocess.run(argv, cwd=cwd, env=_environment(env), capture_output=True, text=True, input=input_text,
             timeout=timeout, check=False)
         code, output = result.returncode, (result.stdout + result.stderr)
     except subprocess.TimeoutExpired as error:

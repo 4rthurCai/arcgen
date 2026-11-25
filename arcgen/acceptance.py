@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from arcgen import checks, clock, config, contract, entry, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import acceptance_drafts, checks, clock, config, contract, entry, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -321,7 +321,10 @@ def generate(tree, output, installed, descriptions=None, workers=None):
         attempts = 1 if part_number is not None else 2
         removed, attempt = [], [0]
 
-        def validate(text, completed=None, direct=False):
+        def compile_source(body):
+            return source_locators.compile_test(body, entries, scenarios, outcomes)
+
+        def validate(text, completed=None, direct=False, in_place=False):
             if completed is None:
                 attempt[0] += 1
             removed.clear()
@@ -350,8 +353,6 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 raise ValueError('Use only the fixture import and real UI actions; no test bypasses or API shortcuts. '
                     + (f'Remove {found} (each test must finish within the default 10 s). ' if found else '')
                     + (f"Import from '../harness/acceptance_fixture.cjs' only. Found {imports}." if invalid_imports else ''))
-            def compile_source(body):
-                return source_locators.compile_test(body, entries, scenarios, outcomes)
             try:
                 text = compile_source(text)
             except ValueError:
@@ -374,7 +375,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             # Parent and child units can share a name. Their disjoint prefixes sort by source
             # position, before ordinary and split files in Playwright's run order.
             suffix = ''
-            if completed:
+            if completed and not in_place:
                 position = next(index for index, sid in enumerate(scenarios) if sid in completed)
                 suffix = f'!cut{position:06d}'
             path = output / '.arcgen/e2e' / (basename + suffix + '.spec.ts')
@@ -390,6 +391,8 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                         '--skipLibCheck', '--target', 'ES2022', '--module', 'Node16', '--lib', 'ES2022',
                         str(path.resolve())], output, timeout=30)
                     if code:
+                        if in_place:
+                            raise acceptance_drafts.TestTypeError(output, path, text, error)
                         raise ValueError('Incomplete standalone test module: ' + error[-800:])
                 code, error = command(output, [only, '--list'], target, timeout=60)
                 report = _take(target)
@@ -402,6 +405,51 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             listed_by_file[path.name] = titles
             return len(listed)
 
+        def usable_bodies(header, bodies):
+            kept = {}
+            for sid, body in bodies.items():
+                if re.search(FORBIDDEN, body):
+                    continue
+                try:
+                    if draft_steps and _weak_drafts(body, {sid: draft_steps[sid]}):
+                        continue
+                    compile_source(header + body)
+                except ValueError:
+                    continue
+                kept[sid] = body
+            return kept
+
+        def save_draft(header, bodies):
+            text = header + '\n' + '\n'.join(bodies.values())
+            validate(text, completed=list(bodies), in_place=True)
+
+        def test_parts(text):
+            return acceptance_drafts.split(output, TITLE_PUNCTUATION.sub(r'\1', text.strip()))
+
+        def validate_attempt(text, direct=False):
+            try:
+                return validate(text, direct=direct)
+            except ValueError as error:
+                if assigned is not None or attempt[0] != 1 or len(ids) < 2:
+                    raise
+                parts = test_parts(text)
+                if not parts:
+                    raise
+                header, bodies = parts['header'], parts['bodies']
+                if list(bodies) != [sid for sid in ids if sid in bodies] or re.search(FORBIDDEN, header):
+                    raise
+                # A helper-only body can be valid, but listing cannot verify its outcome.
+                # Preserve only tests with an actual awaited assertion in the original draft.
+                kept = usable_bodies(header, {sid: body for sid, body in bodies.items() if sid in parts['checked']})
+                if not kept or len(kept) == len(ids):
+                    raise
+                try:
+                    kept = acceptance_drafts.save_subset(header, kept, kept, save_draft)
+                except ValueError:
+                    raise error  # full retry with the original diagnostic
+                pending = [sid for sid in ids if sid not in kept]
+                raise acceptance_drafts.ScopedRetry(parts, kept, pending, error) from error
+
         def split_scenarios(reason, pending, hint=''):
             middle = (len(pending) + 1) // 2
             parts = {f'{group}.part{index}': one(unit, draft_steps, half, hint, index)
@@ -410,19 +458,39 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             return {'scenarios': len(ids), 'listed': count,
                 'split_after': str(reason)[:300], 'parts': parts}
 
+        def assignment(selected):
+            return (f'Assigned group {group}; scenario IDs: {selected}\nContracts from the source ID index:\n'
+                + '\n'.join(item for rid in node_ids for item in pairs_by_owner.get(rid, ()))
+                + scenario_checks.instructions({sid: outcomes[sid] for sid in selected if sid in outcomes})
+                + ('\nIn each test body await test.step with its source step ID in the title and await an '
+                    'assertion of its Then outcome.' if draft_steps else '')
+                + binding_hint)
+
         owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
         try:
             # A unit that cannot be split retries a broken stream once instead of losing its tests (local Lite REQ-2).
-            count = llm.ask_text(system, f'Assigned group {group}; scenario IDs: {ids}\nContracts from the source ID index:\n'
-                + '\n'.join(item for rid in node_ids for item in pairs_by_owner.get(rid, ()))
-                + scenario_checks.instructions({sid: outcomes[sid] for sid in ids if sid in outcomes})
-                + ('\nIn each test body await test.step with its source step ID in the title and await an '
-                    'assertion of its Then outcome.' if draft_steps else '')
-                + binding_hint,
-                f'acceptance:{group}', validate, attempts=attempts,
-                parse_direct=(lambda text: validate(text, direct=True)) if direct_first else None,
+            count = llm.ask_text(system, assignment(ids), f'acceptance:{group}', validate_attempt, attempts=attempts,
+                parse_direct=(lambda text: validate_attempt(text, direct=True)) if direct_first else None,
                 slow_retries=int(not draft_steps and part_number is None and sum(len(n.scenarios) for n in nodes) == 1))
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
+        except acceptance_drafts.ScopedRetry as retry:
+            details = {'scenarios': len(ids), 'retried': retry.pending}
+            log.record('acceptance_scoped_retry', group=group, kept=list(retry.kept), pending=retry.pending,
+                reason=str(retry)[:1200])
+            log.info(f'tests {group}: kept {len(retry.kept)} verified declarations, retrying {len(retry.pending)}')
+            try:
+                listed = llm.ask_text(system, assignment(retry.pending) + '\nThe source check reported: '
+                    + str(retry)[:1200] + '\nOther tests already passed compilation and listing. Return only '
+                    'top-level test declarations for the assigned IDs. The following preamble is already in '
+                    'scope. Put any new helpers inside your tests.\n' + retry.original['header'],
+                    f'acceptance:{group}.repair', lambda text: retry.merge(test_parts(text), ids, usable_bodies, save_draft),
+                    attempts=1)
+            except Exception as error:
+                listed = list(retry.kept)
+                details['repair_error'] = str(error)[:500]
+            if len(listed) < len(ids):
+                details['removed'] = [sid for sid in ids if sid not in listed]
+            return {**details, 'listed': len(listed), 'reused': retry.reused}
         except llm.CapacityError as error:
             recovered = []
             details = {}

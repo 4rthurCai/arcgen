@@ -3604,3 +3604,47 @@ for this candidate are unmeasured.
 The full Node 24 and Chromium regression suite passed 306 tests in 200.3 s.
 After clarifying the reference guide, the 17 focused source, compaction and
 build-context tests passed again and all six prompt comparisons were repeated.
+
+## Scope test-author retries to rejected scenarios (2026-11-24)
+
+The first rejected unit can contain runnable tests on both sides of the
+error. The compiler uses the installed TypeScript parser to identify literal
+top-level test declarations and their shared setup. It retains a subset
+only after checking its executable assertions, source bindings, TypeScript
+compilation and actual Playwright listing. The ordinary retry remains
+available when the compiler cannot establish a usable subset.
+
+The one reasoned retry receives the outstanding IDs, the first diagnostic
+and the common preamble with the same system prefix. The original module
+keeps its shared hooks, fixtures, and scenario order. Replacement declarations
+are recompiled and listed together before they replace the verified version.
+An incomplete response, provider error or incompatible helper can still leave
+the previously checked tests available. One additional local typecheck can
+retain independent corrections when TypeScript identifies an error inside a
+particular replacement. Per-group results record the reused and retried IDs.
+
+Compared ef28b6d with the candidate on the six Lite development packs. The
+scripted test author omitted the middle scenario in each multi-scenario unit
+and followed the compiler's next assignment. Both revisions listed 181/181
+scenarios in 40 units and made 31 retry calls. The total number of scenario
+IDs requested on those retries fell from 172 to 31. Retry output fell from
+30,184 to 7,071 characters (76.6%). Total author output including first
+attempts fell from 57,326 to 34,213 characters (40.3%). Retry input including
+the shared prefix fell from 1,945,521 to 1,920,072 characters. When all first
+attempts were valid, all 181 tests listed in 40 calls with zero retries and
+zero invocations of the draft parser. These are controlled payload and
+coverage measurements. Actual rejection frequency, billed tokens and platform
+pass rates remain unmeasured.
+
+An independent four-scenario rehearsal injected a missing assertion in the
+second test. The retry output changed from 1,106 to 274 characters, and its
+system prefix remained identical at 9,545 characters. Both complete compiler
+runs listed the four tests in the same order and repaired the app from 3/4
+to 4/4. SQLite, the deploy script, image decoding and Chromium navigation
+passed. The reports recorded 28.6 s before and 27.4 s after, with the same
+synthetic 56,000 input tokens (53,200 cached) and 700 output tokens in the
+build meter. The six-pack and deployment comparisons used zero paid requests.
+
+The final full offline regression run passed 307 tests in 355.7 s with
+Node 24 and Chromium. An earlier run timed out during Playwright page setup
+in an existing browser fixture. The same fixture passed on the full rerun.

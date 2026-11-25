@@ -316,6 +316,65 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_scoped_retry_preserves_verified_tests_order_and_shared_setup(self):
+        ids = list('ABCD')
+        tree = Tree('R', {'R': Requirement('R', 'Board', '', None, scenarios=[
+            {'id': sid, 'steps': [{'id':'open-' + sid, 'Given':'At home', 'When':'Open board',
+                'Then':'Board is visible'}]} for sid in ids])})
+        fixture = "import {test, expect} from '../harness/acceptance_fixture.cjs';\n"
+        setup = "const main = page => page.getByRole('main');\ntest.beforeEach(async ({page}) => { await page.goto('/'); });\n"
+        def body(sid, action):
+            return (f"test('{sid} board', async ({{page}}) => {{\n"
+                f"  await test.step('open-{sid}', async () => {{ {action} }});\n}});\n")
+        assertion = 'await expect(main(page)).toBeVisible();'
+        with TemporaryDirectory() as folder:
+            out = Path(folder)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, message = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, message)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            for case, expected in [('fixed', ids), ('partial', list('ABC')), ('missing helper', list('ABC')),
+                    ('interrupted retry', list('AC')), ('comment only', ids), ('shared failure', ids)]:
+                with self.subTest(case=case):
+                    calls = []
+                    def respond(messages, label, **options):
+                        calls.append(messages)
+                        if len(calls) == 1:
+                            preamble = setup if case != 'shared failure' else setup.replace("page.getByRole('main')", "page.bySource('unknown:9')")
+                            c = '/* ' + assertion + ' */' if case == 'comment only' else assertion
+                            source = fixture + preamble + body('A', assertion) + body('B', 'await page.goto("/");') + body('C', c)
+                        elif case == 'shared failure':
+                            self.assertEqual(messages[:2], calls[0])
+                            source = fixture + setup + ''.join(body(s, assertion) for s in ids)
+                        else:
+                            self.assertEqual(len(messages), 2)
+                            self.assertEqual(messages[0], calls[0][0])
+                            requested = ['B','C','D'] if case == 'comment only' else ['B','D']
+                            self.assertIn(f'scenario IDs: {requested}', messages[1]['content'])
+                            self.assertIn(setup.strip(), messages[1]['content'])
+                            self.assertNotIn("test('A board'", messages[1]['content'])
+                            if case == 'interrupted retry':
+                                raise llm.CapacityError('unavailable')
+                            source = fixture.replace('test, expect', 'expect,test') + body('B', assertion)
+                            if case == 'comment only':
+                                source += body('C', assertion)
+                            if case != 'partial':
+                                source += body('D', assertion.replace('main(page)', 'absentHelper(page)') if case == 'missing helper' else assertion)
+                        return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=source))
+                    with patch.object(llm, '_complete', side_effect=respond):
+                        report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok':True}))
+                    self.assertEqual(len(calls), 2)
+                    self.assertEqual(report['listed'], len(expected), report)
+                    self.assertEqual(report.get('unlisted', []), [s for s in ids if s not in expected])
+                    compiled, = acceptance.suite(out).values()
+                    self.assertEqual(acceptance.TEST.findall(compiled), expected)
+                    self.assertEqual(compiled.count('test.beforeEach'), 1)
+                    self.assertIn(body('A', assertion).strip(), compiled)
+
     def test_interrupted_suite_keeps_only_independent_listed_tests(self):
         tree = Tree('R', {'R': Requirement('R', 'Shipping', '', None,
             scenarios=[{'id': 'OPEN'}, {'id': 'SAVE'}])})

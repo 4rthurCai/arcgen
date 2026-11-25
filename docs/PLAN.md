@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-24 offline acceptance retry round. Reduce both generated output and
+repeated inputs when a unit has localized invalid or missing tests. Verify
+retained tests independently, preserve shared helpers and suite order, and
+compare with ef28b6d. Keep the existing attempt limits and run only offline
+development, browser and deployment controls.
+
 2026-11-24 offline token and cache round. Factor exact repeated source prose
 and preserve inexpensive, recently cached build history when repair starts.
 Compare actual request contents and assignments on the six Lite development
