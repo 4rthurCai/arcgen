@@ -514,7 +514,7 @@ def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 
 
 
 def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_partial: bool = False, max_tokens=None,
-        slow_retries: int = 0, parse_direct=None):
+        slow_retries: int = 0, parse_direct=None, parse_capped=None):
     """Ask for free text (e.g. file blocks); `parse` raises ValueError to request a repair."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     error = None
@@ -541,6 +541,8 @@ def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_p
             raise error
         try:
             if choice is not None and choice.finish_reason == "length" and not preserve_partial:
+                if parse_capped is not None:
+                    return parse_capped(content, attempt < attempts)
                 raise ValueError("The response was truncated; split large files and keep code concise")
             return parse_direct(content) if direct else parse(content)
         except ValueError as caught:

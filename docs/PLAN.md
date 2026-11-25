@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-24 offline capped-output round. Preserve verified tests when a
+reasoned writer hits its output limit, including on its final attempt.
+Compare request contents, covered scenarios, bad prefixes and the two-call
+limit with f3decc2. Exercise the compiler and deployment with scripted replies.
+
 2026-11-24 offline assertion round. Check that short test drafts actually call a
 matcher and name their source step. Compare valid soft, polling and shared
 assertions with inert lookalikes. Measure author rewrites and browser results

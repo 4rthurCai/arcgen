@@ -331,6 +331,60 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_reasoned_output_limit_keeps_only_checked_marked_tests_within_two_calls(self):
+        ids = list('ABCDE')
+        tree = Tree('R', {'R': Requirement('R', 'Board', '', None, scenarios=[{'id': s} for s in ids])})
+        fixture = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
+        helper = "const ready = async page => expect(page.getByRole('heading')).toBeVisible();\n"
+        def draft(selected, shared):
+            return fixture + (helper if shared else '') + ''.join(
+                f"test('{sid} board', async ({{page}}) => {{ await ready(page); }});\n// end-test {sid}\n" for sid in selected)
+        with TemporaryDirectory() as folder:
+            out = Path(folder)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, msg = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, msg)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            for case, expected in [('complete', ids), ('retry', ids), ('twice', ids[:4]),
+                    ('unchecked', ids[:3]), ('unmarked', ids), ('final', ids[:2]), ('unbound', ids)]:
+                calls = []
+                def respond(messages, label, **options):
+                    calls.append(messages)
+                    self.assertTrue(options['thinking'])
+                    if len(calls) == 1:
+                        source = draft(ids if case == 'complete' else ids[:3], True)
+                        if case == 'final':
+                            return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=''))
+                        if case == 'unmarked':
+                            source = source.replace('// end-test', '// pending')
+                        if case == 'unbound':
+                            source = source.replace("page.getByRole('heading')", 'missingPage')
+                    elif case in ('unmarked', 'final', 'unbound'):
+                        self.assertEqual(messages[:2], calls[0][:2])
+                        selected = ids[:2] if case == 'final' else ids
+                        source = draft(selected, True)
+                        if selected == ids:
+                            return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=source))
+                    else:
+                        self.assertEqual(messages[0], calls[0][0])
+                        self.assertIn("scenario IDs: ['D', 'E']", messages[1]['content'])
+                        self.assertIn(helper.strip(), messages[1]['content'])
+                        if case == 'retry':
+                            return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=draft(ids[3:], False)))
+                        source = draft(['D'], False)
+                        if case == 'unchecked':
+                            source = source.replace('await ready(page);', '/* await ready(page); */')
+                    return SimpleNamespace(finish_reason='length', message=SimpleNamespace(content=source + "test('unfinished"))
+                with self.subTest(case=case), patch.object(llm, '_complete', side_effect=respond):
+                    result = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}))
+                    self.assertEqual(len(calls), 1 if case == 'complete' else 2)
+                    self.assertEqual(result['listed'], len(expected), result)
+                    self.assertEqual([sid for source in acceptance.suite(out).values() for sid in acceptance.TEST.findall(source)], expected)
+
     def test_draft_matchers_follow_fixture_imports_and_called_helpers(self):
         cases = {
             'soft': "await check.soft(page.getByRole('main')).not.toBeHidden();",

@@ -3687,3 +3687,55 @@ remain unmeasured.
 
 The full offline regression suite passed 310 tests in 288.5 seconds with
 Node 24 and Chromium.
+
+## Preserve verified tests at a reasoned writer's output limit (2026-11-24)
+
+A five-scenario reproduction cut a reasoned response inside its fourth test.
+f3decc2 sent all five IDs back and copied the partial response into the retry.
+The candidate requested the two missing IDs. The retry output fell from
+608 to 281 characters, and both versions listed all five scenarios.
+
+The test author's existing retry can now consume a verified marked prefix on
+a provider length stop. Check that its literal declarations match the markers
+and assignment order, inspect the assertions, compile the self-contained
+module and list it in Playwright. The remaining IDs are sent with the same
+system text and the shared helpers. If the final response also stops at its
+limit, a completed replacement can still join the saved module after a
+typecheck and listing. Unmarked and uncompilable first drafts kept the full
+retry in the controls. An unchecked body and a partial declaration did not
+count towards coverage. The seven focused variants used at most two model
+responses per unit, and all verified tests kept their original order.
+
+On the six Lite development packs, the scripted author hit its output limit
+halfway through each multi-scenario unit that used reasoning. Both versions
+listed 181 scenarios in 40 units, including all scenarios in the 18 units
+that retried. The total number of scenario IDs assigned on retries fell
+from 125 to 66. Retry output fell from 25,124 to 13,818 characters (45.0%).
+Total output including first responses fell from 49,945 to 38,639 characters
+(22.6%). Retry input fell from 1,315,443 to 1,302,522 characters. These
+counts include cacheable text and describe this injected failure rate only.
+
+A four-scenario deployment rehearsal capped the response after three complete
+tests. The f3decc2 retry wrote all four tests in 1,271 characters. This
+candidate wrote the outstanding navigation/reload test in 580 characters.
+Both retries used the original 9,676-character system prompt. Both compilers
+started at 3/4 on the same defective app, then repaired the app to 4/4.
+Both deployments passed the independent SQLite, image and Chromium checks.
+Reports recorded 59.5 and 36.9 s respectively under different local loads.
+The simulated build usage was 56,000 input tokens (53,200 cached) and
+700 output tokens in each. All validation used zero provider tokens and
+zero fees. Provider cache hits, platform pass rate and spend for this
+revision remain unmeasured.
+
+Offline stopping decision: the remaining 125/181 scenarios use reasoned
+first drafts. Extending direct drafts to these units or lowering repair
+allowances further would change the model work available for complex flows.
+The measured 137/142 railway run used repair to move its own suite from
+121/142 to 142/142 in 82 steps. Content hashing the exact image payloads sent
+to the vision model found 69 distinct inputs in the 69 Lite references.
+Further evidence loss, fuzzy screenshot reuse and broader reasoning cuts
+need live correctness and billing data to justify them. No holdout or
+competition evaluation was used in either of these rounds.
+
+The final full regression suite passed 311 tests in 285.8 s with Node 24
+and Chromium.

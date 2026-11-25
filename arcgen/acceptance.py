@@ -424,12 +424,18 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             listed_by_file[path.name] = titles
             return len(listed)
 
-        def usable_bodies(header, bodies):
+        def usable_bodies(header, bodies, *, require_assertion=False):
             kept = {}
-            weak = []
-            if draft_steps and bodies:
+            weak = set()
+            if bodies and (draft_steps or require_assertion):
                 combined = header + '\n' + '\n'.join(bodies.values())
-                weak = _weak_drafts(combined, {sid: draft_steps[sid] for sid in bodies}, test_parts(combined))
+                parts = test_parts(combined)
+                if require_assertion:
+                    if not parts:
+                        return {}
+                    weak.update(set(bodies) - set(parts['checked']))
+                if draft_steps:
+                    weak.update(_weak_drafts(combined, {sid: draft_steps[sid] for sid in bodies}, parts))
             for sid, body in bodies.items():
                 if sid in weak or re.search(FORBIDDEN, body):
                     continue
@@ -452,6 +458,30 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             if not (output / 'node_modules/typescript').is_dir():
                 return None
             return inspect_draft(TITLE_PUNCTUATION.sub(r'\1', text.strip()))
+
+        def marked_parts(text, assigned_ids):
+            prefix = completed_prefix(text, assigned_ids)
+            parts = test_parts(prefix[0]) if prefix else None
+            if parts and list(parts['bodies']) == prefix[1] == [sid for sid in assigned_ids if sid in parts['bodies']]:
+                return parts
+            raise ValueError('Output limit reached without a verifiable sequence of complete tests. Keep tests concise.')
+
+        def capped_bodies(header, bodies):
+            return usable_bodies(header, bodies, require_assertion=True)
+
+        def validate_capped(text, can_retry):
+            attempt[0] += 1
+            parts = marked_parts(text, ids)
+            header = parts['header']
+            kept = capped_bodies(header, parts['bodies'])
+            if not kept:
+                raise ValueError('Output limit reached without a complete, checked scenario.')
+            kept = acceptance_drafts.save_subset(header, kept, kept, save_draft)
+            pending = [sid for sid in ids if sid not in kept]
+            if pending and can_retry:
+                raise acceptance_drafts.ScopedRetry(parts, kept, pending, 'Output limit reached after complete tests.')
+            removed[:] = pending
+            return len(kept)
 
         def validate_attempt(text, direct=False):
             try:
@@ -497,6 +527,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             # A unit that cannot be split retries a broken stream once instead of losing its tests (local Lite REQ-2).
             count = llm.ask_text(system, assignment(ids), f'acceptance:{group}', validate_attempt, attempts=attempts,
                 parse_direct=(lambda text: validate_attempt(text, direct=True)) if direct_first else None,
+                parse_capped=validate_capped,
                 slow_retries=int(not draft_steps and part_number is None and sum(len(n.scenarios) for n in nodes) == 1))
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except acceptance_drafts.ScopedRetry as retry:
@@ -510,7 +541,8 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                     'top-level test declarations for the assigned IDs. The following preamble is already in '
                     'scope. Put any new helpers inside your tests.\n' + retry.original['header'],
                     f'acceptance:{group}.repair', lambda text: retry.merge(test_parts(text), ids, usable_bodies, save_draft),
-                    attempts=1)
+                    attempts=1, parse_capped=lambda text, _: retry.merge(
+                        marked_parts(text, retry.pending), ids, capped_bodies, save_draft))
             except Exception as error:
                 listed = list(retry.kept)
                 details['repair_error'] = str(error)[:500]
