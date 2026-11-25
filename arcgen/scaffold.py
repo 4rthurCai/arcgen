@@ -108,7 +108,12 @@ def app_tsx(spec: dict) -> str:
         lines.append('import { SessionProvider } from "./lib/session";')
     lines += [f'import {page["component"]} from "./pages/{page["component"]}";' for page in pages]
     lines += ["", "const routes = ["]
-    lines += [f'  {{ path: {json.dumps(page["route"])}, render: () => <{page["component"]} /> }},' for page in pages]
+    for page in pages:
+        params = page.get("stateParams")
+        identity = ""
+        if isinstance(params, list) and all(isinstance(name, str) for name in params):
+            identity = f' stateParams: {json.dumps(params)},'
+        lines.append(f'  {{ path: {json.dumps(page["route"])},{identity} render: () => <{page["component"]} /> }},')
     lines += ["];", "", "// Compiler-owned: every route renders inside the shared Layout.",
         "export function App() {",
         '  const tree = <Layout><Router routes={routes} fallback={<main><h1>Page not found</h1></main>} /></Layout>;',

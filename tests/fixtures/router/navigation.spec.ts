@@ -1,0 +1,56 @@
+import { test, expect } from '../harness/acceptance_fixture.cjs';
+
+test('Initial redirect updates the address and the rendered destination', async ({page}) => {
+  await page.goto('/start');
+  await expect(page).toHaveURL(/\/items\/b$/);
+  await expect(page.getByRole('heading', {name:'b', exact:true})).toBeVisible();
+});
+
+test('Record change isolates drafts and responses while retaining the workspace', async ({page}) => {
+  await page.goto('/items/a');
+  await page.getByLabel('Draft').fill('A only');
+  await page.getByLabel('Workspace').fill('Shared');
+  let release!: () => void;
+  const deferred = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/preview/a', async route => {
+    await deferred;
+    await route.fulfill({body: 'Preview A'});
+  });
+  const request = page.waitForRequest('**/api/preview/a');
+  await page.getByRole('button', {name:'Load preview'}).click();
+  await request;
+  await page.getByRole('link', {name:'Other record'}).click();
+  await expect(page.getByRole('heading', {name:'b', exact:true})).toBeVisible();
+  release();
+  await expect(page.getByRole('status', {name:'Request'})).toHaveText('Done');
+  await expect(page.getByRole('status', {name:'Preview'})).toBeEmpty();
+  await expect(page.getByLabel('Draft')).toHaveValue('');
+  await expect(page.getByLabel('Workspace')).toHaveValue('Shared');
+});
+
+test('Same record keeps its draft through query updates, aliases and browser history', async ({page}) => {
+  await page.goto('/items/a');
+  await page.getByLabel('Draft').fill('Keep me');
+  const view = page.getByRole('status', {name:'View', exact:true});
+  await page.getByRole('link', {name:'Compact view'}).click();
+  await expect(view).toHaveText('?view=compact');
+  await page.goBack();
+  await expect(view).toHaveText('default');
+  await page.goForward();
+  await expect(view).toHaveText('?view=compact');
+  await page.getByRole('link', {name:'Same record'}).click();
+  await expect(page).toHaveURL(/\/items\/%61\/$/);
+  await expect(page.getByLabel('Draft')).toHaveValue('Keep me');
+});
+
+test('A multi-step form keeps its draft on the same record', async ({page}) => {
+  await page.goto('/forms/a/edit');
+  const draft = page.getByLabel('Draft');
+  await draft.fill('Step one');
+  await page.getByRole('link', {name:'Review A'}).click();
+  await expect(page.getByRole('status', {name:'View', exact:true})).toHaveText('review');
+  await expect(draft).toHaveValue('Step one');
+  await page.getByRole('link', {name:'Review B'}).click();
+  await expect(page.getByRole('heading', {name:'b', exact:true})).toBeVisible();
+  await expect(draft).toHaveValue('');
+});

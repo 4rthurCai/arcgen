@@ -73,6 +73,15 @@ class ScaffoldTest(unittest.TestCase):
     def setUp(self):
         self.spec = spec.validate(deepcopy(SAMPLE_SPEC), requirements.load(ROOT / 'input'))
 
+    def test_route_state_parameters_are_optional_in_compiled_pages(self):
+        page = self.spec['modules'][1]['pages'][0]
+        page['route'] = '/documents/:id/:step'
+        for value, expected in [(None, ''), (['id'], ' stateParams: ["id"],'),
+                                ([], ' stateParams: [],'), ('id', '')]:
+            with self.subTest(value=value):
+                page['stateParams'] = value
+                self.assertIn(f'path: "/documents/:id/:step",{expected} render:', scaffold.app_tsx(self.spec))
+
     def test_schema_executes_with_defaults_foreign_keys_and_sessions(self):
         self.spec['tables'][1]['columns'] += [
             {'name': 'reviewer_id', 'type': 'INTEGER', 'references': 'users.id'},

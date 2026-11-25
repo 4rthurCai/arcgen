@@ -57,6 +57,10 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `pipeline.py` | background installs, single-agent build or (`ARC_SINGLE_AGENT=0`) parallel module generation with compile repair, parallel test generation, test-gated repair, final build/smoke, report, cleanup |
 | `template/` | fixed app skeleton; dependency versions are pinned by `package-lock.json`; `frontend/jsx-spacing.ts` is a Vite plugin that puts back the space JSX drops between sibling elements on separate lines inside text elements (td, li, span, div...), so textContent, which tests read, matches what the page shows |
 
+The shared frontend router gives different path-parameter values separate page state. Query
+changes keep the page mounted. A route or spec page may declare `stateParams` when only some
+path parameters identify the record, as in a form whose other parameter selects its step.
+
 Without a spec (default) the session owns files under `frontend/src`, `frontend/public` and `backend/src` except the template
 libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules
 below on modules, widgets and `url_state` apply only with `ARC_SPEC=1`.

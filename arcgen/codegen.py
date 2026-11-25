@@ -269,6 +269,8 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
 - src/lib/router.tsx: Router({routes: [{path: "/items/:id", render: () => <ItemPage />}], fallback}); Link({to,
   ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams(); useSearchParams() returns
   URLSearchParams itself (not a [params, setParams] tuple); useLocation()
+  Pages reset local state when path parameters change. For a multi-step route such as /items/:id/:step,
+  set stateParams: ["id"] on the route to keep the item's draft across steps. Query changes preserve state.
 - src/lib/session.tsx: SessionProvider and useSession() -> {user, status: "loading" | "ready", refresh(), setUser(user),
   logout()}. It calls GET /api/session, which your backend answers with {"user": User | null}, and POST /api/logout.
 - Dates: server and browser Date already follow the requirement clock (src/lib/clock.ts). Use new Date()

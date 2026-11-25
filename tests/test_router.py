@@ -1,0 +1,33 @@
+"""Browser regressions for the router shipped in both application scaffolds."""
+
+import os
+import shutil
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from arcgen import acceptance, browser_check, checks, free_scaffold, scaffold
+from arcgen.requirements import Requirement, Tree
+
+
+@unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for browser integration')
+class RouterTest(unittest.TestCase):
+    def test_navigation_in_the_production_build(self):
+        fixtures = Path(__file__).parent / 'fixtures/router'
+        tree = Tree('R', {'R': Requirement('R', 'Records', '', None)})
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            scaffold.write(out, free_scaffold.spec(tree))
+            shutil.copyfile(fixtures / 'App.tsx', out / 'frontend/src/App.tsx')
+            code, message = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, message)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            acceptance.suite(out)['navigation.spec.ts'] = (fixtures / 'navigation.spec.ts').read_text()
+            result = acceptance.run(out, tree, 'router', timeout=120)
+            self.assertEqual((result.get('total'), result['passed']), (4, 4), result)

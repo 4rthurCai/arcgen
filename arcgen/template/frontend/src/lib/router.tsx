@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 import type { AnchorHTMLAttributes, MouseEvent, ReactNode } from "react";
 
 // Compiler-owned client-side router: real <a href> links, history navigation, :param routes.
@@ -7,14 +7,20 @@ export function navigate(to: string, options: { replace?: boolean } = {}): void 
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
+function subscribeToLocation(update: () => void): () => void {
+  window.addEventListener("popstate", update);
+  return () => window.removeEventListener("popstate", update);
+}
+
+const currentHref = () => window.location.href;
+
 export function useLocation(): { pathname: string; search: string } {
-  const [location, setLocation] = useState({ pathname: window.location.pathname, search: window.location.search });
-  useEffect(() => {
-    const update = () => setLocation({ pathname: window.location.pathname, search: window.location.search });
-    window.addEventListener("popstate", update);
-    return () => window.removeEventListener("popstate", update);
-  }, []);
-  return location;
+  // Recheck the browser URL if a child's initial effect redirects before this component subscribes.
+  const href = useSyncExternalStore(subscribeToLocation, currentHref);
+  return useMemo(() => {
+    const { pathname, search } = new URL(href);
+    return { pathname, search };
+  }, [href]);
 }
 
 export function useSearchParams(): URLSearchParams {
@@ -49,7 +55,12 @@ export function Link({ to, onClick, ...props }: AnchorHTMLAttributes<HTMLAnchorE
   return <a href={to} onClick={handle} {...props} />;
 }
 
-export interface Route { path: string; render: () => ReactNode }
+export interface Route {
+  path: string;
+  render: () => ReactNode;
+  /** Parameters identifying the record. Omit view or step parameters when a form spans several URLs. */
+  stateParams?: readonly string[];
+}
 
 export function Router({ routes, fallback }: { routes: Route[]; fallback?: ReactNode }) {
   const { pathname } = useLocation();
@@ -57,7 +68,14 @@ export function Router({ routes, fallback }: { routes: Route[]; fallback?: React
   const ordered = [...routes].sort((left, right) => left.path.split(":").length - right.path.split(":").length);
   for (const route of ordered) {
     const params = matchRoute(route.path, pathname);
-    if (params) return <ParamsContext.Provider key={route.path} value={params}>{route.render()}</ParamsContext.Provider>;
+    if (params) {
+      // Drafts, dialogs and pending state updates belong to this record. A query-only change keeps the page mounted.
+      const names = route.stateParams;
+      const keys = names?.every(name => Object.hasOwn(params, name)) ? names : Object.keys(params);
+      const identity = keys.map(name => params[name]);
+      const key = JSON.stringify([route.path, identity]);
+      return <ParamsContext.Provider key={key} value={params}>{route.render()}</ParamsContext.Provider>;
+    }
   }
   return <>{fallback ?? <main><h1>Page not found</h1></main>}</>;
 }

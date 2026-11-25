@@ -2,6 +2,13 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-24 offline navigation round. Check whether changing records on one
+parameterized route can show the previous record's form state or late response.
+Reproduce using an archived development app. Compare the URL and visible
+destination in Chromium on both releases. Exercise the shared router under
+mount-time redirects, same-record query changes and browser history. Use
+local builds and scripted model replies, with no competition or holdout run.
+
 2026-11-24 offline development. Practice submissions are unavailable. Reproduce
 coverage loss when a test-author stream breaks after complete scenarios. Retain
 only independently valid tests, and request the missing scenarios within the

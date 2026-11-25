@@ -3409,3 +3409,40 @@ All 293 local regression tests passed with Node 24 and cached Chromium.
 Platform accuracy and actual token savings remain unmeasured. No practice,
 competition, paid generation or holdout evaluation was run. The measured
 baseline remains 0a300e1.
+
+## 2026-11-24 - Isolate record state in the shared frontend router
+
+On the archived Stack Overflow app, a signed-in visitor entered an answer
+draft, opened the revision timeline and used the header suggestions to
+switch directly to another question. The URL and the new title were correct.
+The previous draft and open timeline were still visible. In a separate run
+the browser held the first question's real revision response until the second
+question's heading appeared. Releasing it opened the old timeline there.
+All three observations reproduced on 98b17f1. Replacing only the shared
+router fixed all three. Each run used a fresh local database.
+
+The router now keys page state by route and decoded record parameters.
+The shared layout and same-record query updates retain state. A route can
+declare which parameters identify a record when other segments select
+form steps. Both compilation modes support this. The location hook also
+rechecks the browser URL across subscription, so an initial redirect from
+a child component reaches its destination on screen.
+
+Four independent Chromium scenarios compared the previous release and
+candidate. Record isolation, an initial redirect and a two-step editor
+failed on the old router and passed on the candidate. A same-record draft
+survived query changes, back/forward and an equivalent encoded path on both.
+The controls follow a requirement through to an executable check and verify
+both the destination URL and observable page state.
+[ARC's requirement traceability](https://github.com/code-philia/agentic-requirement-compiler#what-arc-does)
+and [WebArena's URL and content evaluators](https://github.com/web-arena-x/webarena/blob/main/evaluation_harness/evaluators.py)
+informed this comparison.
+
+The archived Stack Overflow suite stayed at 62/66 with identical per-case
+outcomes. Six archived Ctrip cases covering orders, personal navigation and
+airport details passed on both versions. The compiler passed all 295 offline
+tests in 212.5 s. A scripted compilation through main.py took 29.7 s with
+zero provider calls and zero tokens. Its acceptance check went from 0/1 to
+1/1 after repair. The deployed app passed its seeded API, image, route and
+destination-heading checks. No paid generation, platform submission or
+holdout evaluation was used. The candidate's platform score is unmeasured.

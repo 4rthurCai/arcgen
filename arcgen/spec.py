@@ -57,7 +57,8 @@ Rules
   /api/health. "body" and "returns" briefly describe JSON shapes using column names. "auth" is "public"
   or "user". Errors return {"error": message} with a 4xx status.
 - pages: the exact routes the requirements name ("/", "/login", "/books/:id"); component names are
-  PascalCase ending in "Page" and unique.
+  PascalCase ending in "Page" and unique. A multi-step page can set "stateParams" to the path parameters
+  that identify the record (e.g. ["id"] on "/items/:id/:step") to preserve its draft through the steps.
 - Each page has "ui": {"source-contract-id": "implementing_module_id"}, using the exact IDs in the
   source UI contract index below. Read the ORIGINAL requirement to assign each control to its actual
   page/state, including prerequisites. Detail actions belong on the detail page; confirmation/cancel
