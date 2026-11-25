@@ -508,6 +508,10 @@ class Tools:
                 locations.setdefault((where, test.get('url', '')), []).append(name)
             for (where, url), titles in locations.items():
                 lines.append(f"- {', '.join(titles)} at: {where} (url {url})")
+            prior = members[0][1].get('previous_actions', [])
+            if prior:
+                lines.append('Last completed actions in the first example: ' + ' -> '.join(
+                    ' '.join(filter(None, (p['operation'], p.get('target', '')[:100]))) for p in prior))
             conflicts = {f"{error.get('method', 'Request')} {urlsplit(error['url']).path}"
                 for _, test in members for error in test.get('apiErrors', [])
                 if error.get('status') == 409 and error.get('url')}

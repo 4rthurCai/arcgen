@@ -140,6 +140,11 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - Data must persist in SQLite through the API; never keep business state only in the browser.
 - Edit forms render their fields only after the saved record has loaded (show a loading text until then),
   so tests cannot type into empty fields that a late prefill then overwrites with the old values.
+  Follow the next action from the save result. If the scenario reopens the editor there, expose its
+  entry and load the persisted record again. If it selects a saved item after returning elsewhere,
+  render that user's collection on the named destination, including after a refresh.
+- For a summary excerpt, keep short text intact and end longer excerpts at a word or sentence boundary.
+  Follow any length or formatting rule the source supplies.
 
 How the graders run (these rules hold in every module)
 - All hidden tests run one after another against one server and one database that is never reset, and

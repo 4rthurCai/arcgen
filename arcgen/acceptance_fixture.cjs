@@ -6,8 +6,8 @@ const {verifyOutcomes, textToken, expectRecordSet: assertRecordSet} = require('.
 const SCOPES = 'section,nav,header,footer,main,aside,form,article,li,tr,[role=region],[role=dialog],' +
   '[role=navigation],[role=banner],[role=row],[role=listitem]';
 
-async function sharedNames(page) {
-  return page.evaluate((scopes) => {
+async function sharedNames(page, declaredAreas = []) {
+  return page.evaluate(({scopes, declaredAreas}) => {
     const clean = text => (text || '').trim().replace(/\s+/g, ' ');
     const byScope = new Map();
     for (const element of document.querySelectorAll('a[href],button,[role=link],[role=button]')) {
@@ -32,11 +32,35 @@ async function sharedNames(page) {
       const name = clean(element.getAttribute('aria-label') || element.textContent).toLowerCase();
       if (!name) continue;
       const key = (element.matches('[role=button],button') ? 'button:' : 'link:') + name;
-      const where = places.get(key) || new Set();
+      const where = places.get(key) || [];
       places.set(key, where);
-      where.add(element.closest(chrome) ? 'chrome' : 'page');
+      where.push(element);
     }
-    places.forEach((where, key) => { if (where.size > 1) found.push(key.replace(/^\w+:/, '') + ' (header and page)'); });
+    // A page-root lookup is ambiguous, but the two scoped actions can both be valid.
+    let sourceAreas;
+    function hasSeparateOwner(control, other) {
+      if (!declaredAreas.length) return false;
+      if (!sourceAreas) {
+        const declared = new Set(declaredAreas.map(pair => JSON.stringify(pair)));
+        sourceAreas = new Map();
+        for (const area of document.querySelectorAll('[aria-label],[aria-labelledby]')) {
+          const role = area.getAttribute('role') || ({SECTION:'region', FORM:'form', DIALOG:'dialog', NAV:'navigation'})[area.tagName];
+          const ids = area.getAttribute('aria-labelledby');
+          const name = clean(ids ? ids.split(/\s+/).map(id => document.getElementById(id)?.textContent).join(' ')
+            : area.getAttribute('aria-label'));
+          const key = JSON.stringify([role, name]);
+          if (declared.has(key) && area.getClientRects().length)
+            sourceAreas.set(key, sourceAreas.has(key) ? null : area);
+        }
+      }
+      return [...sourceAreas.values()].some(area => area?.contains(control) && !area.contains(other));
+    }
+    places.forEach((where, key) => {
+      const body = where.filter(el => !el.closest(chrome));
+      if (!body.length || body.length === where.length) return;
+      if (where.length === 2 && hasSeparateOwner(body[0], where.find(el => el !== body[0]))) return;
+      found.push(key.replace(/^\w+:/, '') + ' (header and page)');
+    });
     const containers = [...document.querySelectorAll('[aria-label]')].filter(e => !e.matches('input,textarea,select'));
     for (const field of document.querySelectorAll('input,textarea,select')) {
       if (!field.getClientRects().length) continue;
@@ -87,7 +111,7 @@ async function sharedNames(page) {
         found.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`); });
     }
     return [...new Set(found)];
-  }, SCOPES);
+  }, {scopes: SCOPES, declaredAreas});
 }
 
 const ACTIONS = ['click', 'dblclick', 'tap', 'hover', 'fill', 'type', 'pressSequentially', 'press', 'check',
@@ -284,7 +308,7 @@ const test = base.extend({
     watchActions(page);
     page[BEFORE_ACTION] = async () => {
       await observeScopes(page, verified);
-      const names = await sharedNames(page).catch(() => []);
+      const names = await sharedNames(page, bindings.areas).catch(() => []);
       const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
       for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
     };
@@ -310,7 +334,7 @@ const test = base.extend({
       body:JSON.stringify([...verified].sort())});
     let crash = '';
     if (info.status === 'passed' && !page.isClosed()) {
-      const final = await sharedNames(page).catch(() => []);
+      const final = await sharedNames(page, bindings.areas).catch(() => []);
       const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
         .map(([name, path]) => `${name} (on ${path})`)];
       if (shared.length) throw new Error('Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +

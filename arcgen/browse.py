@@ -119,6 +119,7 @@ def report(result: dict, server_log: str = "") -> str:
             lines.append(f"- step {request['step']}: {request['method']} {request['path']} -> {request['status']}")
     if result.get("shared"):
         lines.append("Names graders' strict locators would find twice here: " + " | ".join(result["shared"][:8]))
+        lines.append("If the source places both controls, try each within its own landmark.")
     if result.get("errors"):
         lines.append("Console errors: " + " | ".join(error[:200] for error in result["errors"][:5]))
     if server_log and any(not step["ok"] for step in result.get("results", [])):

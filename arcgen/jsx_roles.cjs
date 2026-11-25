@@ -137,12 +137,19 @@ function inspect(filename) {
     if (hidden) continue;
     const actualRole = role(node), candidates = names(node, actualRole).map(normalize);
     if (review && actualRole === 'alert' && ts.isJsxElement(node)) alerts.push(node);
-    // Only literal captions next to their own status value in adjacent wrappers.
+    // A caption can start a wrapper or be a plain inline sibling of its value.
     let readout;
-    if (review && actualRole === 'status' && ts.isJsxElement(node.parent) && ts.isJsxElement(node.parent.parent)) {
+    if (review && actualRole === 'status' && ts.isJsxElement(node.parent)) {
       const siblings = node.parent.children.filter(c => !ts.isJsxText(c) || normalize(c.text));
-      if (siblings[1] === node && ts.isJsxText(siblings[0]) && siblings.slice(2).every(ts.isJsxText)) {
+      const prior = siblings[siblings.indexOf(node) - 1];
+      if (siblings[1] === node && ts.isJsxText(siblings[0]) && siblings.slice(2).every(ts.isJsxText)
+          && ts.isJsxElement(node.parent.parent)) {
         readout = {caption: normalize(decode(siblings[0].text)), group: node.parent.parent.getStart(sf)};
+      } else if (prior && ts.isJsxElement(prior) && ['span', 'b', 'strong', 'small'].includes(tagName(prior))
+          && prior.children.length === 1 && ts.isJsxText(prior.children[0])
+          && tagOf(prior).attributes.properties.every(p => ts.isJsxAttribute(p) && p.name.text === 'className')
+          && attribute(prior, 'className').every(v => !v.includes(UNKNOWN) && !/\b(?:hidden|invisible|sr-only)\b/.test(v))) {
+        readout = {caption: normalize(decode(prior.children[0].text)), group: node.parent.getStart(sf)};
       }
     }
     const props = tagOf(node).attributes.properties.filter(ts.isJsxAttribute)

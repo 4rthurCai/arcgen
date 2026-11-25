@@ -431,7 +431,32 @@ test('FLOW-1 create item',async({page})=>{
                     "await page.getByRole('button',{name:'Create item',exact:true}).click();"))
                 form=json.dumps(acceptance.run(out,tree,'form',rebuild=False)['errors'])
                 self.assertIn('Tags (on /)',form)
-                self.assertEqual(constructor.call_count,6)
+                tree.nodes['ROOT'].text = '"Change plan"(role=region) contains "Continue"(role=button).'
+                (out/'.arcgen/e2e/flow.spec.ts').write_text("""
+import {test,expect} from '../harness/acceptance_fixture.cjs';
+const html = `<header><button>Continue</button></header><section aria-labelledby="title">
+  <h2 id="title">Change plan</h2><button onclick="this.textContent='Done'">Continue</button></section>`;
+test('SCOPED distinct actions', async ({page}) => {
+  await page.setContent(html);
+  await page.getByRole('banner').getByRole('button',{name:'Continue'}).click();
+  const panel = page.getByRole('region',{name:'Change plan'});
+  await panel.getByRole('button',{name:'Continue'}).click();
+  await expect(panel.getByRole('button',{name:'Done'})).toBeVisible();
+});
+test('ROOT ambiguous click', async ({page}) => {
+  await page.setContent(html);
+  await page.getByRole('button',{name:'Continue', exact:true}).click();
+});
+test('THREE extra copy', async ({page}) => {
+  await page.setContent(html + '<button>Continue</button>');
+});""")
+                scoped = acceptance.run(out,tree,'scoped',rebuild=False)
+                self.assertTrue(scoped['tests']['SCOPED distinct actions']['passed'], scoped)
+                self.assertFalse(scoped['tests']['ROOT ambiguous click']['passed'])
+                self.assertIn('strict mode violation', str(scoped['errors']))
+                self.assertFalse(scoped['tests']['THREE extra copy']['passed'])
+                self.assertIn('continue (header and page)', str(scoped['errors']))
+                self.assertEqual(constructor.call_count,7)
         finally:http.shutdown();http.server_close();thread.join()
 
 

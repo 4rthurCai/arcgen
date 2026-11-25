@@ -33,6 +33,10 @@ export default function Probe({marked}) { return <>
   <div aria-hidden="true"><button>Invisible action</button></div>
   <div role="status">Text-only notice</div>
   <div role="status" aria-label="Named notice">Named notice</div>
+  <div><span>Ready</span><span role="status" aria-label="Pending">2</span>
+    {marked && <b>Updated</b>}
+    <strong>Shipped</strong><span role="status" aria-label="Dispatched">4</span>
+    <span aria-hidden="true">Internal</span><span role="status" aria-label="Internal total">1</span></div>
 </>; }
 ''')
             scanner = Path(__file__).resolve().parents[1] / 'arcgen/jsx_roles.cjs'
@@ -53,6 +57,11 @@ export default function Probe({marked}) { return <>
             # Playwright gives status elements no name from their text, so only aria-label counts.
             self.assertFalse(roles('Text-only notice'))
             self.assertIn('status', roles('Named notice'))
+            review = subprocess.check_output(['node', str(scanner), str(app), '--review'], text=True)
+            captions = {e['names'][0]: e['readout'] for e in json.loads(review)['elements']
+                        if e['file'].endswith('RoleProbePage.tsx') and e.get('readout')}
+            self.assertEqual({key: v['caption'] for key, v in captions.items()}, {'Pending':'Ready','Dispatched':'Shipped'})
+            self.assertEqual(captions['Pending']['group'], captions['Dispatched']['group'])
             # An actual parsed sibling button must not conceal a wrong-role Link on this page.
             (app / 'frontend/src/pages/SiblingPage.tsx').write_text(
                 'export default function SiblingPage() { return <button>Create Group</button>; }')

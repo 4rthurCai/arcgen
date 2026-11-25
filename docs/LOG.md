@@ -3329,3 +3329,40 @@ Offline verification matched all 35 Sheet files, 76 GitHub files and 9
 upstream root files against their committed blobs. A portable copy of those
 120 files is in `benchmarks/holdouts/sheet-github-4ea079aba169.tar.gz`.
 The archive contents and file modes were also verified. No evaluation ran.
+
+## 2026-11-24 - Stack Overflow repair evidence and scoped controls
+
+Submission64's stdout reported 37/61 in its final self-test suite. In suite
+19, the header/page collision guard alone failed a group of 23 scenarios.
+The editor reopening failure was already visible in the agent's own tests
+through the final suite. The answer-writing group listed 6/8 scenarios after
+stream interruptions. These observations come from the generation log of
+[submission64](https://arc-bench.com/runs/a0baa1da0dec).
+
+The acceptance fixture now recognizes a page control in a unique source-named
+area separate from its header counterpart. A real unscoped click still fails
+Playwright strict mode. On the archived app, exposing both account entries
+and submitting through the named form passed the same scoped scenario 1/1
+with the new fixture and 0/1 with ea9aa07. An extra third control and an
+unscoped click each still failed on an independent page.
+
+The JSX reviewer now aligns a plain inline caption followed by a status with
+its screenshot group. It found the incorrect visible caption on the archived
+detail page using the earlier reference transcription. The corrected page
+produced no finding. Repair reports include the two last completed navigation
+or activation operations preceding a failed lookup. Build and test instructions
+follow the saved item through reopening and the specified return destination.
+A singleton test author's existing slow retry disables thinking after a
+capacity failure. The fake-provider regression covers recovery and exhaustion.
+
+On a fresh database, four failures reproduced alongside eight passing controls.
+The diagnostic app exposed an editor entry from the save result, used the
+reference caption, displayed the saved collection on home, and used a first
+paragraph for the activity excerpt. The entire archived public suite then
+passed 66/66 in 64.8 s, up from the recorded 62/66. Those diagnostic app
+edits are outside the agent. The compiler's offline suite passed 289 tests,
+and 85 focused tests passed on the final changes. A scripted model driving
+the normal compiler entry repaired its app from 0/1 to 1/1. The generated
+deployment passed its seeded API, image and browser navigation checks.
+No paid generation or platform evaluation was started. 0a300e1 remains the
+measured baseline.

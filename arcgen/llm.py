@@ -370,16 +370,23 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             status = getattr(error, 'status_code', None)
             kind = f'http_{status}' if status is not None else type(error).__name__
             USAGE.add(None, seconds, failure=kind, label=label)
+            reason = f'provider error {status if status is not None else type(error).__name__}'
             limit = MAX_RETRIES + (3 if status == 429 else 0)
             if retries < limit and _transient(error, seconds):
                 retries += 1
                 delay = _backoff(retries, error)
             elif slow and _capacity(error):
                 slow, delay = slow - 1, SLOW_RETRY_DELAY
+                if thinking and not tools and 'reasoning_effort' in options:
+                    # An indivisible test-writing unit already gets this retry. Give
+                    # its executable output more of the next stream's time budget.
+                    thinking = False
+                    options.pop('reasoning_effort')
+                    options['extra_body'] = {'thinking': {'type': 'disabled'}}
+                    reason += ' (retry without thinking)'
             else:
                 failure = error
                 break
-            reason = f'provider error {getattr(error, "status_code", type(error).__name__)}'
         log.record('model_retry', label=label, attempt=attempt, delay=round(delay, 1), seconds=round(seconds, 1),
             reason=reason, error=str(error)[:500] if error else None, **_timing(started, timing))
         log.info(f'{label}: {reason} after {seconds:.0f}s{_received(started, timing)}; retrying in {delay:.1f}s')
@@ -398,19 +405,19 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             raise kind(str(error)) from error
         if bad_request and options.get("stream") and "stream" in str(error).lower():
             _stream[model] = False  # a provider without streaming still works, just without its benefit
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking, effort)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking, effort)
         rejected = getattr(error, "status_code", None) in {400, 422} and any(
             word in str(error).lower() for word in ("reasoning", "thinking"))
-        if rejected and effort != REASONING:
+        if rejected and thinking and effort != REASONING:
             _effort_rejected.add((model, effort))  # try the default effort before giving up thinking
             log.record('model_retry', label=label, reason=f'reasoning effort {effort} rejected', error=str(error)[:300])
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking)
         if rejected and _reasoning.get(model, True):
             _reasoning[model] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking, effort)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking, effort)
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
             _json_mode[model] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow_retries, model, thinking, effort)
+            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking, effort)
         log.record("model_error", label=label, error=str(error), **_timing(started, timing))
         log.info(f"model {label} failed after {time.monotonic() - started:.0f}s{_received(started, timing)}: "
             f"{log.one_line(error, 200)}")

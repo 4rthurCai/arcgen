@@ -108,6 +108,9 @@ class FlowReplayTest(unittest.TestCase):
             lost = acceptance.run(out, tree, 'lost', grep='CASE.A first account', rebuild=False)
             test = lost['tests']['CASE.A first account']
             self.assertEqual(test['failed_operation']['group'], 'After reload: exactly one saved copy')
+            prior = test['previous_actions']
+            self.assertIn('Bookmark', prior[-2]['target'])
+            self.assertEqual(prior[-1]['operation'].lower(), 'reload')
             self.assertNotIn('Same state across reload: exactly one saved copy', test.get('verified_source', ()))
             app.write_text(SERVER)
             # An extra goto loads a new document, but cannot satisfy an explicit browser reload.

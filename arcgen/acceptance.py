@@ -66,6 +66,8 @@ aria-label; assert the source's literal ARIA states. Do not guess selectors, lab
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).
 When a flow moves through several views, check each view's offered actions in their named container
 while that view is open. Use an actionable locator for a record that the source makes selectable.
+After saving, reopen through the specified action. If the source returns to another page and reloads,
+select the saved record there before leaving the page, using the identity created in this test.
 Explicit requirement role/name markers take priority over screenshot decoration. A role the source gives one
 instance of a kind of element (a label chip "urgent"(role=button)) locates every instance of that kind; a tag or category label on records is a button or link with exactly that
 name in every record showing it. Do not copy decorative
@@ -456,9 +458,11 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
         if code:
             return {'passed': 0, 'tests': {}, 'build_error': text}
     stated = clock.extract(tree)
-    bindings = source_copy.browser_bindings(source_copy.catalog(tree))
+    catalog = source_copy.catalog(tree)
+    areas = sorted({(p['role'], p['name']) for p in catalog.values() if p.get('role') in source_copy.CONTAINERS})
     binding_file = output / '.arcgen/harness/source-bindings.json'
-    binding_file.write_text(json.dumps({'scopes': bindings, 'scenarios': scenario_checks.from_tree(tree)}))
+    binding_file.write_text(json.dumps({'scopes': source_copy.browser_bindings(catalog), 'areas': areas,
+                                        'scenarios': scenario_checks.from_tree(tree)}))
     with checks.Server(output, f'acceptance-{serial}') as server:
         if not server.start(timeout=max(1,min(30,deadline-time.monotonic()))):
             return {'passed': 0, 'tests': {}, 'server_error': server.log_tail()}

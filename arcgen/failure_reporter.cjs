@@ -31,7 +31,17 @@ module.exports = class FailureReporter {
     if (!failed && result.status === 'timedOut')
       failed = calls.findLast(call => call.step.duration < 0 || /test timeout|test ended/i.test(call.step.error?.message || ''));
     if (!failed) return;
+    // Assertions and fixture observations can separate a failed lookup from the
+    // click or reload that put the browser there. Keep only completed interactions.
+    const previous = [];
+    for (const {step} of calls) {
+      const ended = step.startTime.getTime() + step.duration;
+      if (step.category !== 'pw:api' || step.error || step.duration < 0 || ended > failed.step.startTime.getTime()) continue;
+      const action = /^(Click|Tap|Check|Uncheck|Select|Navigate|Reload|Go back|Go forward)\b/i.exec(step.title);
+      if (action) previous.push({ended, operation:action[1], target:String(step.params?.locator || '').slice(0, 240)});
+    }
+    const trail = previous.sort((a, b) => a.ended - b.ended).slice(-2).map(({operation, target}) => ({operation, target}));
     result.attachments.push({name: 'failure-point', contentType: 'application/json',
-      body: Buffer.from(JSON.stringify({failed_operation: describe(failed)}))});
+      body: Buffer.from(JSON.stringify({failed_operation: describe(failed), previous_actions: trail}))});
   }
 };

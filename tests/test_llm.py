@@ -24,6 +24,22 @@ class ModelRepairTest(unittest.TestCase):
             target.start()
             self.addCleanup(target.stop)
 
+    def test_indivisible_text_retry_spends_its_existing_attempt_without_thinking(self):
+        create = self.client.chat.completions.create
+        interrupted = llm.StreamInterrupted('incomplete stream')
+        create.side_effect = [interrupted, response('finished'), response('next unit')]
+        with patch.object(llm, 'QUICK_FAILURE_SECONDS', 0):
+            self.assertEqual(llm.ask_text('source', 'one case', 'acceptance', str, slow_retries=1), 'finished')
+            llm.ask_text('source', 'another case', 'acceptance', str)
+        self.assertEqual([c.kwargs['extra_body']['thinking']['type'] for c in create.call_args_list],
+                         ['enabled', 'disabled', 'enabled'])
+        self.assertNotIn('reasoning_effort', create.call_args_list[1].kwargs)
+        create.reset_mock()
+        create.side_effect = interrupted
+        with patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), self.assertRaises(llm.CapacityError):
+            llm.ask_text('source', 'one case', 'acceptance', str, slow_retries=1)
+        self.assertEqual(create.call_count, 2)
+
     def test_json_repairs_truncation_parse_and_validation_errors(self):
         self.client.chat.completions.create.side_effect = [response('{}', 'length'), response('{broken'),
                                                           response('{}'), response('```json\n{"valid":true}\n```')]
