@@ -7,7 +7,7 @@ const tests = [];
 const names = new Set();
 const imports = [];
 let importsOnly = true;
-const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectAcrossReload']);
+const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload']);
 if (file.parseDiagnostics.length) process.exit(1);
 // Bind this source only. Local fixture aliases and helpers can be resolved without loading
 // an app or executing any code. A shadowed expect and an uncalled helper supply no evidence.

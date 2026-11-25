@@ -331,6 +331,50 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_complete_test_bodies_check_runtime_helpers_before_listing(self):
+        ids = ['A', 'B', 'C']
+        tree = Tree('R', {'R': Requirement('R', 'Board', '', None, scenarios=[{'id': s} for s in ids])})
+        head = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
+        setup = "async function openBoard(page) { await page.goto('/'); }\n"
+        def body(sid, helper):
+            return (f"test('{sid} board', async ({{page}}) => {{ await {helper}(page); "
+                "await expect(page.getByRole('main')).toBeVisible(); });\n")
+        with TemporaryDirectory() as folder:
+            out = Path(folder)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, msg = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, msg)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            for case, expected in [('all', ids), ('localized', ids), ('last', ['A']), ('valid', ids)]:
+                requests = []
+                def respond(messages, label, **kw):
+                    requests.append(label)
+                    if len(requests) == 2:
+                        if case == 'localized':
+                            self.assertIn("scenario IDs: ['B', 'C']", messages[1]['content'])
+                            source = head + ''.join(body(s, 'openBoard') for s in ids[1:])
+                        else:
+                            self.assertIn('missingBoard', messages[-1]['content'])
+                            source = head + setup + ''.join(body(s, 'missingBoard' if case == 'last' and s != 'A'
+                                else 'openBoard') for s in ids)
+                    else:
+                        source = head + setup
+                        if case == 'valid':
+                            source += "type Doc = TypeOnlyFromAuthor; const hasIt = typeof optionalGlobal !== 'undefined';\n"
+                        source += ''.join(body(s, 'openBoard' if case == 'valid' or (case == 'localized' and s == 'A')
+                            else 'missingBoard') for s in ids)
+                    return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=source))
+                with self.subTest(case=case), patch.object(llm, '_complete', side_effect=respond):
+                    report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}))
+                    self.assertEqual(len(requests), 1 if case == 'valid' else 2)
+                    self.assertEqual(report['listed'], len(expected), report)
+                    self.assertEqual([s for src in acceptance.suite(out).values() for s in acceptance.TEST.findall(src)], expected)
+                    self.assertNotIn('await missingBoard(', ''.join(acceptance.suite(out).values()))
+
     def test_reasoned_output_limit_keeps_only_checked_marked_tests_within_two_calls(self):
         ids = list('ABCDE')
         tree = Tree('R', {'R': Requirement('R', 'Board', '', None, scenarios=[{'id': s} for s in ids])})
@@ -643,6 +687,35 @@ class UnitTest(unittest.TestCase):
 
 
 class AcceptanceFixtureTest(unittest.TestCase):
+    def test_named_records_distinguish_accessible_names_from_body_text(self):
+        spec = """import {test,expectNamedRecordSet,expectRecordSet} from '../harness/acceptance_fixture.cjs';
+test.beforeEach(async ({page}) => {
+  await page.setContent('<main><span id="label">Queue B</span><ul><li aria-label="Queue A">A 20 Open</li>' +
+    '<li aria-labelledby="label">B 10 Edit</li><li aria-label="Queue A">A 30 Archive</li>' +
+    '<li hidden aria-label="Queue C">C</li></ul></main>');
+});
+const names = ['Queue A', 'Queue B', 'Queue A'];
+test('ordered', async ({page}) => { await expectNamedRecordSet(page.getByRole('list'), 'listitem', names, {ordered:true}); });
+test('unordered', async ({page}) => { await expectNamedRecordSet(page.getByRole('list'), 'listitem', [...names].sort()); });
+test('wrong order', async ({page}) => { await expectNamedRecordSet(page.getByRole('list'), 'listitem', [...names].sort(), {ordered:true}); });
+test('wrong multiplicity', async ({page}) => { await expectNamedRecordSet(page.getByRole('list'), 'listitem', ['Queue A','Queue B','Queue B']); });
+test('unexpected row', async ({page}) => { await expectNamedRecordSet(page.getByRole('list'), 'listitem', names.slice(0,2)); });
+test('text contract', async ({page}) => { await expectRecordSet(page.getByRole('list'), s => s.getByRole('listitem'), r => r,
+  ['A 20 Open','B 10 Edit','A 30 Archive'], {ordered:true}); });"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            with acceptance.on_disk(out, {'names.spec.ts': spec}):
+                result = acceptance._report(out, 'names', [], SimpleNamespace(log_tail=lambda: ''), {}, time.monotonic() + 75)
+            passed = {name for name, test in result['tests'].items() if test['passed']}
+            self.assertEqual(result['total'], 6, result)
+            self.assertEqual(passed, {'ordered', 'unordered', 'text contract'}, result['errors'])
+
     def test_soft_and_polling_assertions_enter_the_app_and_record_only_observed_labels(self):
         spec = """import {test,expect} from '../harness/acceptance_fixture.cjs';
 test.beforeEach(async ({page}) => {

@@ -249,6 +249,24 @@ async function expectRecordSet(collection, recordsIn, identityIn, expected, opti
   collection.page()[VERIFIED]?.add(label + collection.toString() + ' = ' + JSON.stringify(expected));
 }
 
+async function expectNamedRecordSet(collection, role, names, {ordered = false} = {}) {
+  if (collection.page()[ENTER]) await collection.page()[ENTER]();
+  if (names.length) await expect(collection).toBeVisible();
+  else await expect(collection).toHaveCount(1);
+  const records = collection.getByRole(role).filter({visible:true});
+  await expect(records).toHaveCount(names.length);
+  if (ordered) {
+    for (const [index, name] of names.entries()) await expect(records.nth(index)).toHaveAccessibleName(name);
+  } else {
+    const counts = new Map();
+    for (const name of names) counts.set(name, (counts.get(name) || 0) + 1);
+    for (const [name, count] of counts)
+      await expect(collection.getByRole(role, {name, exact:true}).filter({visible:true})).toHaveCount(count);
+  }
+  collection.page()[VERIFIED]?.add((ordered ? 'record name order in ' : 'record names in ')
+    + collection.toString() + ' = ' + JSON.stringify(names));
+}
+
 async function expectAcrossReload(page, label, assertState) {
   await base.step('Before reload: ' + label, assertState);
   await page.reload();
@@ -367,4 +385,5 @@ const test = base.extend({
     }, info, page[VERIFIED], BEFORE_ACTION);
   }, {auto: true, timeout: 10000}]
 });
-module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken, expectRecordSet, expectAcrossReload};
+module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken, expectRecordSet,
+  expectNamedRecordSet, expectAcrossReload};

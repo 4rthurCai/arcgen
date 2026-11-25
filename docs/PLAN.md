@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-25 Ctrip submission66. Compare the measured 129/152 run with the
+141/152 baseline. Replay the frozen app as a control. Use the generator's
+own archived tests to check unresolved runtime helpers and confusion between
+visible record text and accessible names. Validate general fixes offline.
+
 2026-11-24 offline capped-output round. Preserve verified tests when a
 reasoned writer hits its output limit, including on its final attempt.
 Compare request contents, covered scenarios, bad prefixes and the two-call

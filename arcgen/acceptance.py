@@ -32,12 +32,12 @@ import expectExactText from the same fixture and use await expectExactText(theVi
 When the source requires an identifier independently readable in a table cell or record, import expectTextToken
 and use await expectTextToken(theContainingCellOrRecord, expectedIdentifier) with the scenario data. Check the
 containing cell, even when a nested span holds the identifier.
-When the source specifies the entire membership of a collection, import expectRecordSet from the same fixture.
-Use await expectRecordSet(collection, scope => <record locator in scope>, record => <identity locator in record>,
-expectedValues) at the scene where that set is required. Use the source's actual collection and record roles,
-including lists or cards. The helper compares whole visible identity values and preserves multiplicity.
-Wait for the specified ready or empty state if results load asynchronously. When the source specifies the
-complete sequence, pass {ordered:true} as the fifth argument. For partial examples, assert just those records.
+For a complete collection, import the fixture helper matching how the source identifies its members.
+For visible text in a record field use await expectRecordSet(collection, scope => <record locator in scope>,
+record => <identity field in record>, expectedValues). For accessible names use
+await expectNamedRecordSet(collection, recordRole, expectedNames). A named card can contain other text and buttons.
+Both helpers check multiplicity. Pass {ordered:true} as the last argument when the source specifies the sequence.
+Wait for the specified ready or empty state if results load asynchronously. For partial examples, assert just those records.
 When a protected or unselected record must remain after deletion, locate its independently identifiable
 name inside the collection by exact text. The same name in an account header cannot establish survival.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
@@ -271,7 +271,7 @@ def _lexical_draft_evidence(text):
         body = code[test.end():end]
         titles[test[1]] = [m[2] for m in re.finditer(r"""await\s+test\.step\(\s*(['"\x60])([^\n]*?)\1""", text[test.end():end])
             if body.startswith('await', m.start())]
-        for call in re.finditer(r'\bawait\s+expect(ExactText|TextToken|RecordSet|AcrossReload|(?:\s*\.\s*(?:soft|poll))?)\s*\(', body):
+        for call in re.finditer(r'\bawait\s+expect(ExactText|TextToken|(?:Named)?RecordSet|AcrossReload|(?:\s*\.\s*(?:soft|poll))?)\s*\(', body):
             if call[1].isalpha():  # exported assertion helper
                 checked.add(test[1])
                 break
@@ -294,7 +294,7 @@ def _weak_drafts(text, steps, parts):
         or not any(re.search(r'(?<![\w.-])' + re.escape(step) + r'(?![\w.-])', title) for title in titles[sid])]
 
 
-def generate(tree, output, installed, descriptions=None, workers=None):
+def generate(tree, output, installed, descriptions=None, workers=None, app_install=None):
     started = time.monotonic()
     setup(output)
     # persist() leaves diagnostics for the user after a run. A fresh compilation in the same
@@ -391,6 +391,8 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             text += '\n'
             if not installed.result().get('ok'):
                 raise ValueError('Playwright unavailable')
+            if app_install is not None:
+                app_install.result()  # test bodies need the app's TypeScript installation
             # Parent and child units can share a name. Their disjoint prefixes sort by source
             # position, before ordinary and split files in Playwright's run order.
             suffix = ''
@@ -413,6 +415,14 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                         if in_place:
                             raise acceptance_drafts.TestTypeError(output, path, text, error)
                         raise ValueError('Incomplete standalone test module: ' + error[-800:])
+                elif (output / 'node_modules/typescript').is_dir():
+                    code, error = checks.run(['node', str(Path(__file__).with_name('runtime_names.cjs').resolve()),
+                        str(output.resolve()), '--test-module', str(path.resolve())], output, timeout=30)
+                    if code:
+                        log.info(f'Test helper check unavailable for {group}: ' + log.one_line(error, 220))
+                    elif error.strip():
+                        raise acceptance_drafts.TestTypeError(output, path, text, error,
+                            problem='Undefined test value. Define the helper in this file or call its declared name')
                 code, error = command(output, [only, '--list'], target, timeout=60)
                 report = _take(target)
             listed = list(specs(json.loads(report))) if report else []
@@ -487,7 +497,8 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             try:
                 return validate(text, direct=direct)
             except ValueError as error:
-                if assigned is not None or attempt[0] != 1 or len(ids) < 2:
+                affected = error.affected if isinstance(error, acceptance_drafts.TestTypeError) else set()
+                if (not affected and (assigned is not None or attempt[0] != 1)) or len(ids) < 2:
                     raise
                 parts = test_parts(text)
                 if not parts:
@@ -496,7 +507,8 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 if list(bodies) != [sid for sid in ids if sid in bodies] or re.search(FORBIDDEN, header):
                     raise
                 # Listing does not run assertions. Also check the original callback and the helpers it calls.
-                kept = usable_bodies(header, {sid: body for sid, body in bodies.items() if sid in parts['checked']})
+                kept = usable_bodies(header, {sid: body for sid, body in bodies.items()
+                    if sid in parts['checked'] and sid not in affected})
                 if not kept or len(kept) == len(ids):
                     raise
                 try:
@@ -504,6 +516,9 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 except ValueError:
                     raise error  # full retry with the original diagnostic
                 pending = [sid for sid in ids if sid not in kept]
+                if assigned is not None or attempt[0] >= attempts:
+                    removed[:] = pending
+                    return len(kept)
                 raise acceptance_drafts.ScopedRetry(parts, kept, pending, error) from error
 
         def split_scenarios(reason, pending, hint=''):

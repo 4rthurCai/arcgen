@@ -36,8 +36,8 @@ class ScopedRetry(Exception):
 
 
 class TestTypeError(ValueError):
-    def __init__(self, output, path, source, diagnostics):
-        super().__init__('Incomplete standalone test module: ' + diagnostics[-800:])
+    def __init__(self, output, path, source, diagnostics, *, problem='Incomplete standalone test module'):
+        super().__init__(problem + ': ' + diagnostics[-800:])
         matches = [m for line in diagnostics.splitlines() if (m := checks.TSC_LINE.match(line.strip()))
             and (output / m['path']).resolve() == path.resolve()]
         parts = split(output, source) if matches else None

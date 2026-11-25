@@ -3739,3 +3739,65 @@ competition evaluation was used in either of these rounds.
 
 The final full regression suite passed 311 tests in 285.8 s with Node 24
 and Chromium.
+
+## 2026-11-25 - Ctrip 129/152 and validation of generated acceptance tests
+
+Ctrip submission 66 used 259849e. It passed 129/152 tests (84.9%) with 82.5%
+feature coverage, scoring 103.67 in 296m11s, using 50.226M tokens and
+6.9725 CNY. The earlier a66680a run passed 141/152 (92.8%) with 89.7%
+feature coverage, scoring 114.91 in 156m23s on 48.138M tokens and 6.6311 CNY.
+Replaying all 152 unchanged public Ctrip development cases on the submitted
+application reproduced 129 passes. Of the 23 failures, 12 involved booking,
+6 involved account records, 3 involved flight search or entry and 2 involved
+phone verification. This replay was a control on the frozen application.
+[Submission 66](https://arc-bench.com/runs/cd353c15b23e) and
+[earlier submission](https://arc-bench.com/runs/0335e0d11ca2).
+
+Both compilers listed all 152 self-tests. Each generated its own tests and
+application. Initial and final self-test passes were 105 and 121 this time,
+compared with 126 and 151 previously. The build finished after 167 steps
+at an estimated 3.10 CNY against a 7.60 CNY ceiling. Repair stopped at its
+budget after 94 steps, three regression restores and 1.24 CNY against 1.25.
+The run report recorded 17,764.9 seconds, 49,810,348 input tokens including
+48,964,608 cache hits (98.3%), and 415,305 output tokens. Test authors wrote
+213,360 of those output tokens, including 142,847 reasoning tokens. Five
+calls had no provider usage. This pair of runs cannot isolate an API key,
+a budget change or sampling as the cause of the score difference.
+
+The archived agent tests repeatedly called an undeclared helper in eight
+scenarios. Scanning all 30 modules with the new compiler check identified
+exactly these eight calls. Full drafts now get a value-name check before
+Playwright listing. A typo goes back to the test author inside the existing
+attempt limit. Independently verified scenarios can be retained on a partial
+rewrite. Ordinary erased types and safe typeof checks remain valid.
+
+Five other self-tests compared complete card bodies including fares and
+button text to expected accessible names. The fixture now supports exact
+record names with multiplicity and optional order as well as the existing
+visible-field comparison. The author receives both choices. Chromium controls
+exercise aria-label, aria-labelledby, hidden items, repeated names, extra
+rows, wrong order and text identity.
+
+On the frozen application, 3/16 tests passed from the two original generated
+modules. Correcting only the helper spelling and choosing the name assertion
+in local test copies raised this to 13/16. All five false list failures
+cleared. All eight booking scenarios could execute the declared helper,
+five passed and three produced actionable browser failures. Neither the
+application nor any public test changed. This measures the quality of the
+repair evidence. Candidate platform pass rate, cost and cache reuse require
+a fresh generation. Spending limits were preserved and this round used zero
+provider tokens or fees.
+
+All three remaining failures showed the selected add-on price alone in the
+fee breakdown. The source gives the initial quote for one passenger. The
+application multiplied the base fare by the number of completed or selected
+passenger records, initially zero. Changing the initial quoted count to one
+only in a disposable application copy took the eight booking self-tests from
+5/8 to 8/8. The release contains only general test tooling.
+
+All 313 offline regression tests passed in 499.5 s, including Node 24 and
+Chromium. A scripted compiler run took 69.6 s, generated four acceptance
+scenarios, retained three on a capped reply and repaired the application
+from 3/4 to 4/4. The generated deploy.sh, SQLite database, image assets
+and browser navigation passed the independent deployment check. The mock
+usage counters were 56,000 input (53,200 cached) and 700 output tokens.
