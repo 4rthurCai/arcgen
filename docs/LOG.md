@@ -3504,3 +3504,47 @@ not used.
 The full offline suite passed 302 tests in 207.6 s, including Chromium.
 The focused client, draft validation and cache-budget suite passed 45 tests
 after adding the requested thinking mode and output limit to the call trace.
+
+## Less spend for small source packs (2026-11-24)
+
+Using 88872b2 as the comparison, a task with at most 40 source scenarios
+has a target of 0.12 + 0.04 CNY per scenario (the old fixed amount was
+0.90). Build and repair allowances also shrink. At 33 scenarios the target
+moves from 2.22 to 1.44 CNY, build from 1.65 to 1.175 and maximum repair
+from 1.155 to 0.835. At 35 scenarios the target moves from 2.30 to 1.52.
+When earlier phases have spent the target, a 33-scenario task still has
+0.304 CNY for repair. An earlier measured Keep run used 0.29 CNY to go
+from 31/33 to 33/33. The rates transition between 40 and 64 scenarios.
+Provider charges arrive at request boundaries and the task target can be
+exceeded.
+
+Short packs can write direct first drafts for units of four to eight
+scenarios when each has a single identified Given/When/Then step and their
+combined text fits in 4096 characters. Existing test validation and the
+reasoned retry apply. A direct draft that reaches its output limit can
+contribute its complete marked tests after compilation and listing; one
+reasoned request gets the outstanding IDs. An unverifiable prefix leaves
+the entire unit outstanding.
+
+The offline prompt dispatch comparison assigned the same 181 scenarios
+across 40 units on both revisions. On Keep Lite direct first drafts
+covered 4/11 scenarios before and 11/11 after, BookStack Lite 4/12 and
+12/12. Stack Overflow Lite gained six, for a total of 56/181 across
+22 units versus 35/181 across 19 previously. This measures which requests
+are selected, not success or cost on a live model.
+
+On the same scripted 33-scenario repair trajectory with prior spend above
+target and 0.04 CNY simulated per request, unproductive diagnostics stopped
+after 8 calls instead of 15 (0.32 vs 0.60 estimated CNY). A control with a
+useful edit on turn seven and a full checkpoint on turn eight finished 33/33
+on both versions after starting at 31/33. The candidate crossed its 0.304
+allowance on the last in-flight call.
+
+A four-scenario scripted compilation through main.py and deploy.sh reached
+3/4 before repair and 4/4 after repair on both versions. After an identical
+output cutoff, the old writer was asked for all four scenarios again, the
+candidate only for the fourth. Chromium checked the navigation, heading
+and images, and the API returned the seeded record. report.json recorded
+26.5 s on the prior package and 25.8 s on the candidate, zero provider
+calls and zero tokens on both. The full offline suite passed 304 tests in
+200.6 s. No paid generation, competition submission or holdout was used.

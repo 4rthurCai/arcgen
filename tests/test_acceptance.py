@@ -54,6 +54,46 @@ test('FLOW open', async ({page}) => {
         self.assertFalse(acceptance._short_draft_steps([scenario]*4))
         self.assertFalse(acceptance._short_draft_steps([{**scenario, 'steps': [step, step]}]))
 
+    def test_small_task_output_limit_reuses_only_standalone_tests(self):
+        ids = ['A', 'B', 'C', 'D']
+        steps = {'Given':'At home', 'When':'Open the board', 'Then':'The board is visible'}
+        scenarios = [{'id':s, 'steps':[dict(steps, id='open-'+s)]} for s in ids]
+        tree = Tree('R', {'R': Requirement('R','Board','',None,scenarios=scenarios)})
+        self.assertFalse(acceptance._short_draft_steps(scenarios))
+        self.assertEqual(set(acceptance._short_draft_steps(scenarios, small_task=True)), set(ids))
+        long = dict(scenarios[0], steps=[dict(steps, id='open-A', Given='setup '*900)])
+        self.assertFalse(acceptance._short_draft_steps([long, *scenarios[1:]], small_task=True))
+        def draft(assigned):
+            tests = [f"""test('{s} board', async ({{page}}) => {{
+  await test.step('open-{s}', async () => {{ await expect(page.getByRole('main')).toBeVisible(); }});
+}});
+// end-test {s}
+""" for s in assigned]
+            return "import {test,expect} from '../harness/acceptance_fixture.cjs';\n" + ''.join(tests)
+        def listing(out, extra, target, **kw):
+            file, = (out / '.arcgen/e2e').glob('*.spec.ts')
+            titles = [s+' board' for s in acceptance.TEST.findall(file.read_text())]
+            target.write_text(json.dumps({'suites':[{'specs':[{'title':s} for s in titles]}]}))
+            return 0, ''
+        for prefix, compiles in [(ids[:3], True), (ids, True), ([], True), (ids[:3], False)]:
+            pending = [s for s in ids if not compiles or s not in prefix]
+            modes = []
+            def model(messages, label, **options):
+                modes.append(options['thinking'])
+                if len(modes)==1:
+                    return SimpleNamespace(finish_reason='length', message=SimpleNamespace(
+                        content=draft(prefix)+"test('unfinished"))
+                self.assertIn(f'scenario IDs: {pending}\n', messages[1]['content'])
+                return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=draft(pending)))
+            with self.subTest(prefix=prefix, compiles=compiles), TemporaryDirectory() as folder, \
+                    patch.object(llm, '_complete', side_effect=model), patch.object(acceptance, 'command', side_effect=listing), \
+                    patch.object(checks, 'run', return_value=(0,'') if compiles else (1,'missing helper')):
+                report = acceptance.generate(tree, Path(folder), SimpleNamespace(result=lambda: {'ok':True}))
+                self.assertEqual(report['listed'], len(ids))
+                self.assertEqual(modes, [False,True] if pending else [False])
+                self.assertEqual(sorted(s for text in acceptance.suite(Path(folder)).values()
+                    for s in acceptance.TEST.findall(text)), ids)
+
     def test_unrepaired_draft_reports_only_the_unverified_scenario(self):
         steps = {'Given':'Start at home', 'When':'Read the heading', 'Then':'Queue is visible'}
         tree = Tree('R', {'R': Requirement('R', 'Queue', '', None, scenarios=[

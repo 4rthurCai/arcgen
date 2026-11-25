@@ -38,6 +38,10 @@ class ContextOverflow(ModelError):
     """The provider rejected input size; compact history before any retry."""
 
 
+class DirectDraftLimit(CapacityError):
+    """The direct writer used its output allowance. Its complete test prefix can still be validated."""
+
+
 # Retry policy modeled on deepseek-harness (llm/src/retry-policy.ts): retry empty responses, rate limits,
 # server errors and dropped connections up to 5 times with exponential backoff, symmetric jitter and a capped
 # provider Retry-After. Platform 502s come in bursts of a minute or more, so our delays are 1-16 s, capped at 20 s.
@@ -531,6 +535,10 @@ def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_p
                     pass
             raise
         content = (choice.message.content or "") if choice else ""
+        if direct and choice is not None and choice.finish_reason == "length":
+            error = DirectDraftLimit(f"{label}: direct draft reached its output limit", content)
+            error.direct_draft = True
+            raise error
         try:
             if choice is not None and choice.finish_reason == "length" and not preserve_partial:
                 raise ValueError("The response was truncated; split large files and keep code concise")

@@ -136,13 +136,13 @@ class LocalCacheBudgetTest(unittest.TestCase):
                   'cached_prompt_tokens': 0, 'reasoning_tokens': 0, 'seconds': 0}
 
         def complete(messages, *args, **kwargs):
-            totals['prompt_tokens'] += 100_000
-            arguments = json.dumps({'path': 'frontend/src/page.tsx', 'offset': totals['prompt_tokens'] // 100_000})
+            totals['prompt_tokens'] += 50_000
+            arguments = json.dumps({'path': 'frontend/src/page.tsx', 'offset': totals['prompt_tokens'] // 50_000})
             return type('Choice', (), {'message': type('M', (), {'model_dump': lambda self, **kw: {
                 'role': 'assistant', 'content': '', 'tool_calls': [{'id': 'c', 'type': 'function',
                 'function': {'name': 'read_file', 'arguments': arguments}}]}})()})()
 
-        for enabled, steps in ((False, 2), (True, 24)):
+        for enabled, steps in ((False, 2), (True, 15)):
             totals.update(prompt_tokens=0)
             with TemporaryDirectory() as directory, self.subTest(enabled=enabled), \
                     patch.object(agent.config, 'ASSUME_PREFIX_CACHE', enabled), \
@@ -154,7 +154,7 @@ class LocalCacheBudgetTest(unittest.TestCase):
                 page.write_text('export default function Page() { return null; }')
                 tree = type('T', (), {'nodes': {'A': type('N', (), {'scenarios': [1, 2, 3, 4, 5]})()}})()
                 report = agent.run(Path(directory), scaffold.EMPTY_SPEC, tree, {'passed': 0, 'total': 1}, {}, lambda: 10_000)
-            # 0.30 CNY budget: uncached 100K prompts cost 0.20 each, a cached repeat 0.004.
+            # A 5-scenario repair allows 0.135 CNY. A 50K prompt costs 0.10 uncached and 0.002 cached.
             self.assertEqual(report['steps'], steps)
 
 class SpecRetryTest(unittest.TestCase):

@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-24 small-task spending. Scale down the fixed build, task and
+repair allowances for short source packs. Reduce test-author reasoning for
+compact structured units and retain verified work when a direct draft hits
+its output limit. Compare with 88872b2 offline, including useful repairs,
+budget exits, coverage and deployment.
+
 2026-11-24 offline agent budget round. Use declared requirement dependencies
 to triage failed acceptance scenarios. Bound unproductive repair turns and
 lower build and repair allowances. Try direct test authorship for small,

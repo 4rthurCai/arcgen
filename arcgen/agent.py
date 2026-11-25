@@ -101,9 +101,18 @@ REPAIR_EXTENSION_STEPS = 25
 MAX_REPAIR_EXTENSIONS = 2
 
 
+def _size_allowance(scenarios, small, regular):
+    """Use the small-task rate through 40 scenarios and reach the regular rate at 64."""
+    if scenarios >= 64:
+        return regular
+    small = min(small, regular)
+    fraction = max(0, scenarios - config.SMALL_TASK_SCENARIOS) / (64 - config.SMALL_TASK_SCENARIOS)
+    return small + fraction * (regular - small)
+
+
 def build_budget(scenarios):
-    # Very small applications still need routing, a shell and initial data.
-    return min(.07 * scenarios, max(.50, .05 * scenarios))
+    regular = min(.07 * scenarios, max(.50, .05 * scenarios))
+    return _size_allowance(scenarios, .02 + .035 * scenarios, regular)
 
 
 def repair_budget(scenarios, initial, prior_cny):
@@ -111,10 +120,11 @@ def repair_budget(scenarios, initial, prior_cny):
     infrastructure = any(initial.get(k) for k in ('build_error', 'server_error', 'runner_error'))
     passed = 0 if infrastructure else initial.get('passed', 0)
     unresolved = max(0, scenarios - passed)
-    target = .90 + .04 * scenarios
+    target = .04 * scenarios + _size_allowance(scenarios, .12, .90)
+    cap = _size_allowance(scenarios, .01 + .025 * scenarios, min(.06 * scenarios, max(.45, .035 * scenarios)))
+    reserve = _size_allowance(scenarios, .04 + .008 * scenarios, .60)
     # Count finished writers and vision once. If they consumed the target, keep a small repair reserve.
-    allowance = min(.06 * scenarios, max(.45, .035 * scenarios), .60 + .07 * unresolved,
-        max(.60, target - prior_cny))
+    allowance = min(cap, reserve + .07 * unresolved, max(reserve, target - prior_cny))
     return allowance, target
 
 

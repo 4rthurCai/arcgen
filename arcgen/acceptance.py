@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from arcgen import checks, clock, contract, entry, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import checks, clock, config, contract, entry, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -239,11 +239,12 @@ def completed_prefix(partial, ids):
     return partial[:marks[-1].end()], completed
 
 
-def _short_draft_steps(scenarios):
-    """Direct first drafts are limited to small units with a single identified Given/When/Then per test."""
-    if not 1 <= len(scenarios) <= 3:
+def _short_draft_steps(scenarios, *, small_task=False):
+    """Allow a larger direct unit on small apps only when its source steps also fit comfortably."""
+    if not 1 <= len(scenarios) <= (UNIT_SCENARIOS if small_task else 3):
         return {}
     steps = {}
+    chars = 0
     for scenario in scenarios:
         source = scenario.get('steps') or []
         if len(source) != 1:
@@ -251,7 +252,10 @@ def _short_draft_steps(scenarios):
         step = {k.lower(): v for k, v in source[0].items()}
         if not all(isinstance(step.get(k), str) and step[k].strip() for k in ('id', 'given', 'when', 'then')):
             return {}
+        chars += sum(len(step[k]) for k in ('given', 'when', 'then'))
         steps[scenario['id']] = step['id']
+    if len(scenarios) > 3 and chars > 4096:
+        return {}
     return steps
 
 
@@ -284,6 +288,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             for old in private.glob(pattern):
                 old.unlink()
     groups = units(tree)
+    scenario_count = sum(len(n.scenarios) for n in tree.nodes.values())
     source = requirements.prompt(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
     system += entry.instructions(tree)
@@ -429,10 +434,11 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 except Exception as invalid:  # a failed checker must leave the normal smaller requests available
                     details['prefix_rejected'] = str(invalid)[:500]
             pending = [sid for sid in ids if sid not in recovered]
-            if pending and error.direct_draft and len(ids) == 1:
-                # Use the singleton's saved transport retry on a complete, reasoned draft.
+            if pending and (isinstance(error, llm.DirectDraftLimit) or (error.direct_draft and len(ids) == 1)):
+                # One reasoned retry gets only the scenarios still missing from the capped draft.
                 part = one(unit, draft_steps, pending, part_number=1)
-                return {'scenarios': 1, 'listed': part['listed'], 'parts': {group + '.part1': part}, **details}
+                return {'scenarios': len(ids), 'listed': len(recovered) + part['listed'],
+                    'parts': {group + '.part1': part}, **details}
             if not pending or part_number is not None or len(ids) < 2:
                 return {'scenarios': len(ids), 'listed': len(recovered), **details,
                     **({'dropped': str(error)} if pending else {})}
@@ -457,7 +463,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
 
     def logged(unit):
         scoped = [s for rid in unit[1] for s in tree.nodes[rid].scenarios]
-        draft_steps = _short_draft_steps(scoped)
+        draft_steps = _short_draft_steps(scoped, small_task=scenario_count <= config.SMALL_TASK_SCENARIOS)
         outcome = one(unit, draft_steps)
         if draft_steps:
             outcome['first_draft'] = 'direct'
@@ -466,7 +472,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             + (f" ({'dropped' if outcome.get('dropped') else 'split'}: {log.one_line(problem, 160)})" if problem else ''))
         return outcome
 
-    log.info(f"writing acceptance tests: {len(groups)} units, {sum(len(n.scenarios) for n in tree.nodes.values())} "
+    log.info(f"writing acceptance tests: {len(groups)} units, {scenario_count} "
         f"scenarios, {workers or 'all'} at a time")
     outcomes = scenario_checks.from_tree(tree)
     result = dict(zip([name for name, _ in groups], parallel_map(logged, groups, workers)))

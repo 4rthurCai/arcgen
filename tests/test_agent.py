@@ -421,7 +421,20 @@ class ToolsTest(unittest.TestCase):
             allowance, target = agent.repair_budget(140, initial, prior)
             self.assertAlmostEqual(allowance, expected)
             self.assertAlmostEqual(target, 6.50)
-        self.assertAlmostEqual(agent.repair_budget(1, result(0, 1), 8)[0], .06)
+        self.assertAlmostEqual(agent.repair_budget(1, result(0, 1), 8)[0], .035)
+
+    def test_task_size_budgets_and_over_target_repair(self):
+        for size, target, build, reserve in [(1, .16, .055, .035), (12, .60, .44, .136),
+                (33, 1.44, 1.175, .304), (35, 1.52, 1.245, .32), (64, 3.46, 3.20, .60)]:
+            with self.subTest(size=size):
+                self.assertAlmostEqual(agent.build_budget(size), build)
+                budget, goal = agent.repair_budget(size, {}, prior_cny=20)
+                self.assertAlmostEqual(budget, reserve)
+                self.assertAlmostEqual(goal, target)
+        for getter in (agent.build_budget, lambda n: agent.repair_budget(n, {}, 0)[0],
+                lambda n: agent.repair_budget(n, {}, 0)[1], lambda n: agent.repair_budget(n, {}, 20)[0]):
+            values = [getter(n) for n in range(160)]
+            self.assertEqual(values, sorted(values))
 
     def test_prerequisite_leads_require_observed_failures_at_both_ends(self):
         nodes = {r: Requirement(r, r, '', 'ROOT', scenarios=[{'id':r+'-1'}]) for r in ('ENTRY','EDIT','OPEN','EXIT')}

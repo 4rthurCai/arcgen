@@ -14,6 +14,7 @@ WORKERS = int(os.getenv("ARC_WORKERS", "8"))
 # Compiler checks (tsc, builds, browsers) are CPU bound and run with fewer slots.
 CHECK_SLOTS = int(os.getenv("ARC_CHECK_SLOTS", "3"))
 MAX_OUTPUT_TOKENS = 64000
+SMALL_TASK_SCENARIOS = 40
 REQUEST_TIMEOUT = 600
 # Stream responses so the proxy sees data while a long answer is generated (deepseek-harness streams too).
 STREAM = os.getenv("ARC_STREAM", "1") != "0"
