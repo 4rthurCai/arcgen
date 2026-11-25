@@ -384,11 +384,23 @@ class PerModelTest(unittest.TestCase):
                 patch.object(llm, '_stream', {}), patch.object(llm, '_json_mode', {}):
             llm.ask_json('s', 'u', 'vision x', model='vision-model')
             llm.ask_json('s', 'u', 'spec', model='text-model')
-            self.assertEqual(llm._reasoning, {'vision-model': False})
+            self.assertEqual(llm._reasoning, {('vision-model', True): False})
         models = [call.kwargs['model'] for call in create.call_args_list]
         self.assertEqual(models, ['vision-model', 'vision-model', 'text-model'])
         self.assertNotIn('extra_body', create.call_args_list[1].kwargs)
         self.assertIn('extra_body', create.call_args_list[2].kwargs)  # the text model keeps reasoning
+
+    def test_direct_mode_rejection_does_not_disable_thinking_for_the_same_model(self):
+        from openai import APIStatusError
+        rejected = APIStatusError('thinking disabled unsupported', response=SimpleNamespace(status_code=400,
+            request=SimpleNamespace(url='https://fixture.invalid'), headers={}), body=None)
+        create = Mock(side_effect=[rejected, response('direct'), response('repaired')])
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+        with patch.object(llm, 'client', return_value=client), patch.object(llm, '_reasoning', {}):
+            llm._complete([], 'draft', False, thinking=False)
+            llm._complete([], 'repair', False)
+        self.assertEqual([c.kwargs.get('extra_body') for c in create.call_args_list],
+            [{'thinking': {'type': 'disabled'}}, None, {'thinking': {'type': 'enabled'}}])
 
     def test_vision_turns_thinking_off_and_other_calls_keep_it(self):
         answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',

@@ -87,8 +87,6 @@ Write files with write_file or edit_file (they normalise forms and imports), one
 about 400 lines. Request independent reads together. A small page and its already-planned route registration
 can share a turn. Use remember to keep cross-file decisions and next steps; notes survive context compaction."""
 FREE_BUILD_STEPS = 250
-# Generous: high-effort reasoning is billed as output, and a budget stop leaves stub modules.
-BUILD_CNY_PER_SCENARIO = .07
 # One file plus high-effort reasoning; larger turns outlast the proxy's stream limit.
 TURN_MAX_TOKENS = 12000
 # A stalled stream is abandoned after this many silent seconds and retried (full prestashop a6f40fcfa311 waited
@@ -101,6 +99,23 @@ BUILD_RESERVE_SECONDS = 1800
 REPAIR_RESERVE_SECONDS = 60
 REPAIR_EXTENSION_STEPS = 25
 MAX_REPAIR_EXTENSIONS = 2
+
+
+def build_budget(scenarios):
+    # Very small applications still need routing, a shell and initial data.
+    return min(.07 * scenarios, max(.50, .05 * scenarios))
+
+
+def repair_budget(scenarios, initial, prior_cny):
+    # Unlisted scenarios remain unresolved. A broken runner cannot establish passes.
+    infrastructure = any(initial.get(k) for k in ('build_error', 'server_error', 'runner_error'))
+    passed = 0 if infrastructure else initial.get('passed', 0)
+    unresolved = max(0, scenarios - passed)
+    target = .90 + .04 * scenarios
+    # Count finished writers and vision once. If they consumed the target, keep a small repair reserve.
+    allowance = min(.06 * scenarios, max(.45, .035 * scenarios), .60 + .07 * unresolved,
+        max(.60, target - prior_cny))
+    return allowance, target
 
 
 def repair_rules(spec):
@@ -169,12 +184,13 @@ def _test_pending(state):
             raise
 
 
-def run(output, spec, tree, initial, evidence, remaining, session=None):
+def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cny=0):
     state = Tools(output, spec, tree, initial, remaining)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     # Steps are cheap once the history is cached; the budget is the real limit
     # (Lite prestashop 537fd0a88308 hit 84 steps with half its budget left).
-    budget, max_steps = .06 * scenarios, min(150, 30 + 3 * scenarios)
+    budget, target = repair_budget(scenarios, initial, prior_cny)
+    max_steps = min(150, 30 + 3 * scenarios)
     hooks = Hooks(hook_rules.default_hooks(), Context(state, 'repair', remaining, budget))
     turns = TurnRunner(state, hooks=hooks)
     started, usage, step, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), 0, -20, 0
@@ -196,7 +212,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
     last_prune = 0 if session and session.get('messages') else last_prune
     log.info(f"repair started: tests {initial.get('passed', 0)} of {initial.get('total', 0)} pass, budget {budget:.2f} CNY, "
-        f"{max_steps} steps before review, " + ('continuing the build session' if session and session.get('messages') else 'new session'))
+        f"{prior_cny:.2f} CNY estimated before repair, task target {target:.2f} CNY, {max_steps} steps before review, "
+        + ('continuing the build session' if session and session.get('messages') else 'new session'))
     reason = 'step_limit'
     keep_reasoning = session.get('keep_reasoning', True) if session else True
     best_seen, last_gain, extensions = state.best_score, None, 0
@@ -244,7 +261,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
             last_prompt = prompt
             status, _ = turns.apply(choice, messages, keep_reasoning, step)
             turns.progress(step, (time.monotonic() - started) / 60, _spent(usage, assumed), cost(_spent(usage, assumed)), budget)
-            if status == 'output_limit':
+            if status in ('output_limit', 'repeated_observation', 'invalid_tool_calls'):
                 reason = status
                 break
             if status == 'empty':
@@ -295,7 +312,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None):
         f"{', best version restored' if restored else ''}; {cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; hooks {hooks.counts}")
     report = {'reason':reason, 'steps':step, 'step_extensions':extensions, 'tool_calls':state.calls, 'timing':timing, 'usage':used,
         'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)),
-        'budget_cny':budget, 'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
+        'budget_cny':budget, 'task_target_cny':target, 'pre_repair_estimated_cny':prior_cny,
+        'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
         'total':state.latest.get('total',initial.get('total',0)), 'disputes':state.disputed, 'restored':restored,
         'reverts':state.reverts, 'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'hooks':hooks.counts,
@@ -313,7 +331,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
     state = Tools(output, spec, tree, {'passed':0, 'total':0, 'tests':{}}, remaining)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     targets = state.placeholders()
-    budget = BUILD_CNY_PER_SCENARIO * scenarios
+    budget = build_budget(scenarios)
     hooks = Hooks(hook_rules.default_hooks(), Context(state, 'build', remaining, budget))
     turns = TurnRunner(state, building=True, hooks=hooks)
 

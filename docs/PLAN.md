@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-24 offline agent budget round. Use declared requirement dependencies
+to triage failed acceptance scenarios. Bound unproductive repair turns and
+lower build and repair allowances. Try direct test authorship for small,
+fully specified units with the existing reasoned retry. Replay the policy on
+development inputs and scripted model responses, including deployment.
+
 2026-11-24 offline navigation round. Check whether changing records on one
 parameterized route can show the previous record's form state or late response.
 Reproduce using an archived development app. Compare the URL and visible

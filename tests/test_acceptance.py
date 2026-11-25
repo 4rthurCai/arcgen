@@ -17,6 +17,66 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_direct_draft_validation_and_singleton_stream_recovery(self):
+        step = {'id': 'CHECK-1', 'Given': 'A queue is open.', 'When': 'Read its heading.', 'Then': 'Queue is visible.'}
+        scenario = {'id': 'FLOW', 'steps': [step]}
+        tree = Tree('R', {'R': Requirement('R', 'Queue', '', None, scenarios=[scenario])})
+        body = """import {test, expect} from '../harness/acceptance_fixture.cjs';
+test('FLOW open', async ({page}) => {
+  await test.step('CHECK-1 open', async () => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', {name:'Queue', exact:true})).toBeVisible();
+  });
+});"""
+        weak = body.replace('CHECK-1 open', 'CHECK-10 open')
+        for first in (body, weak, body.replace('await expect(', 'void expect(')):
+            for cut in (True, False):
+                requests = []
+                def model(messages, label, **options):
+                    requests.append(options)
+                    self.assertIn('Step CHECK-1', messages[0]['content'])
+                    if len(requests) == 1 and cut:
+                        raise llm.CapacityError('cut', first + '\n// end-test FLOW\n')
+                    return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(
+                        content=first if len(requests)==1 else body))
+                def listing(out, extra, target, **kw):
+                    target.write_text(json.dumps({'suites':[{'specs':[{'title':'FLOW open'}]}]}))
+                    return 0, ''
+                with self.subTest(first=first, cut=cut), TemporaryDirectory() as folder, \
+                        patch.object(llm, '_complete', side_effect=model), patch.object(checks, 'run', return_value=(0,'')), \
+                        patch.object(acceptance, 'command', side_effect=listing):
+                    report = acceptance.generate(tree, Path(folder), SimpleNamespace(result=lambda: {'ok':True}))
+                    self.assertEqual(report['listed'], 1)
+                    self.assertEqual([r['thinking'] for r in requests], [False] if first == body else [False, True])
+                    self.assertEqual(requests[0]['max_tokens'], 8192)
+                    if len(requests) > 1:
+                        self.assertIsNone(requests[1]['max_tokens'])
+        self.assertFalse(acceptance._short_draft_steps([scenario]*4))
+        self.assertFalse(acceptance._short_draft_steps([{**scenario, 'steps': [step, step]}]))
+
+    def test_unrepaired_draft_reports_only_the_unverified_scenario(self):
+        steps = {'Given':'Start at home', 'When':'Read the heading', 'Then':'Queue is visible'}
+        tree = Tree('R', {'R': Requirement('R', 'Queue', '', None, scenarios=[
+            {'id':s, 'steps':[{'id':'step-'+s, **steps}]} for s in ('A', 'B')])})
+        draft = """import {test, expect} from '../harness/acceptance_fixture.cjs';
+test('A open', async ({page}) => {
+  await test.step('step-A open', async () => { await expect(page.getByRole('heading')).toHaveText('Queue'); });
+});
+test('B open', async ({page}) => {
+  await test.step('step-B open', async () => { await page.goto('/'); });
+});"""
+        def listing(out, extra, target, **kw):
+            file, = (out / '.arcgen/e2e').glob('*.spec.ts')
+            titles = acceptance.TEST.findall(file.read_text())
+            target.write_text(json.dumps({'suites':[{'specs':[{'title':s+' open'} for s in titles]}]}))
+            return 0, ''
+        response = SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=draft))
+        with TemporaryDirectory() as folder, patch.object(llm, '_complete', return_value=response) as model, \
+                patch.object(acceptance, 'command', side_effect=listing):
+            report = acceptance.generate(tree, Path(folder), SimpleNamespace(result=lambda: {'ok':True}))
+            self.assertEqual((report['listed'],report['unlisted']), (1,['B']))
+            self.assertEqual([c.kwargs['thinking'] for c in model.call_args_list], [False,True])
+
     def test_cutoff_requires_complete_unique_assigned_marker_lines(self):
         prefix = "code\n// end-test A\r\n"
         ids = ['A', 'B-long']

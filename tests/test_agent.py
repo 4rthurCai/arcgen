@@ -402,9 +402,36 @@ class ToolsTest(unittest.TestCase):
             return turn('read_file',path='frontend/src/pages/A.tsx')
         self.assertEqual(self.run_loop(expensive)['reason'],'budget')
         llm.USAGE = llm.Usage()
-        report = self.run_loop(lambda *a,**kw:turn('read_file',path='frontend/src/pages/A.tsx'))
+        report = self.run_loop(lambda _, label, *a, **kw: turn('read_file', path='frontend/src/pages/A.tsx',
+            offset=int(label.split(':')[1])))
         self.assertEqual(report['reason'],'step_limit')
         self.assertEqual(report['steps'],60)  # 30 + 3 per scenario
+
+    def test_repeated_reads_stop_and_test_the_pending_edit(self):
+        path = 'frontend/src/pages/A.tsx'
+        replies = [turn('write_file', path=path, content='fixed one flow')] + [turn('read_file', path=path)] * 5
+        report = self.run_loop(replies, lambda *a, **kw: result(1))
+        self.assertEqual((report['reason'], report['steps'], report['after']), ('repeated_observation', 6, 1))
+        self.assertEqual(len(report['history']), 1)
+
+    def test_repair_allowance_accounts_for_missing_coverage_and_prior_spend(self):
+        self.assertEqual(agent.build_budget(140), 7)
+        for initial, prior, expected in [(result(138, 138), 0, .74), (result(100, 140), 5, 1.50),
+                (result(100, 140), 8, .60), ({**result(139, 140), 'runner_error': 'timeout'}, 0, 4.90)]:
+            allowance, target = agent.repair_budget(140, initial, prior)
+            self.assertAlmostEqual(allowance, expected)
+            self.assertAlmostEqual(target, 6.50)
+        self.assertAlmostEqual(agent.repair_budget(1, result(0, 1), 8)[0], .06)
+
+    def test_prerequisite_leads_require_observed_failures_at_both_ends(self):
+        nodes = {r: Requirement(r, r, '', 'ROOT', scenarios=[{'id':r+'-1'}]) for r in ('ENTRY','EDIT','OPEN','EXIT')}
+        self.state.tree.nodes.update(nodes)
+        nodes['EDIT'].dependencies = ['ENTRY', 'ENTRY', 'MISSING', 'EXIT']
+        nodes['OPEN'].dependencies = ['ENTRY']
+        full = {'tests': {r+'-1 scenario': {'passed':r=='EXIT'} for r in nodes}}
+        hint = self.state.digest(full)
+        self.assertIn('ENTRY (ENTRY-1) is a declared prerequisite of requirements with 2 failing scenario(s)', hint)
+        self.assertNotIn('EXIT (EXIT-1)', hint)
 
     def test_only_recent_full_suite_gains_extend_repair(self):
         page = 'frontend/src/pages/A.tsx'
@@ -415,7 +442,7 @@ class ToolsTest(unittest.TestCase):
                     step = int(label.split(':')[1])
                     if step in gain_steps:
                         return turn('write_file', path=page, content=f'gain {step}')
-                    return turn('read_file', path=page)
+                    return turn('read_file', path=page, offset=step)
                 scores = iter(range(1, len(gain_steps) + 1))
                 report = self.run_loop(respond, lambda *a, **kw: result(next(scores)))
                 self.assertEqual((report['steps'], report['reason']), (end, 'step_limit'))

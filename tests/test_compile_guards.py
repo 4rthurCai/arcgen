@@ -1,5 +1,6 @@
 """Mechanical compile guards: lib import depth and per-module rollback of a worse compile repair."""
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -136,9 +137,10 @@ class LocalCacheBudgetTest(unittest.TestCase):
 
         def complete(messages, *args, **kwargs):
             totals['prompt_tokens'] += 100_000
+            arguments = json.dumps({'path': 'frontend/src/page.tsx', 'offset': totals['prompt_tokens'] // 100_000})
             return type('Choice', (), {'message': type('M', (), {'model_dump': lambda self, **kw: {
                 'role': 'assistant', 'content': '', 'tool_calls': [{'id': 'c', 'type': 'function',
-                'function': {'name': 'read_file', 'arguments': '{"path": "frontend/src/page.tsx"}'}}]}})()})()
+                'function': {'name': 'read_file', 'arguments': arguments}}]}})()})()
 
         for enabled, steps in ((False, 2), (True, 24)):
             totals.update(prompt_tokens=0)

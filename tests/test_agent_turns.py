@@ -69,6 +69,16 @@ class TurnRunnerTest(unittest.TestCase):
         self.assertEqual(self.apply([('read_file', {'path': self.path})])[0], 'calls')
         self.assertEqual(self.apply(finish='length')[0], 'truncated')
 
+    def test_invalid_json_must_fill_three_complete_turns_in_repair(self):
+        bad = [('edit_file', '{')]
+        for _ in range(2):
+            self.assertEqual(self.apply(bad)[0], 'calls')
+        self.assertEqual(self.apply(bad + [('read_file', {'path': self.path})])[0], 'calls')
+        for _ in range(2):
+            self.assertEqual(self.apply(bad)[0], 'calls')
+        self.assertEqual(self.apply(bad)[0], 'invalid_tool_calls')
+        self.assertNotIn('edit_file', self.state.calls)
+
     def test_repeats_are_advisory_canonical_and_reset_after_a_source_change(self):
         self.apply([('read_file', {'path': self.path, 'limit': 1})])
         self.apply([('remember', {'notes': 'Read before choosing an edit.'})])

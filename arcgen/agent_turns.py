@@ -8,6 +8,8 @@ from arcgen.agent_context import prune
 from arcgen.hooks import Context, Hooks
 
 MAX_TRUNCATED_TURNS = 3
+MAX_IDENTICAL_READ_TURNS = 5
+MAX_INVALID_TOOL_TURNS = 3
 # A cut-off reply never arrives and resending it repeats the cut; ask for smaller work instead. On a slow endpoint
 # every reply is cut, so later cut-offs wait (30 s doubling, as cirno's resumes) instead of ending the phase.
 MAX_CUT_OFF_TURNS = 6
@@ -44,6 +46,8 @@ class TurnRunner:
         self.cut_offs, self.cut_off_recoveries = 0, 0
         self.failed_commands = 0
         self.phase = 'build' if building else 'repair'
+        self.last_observation = None
+        self.identical_reads = self.invalid_turns = 0
 
     @property
     def reminders(self):
@@ -55,6 +59,8 @@ class TurnRunner:
 
     def recover_cut_off(self, messages, step, available):
         """Retry with smaller work only while another attempt fits before the phase's reserve."""
+        self.last_observation = None
+        self.invalid_turns = 0
         self.cut_offs += 1
         wait = CUT_OFF_WAIT_SECONDS * 2 ** (self.cut_offs - 2) if self.cut_offs > 1 else 0
         if available <= 0:
@@ -99,6 +105,8 @@ class TurnRunner:
         if self.context_recoveries or not prune(messages, self.state, keep=1):
             return False
         self.context_recoveries += 1
+        self.last_observation = None
+        self.invalid_turns = 0
         return True
 
     def apply(self, choice, messages, keep_reasoning, step):
@@ -111,6 +119,8 @@ class TurnRunner:
         messages.append(message)
         log.record('build_turn' if self.building else 'agent_turn', step=step, message=message)
         calls, notices, full = message.get('tool_calls', []), [], False
+        observations, malformed = [], 0
+        checkpoint = self.state.revision, self.state.serial
         self.hooks.context.step = step
         for call in calls:
             name, raw = call['function']['name'], call['function']['arguments']
@@ -119,6 +129,7 @@ class TurnRunner:
                 if not isinstance(args, dict):
                     raise ValueError('Tool arguments must be a JSON object')
             except (ValueError, TypeError) as error:
+                malformed += 1
                 args, result = None, f'Tool not executed: {error}. Send complete JSON arguments in a smaller call.'
                 log.info(f'{self.phase} {step}: {name} not executed: {log.one_line(error, 120)}')
             if args is not None:  # only argument errors are reported as such; anything else is a real failure
@@ -131,6 +142,8 @@ class TurnRunner:
                     full = full or (name == 'run_tests' and not args.get('grep') and self.state.serial > serial)
                     result, notes = self.hooks.after_tool(name, args, result)
                     notices += notes
+                    if not self.building and name in ('read_file', 'search'):
+                        observations.append((name, json.dumps(args, sort_keys=True), result))
                 self._show(step, name, args, result)
             messages.append({'role': 'tool', 'tool_call_id': call['id'], 'content': result})
         notices += self.hooks.turn_end()
@@ -140,6 +153,8 @@ class TurnRunner:
         if not calls:
             log.info(f'{self.phase} {step}: reply without tool calls: {log.one_line(message.get("content") or "", 200)}')
         if getattr(choice, 'finish_reason', None) == 'length':
+            self.last_observation = None
+            self.invalid_turns = 0
             log.info(f'{self.phase} {step}: reply hit the output limit')
             self.truncated += 1
             if self.truncated > MAX_TRUNCATED_TURNS:
@@ -151,4 +166,15 @@ class TurnRunner:
                 'do not repeat successful writes. Send complete tool arguments.'})
             return 'truncated', full
         self.truncated = 0
+        if not self.building:
+            self.invalid_turns = self.invalid_turns + 1 if calls and malformed == len(calls) else 0
+            if self.invalid_turns >= MAX_INVALID_TOOL_TURNS:
+                return 'invalid_tool_calls', full
+            signature = None
+            if calls and len(observations) == len(calls) and checkpoint == (self.state.revision, self.state.serial):
+                signature = (checkpoint, observations)
+            self.identical_reads = self.identical_reads + 1 if signature and signature == self.last_observation else 1
+            self.last_observation = signature
+            if self.identical_reads >= MAX_IDENTICAL_READ_TURNS:
+                return 'repeated_observation', full
         return ('calls' if calls else 'empty'), full

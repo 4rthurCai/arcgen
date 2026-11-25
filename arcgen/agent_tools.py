@@ -96,6 +96,24 @@ def _visible_rejections(failing):
             for (method, path, status, message), titles in repeated[:3] if len(titles) >= 2]
 
 
+def _failing_prerequisites(tree, failing):
+    """Use direct source dependencies as leads only when both ends have failing scenarios."""
+    failed = {name.split()[0] for name, _ in failing if name.strip()}
+    by_node = {rid: [s['id'] for s in node.scenarios if s.get('id') in failed]
+        for rid, node in tree.nodes.items()}
+    downstream = {}
+    for rid, ids in by_node.items():
+        if ids:
+            for dep in tree.nodes[rid].dependencies:
+                if dep != rid and by_node.get(dep):
+                    downstream.setdefault(dep, set()).update(ids)
+    hints = []
+    for dep, ids in sorted(downstream.items(), key=lambda item: (-len(item[1]), item[0]))[:3]:
+        hints.append(f'{dep} ({by_node[dep][0]}) is a declared prerequisite of requirements with '
+            f'{len(ids)} failing scenario(s), including {sorted(ids)[0]}. Compare their first failing actions.')
+    return hints
+
+
 class Tools:
     def __init__(self, output, spec, tree, initial, remaining):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
@@ -480,6 +498,7 @@ class Tools:
         if result.get('server_log'):
             lines.append('Server log tail:\n' + result['server_log'][-800:])
         failing = [(name, test) for name, test in result['tests'].items() if not test.get('passed')]
+        lines.extend(_failing_prerequisites(self.tree, failing))
         crashes = {}
         for name, test in failing:
             route = urlsplit(test.get('url', '')).path

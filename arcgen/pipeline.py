@@ -176,6 +176,7 @@ def _spec(tree, source: str, screenshots: str) -> dict:
 
 
 def _run(requirements_dir: Path, output: Path, report: Report) -> None:
+    start_usage = llm.usage_summary()
     with ThreadPoolExecutor(max_workers=3, thread_name_prefix="background") as background:
         install = background.submit(checks.npm_install, output)
         browser_install = background.submit(_guarded, browser_check.install, output)
@@ -236,5 +237,9 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         evidence = {'checks':_guarded(checker.check)}
         if SPEC_STAGE and built['build_exit'] == 0 and remaining() > 90:  # the probe visits the spec's pages
             evidence['browser'] = _guarded(browser_check.check, output, spec, tree, 'browser-initial', min(120,remaining()-30))
-        report.stage('agent', **_guarded(agent.run, output, spec, tree, initial, evidence, remaining, session))
+        usage = llm.usage_summary()
+        delta = {k: usage[k] - start_usage[k] for k in ('cached_prompt_tokens', 'prompt_tokens', 'completion_tokens')}
+        delta['cached_prompt_tokens'] += session.get('assumed_cached_tokens', 0)
+        report.stage('agent', **_guarded(agent.run, output, spec, tree, initial, evidence, remaining, session,
+            max(0, agent.cost(delta))))
         report.stage('final', **_build_and_smoke(output, spec, tree))

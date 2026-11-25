@@ -31,6 +31,7 @@ class CapacityError(ModelError):
     def __init__(self, message='', partial=''):
         super().__init__(message)
         self.partial = partial  # content from a single response, never tool arguments or reasoning
+        self.direct_draft = False
 
 
 class ContextOverflow(ModelError):
@@ -340,9 +341,9 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         options['timeout'] = timeout
     if json_mode and _json_mode.get(model, True):
         options["response_format"] = {"type": "json_object"}
-    if _reasoning.get(model, True) and thinking:
+    if thinking and _reasoning.get((model, True), True):
         options.update(reasoning_effort=effort, extra_body={"thinking": {"type": "enabled"}})
-    elif _reasoning.get(model, True):
+    elif not thinking and _reasoning.get((model, False), True):
         options.update(extra_body={"thinking": {"type": "disabled"}})
     if _stream.get(model, STREAM):
         options.update(stream=True, stream_options={"include_usage": True})
@@ -387,7 +388,10 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
                     # its executable output more of the next stream's time budget.
                     thinking = False
                     options.pop('reasoning_effort')
-                    options['extra_body'] = {'thinking': {'type': 'disabled'}}
+                    if _reasoning.get((model, False), True):
+                        options['extra_body'] = {'thinking': {'type': 'disabled'}}
+                    else:
+                        options.pop('extra_body', None)
                     reason += ' (retry without thinking)'
             else:
                 failure = error
@@ -417,8 +421,8 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             _effort_rejected.add((model, effort))  # try the default effort before giving up thinking
             log.record('model_retry', label=label, reason=f'reasoning effort {effort} rejected', error=str(error)[:300])
             return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking)
-        if rejected and _reasoning.get(model, True):
-            _reasoning[model] = False
+        if rejected and _reasoning.get((model, thinking), True):
+            _reasoning[model, thinking] = False
             return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking, effort)
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
             _json_mode[model] = False
@@ -437,6 +441,8 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     completion = getattr(usage, "completion_tokens", None)
     reported_cache = _reported_cache(usage)
     log.record("model_call", label=label, model=model, seconds=round(seconds, 2),
+        thinking_request=options.get("extra_body", {}).get("thinking", {}).get("type", "provider_default"),
+        output_limit=options["max_tokens"],
         prompt_tokens=getattr(usage, "prompt_tokens", None), completion_tokens=completion,
         cached_prompt_tokens=reported_cache,
         reasoning_tokens=reasoning_tokens(usage) if usage is not None else None,
@@ -504,15 +510,18 @@ def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 
 
 
 def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_partial: bool = False, max_tokens=None,
-        slow_retries: int = 0):
+        slow_retries: int = 0, parse_direct=None):
     """Ask for free text (e.g. file blocks); `parse` raises ValueError to request a repair."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     error = None
     for attempt in range(1, attempts + 1):
+        direct = parse_direct is not None and attempt == 1 and attempts > 1
         try:
-            choice = _complete(messages, f"{label} #{attempt}", json_mode=False, max_tokens=max_tokens,
-                slow_retries=slow_retries)
+            choice = _complete(messages, f"{label} #{attempt}", json_mode=False,
+                max_tokens=min(max_tokens or MAX_OUTPUT_TOKENS, 8192) if direct else max_tokens,
+                slow_retries=slow_retries, thinking=not direct)
         except CapacityError as capacity:
+            capacity.direct_draft = direct
             # A broken 15-minute stream lost two whole modules on full prestashop c2dbad5266ca. Keep its
             # complete file blocks, as for a truncated answer; the caller then asks only for what is missing.
             if preserve_partial and capacity.partial:
@@ -525,7 +534,7 @@ def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_p
         try:
             if choice is not None and choice.finish_reason == "length" and not preserve_partial:
                 raise ValueError("The response was truncated; split large files and keep code concise")
-            return parse(content)
+            return parse_direct(content) if direct else parse(content)
         except ValueError as caught:
             error = caught
             log.record("rejected_response", label=label, attempt=attempt, error=str(caught), body=content[:4096])

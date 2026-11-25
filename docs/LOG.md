@@ -3446,3 +3446,61 @@ zero provider calls and zero tokens. Its acceptance check went from 0/1 to
 1/1 after repair. The deployed app passed its seeded API, image, route and
 destination-heading checks. No paid generation, platform submission or
 holdout evaluation was used. The candidate's platform score is unmeasured.
+
+## Dependency-guided repair and a smaller agent budget (2026-11-24)
+
+The previous release allocated 0.07 CNY per source scenario to build and
+0.06 CNY to repair, independently of what had passed or been spent. An
+earlier four-task trace analysis in this log measured 234K-346K output
+tokens from acceptance authors per task, roughly 70% reasoning. Those
+observations motivated changing both the writer and the foreground agent.
+
+The compiler now exposes the source step IDs its test-writing instructions
+ask for and preserves explicit requirement dependencies. The repair digest
+suggests a failed prerequisite and a failed dependent scenario to compare,
+ranked by the number of failing scenarios on directly dependent requirements.
+On the six Lite inputs there were 128 declared edges. This uses the
+[requirement-to-test mapping in ARC](https://github.com/code-philia/agentic-requirement-compiler#what-arc-does).
+The repair loop adapts [WebArena's action-equivalence and parsing stop rules](https://github.com/web-arena-x/webarena/blob/main/run.py#L150-L197).
+Five consecutive identical read/search turns with identical results and
+source/test revision, or three completed turns containing only malformed
+tool-call arguments, end paid repair turns. The exit still tests pending
+edits and applies the ordinary best-snapshot policy.
+
+Compared the previous archive (45d7a8e) and candidate on the same inputs.
+Both assigned all 181 scenarios in the six local Lite packs to the same
+40 nonempty authoring units. The candidate requested direct first drafts
+for 19 units covering 35 scenarios. They contain up to three scenarios
+with one identified Given/When/Then step each. Direct drafts have an 8192
+output-token limit. Validation checks for the source step and an awaited
+assertion in the test body. Invalid first drafts use the existing reasoned
+retry. Unresolved cases are reported as unlisted. A model may still choose
+an incorrect business assertion. The other 21 units retain reasoning.
+Actual first-draft acceptance and invoice savings require a live generator.
+
+On a scripted repeated-read trajectory, foreground calls fell from 60 to 5.
+Both releases stayed at 0/10 in this control. On four identical reads
+followed by a productive edit and checkpoint, both used six requests and
+reached 10/10. These are scripted trajectories, not platform score estimates.
+
+For 142 source scenarios the build allowance drops from 9.94 to 7.10 CNY
+and the maximum repair allowance from 8.52 to 4.97 CNY. Five scenarios
+unresolved at the first checkpoint allow at most 0.95 CNY for repair.
+Repair also subtracts this compilation's estimated spend across all
+threads from a task target of 0.90 + 0.04 CNY per source scenario.
+The target can be exceeded by earlier phases, a repair reserve of up to
+0.60 CNY, or unreported usage. These are spending decisions at request
+boundaries. Providers determine the invoice.
+
+A scripted compilation exercised main.py, including a direct test-writing
+stream cut after its complete scenario. The report recorded 28.4 s,
+0/1 initially and 1/1 after repair. The worker injected 10,000 input tokens
+(5,000 cached) and 2,000 output tokens into the usage meter. Exactly
+0.0262 CNY reached the repair planner. The deployed application passed
+its seeded API, browser navigation, destination heading and asset checks.
+Real model calls and spend were zero. Competition and holdout tests were
+not used.
+
+The full offline suite passed 302 tests in 207.6 s, including Chromium.
+The focused client, draft validation and cache-budget suite passed 45 tests
+after adding the requested thinking mode and output limit to the call trace.

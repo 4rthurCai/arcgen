@@ -17,6 +17,7 @@ class Requirement:
     images: list[dict] = field(default_factory=list)
     scenarios: list[dict] = field(default_factory=list)
     children: list[str] = field(default_factory=list)
+    dependencies: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -58,6 +59,9 @@ def load(directory: Path) -> Tree:
             [image for image in images if isinstance(image, dict) and image.get("reference")],
             [scenario for scenario in node.get("scenarios") or [] if isinstance(scenario, dict)])
         nodes[rid] = requirement
+        dependencies = node.get("dependencies")
+        if isinstance(dependencies, list):
+            requirement.dependencies = [dep for dep in dependencies if isinstance(dep, str)]
         requirement.children = [visit(child, rid) for child in node.get("children") or [] if isinstance(child, dict)]
         return rid
 
@@ -73,6 +77,8 @@ def render(tree: Tree, ids=None, scenarios: bool = True) -> str:
             continue
         depth = len(tree.lineage(rid)) - 1
         lines.append(f"{'#' * min(depth + 2, 6)} {rid}: {node.name}")
+        if node.dependencies:
+            lines.append("Depends on: " + ", ".join(node.dependencies))
         if node.text:
             lines.append(node.text)
         for image in node.images:
@@ -81,6 +87,8 @@ def render(tree: Tree, ids=None, scenarios: bool = True) -> str:
             for scenario in node.scenarios:
                 lines.append(f"Scenario {scenario.get('id', '')}: {scenario.get('name', '')}")
                 for step in scenario.get("steps") or []:
+                    if step.get("id"):
+                        lines.append(f"  Step {step['id']}")
                     for key in ("Given", "When", "Then"):
                         value = step.get(key, step.get(key.lower()))
                         if value:

@@ -239,6 +239,38 @@ def completed_prefix(partial, ids):
     return partial[:marks[-1].end()], completed
 
 
+def _short_draft_steps(scenarios):
+    """Direct first drafts are limited to small units with a single identified Given/When/Then per test."""
+    if not 1 <= len(scenarios) <= 3:
+        return {}
+    steps = {}
+    for scenario in scenarios:
+        source = scenario.get('steps') or []
+        if len(source) != 1:
+            return {}
+        step = {k.lower(): v for k, v in source[0].items()}
+        if not all(isinstance(step.get(k), str) and step[k].strip() for k in ('id', 'given', 'when', 'then')):
+            return {}
+        steps[scenario['id']] = step['id']
+    return steps
+
+
+def _weak_drafts(text, steps):
+    weak = []
+    tests = list(TEST.finditer(text))
+    if {test[1] for test in tests} != set(steps):
+        raise ValueError('Use a literal test title starting with each assigned scenario ID.')
+    for index, test in enumerate(tests):
+        sid = test[1]
+        body = text[test.end():tests[index + 1].start() if index + 1 < len(tests) else len(text)]
+        titles = re.findall(r"""await\s+test\.step\(\s*(['"\x60])([^\n]*?)\1""", body)
+        if (not any(re.search(r'(?<![\w.-])' + re.escape(steps[sid]) + r'(?![\w.-])', title)
+                for _, title in titles)
+                or not re.search(r'\bawait\s+expect(?:ExactText|TextToken|RecordSet|AcrossReload)?\s*\(', body)):
+            weak.append(sid)
+    return weak
+
+
 def generate(tree, output, installed, descriptions=None, workers=None):
     started = time.monotonic()
     setup(output)
@@ -270,12 +302,13 @@ def generate(tree, output, installed, descriptions=None, workers=None):
         f'{cid} {p.get("role", "text")} {json.dumps(p["name"], ensure_ascii=False)} {p.get("scope", "")}'.rstrip()
         for cid, p in entries.items())
 
-    def one(unit, assigned=None, binding_hint='', part_number=None):
+    def one(unit, draft_steps, assigned=None, binding_hint='', part_number=None):
         group, node_ids = unit
         nodes = [tree.nodes[rid] for rid in node_ids]
         ids = assigned if assigned is not None else [s['id'] for n in nodes for s in n.scenarios]
         if not ids:
             return {'scenarios': 0, 'listed': 0}
+        direct_first = bool(draft_steps) and assigned is None
         basename = re.sub(r'[^\w.-]', '_', group)
         if part_number is not None:
             basename += f'~{part_number}'  # '~' cannot occur in a sanitized requirement name.
@@ -283,19 +316,29 @@ def generate(tree, output, installed, descriptions=None, workers=None):
         attempts = 1 if part_number is not None else 2
         removed, attempt = [], [0]
 
-        def validate(text, completed=None):
+        def validate(text, completed=None, direct=False):
             if completed is None:
                 attempt[0] += 1
             removed.clear()
-            can_drop = completed is None and attempt[0] == attempts
+            can_drop = completed is None and not direct and (direct_first or attempt[0] == attempts)
             text = re.sub(r'^```(?:typescript|ts)?\s*|\s*```$', '', text.strip())
             text = TITLE_PUNCTUATION.sub(r'\1', text)
+            if draft_steps and (weak := _weak_drafts(text, {sid: draft_steps[sid] for sid in completed or ids})):
+                def weak_test(block):
+                    test = TEST.match(block)
+                    return test and test[1] in weak
+                kept = without_bypasses(text, weak_test) if can_drop else None
+                if not kept:
+                    raise ValueError(f'{weak[0]}: include test.step with source step {draft_steps[weak[0]]} '
+                        'and an awaited assertion of the Then outcome in the test body.')
+                text, removed[:] = kept
             text = container_root(text)
             imports = re.findall(r'''\b(?:from\s+|import\s*)['"]([^'"]+)''', text)
             found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
             if found and can_drop and (kept := without_bypasses(text)):
                 # A second bypass loses only the offending tests, not the whole group (Lite REQ-3: 8 scenarios).
-                text, removed[:] = kept
+                text, dropped = kept
+                removed.extend(dropped)
                 found = []
             invalid_imports = set(imports) != {'../harness/acceptance_fixture.cjs'}
             if found or invalid_imports:
@@ -356,7 +399,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
 
         def split_scenarios(reason, pending, hint=''):
             middle = (len(pending) + 1) // 2
-            parts = {f'{group}.part{index}': one(unit, half, hint, index)
+            parts = {f'{group}.part{index}': one(unit, draft_steps, half, hint, index)
                 for index, half in enumerate((pending[:middle], pending[middle:]), 1) if half}
             count = len(ids) - len(pending) + sum(part['listed'] for part in parts.values())
             return {'scenarios': len(ids), 'listed': count,
@@ -368,21 +411,28 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             count = llm.ask_text(system, f'Assigned group {group}; scenario IDs: {ids}\nContracts from the source ID index:\n'
                 + '\n'.join(item for rid in node_ids for item in pairs_by_owner.get(rid, ()))
                 + scenario_checks.instructions({sid: outcomes[sid] for sid in ids if sid in outcomes})
+                + ('\nIn each test body await test.step with its source step ID in the title and await an '
+                    'assertion of its Then outcome.' if draft_steps else '')
                 + binding_hint,
                 f'acceptance:{group}', validate, attempts=attempts,
-                slow_retries=int(part_number is None and sum(len(n.scenarios) for n in nodes) == 1))
+                parse_direct=(lambda text: validate(text, direct=True)) if direct_first else None,
+                slow_retries=int(not draft_steps and part_number is None and sum(len(n.scenarios) for n in nodes) == 1))
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except llm.CapacityError as error:
             recovered = []
             details = {}
             if prefix := completed_prefix(error.partial, ids):
                 try:
-                    validate(prefix[0], completed=prefix[1])
+                    validate(prefix[0], completed=prefix[1], direct=error.direct_draft)
                     recovered = prefix[1]
                     details['recovered'] = recovered
                 except Exception as invalid:  # a failed checker must leave the normal smaller requests available
                     details['prefix_rejected'] = str(invalid)[:500]
             pending = [sid for sid in ids if sid not in recovered]
+            if pending and error.direct_draft and len(ids) == 1:
+                # Use the singleton's saved transport retry on a complete, reasoned draft.
+                part = one(unit, draft_steps, pending, part_number=1)
+                return {'scenarios': 1, 'listed': part['listed'], 'parts': {group + '.part1': part}, **details}
             if not pending or part_number is not None or len(ids) < 2:
                 return {'scenarios': len(ids), 'listed': len(recovered), **details,
                     **({'dropped': str(error)} if pending else {})}
@@ -393,7 +443,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             for rid in owners:
                 missing = [s['id'] for s in tree.nodes[rid].scenarios if s['id'] in pending]
                 if missing:
-                    parts[rid] = one((rid, [rid]), missing)
+                    parts[rid] = one((rid, [rid]), draft_steps, missing)
             return {'scenarios': len(ids), 'listed': len(recovered) + sum(part['listed'] for part in parts.values()),
                 'split_after': str(error)[:300], 'parts': parts, **details}
         except Exception as error:  # invalid groups must not block deployment
@@ -406,7 +456,11 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
     def logged(unit):
-        outcome = one(unit)
+        scoped = [s for rid in unit[1] for s in tree.nodes[rid].scenarios]
+        draft_steps = _short_draft_steps(scoped)
+        outcome = one(unit, draft_steps)
+        if draft_steps:
+            outcome['first_draft'] = 'direct'
         problem = outcome.get('dropped') or outcome.get('split_after')
         log.info(f"tests written for {unit[0]}: {outcome['listed']} of {outcome['scenarios']} scenarios"
             + (f" ({'dropped' if outcome.get('dropped') else 'split'}: {log.one_line(problem, 160)})" if problem else ''))
