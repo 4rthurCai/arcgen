@@ -3801,3 +3801,22 @@ scenarios, retained three on a capped reply and repaired the application
 from 3/4 to 4/4. The generated deploy.sh, SQLite database, image assets
 and browser navigation passed the independent deployment check. The mock
 usage counters were 56,000 input (53,200 cached) and 700 output tokens.
+
+### Platform follow-up - Ctrip submission 68
+
+Submission 68 used agent-9d83231.zip. Ctrip passed 146/152 tests and completed
+92/97 features, scoring 119.13 in 337m31s for 42.322M tokens and 6.7797 CNY.
+Compared with submission 66 this gained 17 passes, used 7.904M fewer tokens
+and cost 0.1928 CNY less. Compared with the earlier 141/152 run this gained
+five passes and cost 0.1486 CNY more. [Platform run](https://arc-bench.com/runs/a65be049ea25).
+
+The compiler listed 152/152 self-tests. The new value-name check rejected
+three malformed drafts, including a call to an undeclared login helper. The
+initial suite passed 114 tests and the last full repair suite passed 145.
+Build used 148 model turns and repair used 78, compared with 167 and 94 in
+submission 66. The platform log reported 41,022,720 cached input tokens,
+876,424 uncached input tokens and 423,242 output tokens. The cache hit rate
+on reported input was 97.9%, compared with 98.3% previously. Three calls
+had no reported usage. Generation and repair were stochastic in both runs,
+so the 17-pass gain cannot be attributed to one change. This follow-up used
+the existing platform result and made no new model calls.
