@@ -13,6 +13,8 @@ from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
 Return only TypeScript. Import {test, expect} from '../harness/acceptance_fixture.cjs'; no other imports.
+Put imports, shared helpers and hooks before the tests. After each complete top-level test, write
+// end-test <its scenario ID> on a separate line. Each marked prefix must run on its own.
 Exactly one test per assigned scenario, title starts with its scenario ID and a space. Execute EVERY
 Given/When/Then, including UI-created prerequisites, via real browser actions; use test.step with the source
 step ID and Given/When/Then text. Helpers stay in this file. Start at '/' by default. Use a direct local URL
@@ -226,9 +228,29 @@ def without_bypasses(text: str, rejected=None) -> tuple[str, list[str]] | None:
     return ''.join(kept), removed
 
 
+def completed_prefix(partial, ids):
+    """Only consider explicitly completed tests. Never append code to the stream."""
+    marks = list(re.finditer(r'^// end-test (\S+)[ \t]*(?:\r?\n|\Z)', partial, re.MULTILINE))
+    if marks and not marks[-1][0].endswith('\n') and marks[-1][1] not in ids:
+        marks.pop()  # the connection may have cut the next ID in half
+    completed = [mark[1] for mark in marks]
+    if not marks or len(set(completed)) != len(completed) or not set(completed).issubset(ids):
+        return None
+    return partial[:marks[-1].end()], completed
+
+
 def generate(tree, output, installed, descriptions=None, workers=None):
     started = time.monotonic()
     setup(output)
+    # persist() leaves diagnostics for the user after a run. A fresh compilation in the same
+    # directory must not discover a previous unit alongside its new split or recovered files.
+    with shell.LOCK:
+        suite(output).clear()
+        REPORTS.pop(str(output.resolve()), None)
+        private = output / '.arcgen'
+        for pattern in ('e2e/*.spec.ts', '*.spec-list.json', 'acceptance-*.json'):
+            for old in private.glob(pattern):
+                old.unlink()
     groups = units(tree)
     source = requirements.prompt(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
@@ -258,19 +280,20 @@ def generate(tree, output, installed, descriptions=None, workers=None):
         if part_number is not None:
             basename += f'~{part_number}'  # '~' cannot occur in a sanitized requirement name.
             group += f'.part{part_number}'
-        path = output / '.arcgen/e2e' / (basename + '.spec.ts')
-        attempts = 1 if assigned is not None else 2
+        attempts = 1 if part_number is not None else 2
         removed, attempt = [], [0]
 
-        def validate(text):
-            attempt[0] += 1
+        def validate(text, completed=None):
+            if completed is None:
+                attempt[0] += 1
             removed.clear()
+            can_drop = completed is None and attempt[0] == attempts
             text = re.sub(r'^```(?:typescript|ts)?\s*|\s*```$', '', text.strip())
             text = TITLE_PUNCTUATION.sub(r'\1', text)
             text = container_root(text)
             imports = re.findall(r'''\b(?:from\s+|import\s*)['"]([^'"]+)''', text)
             found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
-            if found and attempt[0] == attempts and (kept := without_bypasses(text)):
+            if found and can_drop and (kept := without_bypasses(text)):
                 # A second bypass loses only the offending tests, not the whole group (Lite REQ-3: 8 scenarios).
                 text, removed[:] = kept
                 found = []
@@ -284,7 +307,7 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             try:
                 text = compile_source(text)
             except ValueError:
-                if attempt[0] < attempts:
+                if not can_drop:
                     raise
                 def invalid_binding(block):
                     try:
@@ -300,26 +323,43 @@ def generate(tree, output, installed, descriptions=None, workers=None):
             text += '\n'
             if not installed.result().get('ok'):
                 raise ValueError('Playwright unavailable')
+            # Parent and child units can share a name. Their disjoint prefixes sort by source
+            # position, before ordinary and split files in Playwright's run order.
+            suffix = ''
+            if completed:
+                position = next(index for index, sid in enumerate(scenarios) if sid in completed)
+                suffix = f'!cut{position:06d}'
+            path = output / '.arcgen/e2e' / (basename + suffix + '.spec.ts')
             target = output / '.arcgen' / f'{path.stem}-list.json'
             # Playwright file filters are regular expressions; unit names contain dots.
             only = '(^|/)' + re.escape(path.name).replace('\\-', '-') + '$'
             with on_disk(output, {path.name: text}):
+                if completed:
+                    # Listing does not execute test bodies. Reject references to a helper in the lost tail.
+                    if re.search(r'(?://|/\*)\s*@ts-(?:nocheck|ignore|expect-error)\b', text):
+                        raise ValueError('Cannot verify a partial test module with suppressed type errors')
+                    code, error = checks.run(['node', 'node_modules/typescript/bin/tsc', '--noEmit',
+                        '--skipLibCheck', '--target', 'ES2022', '--module', 'Node16', '--lib', 'ES2022',
+                        str(path.resolve())], output, timeout=30)
+                    if code:
+                        raise ValueError('Incomplete standalone test module: ' + error[-800:])
                 code, error = command(output, [only, '--list'], target, timeout=60)
                 report = _take(target)
             listed = list(specs(json.loads(report))) if report else []
             titles = [s['title'].split(' ', 1)[0] for s in listed]
-            expected = [i for i in ids if i not in removed]
+            expected = completed if completed is not None else [i for i in ids if i not in removed]
             if code or sorted(titles) != sorted(expected):
                 raise ValueError(f'--list failed or scenario coverage mismatch: expected {expected}, got {titles}. {error[-4000:]}')
             suite(output)[path.name] = text
             listed_by_file[path.name] = titles
             return len(listed)
 
-        def split_scenarios(reason, hint=''):
-            middle = (len(ids) + 1) // 2
+        def split_scenarios(reason, pending, hint=''):
+            middle = (len(pending) + 1) // 2
             parts = {f'{group}.part{index}': one(unit, half, hint, index)
-                for index, half in enumerate((ids[:middle], ids[middle:]), 1)}
-            return {'scenarios': len(ids), 'listed': sum(part['listed'] for part in parts.values()),
+                for index, half in enumerate((pending[:middle], pending[middle:]), 1) if half}
+            count = len(ids) - len(pending) + sum(part['listed'] for part in parts.values())
+            return {'scenarios': len(ids), 'listed': count,
                 'split_after': str(reason)[:300], 'parts': parts}
 
         owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
@@ -330,26 +370,39 @@ def generate(tree, output, installed, descriptions=None, workers=None):
                 + scenario_checks.instructions({sid: outcomes[sid] for sid in ids if sid in outcomes})
                 + binding_hint,
                 f'acceptance:{group}', validate, attempts=attempts,
-                slow_retries=int(assigned is None and len(ids) == 1))
+                slow_retries=int(part_number is None and sum(len(n.scenarios) for n in nodes) == 1))
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except llm.CapacityError as error:
-            suite(output).pop(path.name, None)
-            if assigned is not None or len(ids) < 2:
-                return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
+            recovered = []
+            details = {}
+            if prefix := completed_prefix(error.partial, ids):
+                try:
+                    validate(prefix[0], completed=prefix[1])
+                    recovered = prefix[1]
+                    details['recovered'] = recovered
+                except Exception as invalid:  # a failed checker must leave the normal smaller requests available
+                    details['prefix_rejected'] = str(invalid)[:500]
+            pending = [sid for sid in ids if sid not in recovered]
+            if not pending or part_number is not None or len(ids) < 2:
+                return {'scenarios': len(ids), 'listed': len(recovered), **details,
+                    **({'dropped': str(error)} if pending else {})}
             if len(owners) == 1:
-                return split_scenarios(error)
+                return {**split_scenarios(error, pending), **details}
             # Never resend an identical scope after a proxy limit: one smaller call per requirement.
-            parts = {rid: one((rid, [rid])) for rid in owners}
-            return {'scenarios': len(ids), 'listed': sum(part['listed'] for part in parts.values()),
-                'split_after': str(error)[:300], 'parts': parts}
+            parts = {}
+            for rid in owners:
+                missing = [s['id'] for s in tree.nodes[rid].scenarios if s['id'] in pending]
+                if missing:
+                    parts[rid] = one((rid, [rid]), missing)
+            return {'scenarios': len(ids), 'listed': len(recovered) + sum(part['listed'] for part in parts.values()),
+                'split_after': str(error)[:300], 'parts': parts, **details}
         except Exception as error:  # invalid groups must not block deployment
-            suite(output).pop(path.name, None)
             binding = error.__cause__
-            if assigned is None and len(ids) > 1 and isinstance(binding, source_locators.SourceBindingError):
+            if part_number is None and len(ids) > 1 and isinstance(binding, source_locators.SourceBindingError):
                 # A broken shared helper can invalidate every test. Give each half one independent
                 # attempt, keeping the same source, bypass checks and Playwright listing rules.
                 hint = '\nThe previous shared test code had an invalid locator: ' + str(binding)[:500]
-                return split_scenarios(binding, hint)
+                return split_scenarios(binding, ids, hint)
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
     def logged(unit):

@@ -40,6 +40,18 @@ class ModelRepairTest(unittest.TestCase):
             llm.ask_text('source', 'one case', 'acceptance', str, slow_retries=1)
         self.assertEqual(create.call_count, 2)
 
+    def test_interrupted_text_survives_an_empty_retry_without_joining_responses(self):
+        create = self.client.chat.completions.create
+        first = 'first complete test\n// end-test FIRST\n'
+        second = 'second response only'
+        for retry, expected in [(llm.StreamInterrupted('no text'), first),
+                                (response(''), first), (llm.StreamInterrupted('cut', second), second)]:
+            with self.subTest(retry=retry), patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), \
+                    patch.object(llm, 'MAX_RETRIES', 0), self.assertRaises(llm.CapacityError) as caught:
+                create.side_effect = [llm.StreamInterrupted('first cut', first), retry]
+                llm.ask_text('source', 'one scenario', 'acceptance', str, slow_retries=1)
+            self.assertEqual(caught.exception.partial, expected)
+
     def test_json_repairs_truncation_parse_and_validation_errors(self):
         self.client.chat.completions.create.side_effect = [response('{}', 'length'), response('{broken'),
                                                           response('{}'), response('```json\n{"valid":true}\n```')]

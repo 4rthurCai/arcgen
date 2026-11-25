@@ -28,7 +28,9 @@ class ModelError(RuntimeError):
 class CapacityError(ModelError):
     """A slow proxy 502 or a timeout: the request is too large, so callers shrink it instead of resending."""
 
-    partial = ''  # text a broken stream delivered before failing
+    def __init__(self, message='', partial=''):
+        super().__init__(message)
+        self.partial = partial  # content from a single response, never tool arguments or reasoning
 
 
 class ContextOverflow(ModelError):
@@ -345,6 +347,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     if _stream.get(model, STREAM):
         options.update(stream=True, stream_options={"include_usage": True})
     response = failure = None
+    partial = ''
     retries, slow, attempt = 0, slow_retries, 0
     while True:
         attempt += 1
@@ -362,11 +365,13 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
                 reason = 'provider returned an empty response after retries'
                 log.record('model_error', label=label, error=reason, **_timing(started, timing))
                 log.info(f'{label}: {reason}')
-                raise CapacityError(f'{label}: {reason}')
+                raise CapacityError(f'{label}: {reason}', partial)
             retries, reason, error = retries + 1, 'empty response', None
             delay = _backoff(retries)
         except (OpenAIError, StreamInterrupted) as caught:
             error, seconds = caught, time.monotonic() - started
+            if isinstance(error, StreamInterrupted) and error.partial:
+                partial = error.partial  # an empty retry must not erase already delivered source
             status = getattr(error, 'status_code', None)
             kind = f'http_{status}' if status is not None else type(error).__name__
             USAGE.add(None, seconds, failure=kind, label=label)
@@ -422,9 +427,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         log.info(f"model {label} failed after {time.monotonic() - started:.0f}s{_received(started, timing)}: "
             f"{log.one_line(error, 200)}")
         if _capacity(error):
-            capacity = CapacityError(f'{label}: proxy capacity/timeout: {error}')
-            capacity.partial = getattr(error, 'partial', '')
-            raise capacity from error
+            raise CapacityError(f'{label}: proxy capacity/timeout: {error}', partial) from error
         raise ModelError(f"{label}: request failed: {error}") from error
     seconds = time.monotonic() - started
     first = timing.get('first')

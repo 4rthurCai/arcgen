@@ -1,6 +1,7 @@
 """Acceptance coverage and real browser evidence, independent of any paid model."""
 import json
 import os
+import shutil
 import time
 from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,11 +12,50 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from arcgen import acceptance, browser_check, llm
+from arcgen import acceptance, browser_check, checks, free_scaffold, llm
 from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_cutoff_requires_complete_unique_assigned_marker_lines(self):
+        prefix = "code\n// end-test A\r\n"
+        ids = ['A', 'B-long']
+        for tail in ("test('B-long", "// end-test B-", "// end-test B-longer"):
+            self.assertEqual(acceptance.completed_prefix(prefix + tail, ids), (prefix, ['A']))
+        terminal = prefix + "more code\n// end-test B-long"
+        self.assertEqual(acceptance.completed_prefix(terminal, ids), (terminal, ids))
+        for text in ("unmarked", prefix + "// end-test A\n", prefix + "// end-test foreign\n"):
+            self.assertIsNone(acceptance.completed_prefix(text, ids))
+
+    def test_nested_cutoffs_keep_disjoint_files_and_report_the_unfinished_case(self):
+        tree = Tree('R', {
+            'R': Requirement('R', 'Queue', '', None, children=['X'], scenarios=[{'id': s} for s in 'ABCDE']),
+            'X': Requirement('X', 'History', '', 'R', scenarios=[{'id': 'F'}])})
+        calls = []
+        def writer(system, user, label, parse, **kw):
+            calls.append(user.split('scenario IDs: ')[1].splitlines()[0])
+            sid = next(stream)
+            body = ("import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
+                + f"test('{sid} read', async ({{page}}) => {{ await expect(page.getByRole('main')).toBeVisible(); }});")
+            if sid in 'ABC':
+                raise llm.CapacityError('cut', body + f'\n// end-test {sid}\n')
+            return parse(body)
+        def listing(out, extra, target, **kw):
+            file, = (out / '.arcgen/e2e').glob('*.spec.ts')
+            titles = acceptance.TEST.findall(file.read_text())
+            target.write_text(json.dumps({'suites': [{'specs': [{'title': s + ' read'} for s in titles]}]}))
+            return 0, ''
+        stream = iter('ABCEF')
+        with TemporaryDirectory() as folder, patch.object(acceptance, 'units', return_value=[('R', ['R', 'X'])]), \
+                patch.object(llm, 'ask_text', side_effect=writer), patch.object(checks, 'run', return_value=(0, '')), \
+                patch.object(acceptance, 'command', side_effect=listing):
+            out = Path(folder)
+            result = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}))
+            self.assertEqual((result['listed'], result['unlisted']), (5, ['D']))
+            files = acceptance.suite(out)
+            self.assertEqual([acceptance.TEST.findall(files[name]) for name in sorted(files)], [[s] for s in 'ABCEF'])
+            self.assertEqual(calls, [str(list(s)) for s in ('ABCDEF', 'BCDE', 'CD', 'E', 'F')])
+
     def test_provider_failure_does_not_trigger_binding_recovery(self):
         scenarios = [{'id': 'A'}, {'id': 'B'}]
         tree = Tree('R', {'R': Requirement('R', 'Items', '', None, scenarios=scenarios)})
@@ -176,6 +216,61 @@ class CoverageTest(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_interrupted_suite_keeps_only_independent_listed_tests(self):
+        tree = Tree('R', {'R': Requirement('R', 'Shipping', '', None,
+            scenarios=[{'id': 'OPEN'}, {'id': 'SAVE'}])})
+        head = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
+        read = "test('OPEN read', async ({page}) => { await expect(page.getByRole('main')).toBeVisible(); });\n"
+        write = "test('SAVE submit', async ({page}) => { await page.getByRole('button').click(); });\n"
+        installed = SimpleNamespace(result=lambda: {'ok': True})
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, message = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, message)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+
+            for label, source, reason in (
+                ('valid', read, None),
+                ('lost helper', read.replace("page.getByRole('main')", 'missingHelper(page)'), 'missingHelper'),
+                ('unchecked', '// @ts-nocheck\n' + read, 'suppressed type errors'),
+                ('unclosed', read.replace('});', ''), 'Incomplete standalone'),
+                ('foreign title', read.replace('OPEN read', 'OTHER read'), 'coverage mismatch'),
+                ('extra test', read + write, 'coverage mismatch'),
+                ('bypass', read.replace("expect(page.getByRole('main')).toBeVisible()", 'page.evaluate(() => 1)'), 'bypasses'),
+                ('wrong binding', read.replace("page.getByRole('main')", "page.bySource('unknown:3')"), 'source ID'),
+            ):
+                with self.subTest(label=label):
+                    requested = []
+                    def respond(messages, call, **opts):
+                        scope = messages[1]['content'].split('scenario IDs: ')[1].splitlines()[0]
+                        requested.append(scope)
+                        if '.part' in call:
+                            body = write if 'SAVE' in scope else read
+                            return SimpleNamespace(message=SimpleNamespace(content=head + body), finish_reason='stop')
+                        interrupted = llm.CapacityError('cut')
+                        interrupted.partial = head + source + "// end-test OPEN\n" + write[:24]
+                        raise interrupted
+                    with patch.object(llm, '_complete', side_effect=respond):
+                        report = acceptance.generate(tree, out, installed)
+                    self.assertEqual(report['listed'], 2, report)
+                    details = report['groups']['R']
+                    if reason:
+                        self.assertIn(reason, details['prefix_rejected'])
+                        self.assertEqual(requested[1:], ["['OPEN']", "['SAVE']"])
+                    else:
+                        self.assertEqual(details['recovered'], ['OPEN'])
+                        self.assertEqual(requested[1:], ["['SAVE']"])
+                        self.assertLess(min(acceptance.suite(out)), 'R~1.spec.ts')
+                    self.assertEqual(len(acceptance.suite(out)), 2)
+                    self.assertFalse(list((out / '.arcgen/e2e').iterdir()))
+                    acceptance.persist(out)  # the next compilation in this directory must own only its new tests
+                    acceptance.persist(out)  # Next generation reuses this output directory.
+
     def test_capacity_split_keeps_valid_half_with_multiple_fixture_imports(self):
         ids = ['A-1', 'A-2', 'A-3', 'A-4', 'A-5']
         tree = Tree('R', {'R': Requirement('R', 'Items', '', None, scenarios=[{'id': sid} for sid in ids])})

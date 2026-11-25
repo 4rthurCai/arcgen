@@ -3366,3 +3366,46 @@ the normal compiler entry repaired its app from 0/1 to 1/1. The generated
 deployment passed its seeded API, image and browser navigation checks.
 No paid generation or platform evaluation was started. 0a300e1 remains the
 measured baseline.
+
+## 2026-11-24 - Recover self-tests after interrupted streams, local evaluation
+
+The 8effd08 test writer discarded every test in a terminal interrupted
+response, even when it contained complete runnable scenarios. Test authors
+now put shared setup before the tests and mark each completed scenario.
+On a cutoff, the compiler checks the marked prefix against source bindings,
+type-checks it with the application's pinned TypeScript, and asks Playwright
+to list the exact scenario IDs. It never supplies missing code. Missing
+dependencies, forbidden operations, suppressed type checks, mismatched
+titles and invalid source bindings leave those scenarios eligible for the
+ordinary smaller requests. The compiler records the recovered IDs and the
+remaining coverage gaps. An empty transport retry preserves the preceding
+response's text. Fresh generation clears a previous suite in the same output.
+
+The offline comparison used the first multi-scenario writing unit from
+each of the six Lite development packs, for 33 assigned scenarios. Both
+releases received the same scripted writer and deterministic cut points.
+Ten complete marked tests preceded the simulated cuts. The simple
+landmark assertions exercised registration. The counts below measure
+Playwright-listed self-tests within those six units.
+
+| Scripted writer behavior | 8effd08 | Candidate | Scenario assignments sent again, old / new |
+|---|---:|---:|---:|
+| Interrupted, later requests also unavailable | 0/33 | 10/33 | 50 / 37 |
+| Interrupted, later requests complete | 33/33 | 33/33 | 33 / 23 |
+| Uninterrupted | 33/33 | 33/33 | 0 / 0 |
+
+A separate Chromium replay used an archived Stack Overflow self-test for
+a visitor opening the public question listing. The stream ended inside
+the following test. The recovered scenario passed on the archived app.
+Removing just the final question mark from one seeded title made it fail
+at the named question in the feed. A scripted model through the normal
+compiler entry recovered a singleton scenario, exposed the wrong
+destination heading at 0/1 and repaired it to 1/1. Compilation took 41.8 s
+in that rehearsal, with zero provider calls and zero input/output tokens.
+The generated deployment served its seeded API and both images, and
+Chromium verified the navigation and final heading.
+
+All 293 local regression tests passed with Node 24 and cached Chromium.
+Platform accuracy and actual token savings remain unmeasured. No practice,
+competition, paid generation or holdout evaluation was run. The measured
+baseline remains 0a300e1.

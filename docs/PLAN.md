@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+2026-11-24 offline development. Practice submissions are unavailable. Reproduce
+coverage loss when a test-author stream breaks after complete scenarios. Retain
+only independently valid tests, and request the missing scenarios within the
+existing retry budget. Compare identical interrupted responses on the previous
+release and candidate using the six local Lite development packs. Run local
+browser and deployment controls. Use no platform submission, paid generation
+or Sheet/GitHub holdout feedback.
+
 2026-11-24 Stack Overflow 62/67. Replay the published-question failure and
 the three newly failing scenarios on the submitted application. Compare
 the observations with the requirements and the agent's own test evidence.
