@@ -7,6 +7,27 @@ import re
 from arcgen import checks
 
 
+def module_text(response):
+    """Read a single fenced TS module with an optional short natural-language caption."""
+    text = response.strip()
+    if '```' not in text:
+        return text
+    fences = list(re.finditer(r'^```([^\r\n]*)\r?$', text, re.MULTILINE))
+    if len(fences) == 2:
+        opening, closing = fences
+        if opening[1].strip().lower() in ('ts', 'typescript', '') and not closing[1].strip():
+            captions = [text[:opening.start()].strip(), text[closing.end():].strip()]
+            if all(not c or re.fullmatch(r"(?:Here(?:'s| are| is)|These|This|The|I) [\w ,'\-]{1,170}[.:!]", c)
+                   for c in captions):
+                return text[opening.end():closing.start()].strip()
+    # A marked prefix from an interrupted reply can still have only its opening fence.
+    if len(fences) == 1 and fences[0].start() == 0 and fences[0][1].strip().lower() in ('ts', 'typescript', ''):
+        return text[fences[0].end():].strip()
+    if len(fences) == 1 and fences[0].end() == len(text) and not fences[0][1].strip():
+        return text[:fences[0].start()].strip()
+    return text
+
+
 class ScopedRetry(Exception):
     def __init__(self, original, kept, pending, error):
         super().__init__(str(error))
@@ -49,7 +70,7 @@ class TestTypeError(ValueError):
 def split(output, text):
     if not (output / 'node_modules/typescript').is_dir():
         return None
-    text = re.sub(r'^\x60\x60\x60(?:typescript|ts)?\s*|\s*\x60\x60\x60$', '', text)
+    text = module_text(text)
     code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve())],
         output, timeout=15, input_text=text)
     if code:

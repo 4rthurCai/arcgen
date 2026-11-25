@@ -43,6 +43,27 @@ test('SCN-REQ-2.2-01 login from homepage with Remember Me',async({page})=>{
   await expect(page.getByRole('region',{name:'My Recent Drafts',exact:true})).toBeVisible();
 });
 test('SCN-REQ-6.1-01 anonymous publish from a UI-created book',async({page})=>{await publish(page);});
+test('SCN-REQ-4.1-01 open a new shelf by its business name with the keyboard', async ({page}) => {
+  test.skip(!input.shelf?.name || !input.shelf.description, 'The source supplies no named bootstrap shelf with a description.');
+  const shelves = page.getByRole('link', {name:'Shelves', exact:true});
+  const list = page.getByRole('region', {name:'Shelf list', exact:true});
+  const name = unique(input.shelf.name);
+  await shelves.click();
+  await entry(list, input.shelf.name).click();
+  await button(page, 'New Shelf').click();
+  await page.getByRole('textbox', {name:'Name', exact:true}).fill(name);
+  await page.getByRole('textbox', {name:'Description', exact:true}).fill(input.shelf.description);
+  await button(page, 'Save Shelf').click();
+  await expect(list).toBeVisible();
+  await shelves.click();
+  const created = entry(list, name);
+  await expect(created).toHaveCount(1);
+  await expect(created).toBeVisible();
+  await created.focus();
+  await expect(created).toBeFocused();
+  await created.press('Enter');
+  await expect(page.getByRole('heading', {name, exact:true})).toBeVisible();
+});
 test('SCN-REQ-6.4-01 read the exact published entry',async({page})=>{
   const {title,list}=await publish(page);await entry(list,title).click();
   await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();

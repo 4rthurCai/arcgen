@@ -348,7 +348,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 attempt[0] += 1
             removed.clear()
             can_drop = completed is None and not direct and (direct_first or attempt[0] == attempts)
-            text = re.sub(r'^```(?:typescript|ts)?\s*|\s*```$', '', text.strip())
+            text = acceptance_drafts.module_text(text)
             text = TITLE_PUNCTUATION.sub(r'\1', text)
             if draft_steps and (weak := _weak_drafts(text, {sid: draft_steps[sid] for sid in completed or ids}, test_parts(text))):
                 def weak_test(block):

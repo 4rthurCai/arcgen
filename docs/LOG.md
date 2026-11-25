@@ -3820,3 +3820,60 @@ on reported input was 97.9%, compared with 98.3% previously. Three calls
 had no reported usage. Generation and repair were stochastic in both runs,
 so the 17-pass gain cannot be attributed to one change. This follow-up used
 the existing platform result and made no new model calls.
+
+## 2026-11-25 - BookStack and Keep full-pass priority
+
+The release goal now requires BookStack 35/35 and Keep 33/33 together.
+Submission 44 met both on baeca6a. Submission 46 preserved Keep 33/33
+and dropped to 25/35 on BookStack. Submission 50 reached BookStack 35/35
+and Keep 32/33. Future paid comparisons should record per-task passes,
+prompt and output tokens, cache hits and billing for the same candidate.
+The Ctrip result of 146/152 on 9d83231 is two passes below 97%.
+GitHub and Sheet remain reserved.
+
+Complete test-writer replies sometimes put introductory prose around a TS
+code fence. Submission 68 rejected drafts with prose or a language marker
+parsed as unresolved names. The full raw replies would be needed to count
+which of the observed retries this change could have avoided. The same
+response reader now handles ordinary validation and scoped retries. It
+accepts one fenced test module with short prose captions. It leaves
+alternative modules, unsupported languages and executable outer statements
+for normal validation. TypeScript checking, scenario scope, assertions,
+listing, provider prompt and spending limits are preserved.
+
+On BookStack and Keep Lite, a scripted author returned each unit plain or
+with a captioned fence. Both releases listed the 12 and 11 respective
+scenarios. The generated suites had identical SHA-256 digests for all four
+conditions per task. With three wrapped units per task, BookStack and Keep
+each needed 3 model responses compared with 6 on 9d83231. With plain code
+both needed 3 on both releases. Across the two wrapped tasks, input fell
+from 234,769 to 114,623 characters and output from 8,568 to 4,533 characters.
+These are request sizes for an injected formatting condition. Actual token
+savings depend on the rate of such responses.
+
+The BookStack offline browser launcher used to exit successfully even when
+Playwright failed. It now forwards Playwright's return code. The original
+four checks passed on archived f68920109a0f; hiding all buttons in a test
+copy failed all four and returned 1. Added a separate check for reaching
+the seeded shelf, creating a new shelf with a description and opening its
+exactly named entry by keyboard. The original archive passed 4/5. Its
+entry combined the name and description into one accessible name. Changing
+only the button's accessible name in a disposable application copy gave
+5/5. During validation the new scenario's save destination was corrected
+against REQ-4.3, which specifies the shelf list. The unchanged Keep runner
+on archived ceb0f87a7a09 reproduced its 1/5 historical control and returned 1.
+
+All 314 offline regressions passed with Node 24 and Chromium. A separate
+scripted compiler and deployment rehearsal handled a captioned four-scenario
+module in one test-author response, found a wrong heading at 3/4, repaired
+to 4/4 and passed independent SQLite, static image and browser checks.
+The rehearsal report recorded 46.5 s and mock build usage of 56,000 input
+tokens (53,200 cached) and 700 output tokens. This round used zero provider
+tokens and zero fees. Full BookStack and Keep platform accuracy on the new
+package is pending.
+
+A concurrent rerun took over 300 s for each BookStack process. The original
+failed at the expected seeded entry. The corrected copy timed out later on
+a navigation click. An isolated rerun of the final launcher on that same
+copy passed all five in 3.25 s. Wall-clock timeouts remain a source of
+variance in these local browser controls.

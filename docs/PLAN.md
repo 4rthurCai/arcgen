@@ -2,6 +2,19 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Highest priority, 2026-11-25. Target BookStack 35/35 and Keep 33/33 on
+the same release. Aim for at least 97% on the other regular tasks: railway
+138/142, Ctrip 148/152, PrestaShop 84/86 and Stack Overflow 65/67.
+Track passes, total tokens, uncached input, output and CNY per task.
+Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
+until after the regular tasks. Paid submissions remain with the user.
+
+This round checks whether a complete, valid test module wrapped with a
+Markdown fence and an explanation needs a second author request. Compare
+coverage, request sizes and negative controls on BookStack and Keep Lite.
+Verify the local browser replay exit status on working and broken archived
+apps so a failed regression cannot appear green to the invoking process.
+
 2026-11-25 Ctrip submission66. Compare the measured 129/152 run with the
 141/152 baseline. Replay the frozen app as a control. Use the generator's
 own archived tests to check unresolved runtime helpers and confusion between

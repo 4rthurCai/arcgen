@@ -17,6 +17,19 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_single_fenced_module_preserves_code_and_declines_ambiguous_wrappers(self):
+        code = "test('X test', async () => {\n  // keep spacing and `template`\n});"
+        wrapped = '```typescript\n' + code + '\n```'
+        for response in [code, wrapped, 'Here are the tests:\n' + wrapped,
+                         wrapped + '\nThis covers the scenario.', wrapped.replace('typescript', 'TS'),
+                         '```ts\n' + code, code + '\n```']:
+            self.assertEqual(acceptance_drafts.module_text(response), code)
+        crlf = wrapped.replace('\n', '\r\n')
+        self.assertEqual(acceptance_drafts.module_text(crlf), code.replace('\n', '\r\n'))
+        for response in [wrapped + '\n' + wrapped, 'setup();\n' + wrapped, wrapped + '\ncleanup();', wrapped + '\nthrow error!',
+                         wrapped.replace('typescript', 'python')]:
+            self.assertEqual(acceptance_drafts.module_text(response), response)
+
     def test_short_draft_during_install_requires_a_matcher_call(self):
         head = "test('S board', async ({page}) => { await test.step('STEP open', async () => { "
         cases = {
@@ -367,6 +380,8 @@ class UnitTest(unittest.TestCase):
                             source += "type Doc = TypeOnlyFromAuthor; const hasIt = typeof optionalGlobal !== 'undefined';\n"
                         source += ''.join(body(s, 'openBoard' if case == 'valid' or (case == 'localized' and s == 'A')
                             else 'missingBoard') for s in ids)
+                        if case in ('localized', 'valid'):
+                            source = 'Here are the tests:\n```ts\n' + source + '```\nThese cover the board.'
                     return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=source))
                 with self.subTest(case=case), patch.object(llm, '_complete', side_effect=respond):
                     report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}))
