@@ -44,6 +44,16 @@ class LabelLintTest(unittest.TestCase):
 
 
 class LinkLintTest(unittest.TestCase):
+    def test_picker_check_keeps_real_navigation_and_unknown_properties(self):
+        control = '<a href="#" onClick={e => { e.preventDefault(); pick(); }}'
+        self.assertIn('cancels navigation', lint.picker_link_note(control + '>Item</a>', 'index.tsx'))
+        for control in [
+            control.replace('href="#"', 'href="#help"'), control.replace('href="#"', 'href={path}'),
+            control.replace('href="#"', 'output="#c" data-href="#"'), control + ' {...props}',
+            control + ' role="menuitem"', control.replace('e.preventDefault()', "log('e.preventDefault()')"),
+        ]:
+            self.assertFalse(lint.picker_link_note(control + '>Item</a>', 'index.tsx'))
+
     def test_role_overrides_and_hash_links_are_flagged(self):
         # Full ctrip e9f53a7832b5: <Link role="menuitem">Orders</Link> and city options as <a href="#CTU">.
         found = scan('<Link role="menuitem" to="/orders">Orders</Link>\n<a href={`#${c}`} onClick={pick}>{c}</a>')

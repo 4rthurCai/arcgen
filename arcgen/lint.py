@@ -106,6 +106,38 @@ BUTTON_ATTR = re.compile(r'''(?<![\w:-])(?P<link>role\s*=\s*(?:"link"|'link'|\{\
     r'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\{(?:[^{}]|\{[^{}]*\})*\}''', re.S)
 LINK_ROLE = re.compile(r"\brole=\{?[\"']([a-z]+)[\"']")
 HASH_HREF = re.compile(r"""\bhref=\{?[`"']#""")
+PICKER_LINK = re.compile(r"<a\s+" + ATTRS + r">", re.S)
+JSX_ATTRIBUTE = re.compile(r'''\s*(?:\{(?P<spread>\.\.\.[^{}]+)\}|(?P<name>[\w$:-]+)(?:\s*=\s*
+    (?P<value>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\{(?:[^{}]|\{[^{}]*\})*\}))?)''', re.X)
+
+
+def picker_link_note(source: str, relative: str) -> str:
+    """A placeholder anchor with a dismissed navigation is still a link to the browser."""
+    if 'preventDefault' not in source or '#' not in source:
+        return ''
+    for tag in PICKER_LINK.finditer(source):
+        # Check whole attributes, so a conditional URL, a different failure-state
+        # field or a quote in a callback cannot stand in for a literal hash.
+        attrs = {}
+        rest = tag['attrs'].rstrip()
+        while rest and (item := JSX_ATTRIBUTE.match(rest)):
+            if item['spread']:
+                attrs.clear()  # a later spread may replace either attribute
+            else:
+                attrs[item['name']] = item['value'] or ''
+            rest = rest[item.end():]
+        if rest or any(name in attrs for name in ('role', 'download', 'target')):
+            continue
+        href = attrs.get('href', '').removeprefix('{').removesuffix('}').strip()
+        click = attrs.get('onClick', '')
+        if href not in ('"#"', "'#'", '`#`') or not click.startswith('{') or not re.search(
+                r'\b\w+\.preventDefault\s*\(', IGNORED_JS.sub('', click)):
+            continue
+        line = source.count('\n', 0, tag.start()) + 1
+        return (f'{relative}:{line}: this link has href="#" and cancels navigation. '
+            'For a field selection or other in-place action, use a button. For a navigation target, '
+            'keep the link and give it the actual destination.')
+    return ''
 
 
 def button_link_problems(source: str, relative: str) -> list[str]:

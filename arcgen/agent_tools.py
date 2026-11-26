@@ -125,6 +125,7 @@ class Tools:
         self.full_revision = self.revision if self._reusable(initial) else None
         self.reused_suites = 0
         self._build_after_shell = False
+        self._picker_failures = set()
         self.test_seconds = {'full': 0.0, 'selected': 0.0}
         self.tool_seconds = {}
         self.full_evidence, self.latest_evidence = None, None
@@ -237,7 +238,7 @@ class Tools:
             return f'{path}: written, but it does not parse; fix this before run_tests:\n{broken}'
         result = f'{path}: {len(content.splitlines())} lines written' if changed else f'{path}: unchanged'
         if changed and path.endswith('.tsx'):
-            roles = lint.button_link_problems(content, path)
+            roles = self._picker_note(path, content) + lint.button_link_problems(content, path)
             if roles:
                 result += '\n' + '\n'.join(roles[:3])
         if changed and (note := checks.runtime_names(self.output, [str(target.relative_to(self.output))])):
@@ -245,6 +246,16 @@ class Tools:
         if changed and (note := checks.list_order(self.output, path, content)):
             result += '\n' + note
         return result + self._compile_note()
+
+    def _picker_note(self, path, content):
+        note = lint.picker_link_note(content, path)
+        if not note:
+            self._picker_failures.discard(path)
+            return []
+        if path not in self._picker_failures:
+            self._picker_failures.add(path)
+            return [note]
+        return []
 
     def _compile_note(self):
         """While the last run could not build, each write reports tsc, so the loop knows when tests can run."""
@@ -329,6 +340,8 @@ class Tools:
                 notes.append(f'{path}: does not parse:\n{broken}')
             else:
                 parsed.append(path)
+                if path.endswith('.tsx'):
+                    notes.extend(self._picker_note(path, content))
                 if note := checks.list_order(self.output, path, content):
                     notes.append(note)
         if parsed and (note := checks.runtime_names(self.output, parsed)):

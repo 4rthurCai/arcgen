@@ -9,7 +9,13 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
-This round validates the navigation-state diagnostic on archived Keep and
+While the agent runs BookStack and Keep, replay the retained Ctrip app from
+submission 68. Check the original requirements, the compiler's own failures
+and the native role of controls that fill a field. Check the patch on the
+file-write and shell paths. Replay the same public controls on the original
+app and an isolated copy with the affected writer's rule applied by hand.
+
+The previous round validated the navigation-state diagnostic on archived Keep and
 Stack Overflow pages. Match the values JSX can render against the source,
 measure false findings and check that a wrong selected state still fails.
 Use offline controls and keep the paired BookStack/Keep evaluation on one version.

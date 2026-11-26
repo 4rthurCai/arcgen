@@ -3928,3 +3928,40 @@ lint and scaffold integration suite also passed its 16 tests with the
 explicit state-review flag. An earlier full run combined an in-progress
 Python interface with the changed JS scanner and failed in the scanner
 fixture. The clean full rerun and targeted result supersede it.
+
+## 2026-11-25 - Check placeholder links during file writes
+
+The frozen Ctrip archive from submission 68 (a65be049ea25, 9d83231)
+reproduced the platform's 146/152. The platform recorded 337m31s and
+6.7797 CNY. The archived report recorded 41,022,720 cached input tokens,
+876,424 uncached input tokens and 423,242 output tokens. The separate
+template-compilation check, which ends with its own suite, returned
+145/152. Six failures there inspected the same link as a button and one
+requested a hostname missing from the local test environment.
+
+The UI source asks for a field to update and its dialog to close. The
+new code checks when a template writer uses an anchor that cancels the
+navigation from its literal hash. It uses the existing write, edit or
+shell response, with at most one message per file until that check clears.
+There is no model call or code transformation. The control archive's
+field picker produced one warning. The archived BookStack and Keep
+files produced none (43 and 14 TSX files respectively).
+
+A separate copy of the fresh archive used the same callback with a
+button. A browser test checked the field value, the control role and the closed
+dialog for both options on each archive.
+The agent's own test on the archived template requests a link, so it
+allows the original behavior. The full reference suite on the copy
+passed 148/152. All 146 previous passes were retained. This local change
+was applied by hand. Platform regeneration still needs to confirm that
+the model takes the hint.
+
+The four remaining errors concerned selected passengers and a form
+validation point with external data. Each of the two order-sensitive
+validation cases passed when run separately from the record creation
+cases on a fresh database. In a four-test replay, both creation cases
+passed and both validation cases failed. The same two conditional
+failures need a persistent-state diagnostic in the next round.
+
+The full Node 24 and Chromium test run passed all 316 repository tests.
+The local checks used no model tokens or platform quota.

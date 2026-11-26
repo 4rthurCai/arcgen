@@ -24,6 +24,19 @@ def turn(name, **args):
 
 
 class ToolsTest(unittest.TestCase):
+    def test_placeholder_navigation_feedback_for_app_writes(self):
+        path = 'frontend/src/pages/A.tsx'
+        anchor = '''<a onClick={e => { e.preventDefault(); update(); }}
+            href={ '#'}>Use option</a>'''
+        original = 'export default () => <div>' + anchor * 3 + '</div>'
+        saved = self.state.write_file(path, original)
+        self.assertEqual(saved.count('cancels navigation'), 1)
+        self.assertNotIn('cancels navigation', self.state.edit_file(path, '<div>', '<div role="region">'))
+        fixed = 'export default () => <button onClick={update}>Use option</button>'
+        self.assertNotIn('cancels navigation', self.state.write_file(path, fixed))
+        self.assertEqual(sum('cancels navigation' in note for note in
+            self.state._after_shell({path: fixed.encode()}, {path: original.encode()})), 1)
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
