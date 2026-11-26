@@ -228,7 +228,8 @@ How the graders run (these rules hold in every module)
 - When the source allows starting at either of two steps, choose a stable entry. If deciding whether to
   skip the first step needs async data, keep the explicit first-step action available once loaded.
 - Never render one element in two roles, and never switch its role by sign-in state, search text or page.
-  One suggestion list or dropdown is open at a time: it closes when its field loses focus or an option is chosen.
+  Open at most one suggestion list. Close it on focus exit or selection. Keep navigation needed after
+  clearing the input clickable while the field still has focus.
   When a compact selector and its expanded picker offer the same choices, show those choices in the active
   view once. Restore the compact choices when the picker closes.
 - "A list headed X" means real elements: a heading X and a list. A color the source names is obvious in the

@@ -128,6 +128,39 @@ class CachedTokensTest(unittest.TestCase):
 
 
 class CapacityTest(unittest.TestCase):
+    def test_gateway_transport_failure_keeps_streaming_and_the_repair_history(self):
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        reset = 'Post upstream: read tcp local->remote: read: connection reset by peer'
+        detail = {'type': 'model_proxy_error', 'message': 'Upstream HTTP 400: ' + reset,
+                  'upstream': {'type': 'invalid_request_error', 'message': reset}}
+        for body in [detail, {'error': detail}]:
+            error = APIStatusError(str(body), response=SimpleNamespace(status_code=400, request=request, headers={}), body=body)
+            messages = [{'role': 'user', 'content': 'Continue the current repair'}]
+            create = Mock(side_effect=[error, response('recovered')])
+            client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+            with patch.object(llm, 'client', return_value=client), patch.dict(llm._stream, {llm.MODEL: True}):
+                with self.assertRaises(llm.CapacityError):
+                    llm._complete(messages, 'agent:test', False, tools=[{'type':'function'}])
+                self.assertEqual(create.call_count, 1)
+                self.assertEqual(llm._complete(messages, 'agent:next', False).message.content, 'recovered')
+                self.assertTrue(all(call.kwargs['stream'] for call in create.call_args_list))
+                self.assertTrue(all(call.kwargs['messages'] == messages for call in create.call_args_list))
+
+    def test_unrelated_upstream_bad_request_does_not_disable_streaming(self):
+        from openai import APIStatusError
+        request = SimpleNamespace(url='https://fixture.invalid/chat/completions')
+        body = {'type':'invalid_request_error', 'message':'Upstream HTTP 400: invalid model'}
+        error = APIStatusError(str(body), response=SimpleNamespace(status_code=400, request=request, headers={}), body=body)
+        create = Mock(side_effect=error)
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+        with patch.object(llm, 'client', return_value=client), patch.dict(llm._stream, {llm.MODEL: True}):
+            with self.assertRaises(llm.ModelError) as caught:
+                llm._complete([], 'bad-model', False)
+            self.assertNotIsInstance(caught.exception, llm.CapacityError)
+            self.assertTrue(llm._stream[llm.MODEL])
+            self.assertEqual(create.call_count, 1)
+
     def test_context_overflow_is_not_a_tools_rejection_or_identical_retry(self):
         from openai import APIStatusError
         request = SimpleNamespace(url='https://fixture.invalid/chat/completions')

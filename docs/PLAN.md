@@ -9,7 +9,13 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
-While the agent runs BookStack and Keep, replay the retained Ctrip app from
+Submission 70 used c7c7100 for both tasks. Diagnose its four Keep failures
+on the frozen app and protect BookStack's 35/35. Compare browser behavior
+with a longer list in the same database and with the search field focused.
+Replay the gateway error offline and check the agent's own test feedback
+against both valid scoped controls and real ambiguities.
+
+The previous round replayed the retained Ctrip app from
 submission 68. Check the original requirements, the compiler's own failures
 and the native role of controls that fill a field. Check the patch on the
 file-write and shell paths. Replay the same public controls on the original

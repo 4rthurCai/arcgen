@@ -65,7 +65,12 @@ async function sharedNames(page, declaredAreas = []) {
     for (const field of document.querySelectorAll('input,textarea,select')) {
       if (!field.getClientRects().length) continue;
       const label = clean(field.getAttribute('aria-label') || (field.labels && field.labels[0] && field.labels[0].textContent));
-      if (label && containers.some(other => clean(other.getAttribute('aria-label')) === label)) found.push(label);
+      if (label && containers.some(other => {
+        if (clean(other.getAttribute('aria-label')) !== label) return false;
+        // e.g. a sidebar button and a checkbox in a dialog can share an item name.
+        return !(other.matches('button,a[href],[role=button],[role=link]') &&
+          hasSeparateOwner(field, other) && hasSeparateOwner(other, field));
+      })) found.push(label);
     }
     // A second copy of a named item, or of a named region inside one container: a widget repeating its host page's
     // cart rows (each with its own Unit price) failed REQ-4.1 on full prestashop a6f40fcfa311 while this suite passed.

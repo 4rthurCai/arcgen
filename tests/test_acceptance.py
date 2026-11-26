@@ -904,7 +904,8 @@ test('FLOW-1 create item',async({page})=>{
                     "await page.getByRole('button',{name:'Create item',exact:true}).click();"))
                 form=json.dumps(acceptance.run(out,tree,'form',rebuild=False)['errors'])
                 self.assertIn('Tags (on /)',form)
-                tree.nodes['ROOT'].text = '"Change plan"(role=region) contains "Continue"(role=button).'
+                tree.nodes['ROOT'].text = ('"Change plan"(role=region) contains "Continue"(role=button). '
+                    '"Chooser"(role=dialog) and "Shortcuts"(role=navigation) each offer an item.')
                 (out/'.arcgen/e2e/flow.spec.ts').write_text("""
 import {test,expect} from '../harness/acceptance_fixture.cjs';
 const html = `<header><button>Continue</button></header><section aria-labelledby="title">
@@ -922,6 +923,15 @@ test('ROOT ambiguous click', async ({page}) => {
 });
 test('THREE extra copy', async ({page}) => {
   await page.setContent(html + '<button>Continue</button>');
+});
+const field = '<label><input type="checkbox">Public</label>';
+const action = '<button aria-label="Public">Public</button>';
+test('SEPARATE named choices', async ({page}) => {
+  await page.setContent('<nav aria-label="Shortcuts">' + action + '</nav><div role="dialog" aria-label="Chooser">' + field + '</div>');
+  await page.getByRole('dialog', {name:'Chooser'}).getByRole('checkbox', {name:'Public'}).check();
+});
+test('SAME field and action', async ({page}) => {
+  await page.setContent('<div role="dialog" aria-label="Chooser">' + action + field + '</div>');
 });""")
                 scoped = acceptance.run(out,tree,'scoped',rebuild=False)
                 self.assertTrue(scoped['tests']['SCOPED distinct actions']['passed'], scoped)
@@ -929,6 +939,9 @@ test('THREE extra copy', async ({page}) => {
                 self.assertIn('strict mode violation', str(scoped['errors']))
                 self.assertFalse(scoped['tests']['THREE extra copy']['passed'])
                 self.assertIn('continue (header and page)', str(scoped['errors']))
+                self.assertTrue(scoped['tests']['SEPARATE named choices']['passed'], scoped)
+                self.assertFalse(scoped['tests']['SAME field and action']['passed'])
+                self.assertIn('Public', scoped['errors'][scoped['tests']['SAME field and action']['error']])
                 self.assertEqual(constructor.call_count,7)
         finally:http.shutdown();http.server_close();thread.join()
 

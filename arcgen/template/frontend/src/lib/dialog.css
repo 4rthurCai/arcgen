@@ -1,0 +1,6 @@
+/* A full-screen overlay must still reach its controls when the dialog grows. */
+@layer base {
+  :where(.fixed.inset-0:has(> [role="dialog"], > dialog[open])) {
+    overflow-y: auto;
+  }
+}

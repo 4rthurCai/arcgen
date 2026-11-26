@@ -30,4 +30,4 @@ class RouterTest(unittest.TestCase):
                 self.assertTrue(browser_check.install(out)['ok'])
             acceptance.suite(out)['navigation.spec.ts'] = (fixtures / 'navigation.spec.ts').read_text()
             result = acceptance.run(out, tree, 'router', timeout=120)
-            self.assertEqual((result.get('total'), result['passed']), (4, 4), result)
+            self.assertEqual((result.get('total'), result['passed']), (5, 5), result)

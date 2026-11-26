@@ -1,5 +1,22 @@
 import { test, expect } from '../harness/acceptance_fixture.cjs';
 
+test('Controls remain reachable in a dialog taller than the viewport', async ({page}) => {
+  await page.setViewportSize({width: 600, height: 320});
+  await page.goto('/items/a');
+  await page.evaluate(() => {
+    const overlay = document.createElement('div');
+    overlay.className = 'fixed inset-0';
+    overlay.style.cssText = 'position:fixed;inset:0;background:white';
+    overlay.innerHTML = '<section role="dialog" aria-label="Settings"><div style="height:850px"></div>'
+      + '<button>Save changes</button></section>';
+    overlay.querySelector('button')!.onclick = () => overlay.remove();
+    document.body.append(overlay);
+  });
+  const dialog = page.getByRole('dialog', {name: 'Settings'});
+  await dialog.getByRole('button', {name: 'Save changes'}).click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test('Initial redirect updates the address and the rendered destination', async ({page}) => {
   await page.goto('/start');
   await expect(page).toHaveURL(/\/items\/b$/);

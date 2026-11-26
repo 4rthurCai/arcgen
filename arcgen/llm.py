@@ -96,9 +96,23 @@ SLOW_RETRY_DELAY = 15
 JSON_REPAIR_CHARS = 200_000  # about 60K tokens; a large spec is about 30K characters
 
 
+def _proxy_connection_reset(error) -> bool:
+    """Some gateways return HTTP 400 when their own connection to the model resets."""
+    body = getattr(error, 'body', None)
+    if getattr(error, 'status_code', None) != 400 or not isinstance(body, dict):
+        return False
+    detail = body.get('error', body)
+    if not isinstance(detail, dict) or detail.get('type') not in ('model_proxy_error', 'proxy_error', 'upstream_error'):
+        return False
+    upstream = detail.get('upstream')
+    message = upstream.get('message') if isinstance(upstream, dict) else detail.get('message')
+    return isinstance(message, str) and bool(re.search(r'\b(?:read|write) tcp\b[^\n]*?: connection reset by peer\b',
+        message, re.I))
+
+
 def _capacity(error) -> bool:
     return (getattr(error, 'status_code', None) in {408, 502, 504}
-        or isinstance(error, (APITimeoutError, StreamInterrupted)))
+        or isinstance(error, (APITimeoutError, StreamInterrupted)) or _proxy_connection_reset(error))
 
 
 def _transient(error, seconds: float) -> bool:
@@ -406,6 +420,10 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         provider_wait(delay)
     if failure is not None:
         error = failure
+        if _proxy_connection_reset(error):
+            log.record('model_error', label=label, error=str(error), **_timing(started, timing))
+            log.info(f'{label}: upstream connection reset; returning to caller for bounded recovery')
+            raise CapacityError(f'{label}: upstream connection reset', partial) from error
         bad_request = getattr(error, 'status_code', None) in {400, 422}
         if getattr(error, 'status_code', None) in {400, 413, 422} and re.search(
                 r'context[_ -](?:length|window)|prompt.{0,40}too long|too many input tokens', str(error), re.I):
@@ -416,7 +434,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             kind = ReasoningRejected if 'reasoning_content' in str(error).lower() else ToolsUnsupported
             log.record('model_error', label=label, error=str(error))
             raise kind(str(error)) from error
-        if bad_request and options.get("stream") and "stream" in str(error).lower():
+        if bad_request and options.get("stream") and re.search(r'\bstream(?:ing|_options)?\b', str(error), re.I):
             _stream[model] = False  # a provider without streaming still works, just without its benefit
             return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking, effort)
         rejected = getattr(error, "status_code", None) in {400, 422} and any(

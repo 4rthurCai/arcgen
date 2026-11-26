@@ -3965,3 +3965,48 @@ failures need a persistent-state diagnostic in the next round.
 
 The full Node 24 and Chromium test run passed all 316 repository tests.
 The local checks used no model tokens or platform quota.
+
+## 2026-11-26 - Submission 70, paired BookStack and Keep
+
+Both runs used c7c7100. BookStack passed 35/35 (121.98 points, 164m59s,
+9.419M tokens, 1.9202 CNY). Keep passed 29/33 (105.90 points, 132m25s,
+8.871M tokens, 1.7968 CNY). The two reports recorded respectively
+9,026,816 and 8,510,208 cached input tokens, 263,587 and 238,475
+uncached input tokens, and 128,997 and 122,427 output tokens.
+[BookStack run](https://arc-bench.com/runs/1b41d1891307) and
+[Keep run](https://arc-bench.com/runs/9ad7e45e7682).
+
+Keep's repair session read, searched and browsed through step 13. It
+had made no edits when a gateway reported a TCP reset as HTTP 400.
+The capability fallback also mistook "upstream" for "stream". The
+client now routes that specific structured transport failure through
+the existing bounded recovery path. A normal invalid request still
+fails immediately. Offline SDK tests covered both common error-body
+shapes, retained streaming, and an ordinary upstream rejection.
+
+The public Keep suite was used as a fixed control on a fresh database
+for each build. Its original 29/33 reproduced. Three failures occurred
+at the same Done button after other cases had populated the dialog.
+The compiler now supplies a low-priority vertical scrolling default for
+a full-screen fixed overlay directly containing a dialog. Rebuilding
+the same app with that template change gave 32/33. The fourth case had
+a search suggestion over the requested sidebar action after clearing
+the search. Keeping the suggestions in the document flow in a separate
+archived-app copy yielded 33/33. The generator's guidance now asks for
+navigation to remain clickable in that state. Its choice of layout on a
+new generation remains unmeasured. The independent BookStack archive
+passed all 35 external controls with the updated template.
+
+On the same corrected Keep UI, the original agent suite gave 22/33.
+Several checks flagged a checkbox inside a declared dialog and a
+same-named button inside the declared sidebar. The fixture now accepts
+this case only when each control has its own distinct source-declared
+scope. This yielded 31/33 on the identical app and agent-authored tests.
+A separate control preserved the error for a checkbox and button with
+the same label in one dialog. The two residual internal failures concern
+exact text on a multiline note and repeated named search highlights.
+
+The full offline run passed 318 repository tests with Node 24 and
+Chromium. The separately extended browser fixture passed its scoped
+and ambiguous-control regressions. No model call or paid submission was
+made for these experiments.
