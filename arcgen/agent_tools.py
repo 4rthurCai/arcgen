@@ -262,10 +262,12 @@ class Tools:
         return self.write_file(path, content.replace(old, new, 1))
 
     def check(self):
-        return {'tsc':checks.typecheck(self.output), 'roles':contract.check(self.output, self.spec, self.tree, review_titles=True),
+        roles = contract.check(self.output, self.spec, self.tree, review_titles=True, review_current=True)
+        current = roles.pop('aria_current', {})
+        return {'tsc':checks.typecheck(self.output), 'roles':roles,
             'route_review': checks.route_review(self.output),
             'labels':lint.label_problems(self.output), 'interop':lint.interop_files(self.output),
-            'aria_current':lint.current_files(self.output, contract.state_values(self.tree).get('current', [])),
+            'aria_current':current,
             'unfinished_files': self.placeholders(),
             **({'seed_records_missing': seeds.missing(self.output, self.tree)[:40],
                 'source_names_missing': wording.missing(self.output, self.tree),

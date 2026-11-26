@@ -22,36 +22,21 @@ def interop_problems(source: str, relative: str) -> list[str]:
         for match in INTEROP.finditer(code)]
 
 
-ARIA_CURRENT = re.compile(r'aria-current=(?:"(?P<plain>[^"]*)"|\{(?P<expr>[^{}]*)\})')
-QUOTED = re.compile(r'"([^"]*)"|\'([^\']*)\'')
-
-
-def current_problems(source: str, relative: str, required: list[str]) -> list[str]:
-    """Tests read aria-current literally: current=true is "true", never "page" (and the reverse)."""
+def current_problems(elements, required: list[str]) -> dict[str, list[str]]:
+    """Compare possible rendered current-state values with the source's declared choices."""
+    problems = {}
     if not required:
-        return []
-    allowed, problems = set(required) | {"false"}, []
-    for match in ARIA_CURRENT.finditer(source):
-        values = ([match["plain"]] if match["plain"] is not None
-            else [a or b for a, b in QUOTED.findall(match["expr"])] or ["true"])  # React renders booleans as "true"
-        wrong = sorted(set(values) - allowed)
+        return problems
+    allowed = set(required) | {'false', ''}
+    for element in elements:
+        wrong = sorted(set(element.get('aria_current', ())) - allowed)
         if wrong:
-            line = source.count("\n", 0, match.start()) + 1
-            problems.append(f'{relative}:{line}: aria-current uses {", ".join(json.dumps(v) for v in wrong)}; the '
-                f'source requires current={"/".join(required)}, so set aria-current="{required[0]}" on the '
-                'selected item and omit it (or "false") elsewhere.')
+            path = element['file']
+            values = ', '.join(json.dumps(v) for v in wrong)
+            problems.setdefault(path, []).append(
+                f"{path}:{element['line']}: aria-current can render {values}. "
+                f"The source requires current={'/'.join(required)} on the selected item.")
     return problems
-
-
-def current_files(output: Path, required: list[str]) -> dict[str, list[str]]:
-    result = {}
-    for root in ['frontend/src/pages', 'frontend/src/components']:
-        for path in sorted((output / root).rglob('*.tsx')):
-            relative = str(path.relative_to(output))
-            messages = current_problems(path.read_text(encoding='utf-8', errors='replace'), relative, required)
-            if messages:
-                result[relative] = messages
-    return result
 
 
 def interop_files(output: Path) -> dict[str, list[str]]:

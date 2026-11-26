@@ -9,7 +9,12 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
-This round checks whether a complete, valid test module wrapped with a
+This round validates the navigation-state diagnostic on archived Keep and
+Stack Overflow pages. Match the values JSX can render against the source,
+measure false findings and check that a wrong selected state still fails.
+Use offline controls and keep the paired BookStack/Keep evaluation on one version.
+
+The previous round checked whether a complete, valid test module wrapped with a
 Markdown fence and an explanation needs a second author request. Compare
 coverage, request sizes and negative controls on BookStack and Keep Lite.
 Verify the local browser replay exit status on working and broken archived

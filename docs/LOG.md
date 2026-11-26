@@ -3877,3 +3877,54 @@ failed at the expected seeded entry. The corrected copy timed out later on
 a navigation click. An isolated rerun of the final launcher on that same
 copy passed all five in 3.25 s. Wall-clock timeouts remain a source of
 variance in these local browser controls.
+
+## 2026-11-25 - Selected navigation state and matched full-pass baselines
+
+Platform history showed 69 submissions when checked. Submission 68 ran
+9d83231 on Ctrip only. Submission 67 used a different archive and did not
+run BookStack or Keep. The last recorded platform pass for 9d83231 is
+Ctrip 146/152. No new paid submission was started in this round.
+
+Submission 44 is a measured reference at the requested paired accuracy.
+With the same baeca6a archive, [BookStack](https://arc-bench.com/runs/7f7241e6d712)
+passed 35/35 with 9.288M tokens in 38m58s at 2.6700 CNY. The run logged
+9,077,246 input tokens (8,759,296 cached) and 210,466 output tokens.
+[Keep](https://arc-bench.com/runs/c16c8ed1c365) passed 33/33 with 15.334M
+tokens in 46m39s at 3.4177 CNY, with 15,073,542 input tokens (14,701,568
+cached) and 260,712 output tokens. These give cost and token comparisons
+for the next same-version pair. Independent generation can vary.
+
+The agent's static check previously treated every quoted substring of an
+aria-current expression as a potential attribute value. On an archived
+Stack Overflow application it reported ten issues including route
+comparands such as /questions and profile view names. In the browser the
+selected Home and Questions controls both rendered page, as required.
+
+The check now uses the existing JSX scan and the app's TypeScript compiler
+to read literal string, numeric and boolean alternatives of the value
+expression. It checks intrinsic elements and the scaffold's forwarding Link,
+including named import aliases. It skips an attribute overridden by a later
+spread and leaves unknown values unverified. State checking is requested
+by the normal check tool when its source supplies current values. The
+checker does not call the model or add a stop gate or an extra Node process.
+
+On the archived Stack Overflow app, warnings fell from ten to zero. The
+serialized navigation finding field shrank from 2,075 characters to two.
+Changing only the Home control to render true yielded one specific finding
+instead of ten messages. In the archived Keep app, both versions accepted
+the original true state and reported an injected page state. Chromium
+verified the rendered state of the active and inactive controls across
+navigation in all four copies. The normal agent tool also exposed zero
+and one findings on the two Keep copies. No paid tokens or fees were used.
+The diagnostic size is a local measurement. Platform pass rates and token
+savings of the candidate remain unmeasured.
+
+Three interleaved local JSX scans per mode measured median runtimes of
+0.346 s without the state review and 0.362 s with it on Keep. Stack
+Overflow measured 0.511 s and 0.582 s, respectively.
+
+All 314 offline regressions passed with Node 24 and Chromium. The targeted
+lint and scaffold integration suite also passed its 16 tests with the
+explicit state-review flag. An earlier full run combined an in-progress
+Python interface with the changed JS scanner and failed in the scanner
+fixture. The clean full rerun and targeted result supersede it.

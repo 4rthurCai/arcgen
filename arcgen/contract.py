@@ -5,7 +5,7 @@ import posixpath
 import re
 from pathlib import Path
 
-from arcgen import checks, vision
+from arcgen import checks, lint, vision
 
 PAIR = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]\s*[\(\uff08]\s*role\s*=\s*([a-z][a-z0-9-]*)\s*[\)\uff09]', re.I)
 EXAMPLES = {
@@ -376,12 +376,15 @@ def caption_problems(tree, descriptions, evidence):
     return issues
 
 
-def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False) -> dict:
+def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False, review_current=False) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
-    review = review_titles or review_feedback
+    current = state_values(tree).get('current', []) if review_current else []
+    review = review_titles or review_feedback or bool(current)
     if review:
         args.append('--review')
+    if current:
+        args.append('--current')
     code, text = checks.run(args, output, timeout=60)
     if code:
         return {"checker_error": text[-2000:], "problems": {}, "counts": {}}
@@ -389,6 +392,8 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
         scan = json.loads(text)
         evidence = scan['elements'] if review else scan
         result = evaluate_free(tree, evidence) if spec.get('free') else evaluate(spec, tree, evidence)
+        if review_current:
+            result['aria_current'] = lint.current_problems(evidence, current)
         if review and scan['feedback']:
             result['feedback_review'] = scan['feedback']
         cache = output / '.arcgen/vision.json'

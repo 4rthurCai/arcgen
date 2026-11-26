@@ -108,16 +108,20 @@ class InteropLintTest(unittest.TestCase):
 
 class CurrentStateLintTest(unittest.TestCase):
     """aria-current must carry the literal value the source names (Keep: true, StackOverflow: page)."""
-    SOURCE = ('<button aria-current={current ? "page" : undefined}/>\n<button aria-current={current}/>\n'
-        '<a aria-current="true"/>\n')
+    EVIDENCE = [
+        {'file': 'Layout.tsx', 'line': 1, 'aria_current': ['page']},
+        {'file': 'Layout.tsx', 'line': 2, 'aria_current': ['true', 'false']},
+        {'file': 'Layout.tsx', 'line': 3, 'aria_current': ['true']},
+        {'file': 'Other.tsx', 'line': 4},
+    ]
 
     def test_page_is_flagged_when_source_says_true(self):
-        flagged = lint.current_problems(self.SOURCE, 'Layout.tsx', ['true'])
-        self.assertEqual([m.split(':')[1] for m in flagged], ['1'])
+        flagged = lint.current_problems(self.EVIDENCE, ['true'])
+        self.assertEqual([m.split(':')[1] for m in flagged['Layout.tsx']], ['1'])
 
     def test_true_and_booleans_are_flagged_when_source_says_page(self):
-        flagged = lint.current_problems(self.SOURCE, 'Layout.tsx', ['page'])
-        self.assertEqual([m.split(':')[1] for m in flagged], ['2', '3'])
+        flagged = lint.current_problems(self.EVIDENCE, ['page'])
+        self.assertEqual([m.split(':')[1] for m in flagged['Layout.tsx']], ['2', '3'])
 
     def test_no_source_state_means_no_lint(self):
-        self.assertEqual(lint.current_problems(self.SOURCE, 'Layout.tsx', []), [])
+        self.assertEqual(lint.current_problems(self.EVIDENCE, []), {})

@@ -81,6 +81,27 @@ export default function Probe({marked}) { return <>
             pages = archive / 'frontend/src/pages'
             shutil.copytree(Path(__file__).parent / 'fixtures/submission-50-feedback', pages)
             (archive / 'node_modules').symlink_to(app / 'node_modules', target_is_directory=True)
+            (pages / 'CurrentProbe.tsx').write_text("""import {Link as Navigate} from '../lib/router';
+export function Menu({route, props, external, flag, mode}: {route:string, props:object, external:string, flag:boolean, mode:'page'}) { return <>
+  <a aria-current={route === '/queue' ? "page" : undefined}/>
+  <Navigate aria-current={route === 'home' ? 'true' : undefined} to="/" />
+  <a aria-current='step' {...props}/>
+  <a {...props} aria-current={'step'}/>
+  <a aria-current={external}/>
+  <a aria-current={route === '/profile'}/>
+  <a aria-current={false && 'location'}/>
+  <a aria-current={route ? (external ? 'page' : undefined) : null}/>
+  <Badge aria-current="location"/>
+  <a aria-current={flag}/>
+  <a aria-current={mode}/>
+</>; }""")
+            file = 'frontend/src/pages/CurrentProbe.tsx'
+            for wanted, lines in [('page', ['4', '6', '8', '12']), ('true', ['3', '6', '10', '13'])]:
+                state_tree = Tree('R', {'R': Requirement('R', 'Navigation', 'selected uses current=' + wanted, None)})
+                review = contract.check(archive, {'free': True}, state_tree, review_current=True)
+                self.assertIsNone(review['checker_error'])
+                self.assertEqual([m.split(':')[1] for m in review['aria_current'][file]], lines)
+            (archive / file).unlink()
             page = pages / 'PassengersPage.tsx'
             original = page.read_text()
             def review():

@@ -11,6 +11,7 @@ const copyMatch = /^export const uiText = (\{[\s\S]*\}) as const;\s*$/.exec(copy
 const copy = copyMatch ? JSON.parse(copyMatch[1]) : {};
 const result = [];
 const review = process.argv[3] === '--review', feedbackReview = [];
+const reviewCurrent = process.argv.includes('--current');
 const UNKNOWN = '\u0000';
 const NAME_FROM_CONTENT = new Set(['button', 'cell', 'checkbox', 'columnheader', 'gridcell', 'heading', 'link',
   'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'row', 'rowheader', 'switch', 'tab',
@@ -24,9 +25,29 @@ const combine = (a, b) => [...new Set(a.flatMap(x => b.map(y => x + y)))].slice(
 function inspect(filename) {
   const source = fs.readFileSync(filename, 'utf8');
   const sf = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const variables = new Map(), copyImports = new Set(), imports = new Map(), elements = [];
+  const variables = new Map(), copyImports = new Set(), routerLinks = new Set(), imports = new Map(), elements = [];
   const tagOf = node => node.openingElement || node;
   const tagName = node => tagOf(node).tagName.getText(sf);
+  let stateChecker;
+  function currentValues(initializer) {
+    if (!initializer) return ['true'];
+    if (ts.isStringLiteral(initializer)) return [decode(initializer.text)];
+    if (!ts.isJsxExpression(initializer) || !initializer.expression) return [];
+    if (!stateChecker) {
+      // Bind this file only. Imported types and untyped props may be unknown.
+      const options = {noResolve:true, noLib:true, strictNullChecks:true, jsx:ts.JsxEmit.Preserve};
+      const host = ts.createCompilerHost(options);
+      host.getSourceFile = name => name === filename ? sf : undefined;
+      stateChecker = ts.createProgram([filename], options, host).getTypeChecker();
+    }
+    const type = stateChecker.getTypeAtLocation(initializer.expression);
+    const possible = type.isUnion() ? type.types : [type];
+    return possible.flatMap(t => {
+      if (t.isStringLiteral() || t.isNumberLiteral()) return [String(t.value)];
+      if (t.flags & ts.TypeFlags.BooleanLiteral) return [stateChecker.typeToString(t)];
+      return [];
+    });
+  }
   function values(node, seen = new Set()) {
     if (!node) return [''];
     if (ts.isElementAccessExpression(node) && copyImports.has(node.expression.getText(sf))
@@ -73,6 +94,9 @@ function inspect(filename) {
         const sourcePath = path.resolve(path.dirname(filename), node.moduleSpecifier.text).replace(/\.[jt]s$/, '');
         if ((x.propertyName || x.name).text === 'uiText' && sourcePath + '.ts' === copyPath)
           copyImports.add(x.name.text);
+        if ((x.propertyName || x.name).text === 'Link'
+            && sourcePath.replace(/\.tsx$/, '') === path.join(root, 'frontend/src/lib/router'))
+          routerLinks.add(x.name.text);
       }
     }
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) elements.push(node);
@@ -161,10 +185,15 @@ function inspect(filename) {
           regionNames.push(...names(ancestor, 'region').map(normalize).filter(name => name && !name.includes(UNKNOWN)));
       }
     }
+    // A later spread may supply the actual state. Ignore arbitrary custom-component props.
+    const domProps = /^[a-z][\w-]*$/.test(tagName(node)) || routerLinks.has(tagName(node));
+    const state = reviewCurrent && domProps && tagOf(node).attributes.properties.findLast(p =>
+      ts.isJsxSpreadAttribute(p) || (ts.isJsxAttribute(p) && p.name.text === 'aria-current'));
     result.push({file:path.relative(root, filename).split(path.sep).join('/'),
       line:sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, tag:tagName(node), role:actualRole,
       names:[...new Set(candidates.filter(s => s && !s.includes(UNKNOWN)))],
       dynamic:candidates.some(s => s.includes(UNKNOWN)), prop_names:props,
+      ...(state && ts.isJsxAttribute(state) ? {aria_current:currentValues(state.initializer)} : {}),
       ...(readout ? {readout} : {}),
       ...(regionNames.length ? {region_names:regionNames} : {}),
       import_path:imports.get(tagName(node)) || null});
