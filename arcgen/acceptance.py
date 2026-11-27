@@ -68,7 +68,10 @@ status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).
 When a flow moves through several views, check each view's offered actions in their named container
-while that view is open. Use an actionable locator for a record that the source makes selectable.
+while that view is open. Check collection contents before leaving each view, including after reload.
+For displayed multiline input, locate the whole entered string within its record with getByText(value, {exact:true}).
+If literal line breaks must survive, use expectExactText on that visible field with the original value.
+Use an actionable locator for a record that the source makes selectable.
 After saving, reopen through the specified action. If the source returns to another page and reloads,
 select the saved record there before leaving the page, using the identity created in this test.
 Explicit requirement role/name markers take priority over screenshot decoration. A role the source gives one
@@ -393,6 +396,13 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 raise ValueError('Playwright unavailable')
             if app_install is not None:
                 app_install.result()  # test bodies need the app's TypeScript installation
+            if re.search(r'\.toHaveCount\(\s*0\s*\)', text):
+                parts = test_parts(text)
+                conflicts = (parts or {}).get('conflicts', [])
+                if conflicts:
+                    raise acceptance_drafts.InvalidScenarios(
+                        f'{conflicts[0]}: one stable outcome requires a record inside a collection and zero '
+                        'matching records on the whole page. Check each view while it is open.', conflicts)
             # Parent and child units can share a name. Their disjoint prefixes sort by source
             # position, before ordinary and split files in Playwright's run order.
             suffix = ''
@@ -497,7 +507,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             try:
                 return validate(text, direct=direct)
             except ValueError as error:
-                affected = error.affected if isinstance(error, acceptance_drafts.TestTypeError) else set()
+                affected = error.affected if isinstance(error, acceptance_drafts.InvalidScenarios) else set()
                 if (not affected and (assigned is not None or attempt[0] != 1)) or len(ids) < 2:
                     raise
                 parts = test_parts(text)

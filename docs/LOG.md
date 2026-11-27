@@ -4010,3 +4010,46 @@ The full offline run passed 318 repository tests with Node 24 and
 Chromium. The separately extended browser fixture passed its scoped
 and ambiguous-control regressions. No model call or paid submission was
 made for these experiments.
+
+## 2026-11-26 - Keep submission 72, contradictory tests across views
+
+The [Keep platform run](https://arc-bench.com/runs/c1bd40d04514) used 6d8b99e
+and scored 93.27 at 26/33, 89m15s, 9.878M tokens and 1.9250 CNY.
+Its report recorded 9,506,176 cached input, 238,121 uncached input and
+133,560 output tokens. The four failures from submission 70 passed.
+Repair ran for 19 steps, raised its own suite from 28 to 32 passes and
+stopped at its budget. Its own persistence test checked a record inside
+the previous view after navigating away, then required zero matching
+records on the whole page. The generated app showed deleted records in
+ordinary collections. Another self-test checked two lines individually,
+accepting a saved value whose DOM text joined the lines together.
+
+Reversing successful repair writes and edits from the tool trace recovered
+the pre-repair source. On a fresh database it scored 32/33 on the external
+controls, missing only search highlighting. Repair fixed that case and
+introduced seven failures. The final archive reproduced the platform's 26/33.
+A copy with the separate trash query removed, the collection restricted
+to its view, and the original multiline field rendered with pre-wrap
+passed the same 33/33 external controls. These edits were applied by hand
+to diagnose the archive. Two source-based corrections to the archived
+self-tests yielded 30/33 against the faulty app and 33/33 on its corrected
+copy. This round used no paid model call or holdout.
+
+The agent now checks generated test declarations for contradictory
+page-wide zero and scoped positive counts for the same exact role and
+name in a stable absence outcome. A navigation or other action separates
+observations. The test writer checks collection contents in their current
+view and reads a displayed multiline value as a whole. App generation and
+repair receive the corresponding guidance. The budget and retry limits
+are unchanged.
+
+On the two archived Keep suites (33 tests each) and the archived
+BookStack self-tests (34), the checker flagged just the contradictory
+Keep declaration. A scripted replay of the eight-scenario author unit
+retained five checked declarations. The single retry supplied the
+contradictory scenario and the two missing scenarios, and all eight
+compiled and listed. Future model choices, CNY and platform pass rates
+on a fresh generation remain unmeasured.
+
+The 318-test offline suite passed with Node 24 and Chromium. The extended
+AST and scoped-retry tests also passed with the final locator handling.

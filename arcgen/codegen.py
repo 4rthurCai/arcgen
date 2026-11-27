@@ -39,6 +39,7 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
 Accessibility contract: hidden end-to-end tests use Playwright getByRole / getByLabel / getByText with exact names.
 - Use the exact visible text from the requirements and screenshots for headings, links, buttons, labels and
   placeholders, keeping capitalization and punctuation. When the requirement quotes a name, use it verbatim.
+  Display a saved multiline field as one text value with white-space: pre-wrap to preserve its line breaks.
   Where requirement text and a screenshot spell a name differently (a lowercase or stylized logo), show the
   requirement's spelling and case as text. Use the full source name for a named logo image's alt text.
 - Every input, select and textarea has a <label htmlFor> with the exact label text (or aria-label when nothing

@@ -32,9 +32,60 @@ function callback(node) {
     }
     if (node && (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node))) return node.body;
 }
+// In a stable outcome a visible record inside a collection also matches the same
+// page-wide role locator. Compare only exact locators in straight-line observations.
+function conflictingCounts(body) {
+    if (!body || !ts.isBlock(body)) return false;
+    const present = new Set(), absent = new Set();
+    for (const statement of body.statements) {
+        const awaited = ts.isExpressionStatement(statement) && statement.expression;
+        const call = awaited && ts.isAwaitExpression(awaited) && awaited.expression;
+        const matcher = call && ts.isCallExpression(call) && call.expression;
+        const assertion = matcher && ts.isPropertyAccessExpression(matcher) && matcher.expression;
+        let loc = assertion && ts.isCallExpression(assertion) && fixtureName(assertion.expression) === 'expect'
+            && assertion.arguments[0];
+        // Only cross a side-effect-free visibility or count assertion; any other statement
+        // (including a navigation, variable assignment or helper) starts a new state.
+        const count = loc && matcher.name.text === 'toHaveCount' && call.arguments.length === 1 && call.arguments[0];
+        const visible = loc && matcher.name.text === 'toBeVisible' && !call.arguments.length;
+        // Source IDs compile to locators annotated with Playwright's describe().
+        while (loc && ts.isCallExpression(loc) && ts.isPropertyAccessExpression(loc.expression)
+                && loc.expression.name.text === 'describe' && loc.arguments.length === 1
+                && ts.isStringLiteralLike(loc.arguments[0])) loc = loc.expression.expression;
+        if ((!visible && !(count && ts.isNumericLiteral(count))) || !pureLocator(loc)) {
+            present.clear(); absent.clear(); continue;
+        }
+        if (!ts.isCallExpression(loc) || loc.expression.name.text !== 'getByRole') continue;
+        const [role, opts] = loc.arguments;
+        if (!role || !ts.isStringLiteralLike(role) || !opts || !ts.isObjectLiteralExpression(opts)
+                || opts.properties.length !== 2) continue;
+        const fields = new Map(opts.properties.map(p => [p.name.getText(file),
+            ts.isShorthandPropertyAssignment(p) ? p.name : p.initializer]));
+        const name = fields.get('name');
+        if (fields.get('exact')?.kind !== ts.SyntaxKind.TrueKeyword || !name
+                || !(ts.isIdentifier(name) || ts.isStringLiteralLike(name))) continue;
+        const key = JSON.stringify([role.text, ts.isIdentifier(name), name.text]);
+        const scoped = !ts.isIdentifier(loc.expression.expression);
+        if (scoped && (visible || Number(count.text) > 0)) present.add(key);
+        if (!scoped && count && Number(count.text) === 0) absent.add(key);
+        if (present.has(key) && absent.has(key)) return true;
+    }
+    return false;
+}
+function pureLocator(node) {
+    if (ts.isIdentifier(node)) return node.text === 'page';
+    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)
+            || !['getByRole', 'getByText', 'describe'].includes(node.expression.name.text)) return false;
+    function literal(arg) {
+        return ts.isStringLiteralLike(arg) || ts.isIdentifier(arg) || arg.kind === ts.SyntaxKind.TrueKeyword
+            || (ts.isObjectLiteralExpression(arg) && arg.properties.every(p => ts.isShorthandPropertyAssignment(p)
+                || (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && literal(p.initializer))));
+    }
+    return node.arguments.every(literal) && pureLocator(node.expression.expression);
+}
 function evidence(body) {
     const titles = [], visited = new Set();
-    let checked = false;
+    let checked = false, conflict = false;
     function follow(node) {
         if (!node || visited.has(node)) return;
         visited.add(node);
@@ -54,7 +105,12 @@ function evidence(body) {
             if (fixtureName(fn.expression) === 'test' && fn.name.text === 'step') {
                 const [title, run] = node.arguments;
                 if (title && ts.isStringLiteralLike(title)) titles.push(title.text);
-                follow(callback(run));
+                const block = callback(run);
+                if (title && ts.isStringLiteralLike(title) && /\bThen\b/i.test(title.text)
+                        && /\b(?:remains?|stays?|is) (?:absent|excluded|missing) (?:from|in)\b/i.test(title.text)
+                        && !/\b(?:eventually|disappears?|vanishes?|until)\b/i.test(title.text)
+                        && conflictingCounts(block)) conflict = true;
+                follow(block);
             }
             if (/^to[A-Z]/.test(fn.name.text)) {
                 let target = fn.expression;
@@ -88,7 +144,7 @@ function evidence(body) {
         ts.forEachChild(node, walk);
     }
     follow(body);
-    return {checked, titles};
+    return {checked, titles, conflict};
 }
 for (const statement of file.statements) {
     const call = ts.isExpressionStatement(statement) && statement.expression;
@@ -124,4 +180,5 @@ function point(offset) {
 const ranges = tests.map(({id, start, end}) => [id, point(start), point(end)]);
 const checked = tests.filter(test => test.checked).map(test => test.id);
 const steps = Object.fromEntries(tests.map(({id, titles}) => [id, titles]));
-process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps}));
+const conflicts = tests.filter(test => test.conflict).map(test => test.id);
+process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts}));

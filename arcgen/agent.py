@@ -24,6 +24,8 @@ After a narrow edit, use grep for a representative failing scenario when its out
 If a flow passes alone but fails in the full suite, call replay_tests(first, second) with the preceding
 scenario that uses the same records and the failing scenario. To inspect repeated setup, pass the same ID twice.
 Compare the first failing action against the source's ownership, uniqueness and persistence rules.
+Check each collection in its own view. Dispute a test that requires an earlier view's contents after leaving it
+when the source explicitly separates those views.
 Replaying a creation can invalidate its original Given. Check that precondition before editing the app.
 Run a full checkpoint after a related group of fixes.
 Use run_tests without grep for a full-suite checkpoint; subset runs do not establish a new best version.

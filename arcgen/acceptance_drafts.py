@@ -56,15 +56,20 @@ class ScopedRetry(Exception):
         return list(save_subset(original['header'], ordered, fixes, save))
 
 
-class TestTypeError(ValueError):
+class InvalidScenarios(ValueError):
+    def __init__(self, message, affected):
+        super().__init__(message)
+        self.affected = set(affected)
+
+
+class TestTypeError(InvalidScenarios):
     def __init__(self, output, path, source, diagnostics, *, problem='Incomplete standalone test module'):
-        super().__init__(problem + ': ' + diagnostics[-800:])
         matches = [m for line in diagnostics.splitlines() if (m := checks.TSC_LINE.match(line.strip()))
             and (output / m['path']).resolve() == path.resolve()]
         parts = split(output, source) if matches else None
         points = [[int(m['line']), int(m['col'])] for m in matches]
-        self.affected = {sid for sid, start, end in (parts or {}).get('ranges', ())
-            if any(start <= point < end for point in points)}
+        super().__init__(problem + ': ' + diagnostics[-800:], [sid for sid, start, end in (parts or {}).get('ranges', ())
+            if any(start <= point < end for point in points)])
 
 
 def split(output, text):
@@ -87,7 +92,7 @@ def save_subset(header, bodies, candidates, save):
     """Allow one local recheck for diagnostics inside specific new test declarations."""
     try:
         save(header, bodies)
-    except TestTypeError as error:
+    except InvalidScenarios as error:
         if not error.affected or not error.affected < candidates.keys():
             raise
         bodies = {sid: body for sid, body in bodies.items() if sid not in error.affected}

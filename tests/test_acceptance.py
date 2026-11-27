@@ -471,6 +471,26 @@ class UnitTest(unittest.TestCase):
             self.assertIsNotNone(parts)
             self.assertEqual(acceptance._weak_drafts(code, {sid: 'STEP-'+sid for sid in [*cases, 'wrong']}, parts),
                 ['comment', 'unused', 'shadow', 'bare', 'returned', 'conditional', 'wrong'])
+            row = "getByRole('row', {name: id, exact: true})"
+            table = "page.getByRole('table', {name: 'History', exact: true})"
+            present = f"await check({table}.{row}).toHaveCount(1);"
+            absent = f"await check(page.{row}).toHaveCount(0);"
+            stable = 'Then the row stays absent from the current list'
+            observations = {
+                'conflict': (stable, present + f"await check({table}.getByText(id)).toBeVisible();" + absent),
+                'reverse': (stable, absent + present),
+                'visible': (stable, present.replace('toHaveCount(1)', 'toBeVisible()') + absent),
+                'annotated': (stable, (present + absent).replace('name: id', 'name')
+                    .replace('})).toHaveCount', "}).describe('row')).toHaveCount")),
+                'navigate': (stable, present + "await page.goBack();" + absent),
+                'other-scope': (stable, present + absent.replace('page.', "page.getByRole('main').")),
+                'other-record': (stable, present + absent.replace('name: id', "name: 'B'")),
+                'transition': ('Then the row eventually disappears', present + absent),
+            }
+            draft = code.split('async function')[0] + ''.join(
+                f"test('{sid} record', async ({{page}}) => {{ const id = 'A', name = id; await test.step('{title}', "
+                f"async () => {{ {actions} }}); }});\n" for sid, (title, actions) in observations.items())
+            self.assertEqual(acceptance_drafts.split(out, draft)['conflicts'], ['conflict', 'reverse', 'visible', 'annotated'])
 
     def test_scoped_retry_preserves_verified_tests_order_and_shared_setup(self):
         ids = list('ABCD')
@@ -493,7 +513,7 @@ class UnitTest(unittest.TestCase):
                 (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
-            for case, expected in [('fixed', ids), ('partial', list('ABC')), ('missing helper', list('ABC')),
+            for case, expected in [('fixed', ids), ('conflict', ids), ('partial', list('ABC')), ('missing helper', list('ABC')),
                     ('interrupted retry', list('AC')), ('comment only', ids), ('shared failure', ids)]:
                 with self.subTest(case=case):
                     calls = []
@@ -503,6 +523,12 @@ class UnitTest(unittest.TestCase):
                             preamble = setup if case != 'shared failure' else setup.replace("page.getByRole('main')", "page.bySource('unknown:9')")
                             c = '/* ' + assertion + ' */' if case == 'comment only' else assertion
                             source = fixture + preamble + body('A', assertion) + body('B', 'await page.goto("/");') + body('C', c)
+                            if case == 'conflict':
+                                row = "getByRole('row', {name:'R-7', exact:true})"
+                                b = body('B', f"await expect(page.getByRole('table').{row}).toHaveCount(1); "
+                                    f"await expect(page.{row}).toHaveCount(0);").replace(
+                                    "'open-B'", "'open-B Then R-7 is absent from the queue'")
+                                source = fixture + preamble + body('A', assertion) + b + body('C', c) + body('D', assertion)
                         elif case == 'shared failure':
                             self.assertEqual(messages[:2], calls[0])
                             source = fixture + setup + ''.join(body(s, assertion) for s in ids)
@@ -510,6 +536,9 @@ class UnitTest(unittest.TestCase):
                             self.assertEqual(len(messages), 2)
                             self.assertEqual(messages[0], calls[0][0])
                             requested = ['B','C','D'] if case == 'comment only' else ['B','D']
+                            if case == 'conflict':
+                                requested = ['B']
+                                self.assertIn('Check each view', messages[1]['content'])
                             self.assertIn(f'scenario IDs: {requested}', messages[1]['content'])
                             self.assertIn(setup.strip(), messages[1]['content'])
                             self.assertNotIn("test('A board'", messages[1]['content'])
@@ -518,7 +547,7 @@ class UnitTest(unittest.TestCase):
                             source = fixture.replace('test, expect', 'expect,test') + body('B', assertion)
                             if case == 'comment only':
                                 source += body('C', assertion)
-                            if case != 'partial':
+                            if case not in ('partial', 'conflict'):
                                 source += body('D', assertion.replace('main(page)', 'absentHelper(page)') if case == 'missing helper' else assertion)
                         return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=source))
                     with patch.object(llm, '_complete', side_effect=respond):

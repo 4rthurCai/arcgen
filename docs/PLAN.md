@@ -9,6 +9,11 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
+Submission 72 used 6d8b99e for Keep. Reproduce the seven failures on its
+archived output. Check the test author's treatment of outcomes spanning
+multiple views and of saved multiline values. Validate scoped retries and
+unchanged valid assertions offline, keeping the existing spending limits.
+
 Submission 70 used c7c7100 for both tasks. Diagnose its four Keep failures
 on the frozen app and protect BookStack's 35/35. Compare browser behavior
 with a longer list in the same database and with the search field focused.
