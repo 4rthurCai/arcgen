@@ -344,6 +344,52 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_playwright_type_annotations_survive_listing_and_checked_prefix_recovery(self):
+        tree = Tree('R', {'R': Requirement('R', 'Board', '', None, scenarios=[{'id': 'FLOW'}])})
+        module = """import type {Locator as Target} from '@playwright/test';
+import {test, expect} from '../harness/acceptance_fixture.cjs';
+function heading(p: import('@playwright/test').Page): Target { return p.getByRole('heading'); }
+test('FLOW shows title', async ({page}) => { await expect(heading(page)).toBeVisible(); });
+// end-test FLOW
+"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, msg = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, msg)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            installed = SimpleNamespace(result=lambda: {'ok': True})
+            for finish in ['stop', 'length']:
+                answer = SimpleNamespace(finish_reason=finish, message=SimpleNamespace(content=module))
+                with patch.object(llm, '_complete', return_value=answer) as writer:
+                    report = acceptance.generate(tree, out, installed, workers=1)
+                self.assertEqual(report['listed'], 1, report)
+                self.assertEqual(writer.call_count, 1)
+                emitted = next(iter(acceptance.suite(out).values()))
+                self.assertIn('type Target = ArcgenPlaywrightTypes.Locator;', emitted)
+                self.assertIn('p: ArcgenPlaywrightTypes.Page', emitted)
+            with acceptance.on_disk(out, {'flow.spec.ts': emitted.replace("p.getByRole('heading')", "p.missingMethod()")}):
+                code, msg = checks.run(['node','node_modules/typescript/bin/tsc','--noEmit','--skipLibCheck',
+                    '--target','ES2022','--module','Node16','.arcgen/e2e/flow.spec.ts'], out)
+                self.assertNotEqual(code, 0)
+                self.assertIn("does not exist on type 'Page'", msg)
+            for extra in ("await import('@playwright/test');", "import {Page} from '@playwright/test';",
+                    "type X = import('some-package').Page;", "type X = typeof import('@playwright/test');",
+                    "import type {Page, Unknown} from '@playwright/test';"):
+                normalized = acceptance_drafts.browser_types(out, module + extra, installed)
+                self.assertIn(extra, normalized)
+            malformed = "type X = import('@playwright/test').Page["
+            self.assertEqual(acceptance_drafts.browser_types(out, malformed, None), malformed)
+            unsafe = module.replace("await expect(heading(page))", "await import('@playwright/test'); await expect(heading(page))")
+            answer = SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=unsafe))
+            with patch.object(llm, '_complete', return_value=answer):
+                rejected = acceptance.generate(tree, out, installed, workers=1)
+            self.assertEqual(rejected['listed'], 0, rejected)
+
     def test_missing_singleton_callback_reuses_second_attempt(self):
         step = {'id': 'STEP', 'Given': 'The draft exists.', 'When': 'Open the draft.',
             'Then': 'Its title is visible.', 'references': [r'\ref[requirement](SETUP)', r'\ref[image](shot)']}

@@ -110,7 +110,7 @@ def setup(output):
     harness, e2e = output / '.arcgen/harness', output / '.arcgen/e2e'
     harness.mkdir(parents=True, exist_ok=True)
     e2e.mkdir(parents=True, exist_ok=True)
-    for name in ('acceptance_fixture.cjs', 'scenario_fixture.cjs', 'failure_reporter.cjs'):
+    for name in ('acceptance_fixture.cjs', 'scenario_fixture.cjs', 'failure_reporter.cjs', 'browser_types.d.ts'):
         shutil.copyfile(Path(__file__).with_name(name), harness / name)
     # 3 s action/expect timeouts: a missing element fails fast and names its locator; the local app answers in ms.
     (harness / 'acceptance.config.cjs').write_text("module.exports = {testDir:'../e2e', timeout:10000, "
@@ -356,12 +356,16 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         def compile_source(body):
             return source_locators.compile_test(body, entries, scenarios, outcomes)
 
+        @lru_cache(maxsize=2)
+        def typed_draft(text):
+            return acceptance_drafts.browser_types(output, text, app_install)
+
         def validate(text, completed=None, direct=False, in_place=False):
             if completed is None:
                 attempt[0] += 1
             removed.clear()
             can_drop = completed is None and not direct and (direct_first or attempt[0] == attempts)
-            text = acceptance_drafts.module_text(text)
+            text = typed_draft(acceptance_drafts.module_text(text))
             text = TITLE_PUNCTUATION.sub(r'\1', text)
             if draft_steps and (weak := _weak_drafts(text, {sid: draft_steps[sid] for sid in completed or ids}, test_parts(text))):
                 def weak_test(block):
@@ -401,6 +405,11 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     raise
                 text = compile_source(kept[0])
                 removed.extend(kept[1])
+            # A scoped retry can contribute a typed body to an earlier untyped
+            # header. Bind the types on the final assembled module in either case.
+            reference = '/// <reference path="../harness/browser_types.d.ts" />\n'
+            if 'ArcgenPlaywrightTypes.' in text and not text.startswith(reference):
+                text = reference + text
             text += '\n'
             if not installed.result().get('ok'):
                 raise ValueError('Playwright unavailable')
@@ -494,9 +503,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             return acceptance_drafts.split(output, source)
 
         def test_parts(text):
+            source = typed_draft(acceptance_drafts.module_text(text))
             if not (output / 'node_modules/typescript').is_dir():
                 return None
-            return inspect_draft(TITLE_PUNCTUATION.sub(r'\1', text.strip()))
+            return inspect_draft(TITLE_PUNCTUATION.sub(r'\1', source.strip()))
 
         def marked_parts(text, assigned_ids):
             prefix = completed_prefix(text, assigned_ids)

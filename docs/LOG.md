@@ -4304,3 +4304,38 @@ retained both creation passes and both validation failures. The repository
 suite passed all 326 tests with Node 24 and Chromium. The focused browser
 regression also passed after adding the outstanding-request control and
 excluding alternative naming formats.
+
+## 2026-11-29 - Keep browser types in fixture-based acceptance tests
+
+Stack Overflow submission 64 listed 61 of 66 authored scenarios. The
+writer discarded a REQ-4.3 retry and rejected the first REQ-5.2 draft
+for an inline Playwright Page type. Ctrip submission 68 rejected a
+draft with a type-only import of Page and Locator. The historical second
+requests for the Stack comment and Ctrip flight units used 55,154 and
+96,696 total tokens respectively, including 52,608 and 92,032 cached
+input tokens. Rejection logs retain only the start of a long module.
+
+The writer now resolves four common browser type annotations against its
+installed Playwright declarations. The TypeScript parser recognizes
+type-only syntax before the existing runtime import checks. Whole drafts
+and marked prefixes follow the same path. This adds no model instructions
+or budget. Real dynamic imports still fail validation and the compiler
+still rejects nonexistent Page methods.
+
+For a paired replay, two archived, accepted test modules were reconstructed
+with source references and the historical type syntax. Using scripted
+responses and the normal writer, each control took two requests on abc6fa6
+and one with the change. Chromium passed the Ctrip booking scenario on
+both versions. The Stack comment scenario failed with the same duplicate
+vote, edit and delete controls on both. These comparisons show that the
+writer can retain an executable test without spending a second request.
+They do not establish how many of the truncated historical replies
+would have passed subsequent source checks.
+
+The emitted text of all 9 archived BookStack modules, 7 Keep modules,
+31 Ctrip modules and 37 Stack modules was unchanged by the type
+normalizer. No paid model calls or platform tests ran this round.
+The paired small-task submission stays at a68f312.
+All 327 repository tests passed with Node 24 and Chromium. A separate
+focused run also verified that mixed-in runtime imports reject the entire
+single-scenario module and a malformed typed draft is passed through.

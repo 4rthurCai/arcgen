@@ -9,6 +9,18 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
+Once the regular-task optimization goal is complete, start a separate
+GitHub and Sheet evaluation round. Local runs may use the credentials
+in .env, one generation at a time. Record each initial score and cost
+before adapting the agent. The user also authorizes moderate optimization
+on those tasks after that baseline. Subsequent scores measure adaptation.
+Aim for at least 90% on each. During the nine-hour keep-awake window,
+the timer may be stopped early once both phases meet their goals.
+
+Check the Stack Overflow writer's rejected Playwright type annotations.
+Preserve type checking on recovered tests and the fixture-only runtime
+import rule. Measure requests and executed cases on offline controls.
+
 Measure the two remaining Ctrip validation failures with a populated
 list. Check whether the self-tests distinguish visible text from a
 source-declared record name and catch loss of an existing record.

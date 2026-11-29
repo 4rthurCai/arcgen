@@ -4,7 +4,8 @@ const ts = require(require.resolve('typescript', {paths: [process.cwd()]}));
 const input = fs.readFileSync(0, 'utf8');
 const normalizers = {'--multiline': './multiline_draft.cjs', '--record': './record_draft.cjs'};
 const normalizer = normalizers[process.argv[2]];
-const draft = normalizer ? JSON.parse(input) : null;
+const browserTypes = process.argv[2] === '--browser-types';
+const draft = normalizer || browserTypes ? JSON.parse(input) : null;
 const text = draft ? draft.text : input;
 const file = ts.createSourceFile('draft.ts', text, ts.ScriptTarget.Latest, true);
 const tests = [];
@@ -13,6 +14,36 @@ const imports = [];
 let importsOnly = true;
 const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload']);
 if (file.parseDiagnostics.length) process.exit(1);
+if (browserTypes) {
+    const types = new Set(['Page', 'Locator', 'BrowserContext', 'TestInfo']);
+    const edits = [];
+    function collect(node) {
+        if (ts.isImportDeclaration(node) && node.moduleSpecifier.text === '@playwright/test'
+                && node.importClause?.isTypeOnly && !node.importClause.name && !node.attributes) {
+            const names = node.importClause.namedBindings;
+            if (names && ts.isNamedImports(names) && names.elements.length
+                    && names.elements.every(item => types.has((item.propertyName || item.name).text))) {
+                const aliases = names.elements.map(item => 'type ' + item.name.text + ' = ArcgenPlaywrightTypes.'
+                    + (item.propertyName || item.name).text + ';');
+                edits.push([node.getStart(file), node.end, aliases.join('\n')]);
+            }
+            return;
+        }
+        if (ts.isImportTypeNode(node) && !node.isTypeOf && !node.attributes && !node.typeArguments
+                && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)
+                && node.argument.literal.text === '@playwright/test' && node.qualifier
+                && ts.isIdentifier(node.qualifier) && types.has(node.qualifier.text))
+            edits.push([node.getStart(file), node.end, 'ArcgenPlaywrightTypes.' + node.qualifier.text]);
+        ts.forEachChild(node, collect);
+    }
+    // A local declaration could shadow the generated namespace.
+    if (!/\bArcgenPlaywrightTypes\b/.test(text)) collect(file);
+    let result = text;
+    for (const [start, end, replacement] of edits.reverse())
+        result = result.slice(0, start) + replacement + result.slice(end);
+    process.stdout.write(JSON.stringify(result));
+    return;
+}
 // Bind this source only. Local fixture aliases and helpers can be resolved without loading
 // an app or executing any code. A shadowed expect and an uncalled helper supply no evidence.
 const options = {noLib: true, noResolve: true};
