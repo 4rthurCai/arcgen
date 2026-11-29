@@ -4584,3 +4584,36 @@ The complete offline Node 24 and Chromium suite passed 333 tests in
 all eight seed and wording tests passed, including the added ambiguity
 regression. All twelve build requests were captured and decoded again
 on the final code.
+
+## 2026-11-29 - Bind self-test image assertions to the full source name
+
+The railway archive named the header image "12306". Its generated test
+asked for that same exact name under the banner. The description calls it
+the "12306 logo", requires images to expose their names, and the scenario
+repeats the complete name. On a fresh Chromium replay the old test passed
+on the archived page and failed on a copy with the complete alt text.
+
+The acceptance compiler now resolves a shortened literal image name in
+a positive visibility assertion when the owning requirement declares the
+full image name and the scenario's expected outcome repeats it. It
+recognizes explicit image roles as well as names in prose that requires
+images to expose those names. The locator retains its original parent.
+Controls cover explicit shorter names, alternative text, ambiguous image
+kinds, regular expressions, negative checks and helpers outside a scenario.
+
+Replaying the archived writer response with the current step ID produced
+one listed test in one scripted call. This test failed on the archived
+image and passed on the copy with the complete alt text. The six archived
+regular suites contain 130 test files. Only one assertion changed.
+All six Lite requirement sets yielded zero applicable bindings.
+The change adds no model request or prompt text. This evaluation used
+zero paid tokens. Fresh compilation cost and platform scores are pending.
+
+On the independent frozen 142-case Chromium suite, the original app
+reproduced 137/142. Changing only the source image alt text in a temporary
+copy brought it to 138/142. The other four failures had the same scenario
+IDs. With fresh databases on both runs, the only gained case was the
+public homepage. The production change is in test compilation. The HTML
+edit was an experimental control and is absent from the agent package.
+The complete offline Node 24 and Chromium suite passed 335 tests in
+317 seconds. The paired small-task candidate stays at a68f312.

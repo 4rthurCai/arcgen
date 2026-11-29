@@ -17,6 +17,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Replay the archived railway homepage on both sides of a single image-name
+edit. Check whether positive self-test assertions preserve a complete image
+name required by the source and retain the author's original landmark.
+
 Measure repeated startup data in the build work order on all six regular
 archives and Lite tasks. Reference a dataset only if its entire merged
 value is available in the same prompt. Check exact recovery, startup

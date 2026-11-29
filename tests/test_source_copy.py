@@ -48,6 +48,39 @@ def outcome_source():
 
 
 class SourceCopyTest(unittest.TestCase):
+    def test_image_visibility_uses_the_complete_name_in_its_own_scenario(self):
+        tree = source()
+        node = tree.nodes['R']
+        node.text = 'The header shows a North Star logo. Images expose those names.'
+        node.scenarios = [{'id': 'S', 'steps': [{'Then': 'The North Star logo is visible.'}]},
+                          {'id': 'T', 'steps': [{'Given': 'The North Star logo is visible.'}]}]
+        names = source_locators.named_images(tree)
+        self.assertEqual(names, {'S': {'North Star': 'North Star logo'}})
+        image = "getByRole('img', {name: 'North Star', exact: true})"
+        visible = "await expect(page.getByRole('banner')." + image + ").toBeVisible();"
+        case = "test('S homepage', async ({page}) => {\n  " + visible + "\n});"
+        def compile_case(body):
+            return source_locators.compile_test(body, {}, {}, image_names=names)
+        self.assertEqual(compile_case(case), case.replace(image, 'getByRole("img", {name: "North Star logo", exact: true})'))
+        for other in [case.replace('S homepage', 'T homepage'), case.replace('toBeVisible', 'not.toBeVisible'),
+                      case.replace('img', 'link'), case.replace("'North Star'", '/North Star/'),
+                      'async function helper(page) { ' + visible + ' }']:
+            self.assertEqual(compile_case(other), other)
+        self.assertNotIn('North Star logo', source_locators.compile_test(case,
+            {'R:1': {'role': 'img', 'name': 'North Star'}}, {}, image_names=names))
+        for extra in [' Its alt text is North Star.', ' It has alt="North Star".',
+                      ' It also shows a North Star illustration.']:
+            node.text += extra
+            node.scenarios[0]['steps'][0]['Then'] = 'The North Star logo and North Star illustration are visible.'
+            self.assertEqual(source_locators.named_images(tree), {})
+            node.text = node.text.removesuffix(extra)
+        node.text = node.text.split(' Images')[0]
+        self.assertEqual(source_locators.named_images(tree), {})
+        node.text = 'The panel contains "North Star illustration"(role=img).'
+        self.assertEqual(source_locators.named_images(tree), {'S': {'North Star': 'North Star illustration'}})
+        node.scenarios[0]['steps'][0]['Given'] = 'Use the preview with alternative text "North Star".'
+        self.assertEqual(source_locators.named_images(tree), {})
+
     def test_menu_inspection_needs_the_same_entry_in_the_outcome(self):
         node = Requirement('N', 'Workspace', '', None)
         tree = Tree('N', {'N':node})

@@ -4,7 +4,7 @@ from bisect import bisect_right
 import json
 import re
 
-from arcgen import locators
+from arcgen import contract, locators
 
 
 class SourceBindingError(ValueError):
@@ -26,6 +26,9 @@ PREVIOUS_ID = re.compile(ROLE.pattern + CLICK)
 VISIBLE_BEFORE_CLICK = r'\s*\)\s*\.toBeVisible\(\s*\)\s*;?\s*await\s+page\s*\.\s*$'
 VISIBLE_ROLE = re.compile(locators.CALL.pattern + VISIBLE_BEFORE_CLICK)
 VISIBLE_ID = re.compile(ROLE.pattern + VISIBLE_BEFORE_CLICK)
+IMAGE_KINDS = ('logo', 'icon', 'illustration', 'image')
+PROSE_IMAGE = re.compile(r'\b(?:[Aa]n?|[Tt]he) ((?:[A-Z0-9][\w-]* ){1,5}(?:' + '|'.join(IMAGE_KINDS) + r'))\b')
+EXPLICIT_ALT = re.compile(r'\b(?:alt(?:ernative)? text\b|alt\s*=|aria-label\b|decorative\b)', re.I)
 
 
 def scenario_spellings(tree):
@@ -34,7 +37,34 @@ def scenario_spellings(tree):
         for node in tree.nodes.values() for s in node.scenarios if 'id' in s}
 
 
-def compile_test(text, entries, scenarios, outcomes=None):
+def named_images(tree):
+    """Bind a shortened image name only where the description and expected outcome name the same image."""
+    result = {}
+    for node in tree.nodes.values():
+        phrases = {name for name, role in contract.PAIR.findall(node.text) if role.lower() == 'img'
+                   and name.rpartition(' ')[2] in IMAGE_KINDS and ' ' in name and not re.search('[<{]', name)}
+        if (re.search(r'\bimages (?:expose|use|have) (?:those|these) names\b', node.text, re.I)
+                and not EXPLICIT_ALT.search(node.text)):
+            phrases.update(PROSE_IMAGE.findall(node.text))
+        if not phrases:
+            continue
+        for scenario in node.scenarios:
+            clauses = [(k.lower(), str(v).split('Seed prerequisites')[0]) for step in scenario.get('steps', [])
+                       for k, v in step.items() if k.lower() in {'given', 'when', 'then'}]
+            if any(EXPLICIT_ALT.search(v) for _, v in clauses):
+                continue
+            expected = ' '.join(v for k, v in clauses if k == 'then')
+            aliases = {}
+            for phrase in phrases:
+                if re.search(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', expected):
+                    aliases.setdefault(phrase.rsplit(' ', 1)[0], set()).add(phrase)
+            names = {short: next(iter(full)) for short, full in aliases.items() if len(full) == 1}
+            if names and 'id' in scenario:
+                result[scenario['id']] = names
+    return result
+
+
+def compile_test(text, entries, scenarios, outcomes=None, image_names=None):
     """Resolve ambiguous legacy calls from a named owner or source scenario. Shared helpers must bind explicitly."""
     ordinary = {}
     for cid, p in entries.items():
@@ -110,6 +140,10 @@ def compile_test(text, entries, scenarios, outcomes=None):
     def replace_call(m):
         name, role = locators._literal(m), m[2]
         choices = ordinary.get((role, locators._key(name)), {}) if name else {}
+        if image_names and role == 'img' and m[3] and not choices:
+            full = image_names.get(scenario_at(m.start()), {}).get(name)
+            if full and re.match(r'\s*\)\s*\.toBeVisible\(\s*\)', text[m.end():]):
+                return f'getByRole("img", {{name: {json.dumps(full)}, exact: true}})'
         if role in locators.CONTENT_NAMED or not choices:
             return m[0]
         if len(choices) == 1:

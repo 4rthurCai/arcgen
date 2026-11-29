@@ -322,6 +322,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             item += ' - ' + pair['note']
         pairs_by_owner.setdefault(pair['requirement'], []).append(item)
     scenarios = source_locators.scenario_spellings(tree)
+    image_names = source_locators.named_images(tree)
     listed_by_file = {}
     system += '\nSource IDs (ID, role or text, spelling, optional parent ID):\n' + '\n'.join(
         f'{cid} {p.get("role", "text")} {json.dumps(p["name"], ensure_ascii=False)} {p.get("scope", "")}'.rstrip()
@@ -352,7 +353,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         removed, attempt = [], [0]
 
         def compile_source(body):
-            return source_locators.compile_test(body, entries, scenarios, outcomes)
+            return source_locators.compile_test(body, entries, scenarios, outcomes, image_names)
 
         @lru_cache(maxsize=2)
         def typed_draft(text):
