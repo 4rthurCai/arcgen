@@ -492,6 +492,43 @@ test('FLOW shows title', async ({page}) => { await expect(heading(page)).toBeVis
             for sid in ('NEGATIVE', 'DISABLED'):
                 self.assertIn('Tab navigation did not reach', result['errors'][result['tests'][sid]['error']])
 
+    def test_source_collection_is_checked_on_the_return_view_at_reload(self):
+        node = Requirement('R', 'Saved items', '"My items"(role=region).', None)
+        when = 'Return to Library, reload, choose the saved entry from My items and edit it.'
+        node.scenarios = [{'id': 'S', 'steps': [{'When': when}]}]
+        source = acceptance_drafts.reload_scopes(node)
+        self.assertEqual(source, {'S': {'view': 'Library', 'scope': ('My items', 'region')}})
+        for other in (when.replace('reload,', 'reload, open Catalog,'),
+                when.replace('from My items', 'from Other items'), when.replace('Return', 'If signed in, return')):
+            node.scenarios[0]['steps'][0]['When'] = other
+            self.assertEqual(acceptance_drafts.reload_scopes(node), {})
+        code = """import {test, expect} from '../harness/acceptance_fixture.cjs';
+function menu(p) { return p.getByRole('navigation'); }
+test('S saved entry', async ({page}) => {
+  await test.step('Return and reload', async () => {
+    await menu(page).getByRole('link', {name:'Library',exact:true}).click();
+    await expect(page.getByRole('heading')).toBeVisible();
+    await page.reload();
+  });
+});
+"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            status, output = checks.npm_install(out, waits=())
+            self.assertEqual(status, 0, output)
+            def normalize(text):
+                return acceptance_drafts.normalize_records(out, text, {}, reloads=source)
+            checked = normalize(code)
+            self.assertIn('await page.reload();\nawait page.getByRole("region", {name: "My items", exact: true})', checked)
+            self.assertEqual(normalize(checked), checked)
+            for other in (code.replace("name:'Library'", "name:'Catalog'"),
+                    code.replace('await page.reload()', 'await other.reload()'),
+                    code.replace('menu(page)', 'menu(other)'), code.replace('.click()', '.hover()'),
+                    code.replace('await page.reload()', 'await page.reload(); await page.reload()'),
+                    code.replace('await page.reload()', "await page.goto('/other'); await page.reload()")):
+                self.assertEqual(normalize(other), other)
+
     def test_unchanged_count_measures_named_records_in_the_declared_collection(self):
         source = '"Queue"(role=region). Queue records may be rows or groups named "Ticket <id>".'
         scenarios = [{'id': sid, 'steps': [{'Then': 'Queue count remains unchanged.'}]}

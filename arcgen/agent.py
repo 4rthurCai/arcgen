@@ -72,12 +72,11 @@ SOLO_FREE = ('You are the only engineer on this full-stack TypeScript web applic
     'every file and run it yourself.\n\n' + codegen.FREE_COMPILER + '\n\n' + SHELL_RULES + '\n\n' + codegen.FREE_RULES)
 FREE_BUILD_RULES = """Build the complete application with tools; do not stop until every scenario works.
 1. Read only the compiler files whose exact signatures you need; the scaffold is described above.
-2. Design schema.sql and seed.json. Seed the records already present at startup. Create UI prerequisites
-   through their stated actions. Match the scope of each uniqueness rule to its source: an account-owned
-   list may reference a shared entity. When multiple fields collide on submission, show the specified error.
-   Show validation feedback inside the edited section unless the source places it elsewhere.
-   For a rejected edit preserve the stored values and the specified retry state. Reflect committed changes
-   in every view that reads that record, including after a reload.
+2. Design schema.sql and seed startup records in seed.json. Create UI prerequisites through the stated actions.
+   Apply each uniqueness rule at its specified scope. An account-owned list can reference a shared entity.
+   For colliding fields show the specified error. Show validation in the edited section unless directed elsewhere.
+   Preserve stored values and retry state on rejection. On save, update every reading view. If the user reopens
+   the editor from the detail view, return there. Mount saved collections wherever selected, including after reload.
 3. Write the shared Layout and the entry page first, then one feature at a time: its backend routes (registered in
    register.ts), its pages (routes in App.tsx) and components. The tests drive pages, so a backend route whose page
    is missing passes nothing.

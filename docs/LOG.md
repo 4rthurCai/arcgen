@@ -4974,3 +4974,69 @@ normal recovery path and completed the build.
 The full offline regression suite passed all 341 tests with Node 24
 and Chromium enabled (309 s). The final template-scope refinement
 also passed all 23 contract and free-mode tests.
+
+## 2026-11-29 - Check the collection on the specified return view
+
+Submission64's Stack Overflow filter scenario selected a saved entry
+after returning Home and reloading. Its self-test then clicked Questions,
+where the collection existed. The archived app passed that test while
+the independent browser could not select the saved entry on Home.
+
+The acceptance compiler now recognizes an unconditional return, one
+reload and a direct selection from a source-named collection. For an
+authored click on the specified view and a reload of the same fixture
+page, it checks the exact visible collection immediately after reload.
+It leaves the authored actions intact. Other view names, page objects,
+intervening actions, multiple reloads and optional source branches
+are controls. One scenario across the six archived regular tasks met
+the source criteria. The shared builder guidance now identifies the
+view for saved collections and for returning from an edit. The shared
+builder rules are 23 characters shorter.
+
+The archived self-test passed against the incomplete app. With the
+new check it failed on the missing region at the return step.
+Sharing the existing saved collection with Home made the
+test pass. Replaying the full acceptance writer compiled and
+listed this scenario on one response once the historical draft's
+step headings used the original step ID. Its actions were unchanged.
+The uncorrected headings had been rejected by the existing
+step coverage check.
+
+On fresh databases, the independent 66-case Stack Overflow suite
+passed 63/66 with the previously tested first-paragraph excerpt, then
+64/66 after sharing the collection. Matching the screenshot's visible
+Viewed caption while retaining the declared View count status raised
+the result to 65/66. The last failure was already visible in the
+archived self-test. The saved editor had rendered a summary inside
+itself and provided no action to reopen it. A repair
+through the file tools returned to the existing owner profile
+after saving and showed the success message there. Its editor
+still loaded all fields from the database. The original self-test
+passed, and the full independent suite passed 66/66.
+These four changes were confined to
+temporary application copies. The archive's source also contained
+66 scenarios and the per-requirement counts agreed with the public
+suite. The platform dashboard used a 67-case denominator for the
+original run. The extra dashboard case remains unidentified.
+
+The recorded regular-task baselines below come from different releases.
+Token columns use the archived provider reports. The last column is
+the independent Chromium result on the best reconstructed application
+described in this log, including the experimental source edits.
+
+| Task | Platform tests | Total tokens | Uncached input | Output | Platform CNY | Local control |
+|---|---:|---:|---:|---:|---:|---:|
+| BookStack | 35/35 | 9,419,400 | 263,587 | 128,997 | 1.9202 | 35/35 |
+| Keep | 32/33 | 7,685,276 | 241,772 | 121,264 | 1.7465 | 33/33 |
+| Railway | 137/142 | 59,324,007 | 794,025 | 571,454 | 8.4780 | 142/142 |
+| Ctrip | 146/152 | 42,322,386 | 876,424 | 423,242 | 6.7797 | 150/152 |
+| PrestaShop | 81/86 | 29,639,951 | 662,857 | 415,046 | 5.7886 | 86/86 |
+| Stack Overflow | 62/67 | 45,231,190 | 790,307 | 523,955 | 7.5289 | 66/66 |
+
+The final compiler sources passed 342 offline regression tests with
+Node 24 and Chromium (359 s). Separate clean-entry replays built and
+deployed both small tasks, each with zero repair turns.
+BookStack passed 35/35 internally and independently. Keep
+passed 33/33 on both suites. All provider responses in these
+replays were scripted. This round used zero paid tokens.
+The latest numbered platform submission visible was 74.

@@ -17,6 +17,11 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Check whether an extra navigation in a self-test hides a collection
+missing from the specified return view. Replay the authored scenario
+on both views and compare the same independent Stack Overflow suite
+after each source-grounded application change.
+
 Rebuild the two small regular tasks in empty output directories with
 recorded responses. Check whether the static role/name scan forces an
 extra turn for a name computed from a source-declared template. Verify

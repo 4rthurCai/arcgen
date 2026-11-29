@@ -338,6 +338,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         limits = acceptance_drafts.collection_limits(local)
         named_counts = {sid: source for node in nodes for sid, source in acceptance_drafts.named_count_sources(node).items()
             if sid in ids}
+        reloads = {sid: scope for node in nodes for sid, scope in acceptance_drafts.reload_scopes(node).items()
+            if sid in ids}
         sequential = acceptance_drafts.sequential_steps(local)
         direct_first = bool(draft_steps) and assigned is None
         basename = re.sub(r'[^\w.-]', '_', group)
@@ -410,7 +412,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             if app_install is not None:
                 app_install.result()  # test bodies need the app's TypeScript installation
             text = acceptance_drafts.normalize_multiline(output, text, multiline)
-            text = acceptance_drafts.normalize_records(output, text, limits, keyboard, named_counts)
+            text = acceptance_drafts.normalize_records(output, text, limits, keyboard, named_counts, reloads)
             if sequential and '.or(' in text:
                 actions = (test_parts(text) or {}).get('unionActions', {})
                 mixed = [sid for sid, steps in sequential.items() if steps.intersection(actions.get(sid, []))]

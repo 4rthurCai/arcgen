@@ -115,13 +115,38 @@ def named_count_sources(node):
     return result
 
 
-def normalize_records(output, text, limits, keyboard=None, named_counts=None):
+def reload_scopes(node):
+    """A direct selection inside a named collection on the view the user just reloaded."""
+    result = {}
+    collections = {(name, role.lower()) for name, role in contract.PAIR.findall(node.text)
+        if role.lower() in {'region', 'list', 'table', 'group', 'navigation'}}
+    for scenario in node.scenarios:
+        steps = scenario.get('steps') or []
+        if len(steps) != 1 or not scenario.get('id'):
+            continue
+        when = ' '.join(str(steps[0].get('When', '')).split())
+        if len(re.findall(r'\breload\b', when, re.I)) != 1 or re.search(
+                r'\b(?:if|unless|optionally|may|or|without|instead)\b', when, re.I):
+            continue
+        move = re.search(r'(?:^|[.;]\s*)return (?:to )?["“]?([\w -]+?)["”]?,\s*reload,\s*'
+            r'(?:select|choose|activate|open|click) (?:that|the saved|the new) (?:entry|item|record) '
+            r'(?:from|in|inside) (?:the )?', when, re.I)
+        if move:
+            scopes = [(name, role) for name, role in collections if re.match(
+                r'["“]?' + re.escape(name) + r'["”]?(?=[.,;]|$| and | then )', when[move.end():])]
+            if len(scopes) == 1:
+                result[scenario['id']] = {'view': move[1], 'scope': scopes[0]}
+    return result
+
+
+def normalize_records(output, text, limits, keyboard=None, named_counts=None, reloads=None):
     counts = limits if 'toHaveCount' in text else {}
     tab = (keyboard or {}) if 'tabindex' in text.lower() else {}
     named = (named_counts or {}) if 'getByText' in text and '.count(' in text else {}
-    if not any(sid in text for sid in (*counts, *tab, *named)) or not (output / 'node_modules/typescript').is_dir():
+    reloads = (reloads or {}) if '.reload(' in text else {}
+    if not any(sid in text for sid in (*counts, *tab, *named, *reloads)) or not (output / 'node_modules/typescript').is_dir():
         return text
-    return _normalize(output, text, {'counts': counts, 'tab': tab, 'named': named}, '--record')
+    return _normalize(output, text, {'counts': counts, 'tab': tab, 'named': named, 'reloads': reloads}, '--record')
 
 
 def normalize_multiline(output, text, sources):
