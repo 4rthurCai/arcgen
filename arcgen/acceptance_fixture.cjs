@@ -208,6 +208,20 @@ function recordLocator(locator) {
   if (label?.startsWith('arc-source ')) locator.page()[VERIFIED]?.add(label);
 }
 
+// The same source textbox can be a native field or a contenteditable element.
+// Use the current value of native fields, including textareas edited after mount.
+async function containsFieldText(assertions, locator, text, options = {}) {
+  const timeout = options.timeout ?? 3000;
+  const start = Date.now();
+  const native = await locator.evaluate(el => el.matches('input, textarea'), undefined, {timeout})
+    .catch(() => false);
+  const remaining = timeout ? Math.max(1, timeout - (Date.now() - start)) : 0;
+  if (!native) return assertions.toContainText(text, {...options, timeout: remaining});
+  const words = text.trim().split(/\s+/).map(word => word.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&'));
+  const fragment = new RegExp(words.join('\\s+'), options.ignoreCase ? 'iu' : 'u');
+  return assertions.toHaveValue(fragment, {timeout: remaining});
+}
+
 function locatorAssertions(assertion, locator, positive = true, soft = false) {
   return new Proxy(assertion, {
     get(assertions, property) {
@@ -217,6 +231,9 @@ function locatorAssertions(assertion, locator, positive = true, soft = false) {
       return async (...options) => {
         const page = locator.page();
         if (page[ENTER]) await page[ENTER]();
+        if (property === 'toContainText' && typeof options[0] === 'string' && options[0].trim()
+            && !options[1]?.useInnerText && /^arc-source \d+ \S+ (?:textbox|searchbox) /.test(locator.description() || ''))
+          return containsFieldText(assertions, locator, ...options);
         const errors = soft ? base.info().errors.length : 0;
         // These states have only an ARIA spelling on native buttons/links.
         // checked and selected can also be HTML attributes, so keep those literal.

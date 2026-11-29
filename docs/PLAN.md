@@ -9,6 +9,10 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
+While the Keep candidate awaits a platform result, replay the archived
+BookStack self-tests on the full-pass app. Check persisted field values on
+native and custom textboxes, including failures, with the same cost limits.
+
 Submission 74 used afcf9f9. Compare the archived Keep app before and
 after repair. Check multiline display, sequential selections, accessibility
 states and repeated text against source-based self-tests. Replay the same

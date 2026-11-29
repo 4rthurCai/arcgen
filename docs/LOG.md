@@ -4101,3 +4101,26 @@ controls. In a scan of 34 BookStack and 152 Ctrip authored scenarios, none
 triggered a multiline rewrite or sequential-choice rejection.
 All 319 repository tests passed with Node 24 and Chromium. The two
 focused regression tests also passed after tightening locator matching.
+
+## 2026-11-29 - Read live textbox values in generated acceptance tests
+
+The archived 35/35 BookStack app passed 30/34 of its own listed scenarios
+with d09fe1f. Two tests checked saved tags by reading the DOM text of a
+native input. The fixture now checks the live value when a test expects a
+literal substring in a source-bound native textbox or searchbox. Editable
+elements with DOM text still use the original text matcher.
+
+Replaying the same archived tests against the same app passed 32/34. Only
+the create and edit metadata scenarios changed. In an isolated copy that
+discarded the saved tags on reopening the form, both scenarios failed at
+the field-value assertion. The remaining failures assert an explicit
+tabindex on a native control and count all recent entries where the
+requirement specifies a single matching entry. A separate scenario was
+absent from the original generated suite.
+
+The same revised fixture passed 33/33 on the pre-repair Keep archive and
+32/33 on the submitted app, retaining the autosave failure. This replay
+used the previous round's scripted author retry. No paid model calls or
+platform submissions were made. Fresh-generation accuracy and token
+savings remain unmeasured. All 320 repository tests passed with Node 24
+and Chromium.

@@ -864,6 +864,45 @@ test('duplicated actions', async ({page}) => { await fragments(page, '<button>ab
                 self.assertEqual(result['tests'][title]['passed'], passed)
                 self.assertEqual(result['tests'][title]['verified_source'], ['arc-source Ready'])
 
+    def test_source_textbox_substrings_use_live_native_values(self):
+        spec = """import {test,expect} from '../harness/acceptance_fixture.cjs';
+test.beforeEach(async ({page}) => {
+  await page.route('http://app.test/**', route => route.fulfill({contentType:'text/html',
+    body:'<textarea aria-label="Memo">old contents</textarea><div contenteditable role="textbox" aria-label="Editor">custom text</div>'}));
+  await page.goto('/');
+});
+const memo = page => page.getByRole('textbox', {name:'Memo'}).describe('arc-source 1 R:1 textbox Memo');
+test('live value', async ({page}) => {
+  await memo(page).fill('start a.b [v1] end');
+  await expect(memo(page)).toContainText('A.B [V1]', {ignoreCase:true});
+  await expect(memo(page)).not.toContainText('aXb');
+  await expect(memo(page)).not.toContainText('old contents');
+  await expect(page.getByRole('textbox',{name:'Memo'})).toContainText('old contents');
+  const editor = page.getByRole('textbox',{name:'Editor'}).describe('arc-source 2 R:2 textbox Editor');
+  await expect(editor).toContainText('custom');
+});
+test('missing persisted value', async ({page}) => {
+  await memo(page).fill('incorrect');
+  await expect.soft(memo(page)).toContainText('old contents', {timeout:150});
+  await expect(page.getByRole('textbox',{name:'Editor'}).describe('arc-source Editor')).toBeVisible();
+});"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            with acceptance.on_disk(out, {'fields.spec.ts': spec}):
+                result = acceptance._report(out, 'fields', [], SimpleNamespace(log_tail=lambda: ''),
+                    {'ARC_TEST_URL': 'http://app.test'}, time.monotonic() + 60)
+            self.assertEqual((result['total'], result['passed']), (2, 1), result)
+            self.assertTrue(result['tests']['live value']['passed'])
+            failed = result['tests']['missing persisted value']
+            self.assertIn('toHaveValue', result['errors'][failed['error']])
+            self.assertIn('arc-source Editor', failed['verified_source'])
+
     def test_empty_app_and_uncaught_error_must_coincide(self):
         root = '<div id="root"></div>'
         failure = '<script>throw new TypeError("view failed")</script>'
