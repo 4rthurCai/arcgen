@@ -17,6 +17,11 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Replay consecutive setup and navigation on the archived railway app.
+Vary the document jump and the extra feedback wait independently. Confirm
+the observed failure against a source-consistent registration flow and
+measure the change to the shared acceptance writer prompt.
+
 Replay the archived railway homepage on both sides of a single image-name
 edit. Check whether positive self-test assertions preserve a complete image
 name required by the source and retain the author's original landmark.

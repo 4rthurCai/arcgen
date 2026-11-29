@@ -16,13 +16,12 @@ PROMPT = '''Write executable Playwright acceptance tests from the source scenari
 Return only TypeScript. Import {test, expect} from '../harness/acceptance_fixture.cjs'; no other imports.
 Put imports, shared helpers and hooks before the tests. After each complete top-level test, write
 // end-test <its scenario ID> on a separate line. Each marked prefix must run on its own.
-Exactly one test per assigned scenario, title starts with its scenario ID and a space. Execute EVERY
-Given/When/Then, including UI-created prerequisites, via real browser actions; use test.step with the source
-step ID and Given/When/Then text. Helpers stay in this file. Start at '/' by default. Use a direct local URL
-when the source explicitly tests direct entry or a deep link. Follow specified UI actions for other navigation.
-Use the source's literal values for UI-created entities, as graders do: all tests share one database and
-repeat their set-up, so the same account may create the same record again. Existing Given accounts/data
-are already seeded by the app.
+One test per assigned scenario, title starting with its ID and a space. Execute every Given/When/Then via
+test.step with its source step ID and text. Use goto for initial '/' or a source-specified direct URL.
+Follow the specified navigation control, including return links in helpers. After a setup submission,
+take the next specified action directly. Wait for intermediate feedback when this scenario requires it.
+Use the source's literal values. Existing Given data is seeded. Create mutable prerequisites through the UI
+in each test, including repeated creation on the shared database.
 When available, use page.bySource("ID"), or locator.bySource("ID") on a locator you hold, for a declared
 role and name (there is no container fixture or import). The compiler needs a quoted literal at each
 bySource or sourceText call. Pass the resolved locator to a shared helper. When one role has two spellings
@@ -93,8 +92,7 @@ its spelling and case. Check each named form step's heading on entry, after adva
 submission keeps that step active.
 Each test has 10 seconds, one worker, zero retries, fresh browser context; the database is fresh per
 suite, not per test.
-Clock from source is installed by the fixture. Shared database means each test must create its own mutable
-prerequisites via UI, not depend on another test. No API requests, fetch, evaluate, app source reads, require,
+The fixture installs the source clock. No API requests, fetch, evaluate, app source reads, require,
 fixed sleeps, skip/fixme/only/fail, timeout overrides, or swallowed assertion failures.
 '''
 

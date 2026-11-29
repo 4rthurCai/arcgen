@@ -4617,3 +4617,65 @@ public homepage. The production change is in test compilation. The HTML
 edit was an experimental control and is absent from the agent package.
 The complete offline Node 24 and Chromium suite passed 335 tests in
 317 seconds. The paired small-task candidate stays at a68f312.
+
+## 2026-11-29 - Preserve navigation timing after scenario setup
+
+The archived railway app from run 19cbc03d40d4 creates a server session
+on registration, then updates the browser identity when the request
+returns. A person can click Home first. The destination can briefly offer
+Register before switching to Sign Out. Both archived public duplicate
+registration tests lost that second Register link during the click.
+The author-generated tests waited for first-registration success and
+used a full document navigation to return Home. The source specifies
+neither an intermediate confirmation nor a reload in these two scenarios.
+It allows signing out if necessary. The separate durable-account scenario
+does explicitly require registration success and reload.
+
+Two archived registration tests, unchanged except for the following two
+choices, ran on fresh databases with the compiler's Chromium fixture.
+
+| First registration success assertion | Return Home | Tests passing on original app |
+|---|---|---|
+| Present | Direct URL | 2/2 |
+| Present | Click navigation link | 2/2 |
+| Omitted | Direct URL | 2/2 |
+| Omitted | Click navigation link | 0/2 |
+
+The shared test writer guidance now applies the specified navigation
+control inside setup helpers and goes straight from a setup submission
+to the next action unless the scenario asks for intermediate feedback.
+It retains direct entry, deep links, explicit reloads and UI-created
+prerequisites. Consolidating repeated setup guidance reduced the shared
+writer prompt from 8,674 to 8,474 characters. No request, dependency,
+hard-coded route or scenario-specific rule was added.
+
+A scripted replay of the archived registration unit through the normal
+author pipeline listed all seven tests in one response. Following the
+revised guidance, the tests passed 5/7 on the archived app and 7/7 on a
+temporary copy that preserves the current session on account creation.
+This copy still creates the user and the associated record, reports
+success and lets the saved credentials sign in. The comparison changed
+only the registration session side effects and their unused import and
+binding. No model was asked to generate or fix the app.
+
+As controls, the archived Keep archive-and-return flow passed with
+required feedback, and failed at the missing status on a copy with that
+feedback renamed. The archived BookStack save-and-reopen flow passed
+with its checks before and after reload.
+
+On all 142 independent public Chromium cases, changing just registration
+in the archived app (no new server session and no frontend identity
+switch) raised the result from 137/142 to 139/142. The two duplicate
+registration cases were the only changes. The separate durable-account
+case still passed. Each suite started with a fresh database. The 40
+acceptance-module tests also passed with Node 24 and Chromium in 135
+seconds. All experiments used zero paid model calls. A scripted response
+checks the writer pipeline and the resulting test behavior; actual model
+adherence, token use and platform pass rate require a fresh compilation.
+
+A third fresh database and production build combined the independent
+registration and homepage-image edits in the same experiment. All 142
+public cases ran: 140 passed. The two remaining failures were the refund
+history row and the protected passenger row. The manual app copies served
+only as controls. The packaged change affects the shared test-author
+instructions. The paired small-task platform candidate stays at a68f312.
