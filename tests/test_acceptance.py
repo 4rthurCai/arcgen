@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from arcgen import acceptance, acceptance_drafts, browser_check, checks, free_scaffold, llm
+from arcgen import acceptance, acceptance_drafts, browser_check, checks, contract, free_scaffold, llm
 from arcgen.requirements import Requirement, Tree
 
 
@@ -344,6 +344,44 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_multiline_round_trip_and_sequential_choices(self):
+        scenario = {'id': 'FLOW', 'steps': [{'id': 'STEP', 'When': 'Enter East followed by a newline and West.',
+            'Then': 'The itinerary shows both lines.'}]}
+        sources = acceptance_drafts.multiline_sources([scenario])
+        self.assertIn('FLOW', sources)
+        distinct = {'id': 'CSV', 'steps': [dict(scenario['steps'][0], Then='The list shows both lines as separate rows.')]}
+        self.assertFalse(acceptance_drafts.multiline_sources([distinct]))
+        fixture = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
+        fill = "const value = 'East\\nWest'; await page.getByLabel('Itinerary').fill(value);"
+        def read(scope, text):
+            return f"await expect({scope}.getByText('{text}', {{exact:true}})).toBeVisible();"
+        def test(actions):
+            return fixture + f"test('FLOW itinerary', async ({{page}}) => {{await test.step('STEP', async () => {{{actions}}});}});"
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, msg = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, msg)
+            normalize = lambda text: acceptance_drafts.normalize_multiline(out, text, sources)
+            first, second = read('record', 'East'), read('record', 'West')
+            combined = normalize(test(fill + first + second))
+            self.assertEqual(combined, test(fill + first.replace("'East'", '"East\\nWest"')))
+            self.assertEqual(normalize(combined), combined)
+            for actions in (first + second, fill + first, fill + first + read('other', 'West'),
+                    fill + first + 'await page.goBack();' + second, fill + second + first,
+                    fill.replace("page.getByLabel('Itinerary')", 'buffer') + first + second):
+                self.assertEqual(normalize(test(actions)), test(actions))
+            choice = "menu.getByRole('button',{name:'East'}).or(menu.getByRole('button',{name:destination}))"
+            prefix = "const destination = `West-${i}`; await "
+            self.assertEqual(acceptance_drafts.split(out, test(prefix + choice + '.click();'))['unionActions'],
+                {'FLOW': ['STEP']})
+            for declaration in ("const destination = 'East'; ", '', "const destination = `${i}t`; "):
+                self.assertEqual(acceptance_drafts.split(out, test(declaration + 'await ' + choice + '.click();'))['unionActions'], {})
+            for other in (choice.replace("menu.getByRole('button',{name:destination}", "menu.getByRole('link',{name:destination}"),
+                    choice.replace('.or(menu.', '.or(sidebar.')):
+                self.assertEqual(acceptance_drafts.split(out, test(prefix + other + '.click();'))['unionActions'], {})
+            self.assertEqual(acceptance_drafts.split(out, test('await expect(' + choice + ').toBeVisible();'))['unionActions'], {})
+
     def test_complete_test_bodies_check_runtime_helpers_before_listing(self):
         ids = ['A', 'B', 'C']
         tree = Tree('R', {'R': Requirement('R', 'Board', '', None, scenarios=[{'id': s} for s in ids])})
@@ -763,7 +801,8 @@ test('text contract', async ({page}) => { await expectRecordSet(page.getByRole('
     def test_soft_and_polling_assertions_enter_the_app_and_record_only_observed_labels(self):
         spec = """import {test,expect} from '../harness/acceptance_fixture.cjs';
 test.beforeEach(async ({page}) => {
-  await page.route('http://app.test/**', route => route.fulfill({contentType:'text/html', body:'<h1>Ready</h1>'}));
+  await page.route('http://app.test/**', route => route.fulfill({contentType:'text/html',
+    body:'<h1>Ready</h1><button aria-current="page" checked="literal" pressed="custom">Inbox</button>'}));
 });
 const heading = (page, name) => page.getByRole('heading', {name, exact:true}).describe('arc-source ' + name);
 test('soft first assertion', async ({page}) => {
@@ -776,6 +815,25 @@ test('failure continues', async ({page}) => {
 });
 test('poll first assertion', async ({page}) => {
   await expect.poll(() => page.getByRole('heading').textContent()).toBe('Ready');
+});
+test('declared state', async ({page}) => {
+  const btn = page.getByRole('button').describe('arc-source 4 R:1 button Inbox');
+  await expect(btn).toHaveAttribute('current','page');
+  await expect(btn).toHaveAttribute('checked','literal');
+  await expect(btn).toHaveAttribute('pressed','custom');
+  await expect(btn).not.toHaveAttribute('current','true');
+});
+test('incorrect state', async ({page}) => {
+  await expect(page.getByRole('button').describe('arc-source 4 R:1 button Inbox')).toHaveAttribute('current','true',{timeout:100});
+});
+async function fragments(page, content) {
+  await page.goto('/');
+  const span = '<span role="region" aria-label="Match abc">' + content + '</span>';
+  await page.setContent('<section aria-label="Record">' + span + span + '</section>');
+}
+test('matching fragments', async ({page}) => { await fragments(page, 'AbC'); });
+test('wrong fragment text', async ({page}) => { await fragments(page, 'def'); });
+test('duplicated actions', async ({page}) => { await fragments(page, '<button>abc</button>');
 });"""
         with TemporaryDirectory() as directory:
             out = Path(directory)
@@ -785,10 +843,22 @@ test('poll first assertion', async ({page}) => {
                     (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
+            bindings = out / '.arcgen/harness/bindings.json'
+            description = ('Search is case-insensitive. Each matching substring is shown as "Match {query}"(role=region) '
+                'inside the record, shows only the matched text.')
+            tree = Tree('R', {'R': Requirement('R', 'Find', description, None)})
+            fragments = contract.repeated_text_fragments(tree)
+            self.assertEqual(fragments, [('Match ', '', True)])
+            bindings.write_text(json.dumps({'states': {'current': ['page', 'true'], 'checked': ['literal']}, 'fragments': fragments}))
             with acceptance.on_disk(out, {'assertions.spec.ts': spec}):
                 result = acceptance._report(out, 'assertions', [], SimpleNamespace(log_tail=lambda: ''),
-                    {'ARC_TEST_URL': 'http://app.test'}, time.monotonic() + 60)
-            self.assertEqual((result['total'], result['passed']), (3, 2), result)
+                    {'ARC_TEST_URL': 'http://app.test', 'ARC_SOURCE_BINDINGS': str(bindings)}, time.monotonic() + 60)
+            self.assertEqual((result['total'], result['passed']), (8, 4), result)
+            self.assertTrue(result['tests']['matching fragments']['passed'])
+            for label in ['wrong fragment text', 'duplicated actions']:
+                self.assertIn('twice in one container', result['errors'][result['tests'][label]['error']])
+            self.assertTrue(result['tests']['declared state']['passed'])
+            self.assertFalse(result['tests']['incorrect state']['passed'])
             self.assertTrue(result['tests']['poll first assertion']['passed'])
             for title, passed in [('soft first assertion', True), ('failure continues', False)]:
                 self.assertEqual(result['tests'][title]['passed'], passed)

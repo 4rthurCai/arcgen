@@ -9,6 +9,11 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
+Submission 74 used afcf9f9. Compare the archived Keep app before and
+after repair. Check multiline display, sequential selections, accessibility
+states and repeated text against source-based self-tests. Replay the same
+fixed external controls on both snapshots and keep cost limits fixed.
+
 Submission 72 used 6d8b99e for Keep. Reproduce the seven failures on its
 archived output. Check the test author's treatment of outcomes spanning
 multiple views and of saved multiline values. Validate scoped retries and

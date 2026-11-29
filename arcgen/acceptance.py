@@ -335,6 +335,9 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         ids = assigned if assigned is not None else [s['id'] for n in nodes for s in n.scenarios]
         if not ids:
             return {'scenarios': 0, 'listed': 0}
+        local = [s for n in nodes for s in n.scenarios if s['id'] in ids]
+        multiline = acceptance_drafts.multiline_sources(local)
+        sequential = acceptance_drafts.sequential_steps(local)
         direct_first = bool(draft_steps) and assigned is None
         basename = re.sub(r'[^\w.-]', '_', group)
         if part_number is not None:
@@ -396,6 +399,14 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 raise ValueError('Playwright unavailable')
             if app_install is not None:
                 app_install.result()  # test bodies need the app's TypeScript installation
+            text = acceptance_drafts.normalize_multiline(output, text, multiline)
+            if sequential and '.or(' in text:
+                actions = (test_parts(text) or {}).get('unionActions', {})
+                mixed = [sid for sid, steps in sequential.items() if steps.intersection(actions.get(sid, []))]
+                if mixed:
+                    raise acceptance_drafts.InvalidScenarios(
+                        f'{sorted(mixed)[0]}: the source asks to select each choice in turn. Click each named choice '
+                        'separately and check its result before the next selection.', mixed)
             if re.search(r'\.toHaveCount\(\s*0\s*\)', text):
                 parts = test_parts(text)
                 conflicts = (parts or {}).get('conflicts', [])
@@ -726,6 +737,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
     areas = sorted({(p['role'], p['name']) for p in catalog.values() if p.get('role') in source_copy.CONTAINERS})
     binding_file = output / '.arcgen/harness/source-bindings.json'
     binding_file.write_text(json.dumps({'scopes': source_copy.browser_bindings(catalog), 'areas': areas,
+                                        'states': contract.state_values(tree), 'fragments': contract.repeated_text_fragments(tree),
                                         'scenarios': scenario_checks.from_tree(tree)}))
     with checks.Server(output, f'acceptance-{serial}') as server:
         if not server.start(timeout=max(1,min(30,deadline-time.monotonic()))):

@@ -4053,3 +4053,51 @@ on a fresh generation remain unmeasured.
 
 The 318-test offline suite passed with Node 24 and Chromium. The extended
 AST and scoped-retry tests also passed with the final locator handling.
+
+## 2026-11-29 - Keep submission 74, preserving a passing build
+
+[Submission 74](https://arc-bench.com/runs/9d90d2756513) used afcf9f9.
+Keep passed 32/33, scored 118.34 and finished in 24m58s for 1.7465 CNY.
+The report contains 7,322,240 cached input tokens, 241,772 uncached
+input tokens and 121,264 output tokens. The previous Keep run passed
+26/33 for 1.9250 CNY and 9.878M total tokens.
+
+The frozen app reproduced 32/33 on the external controls. Undoing the
+only repair edit restored 33/33 on a fresh database. The original build
+rendered the entered multiline field as one value. The authored test
+demanded two independently locatable lines, despite the existing writer
+instruction. Repair split the field and removed the text boundary.
+Its own score went from 30/33 to 31/33 while the external score declined.
+
+Where the requirement calls for displaying the lines of one field, the
+test compiler can use the actual literal filled in the scenario. It
+combines consecutive exact-text assertions only when all the lines and
+their order agree, they share a record locator, and the literal also
+matches the source. A source step that calls for separate selections now
+flags a single union click on differently named same-role controls in
+that step. The existing scoped retry preserves the other declarations.
+The fixture reads declared accessibility states under their ARIA spelling
+for source-bound buttons and links. Its duplicate-region check accepts
+read-only fragments when the requirement assigns the same name template
+to every matching occurrence and the visible text matches its name.
+
+A replay of the archived writer modules used a scripted response for the
+one requested selection rewrite. The other five declarations in that unit
+were retained. On the reconstructed initial build, all 33 internal tests
+passed and the repair loop stopped before its first model call. Against
+the submitted app, exactly the external multiline failure was red.
+The original repair used 14 model calls and 838,021 total tokens. A fresh
+run's writer retry and net savings have not been measured. The archived
+BookStack app retained 35/35 external controls. Its source triggered none
+of the multiline, sequential-choice or repeated-fragment rules. This
+round used no paid generation or holdout scenarios.
+
+With the passing snapshot's revised suite result, the normal repair loop
+exited before its first model call. The historical repair phase made 14
+calls and used 838,021 input plus output tokens. The scoped author retry
+in the experiment had a scripted response. Net savings in a live run
+have not been measured. The BookStack archive still passed 35/35 external
+controls. In a scan of 34 BookStack and 152 Ctrip authored scenarios, none
+triggered a multiline rewrite or sequential-choice rejection.
+All 319 repository tests passed with Node 24 and Chromium. The two
+focused regression tests also passed after tightening locator matching.

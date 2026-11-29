@@ -7,6 +7,48 @@ import re
 from arcgen import checks
 
 
+def multiline_sources(scenarios):
+    sources = {}
+    for scenario in scenarios:
+        steps = scenario.get('steps') or []
+        if len(steps) != 1:
+            continue
+        step = {key.lower(): str(value) for key, value in steps[0].items()}
+        when, then = step.get('when', ''), step.get('then', '')
+        if (re.search(r'newline|line break|\\n|\n', when, re.I)
+                and re.search(r'\b(?:displays?|shows?|contains?)\b[^.;]*\b(?:both|all) (?:content |text )?lines\b', then, re.I)
+                and not re.search(r'\b(?:individually|independently|separate\w*|reverse\w*|sort\w*|rows?|items?|bullets?)\b', then, re.I)):
+            sources[scenario['id']] = when
+    return sources
+
+
+def sequential_steps(scenarios):
+    selected = {}
+    for scenario in scenarios:
+        for raw in scenario.get('steps') or []:
+            step = {key.lower(): value for key, value in raw.items()}
+            when = str(step.get('when', ''))
+            if (step.get('id') and re.search(r'\b(?:select|click|activate|choose) each\b[^.;]*\bin turn\b', when, re.I)
+                    and not re.search(r'\b(?:either|or|if|whichever)\b', when, re.I)):
+                selected.setdefault(scenario['id'], set()).add(step['id'])
+    return selected
+
+
+def normalize_multiline(output, text, sources):
+    if ('getByText' not in text or not any(sid in text for sid in sources)
+            or not (output / 'node_modules/typescript').is_dir()):
+        return text
+    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()), '--multiline'],
+        output, timeout=15, input_text=json.dumps({'text': text, 'sources': sources}))
+    if code:
+        return text
+    try:
+        normalized = json.loads(result)
+    except ValueError:
+        return text
+    return normalized if isinstance(normalized, str) else text
+
+
 def module_text(response):
     """Read a single fenced TS module with an optional short natural-language caption."""
     text = response.strip()

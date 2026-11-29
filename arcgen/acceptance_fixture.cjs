@@ -6,8 +6,8 @@ const {verifyOutcomes, textToken, expectRecordSet: assertRecordSet} = require('.
 const SCOPES = 'section,nav,header,footer,main,aside,form,article,li,tr,[role=region],[role=dialog],' +
   '[role=navigation],[role=banner],[role=row],[role=listitem]';
 
-async function sharedNames(page, declaredAreas = []) {
-  return page.evaluate(({scopes, declaredAreas}) => {
+async function sharedNames(page, declaredAreas = [], fragments = []) {
+  return page.evaluate(({scopes, declaredAreas, fragments}) => {
     const clean = text => (text || '').trim().replace(/\s+/g, ' ');
     const byScope = new Map();
     for (const element of document.querySelectorAll('a[href],button,[role=link],[role=button]')) {
@@ -91,14 +91,27 @@ async function sharedNames(page, declaredAreas = []) {
     }
     const named = items + ',[role=region][aria-label],section[aria-label],[role=dialog][aria-label]';
     const containersOf = new Map();
+    function matchingFragment(el) {
+      const controls = 'a,button,input,select,textarea,[tabindex],[contenteditable],[onclick]';
+      if (!fragments.length || el.matches(controls) || el.querySelector(controls + ',[role]')) return false;
+      const text = clean(el.innerText);
+      const label = clean(el.getAttribute('aria-label'));
+      return text && fragments.some(([prefix, suffix, insensitive]) => {
+        if (!label.startsWith(prefix) || !label.endsWith(suffix)) return false;
+        const value = label.slice(prefix.length, label.length - suffix.length);
+        return insensitive ? value.toLowerCase() === text.toLowerCase() : value === text;
+      });
+    }
     for (const element of document.querySelectorAll('[role=region][aria-label],section[aria-label],[role=status][aria-label]')) {
       if (!element.getClientRects().length) continue;
       const owner = element.parentElement ? element.parentElement.closest(named) : null;
-      const names = containersOf.get(owner) || new Set();
+      const names = containersOf.get(owner) || new Map();
       containersOf.set(owner, names);
       const key = (element.getAttribute('role') || 'region') + ':' + clean(element.getAttribute('aria-label')).toLowerCase();
-      if (names.has(key)) found.push(clean(element.getAttribute('aria-label')) + ' (twice in one container)');
-      names.add(key);
+      const prior = names.get(key);
+      if (prior && !(owner && key.startsWith('region:') && matchingFragment(prior) && matchingFragment(element)))
+        found.push(clean(element.getAttribute('aria-label')) + ' (twice in one container)');
+      names.set(key, element);
     }
     // A control directly in a named area and one with its name in a named part of it: graders scoping to the area
     // find both (full stackoverflow 3bf65834ce89: Profile navigation held Activity navigation, each with Reputation).
@@ -116,7 +129,7 @@ async function sharedNames(page, declaredAreas = []) {
         found.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`); });
     }
     return [...new Set(found)];
-  }, {scopes: SCOPES, declaredAreas});
+  }, {scopes: SCOPES, declaredAreas, fragments});
 }
 
 const ACTIONS = ['click', 'dblclick', 'tap', 'hover', 'fill', 'type', 'pressSequentially', 'press', 'check',
@@ -205,6 +218,12 @@ function locatorAssertions(assertion, locator, positive = true, soft = false) {
         const page = locator.page();
         if (page[ENTER]) await page[ENTER]();
         const errors = soft ? base.info().errors.length : 0;
+        // These states have only an ARIA spelling on native buttons/links.
+        // checked and selected can also be HTML attributes, so keep those literal.
+        if (property === 'toHaveAttribute' && ['current', 'pressed', 'expanded'].includes(options[0])
+            && bindings.states?.[options[0]]?.includes(options[1])
+            && /^arc-source \d+ \S+ (?:button|link) /.test(locator.description() || ''))
+          options[0] = 'aria-' + options[0];
         const result = await value.apply(assertions, options);
         if (positive && property === 'toBeVisible' && options[0]?.visible !== false
             && (!soft || base.info().errors.length === errors)) recordLocator(locator);
@@ -340,7 +359,7 @@ const test = base.extend({
     watchActions(page);
     page[BEFORE_ACTION] = async () => {
       await observeScopes(page, verified);
-      const names = await sharedNames(page, bindings.areas).catch(() => []);
+      const names = await sharedNames(page, bindings.areas, bindings.fragments).catch(() => []);
       const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
       for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
     };
@@ -366,7 +385,7 @@ const test = base.extend({
       body:JSON.stringify([...verified].sort())});
     let crash = '';
     if (info.status === 'passed' && !page.isClosed()) {
-      const final = await sharedNames(page, bindings.areas).catch(() => []);
+      const final = await sharedNames(page, bindings.areas, bindings.fragments).catch(() => []);
       const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
         .map(([name, path]) => `${name} (on ${path})`)];
       if (shared.length) throw new Error('Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +

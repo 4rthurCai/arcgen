@@ -128,6 +128,24 @@ def shared_items(tree) -> list[dict]:
         if pair["role"] in ITEM_ROLES and re.fullmatch(r"\{[^{}]+\}", pair["name"])]
 
 
+def repeated_text_fragments(tree):
+    """A source can name every occurrence of the same matched text inside a record."""
+    patterns = set()
+    for node in tree.nodes.values():
+        for pair in PAIR.finditer(node.text):
+            if (pair[2].lower() != 'region'
+                    or not re.search(r'\b(?:each|every) matching (?:fragment|substring|occurrence) '
+                        r'(?:appears|is (?:shown|displayed)) as\s*$', node.text[:pair.start()], re.I)
+                    or not re.match(r'\s+(?:within|inside) (?:its|the) [\w -]+,\s*'
+                        r'(?:displays?|shows?) only the match(?:ing|ed) text\b', node.text[pair.end():], re.I)):
+                continue
+            parts = re.split(r'\{[\w-]+\}', pair[1])
+            if len(parts) == 2 and any(s.strip() for s in parts):
+                insensitive = bool(re.search(r'\bcase[- ]insensitive(?:ly)?\b', node.text, re.I))
+                patterns.add((*parts, insensitive))
+    return sorted(patterns)
+
+
 def shared_context(tree) -> str:
     states = state_values(tree)
     lines = [f'- aria-{attribute}: use exactly {" or ".join(json.dumps(v) for v in values)} as the source says'

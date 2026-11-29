@@ -1,7 +1,9 @@
 // Split a draft at actual top-level test declarations, without executing the module.
 const fs = require('node:fs');
 const ts = require(require.resolve('typescript', {paths: [process.cwd()]}));
-const text = fs.readFileSync(0, 'utf8');
+const input = fs.readFileSync(0, 'utf8');
+const multiline = process.argv[2] === '--multiline' ? JSON.parse(input) : null;
+const text = multiline ? multiline.text : input;
 const file = ts.createSourceFile('draft.ts', text, ts.ScriptTarget.Latest, true);
 const tests = [];
 const names = new Set();
@@ -31,6 +33,12 @@ function callback(node) {
         node = decl && ts.isVariableDeclaration(decl) ? decl.initializer : decl;
     }
     if (node && (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node))) return node.body;
+}
+if (multiline) {
+    const normalize = require('./multiline_draft.cjs');
+    const normalized = normalize(ts, file, multiline.sources, {fixtureName, declaration});
+    process.stdout.write(JSON.stringify(normalized));
+    return;
 }
 // In a stable outcome a visible record inside a collection also matches the same
 // page-wide role locator. Compare only exact locators in straight-line observations.
@@ -83,9 +91,34 @@ function pureLocator(node) {
     }
     return node.arguments.every(literal) && pureLocator(node.expression.expression);
 }
+function namedChoice(call) {
+    if (!call || !ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression)) return;
+    const access = call.expression;
+    if (access.name.text === 'describe') return namedChoice(access.expression);
+    const [role, options] = call.arguments;
+    if (access.name.text !== 'getByRole' || !ts.isIdentifier(access.expression)
+            || !role || !ts.isStringLiteralLike(role) || !options || !ts.isObjectLiteralExpression(options)) return;
+    let name = options.properties.find(p => ts.isPropertyAssignment(p) && p.name.getText(file) === 'name')?.initializer;
+    if (!name) return;
+    const decl = declaration(name);
+    if (decl && ts.isVariableDeclaration(decl) && (decl.parent.flags & ts.NodeFlags.Const)) name = decl.initializer;
+    if (!name) return;
+    const owner = {scope: access.expression.text, role: role.text};
+    if (ts.isStringLiteralLike(name)) return {...owner, literal: name.text};
+    if (ts.isTemplateExpression(name))
+        return {...owner, prefix: name.head.text, suffix: name.templateSpans.at(-1).literal.text};
+}
+function differentChoices(a, b) {
+    if (!a || !b || a.role !== b.role || a.scope !== b.scope) return false;
+    if (a.literal === undefined) [a, b] = [b, a];
+    if (a.literal === undefined) return false;
+    if (b.literal !== undefined) return a.literal !== b.literal;
+    return !a.literal.startsWith(b.prefix) || !a.literal.endsWith(b.suffix);
+}
 function evidence(body) {
     const titles = [], visited = new Set();
-    let checked = false, conflict = false;
+    let checked = false, conflict = false, stepId;
+    const unionActions = new Set();
     function follow(node) {
         if (!node || visited.has(node)) return;
         visited.add(node);
@@ -99,6 +132,12 @@ function evidence(body) {
         const fn = node.expression;
         if (fixtureChecks.has(fixtureName(fn))) checked = true;
         if (ts.isPropertyAccessExpression(fn)) {
+            const target = fn.expression;
+            if (stepId && fn.name.text === 'click' && ts.isCallExpression(target) && ts.isPropertyAccessExpression(target.expression)
+                    && target.expression.name.text === 'or') {
+                const a = namedChoice(target.expression.expression), b = namedChoice(target.arguments[0]);
+                if (differentChoices(a, b)) unionActions.add(stepId);
+            }
             if (ts.isIdentifier(fn.expression) && fn.expression.text === 'Promise' && !declaration(fn.expression)
                     && fn.name.text === 'all' && node.arguments[0] && ts.isArrayLiteralExpression(node.arguments[0]))
                 for (const item of node.arguments[0].elements) settled(item);
@@ -110,7 +149,10 @@ function evidence(body) {
                         && /\b(?:remains?|stays?|is) (?:absent|excluded|missing) (?:from|in)\b/i.test(title.text)
                         && !/\b(?:eventually|disappears?|vanishes?|until)\b/i.test(title.text)
                         && conflictingCounts(block)) conflict = true;
+                const previous = stepId;
+                stepId = title && ts.isStringLiteralLike(title) ? title.text.split(/[\s:]/, 1)[0] : undefined;
                 follow(block);
+                stepId = previous;
             }
             if (/^to[A-Z]/.test(fn.name.text)) {
                 let target = fn.expression;
@@ -123,7 +165,10 @@ function evidence(body) {
                 }
             }
         } else {
+            const previous = stepId;
+            stepId = undefined;
             follow(callback(fn));
+            stepId = previous;
         }
     }
     function walk(node) {
@@ -144,7 +189,7 @@ function evidence(body) {
         ts.forEachChild(node, walk);
     }
     follow(body);
-    return {checked, titles, conflict};
+    return {checked, titles, conflict, unionActions: [...unionActions]};
 }
 for (const statement of file.statements) {
     const call = ts.isExpressionStatement(statement) && statement.expression;
@@ -181,4 +226,5 @@ const ranges = tests.map(({id, start, end}) => [id, point(start), point(end)]);
 const checked = tests.filter(test => test.checked).map(test => test.id);
 const steps = Object.fromEntries(tests.map(({id, titles}) => [id, titles]));
 const conflicts = tests.filter(test => test.conflict).map(test => test.id);
-process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts}));
+const unionActions = Object.fromEntries(tests.filter(t => t.unionActions.length).map(t => [t.id, t.unionActions]));
+process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, unionActions}));
