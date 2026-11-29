@@ -4755,3 +4755,38 @@ All 69 agent/turn, 15 hook and five shell regression tests passed. No
 paid calls were made. The refreshed platform history still showed
 submission74 as the latest numbered submission. The paired small-task
 candidate remains a68f312.
+
+## 2026-11-29 - Stop repairing applications for actions absent from the scenario
+
+Reconstructed BookStack submission 70 before its retained repairs by
+reversing nine edits. Applying them again reproduced all five touched
+files byte for byte. The initial application passed 35/35 independent
+tests. With the previous package and archived author responses, 26/35
+self-tests passed. Seven scenarios filled a textbox in pieces, pressing
+Enter after each piece before the specified Save or Cancel. Two used a
+shared login helper that invented a named region. Replaying seven
+recorded application edits raised the self-tests to 35/35 and left the
+independent result at 35/35.
+
+The shared author instructions now preserve the whole textbox value
+and its separators, reserve per-value Enter for a specified keyboard
+interaction, and scope a locator to a container identified by the
+scenario. They retain exact names, strict matching, and source-defined
+item scopes. The common author prompt is 8,446 characters (previously
+8,474).
+
+In the controlled author replay, only five input sequences and one
+helper scope were changed to follow those rules. Earlier singleton and
+Keep scoped-retry controls were held constant. The reconstructed
+BookStack app passed 35/35 self-tests before any repair call and
+35/35 independent tests. Dropping the saved field value and disabling
+login submission each caused its respective self-test to fail. Keep's
+reconstructed starting app passed 33/33 self-tests and 33/33 independent
+tests with zero repair calls using both sets of author instructions.
+
+The actual archived BookStack repair consumed 28 calls, 1,658,496
+cached input tokens, 48,464 uncached input tokens and 19,202 output
+tokens. The replay used no paid calls. It measures whether the intended
+tests distinguish working and broken behavior. Fresh author adherence,
+platform pass rates and savings remain unmeasured.
+All 40 acceptance regression tests passed with local Chromium enabled.

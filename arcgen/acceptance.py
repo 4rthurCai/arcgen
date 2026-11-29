@@ -20,8 +20,9 @@ One test per assigned scenario, title starting with its ID and a space. Execute 
 test.step with its source step ID and text. Use goto for initial '/' or a source-specified direct URL.
 Follow the specified navigation control, including return links in helpers. After a setup submission,
 take the next specified action directly. Wait for intermediate feedback when this scenario requires it.
-Use the source's literal values. Existing Given data is seeded. Create mutable prerequisites through the UI
-in each test, including repeated creation on the shared database.
+Use literal source values. Fill the whole textbox value with its separators. Press Enter between values
+only for specified keyboard confirmation.
+Existing Given data is seeded. Create mutable prerequisites through the UI in each test on the shared database.
 When available, use page.bySource("ID"), or locator.bySource("ID") on a locator you hold, for a declared
 role and name (there is no container fixture or import). The compiler needs a quoted literal at each
 bySource or sourceText call. Pass the resolved locator to a shared helper. When one role has two spellings
@@ -48,10 +49,9 @@ entry a menu item. For a picker use the control type described by its source. A 
 updates the current field in place defaults to a button. Select native options by visible label unless
 the scenario specifies a stored value. Records the source names by a pattern ("Record
 <identity>") are located by that name, never by their text alone. A phrase a Then says is shown, quoted or not,
-is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from the scenario data, scope item controls inside the named item. The same name often appears twice: a
-banner "Log in" button opens a "Log in" region whose submit is also "Log in"; nav and page links share names.
-Scope every action to the container the step names (getByRole('banner'), the named region/form/dialog,
-getByRole('navigation', {name})), never .first()/.nth(). Where the source allows alternatives ("X or Y",
+is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from scenario data and scope
+item controls inside the named item. Use the specified landmark or container. A page title or button name alone does not
+declare a parent region. With no stated scope, locate the exact control on the page. Never use .first()/.nth(). Where the source allows alternatives ("X or Y",
 "links or buttons"), locate getByRole(a).or(getByRole(b)) so an app rendering both fails strict mode; use .or() nowhere
 else. A value a Then names is getByText(value, {exact:true}) inside its region. A named area without a role marker ("Order
 list appears") is getByRole('region', {name}) (navigation for navigations). Assert a metric in the source's display format, using the current value. A plain numeric status holds only its number.
