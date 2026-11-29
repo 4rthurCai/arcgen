@@ -138,6 +138,25 @@ class FreeModeTest(unittest.TestCase):
         self.assertIn('"Sign in" must have role=button; frontend/src/components/Layout.tsx:3 <a> role=link',
             result['problems']['app'][0])
 
+    def test_source_example_requires_the_same_role_template_and_requirement(self):
+        tree = Tree('R', {
+            'R': Requirement('R', 'Records', '"Row {key} total"(role=region). "Row A total"(role=region). '
+                '"Row <key> extra total"(role=region). "Row <key> total"(role=region).', None),
+            'S': Requirement('S', 'Search', '"Row B total"(role=region).', 'R')})
+        def statuses(prefix='Row ', suffix=' total', role='region', names=()):
+            item = {'file':'a.tsx', 'line':2, 'tag':'section', 'role':role, 'names':names,
+                    'dynamic':True, 'name_templates':[[prefix, suffix]]}
+            return contract.evaluate_free(tree, [item])['statuses']
+        self.assertEqual(statuses()['R:2'], 'unverified')
+        self.assertEqual(statuses()['R:3'], 'missing')
+        self.assertEqual(statuses()['R:4'], 'unverified')
+        self.assertEqual(statuses()['S:1'], 'missing')
+        self.assertEqual(statuses(prefix='row ')['R:2'], 'missing')
+        self.assertEqual(statuses(suffix='')['R:2'], 'missing')
+        self.assertEqual(statuses(role='button')['R:2'], 'missing')
+        self.assertEqual(statuses(role='button', names=['Row A total'])['R:2'], 'wrong_role')
+        self.assertEqual(statuses(names=['Row A total'])['R:2'], 'present')
+
     def test_build_session_gets_the_free_prompt_the_shell_and_names_unfinished_starters(self):
         tools_seen = []
 

@@ -4926,3 +4926,51 @@ title caused the relevant reopen test to fail. The frozen Keep suite
 passed 33/33. All 22 acceptance coverage and prose
 contract tests passed. No model billing was incurred. The platform
 history still listed submission74 as its latest numbered submission.
+
+## 2026-11-29 - Verify computed accessible names during a clean build
+
+The Keep archive declared both "Highlight {keyword}" and the example
+"Highlight st" on a region in one requirement. The app computed the
+name from the search field. Its browser test passed, but the JSX scan
+still called the example missing and held the build open. The scanner
+now records the literal prefix and suffix of names with one unknown
+value. When its role and both literals match a template declared in
+the same requirement, an example with a nonempty substitution can be
+classified as unverified. The exact browser assertion still runs.
+
+Compared the previous scan with this change on 1,412 role/name entries
+across the six regular tasks. Four missing entries became unverified
+(a concrete Keep example and three Stack Overflow templates). The
+remaining statuses matched. A different template that happens to
+share an outer prefix and suffix still requires its own evidence.
+A runtime control changing only the computed example's case retained
+its unverified static status. The focused acceptance scenario passed
+on the original and failed on the wrong case at its exact region name.
+
+Replayed the packaged Python entry point into separate empty directories
+using historical builder and vision responses and controlled acceptance
+author responses. The baseline and candidate Keep builds wrote identical
+bytes in all 36 frontend and backend source files. Both passed 33/33 on
+their first self-test suite and 33/33 on independent Chromium tests
+against a fresh deployment and database. Build steps fell from 81 to
+80. In the original paid trace, build call 81 had 118,228 input tokens
+(117,248 cached) and 713 output tokens. The candidate BookStack build replayed both recorded stream
+interruptions, passed 35/35 on its first suite and 35/35 independently.
+Neither candidate needed a repair turn. Keep and BookStack pipeline
+times on the final candidate were 169 s and 155 s. Provider usage and billing were zero with
+scripted responses. These measurements cover the tool and deployment
+paths. Fresh model choices, billed tokens and platform scores remain
+unmeasured.
+
+The first Keep baseline deployment check could not launch Chromium
+because a local replay installer pruned the independent runner's older
+browser from a shared cache. Restored Chromium and its headless shell
+at revision 1200 from Playwright, reran against a fresh database and
+used an isolated browser directory for the later build. An initial
+BookStack replay also stopped at a gap in the recorded responses.
+Replaying the archived interruption at that step exercised the
+normal recovery path and completed the build.
+
+The full offline regression suite passed all 341 tests with Node 24
+and Chromium enabled (309 s). The final template-scope refinement
+also passed all 23 contract and free-mode tests.

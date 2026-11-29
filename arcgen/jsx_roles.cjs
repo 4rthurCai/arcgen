@@ -201,10 +201,13 @@ function inspect(filename) {
     const domProps = /^[a-z][\w-]*$/.test(tagName(node)) || routerLinks.has(tagName(node));
     const state = reviewCurrent && domProps && tagOf(node).attributes.properties.findLast(p =>
       ts.isJsxSpreadAttribute(p) || (ts.isJsxAttribute(p) && p.name.text === 'aria-current'));
+    const templates = [...new Set(candidates)].filter(s => s !== UNKNOWN && s.includes(UNKNOWN))
+      .map(s => s.split(UNKNOWN)).filter(parts => parts.length === 2);
     result.push({file:path.relative(root, filename).split(path.sep).join('/'),
       line:sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, tag:tagName(node), role:actualRole,
       names:[...new Set(candidates.filter(s => s && !s.includes(UNKNOWN)))],
       dynamic:candidates.some(s => s.includes(UNKNOWN)), prop_names:props,
+      ...(templates.length ? {name_templates:templates} : {}),
       ...(state && ts.isJsxAttribute(state) ? {aria_current:currentValues(state.initializer)} : {}),
       ...(readout ? {readout} : {}),
       ...(bareRecords ? {bare_records:bareRecords} : {}),

@@ -25,6 +25,7 @@ EXAMPLES = {
 
 
 STATE = re.compile(r'\b(current|pressed|expanded|selected|checked)=(true|false|page|step|location|date|time|mixed)\b', re.I)
+NAME_SLOT = re.compile(r'<[\w -]+>|\{[\w -]+\}')
 ITEM_ROLES = {"region", "row", "listitem", "article"}
 
 
@@ -128,7 +129,7 @@ def record_region_actions(tree):
     templates = {name for declarations in pairs for name, role in declarations if role.lower() == 'region'}
     records = []
     for name in sorted(templates):
-        parts = re.split(r'<[\w -]+>|\{[\w -]+\}', name)
+        parts = NAME_SLOT.split(name)
         if len(parts) != 2 or not any(part.strip() for part in parts):
             continue
         declaration = re.compile(r'\b(?:each|every) [\w-]+ is a region named\s+["“]?' + re.escape(name)
@@ -184,7 +185,7 @@ def _status_notes(tree):
             if re.search(r'\bnumeric\s+$', node.text[max(0, match.start() - 16):match.start()], re.I):
                 numeric[rid, name] = (node.parent, name)
             display = re.match(r'\s+(?:displays|shows|reads)\s+([^.;!?\n]{1,150})(?=[.;!?\n]|$)', tail, re.I)
-            if display and re.search(r'<[\w -]+>|\{[\w -]+\}', display[1]):
+            if display and NAME_SLOT.search(display[1]):
                 template = display[1].strip()
                 if (template[0], template[-1]) in {('"', '"'), ('“', '”')}:
                     template = template[1:-1]
@@ -355,8 +356,25 @@ def evaluate(spec, tree, evidence: list[dict]) -> dict:
 def evaluate_free(tree, evidence: list[dict]) -> dict:
     """Without a spec there are no pages to bind: each declared pair is looked up anywhere in the app's JSX."""
     problems, counts, statuses = [], dict.fromkeys(("present", "missing", "wrong_role", "unverified"), 0), {}
-    for pair in index(tree).values():
+    pairs = index(tree).values()
+    shapes = {(item.get('role'), prefix, suffix) for item in evidence
+        for prefix, suffix in item.get('name_templates', ())}
+    templates = {}
+    for pair in pairs:
+        parts = tuple(NAME_SLOT.split(pair['name']))
+        if len(parts) == 2 and (pair['role'], *parts) in shapes:
+            templates.setdefault((pair['requirement'], pair['role']), set()).add(parts)
+    for pair in pairs:
         status, matching = _status(pair, evidence)
+        scope = (pair['requirement'], pair['role'])
+        if status == 'missing' and scope in templates:
+            name = pair['name']
+            parts = tuple(NAME_SLOT.split(name))
+            if parts in templates[scope] or (len(parts) == 1 and any(
+                name.startswith(prefix) and name.endswith(suffix) and len(name) > len(prefix) + len(suffix)
+                for prefix, suffix in templates[scope]
+            )):
+                status = 'unverified'
         counts[status] += 1
         statuses[pair["id"]] = status
         if status in {"missing", "wrong_role"}:

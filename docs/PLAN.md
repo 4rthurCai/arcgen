@@ -17,6 +17,12 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Rebuild the two small regular tasks in empty output directories with
+recorded responses. Check whether the static role/name scan forces an
+extra turn for a name computed from a source-declared template. Verify
+the example at runtime, including a wrong-case substitution, and run
+the independent suites against the deployed applications.
+
 Verify whether the remaining archived PrestaShop failures distinguish
 record-specific descriptions and displayed field values from a region
 heading or a filter option. Keep filter behavior and user-supplied
