@@ -4850,3 +4850,42 @@ Keep self-tests. All 42 acceptance module tests passed. Further
 focused runs covered actions, reads, hard and soft assertions,
 caught failures, cross-origin pages, and the existing primary-page
 network evidence. No paid calls were made.
+
+## 2026-11-29 - Preserve source IDs while shortening the shared test-author index
+
+The author index now prints repeated role, exact spelling and parent
+fields once. A JSON list on the same row retains the other complete
+source IDs. Grouping distinguishes source text from roles and keeps
+separate base IDs whose implicit scoped variants differ. The original
+requirement text and the per-unit assignments keep their own ordering.
+Every writer for a task receives the same system prefix.
+
+Captured initial requests from the normal test generator with the
+previous package and this version on six regular archives and six Lite
+packs. All 2,027 source IDs decoded to their original role or text,
+exact name and parent. Every per-unit user message and the part of the
+system message preceding the index matched byte for byte. Compiling the
+1,419 IDs in all 447 grouped rows produced identical Playwright
+lookups within each row, retaining each ID in its own source marker.
+
+| Regular task | Units | Index characters before | After | System characters saved across initial requests |
+|---|---:|---:|---:|---:|
+| Railway | 27 | 24,166 | 15,384 | 237,222 |
+| BookStack | 10 | 2,586 | 1,804 | 7,860 |
+| Ctrip | 25 | 14,054 | 9,714 | 108,600 |
+| Keep | 7 | 1,918 | 1,708 | 1,498 |
+| PrestaShop | 15 | 8,051 | 6,356 | 25,485 |
+| Stack | 11 | 7,341 | 5,628 | 18,887 |
+
+The six regular indexes shrank from 58,116 to 40,594 characters.
+Including the shorter heading, the 95 initial system messages saved
+399,552 characters (1.92%). On Lite, 40 initial messages saved 18,017
+characters (0.76%). These are character counts. Actual token billing
+depends on the tokenizer, cache hits and later requests.
+
+Replaying frozen BookStack and Keep author responses through both
+package versions produced byte-identical test modules. The reconstructed
+BookStack application passed 35/35 and Keep passed 33/33 in Chromium.
+No paid generation or platform submission was run.
+All 20 source-copy tests, including its browser control, and all 21
+locator and acceptance coverage tests passed.

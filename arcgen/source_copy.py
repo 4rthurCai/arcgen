@@ -117,6 +117,26 @@ def app_file(entries):
     return 'export const uiText = ' + json.dumps(values, ensure_ascii=False, indent=2) + ' as const;\n'
 
 
+def test_index(entries):
+    """Render each exact role, spelling and parent once, preserving every source ID."""
+    # A bare ID can acquire one of its scoped variants during locator compilation.
+    scoped_parents = {}
+    for cid, entry in entries.items():
+        if 'scope' in entry:
+            scoped_parents.setdefault(cid.rsplit('@', 1)[0], []).append(entry['scope'])
+    groups = {}
+    for cid, entry in entries.items():
+        fields = (entry.get('role'), entry['name'], entry.get('scope', ''), tuple(scoped_parents.get(cid, ())))
+        groups.setdefault(fields, []).append(cid)
+    rows = []
+    for (role, name, parent, _), ids in groups.items():
+        row = f'{ids[0]} {role or "text"} {json.dumps(name, ensure_ascii=False)} {parent}'.rstrip()
+        if len(ids) > 1:
+            row += ' | ' + json.dumps(ids[1:], ensure_ascii=False, separators=(',', ':'))
+        rows.append(row)
+    return '\n'.join(rows)
+
+
 def instructions(entries):
     lines = ['Use the immutable uiText map from lib/source-copy for declared static names, keyed by the IDs above. '
         'For compound text, put the source separator in the DOM between fields, including when CSS separates them.']

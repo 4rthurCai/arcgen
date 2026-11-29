@@ -322,9 +322,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     scenarios = source_locators.scenario_spellings(tree)
     image_names = source_locators.named_images(tree)
     listed_by_file = {}
-    system += '\nSource IDs (ID, role or text, spelling, optional parent ID):\n' + '\n'.join(
-        f'{cid} {p.get("role", "text")} {json.dumps(p["name"], ensure_ascii=False)} {p.get("scope", "")}'.rstrip()
-        for cid, p in entries.items())
+    system += '\nSource IDs (ID role/text spelling [parent], | more IDs):\n' + source_copy.test_index(entries)
 
     # An explicit attribute requirement or a composite keyboard protocol takes precedence.
     keyboard = {} if re.search(r'tabindex|roving|arrow keys?|aria-activedescendant', source, re.I) else {

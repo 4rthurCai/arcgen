@@ -48,6 +48,22 @@ def outcome_source():
 
 
 class SourceCopyTest(unittest.TestCase):
+    def test_author_index_groups_only_identical_role_spelling_and_parent(self):
+        name = 'Open | "稿"'
+        button = {'role':'button', 'name':name}
+        entries = {'A:1':button, 'B:1':dict(button, requirement='B'),
+            'B:2':dict(button, name=name.lower()), 'B:3':dict(button, role='link'),
+            'B:1@1':dict(button, scope='B:2'), 'B:1@2':dict(button, scope='C:1'),
+            'B:text1':{'name':name}, 'Other ID:1':button, 'C:4':dict(button, role='text')}
+        rendered = source_copy.test_index(entries)
+        quoted = json.dumps(name, ensure_ascii=False)
+        self.assertEqual(rendered.splitlines(), [
+            f'A:1 button {quoted} | ["Other ID:1"]', f'B:1 button {quoted}',
+            'B:2 button ' + json.dumps(name.lower(), ensure_ascii=False),
+            f'B:3 link {quoted}', f'B:1@1 button {quoted} B:2', f'B:1@2 button {quoted} C:1',
+            f'B:text1 text {quoted}', f'C:4 text {quoted}'])
+        self.assertEqual(source_copy.test_index({}), '')
+
     def test_image_visibility_uses_the_complete_name_in_its_own_scenario(self):
         tree = source()
         node = tree.nodes['R']
