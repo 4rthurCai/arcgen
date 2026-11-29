@@ -10,6 +10,21 @@ from arcgen.spec import build_order, module_files, work_files
 
 
 class BuildContextTest(unittest.TestCase):
+    def test_excerpt_advice_uses_only_tasks_that_display_excerpts(self):
+        advice = 'keep the first paragraph intact'
+        self.assertNotIn(advice, codegen.FREE_RULES)
+        self.assertNotIn(advice, build_context.render_free(self.tree, {}))
+        node = self.tree.nodes['HOME']
+        node.scenarios = [{'steps': [{'given': 'The sample text is: "One sentence. Another sentence." Reload the view.',
+                                     'then': 'The activity shows its excerpt.'}]}]
+        self.assertIn(advice, build_context.render_free(self.tree, {}))
+        self.assertEqual(requirements.excerpt_examples(self.tree),
+                         [{'requirement': 'HOME', 'field': 'text', 'value': 'One sentence. Another sentence.'}])
+        node.scenarios[0]['steps'][0]['given'] = 'The example body is: Read the item. Then open the history.'
+        self.assertEqual(requirements.excerpt_examples(self.tree)[0]['value'], 'Read the item.')
+        self.tree.nodes['ROOT'].text = 'Every excerpt uses the configured maximum length of 8 characters.'
+        self.assertEqual(requirements.excerpt_examples(self.tree), [])
+
     def setUp(self):
         self.tree = Tree('ROOT', {
             'ROOT': Requirement('ROOT', 'Fixture', 'Shared ancestor instructions.', None,

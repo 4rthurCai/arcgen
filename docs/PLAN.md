@@ -17,6 +17,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Compare the published-answer flow on the archived Stack app with a
+complete first-paragraph excerpt. Report a lossy cut only when code
+splits a word from a source example, respecting stated length limits.
+
 Check whether nested actions with the same name belong to independent
 source-named records. Replay the Stack comment flow and retain strict
 failures for ambiguous clicks, duplicate actions and nested menus.

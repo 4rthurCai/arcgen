@@ -46,6 +46,44 @@ class Tree:
         return chain[::-1]
 
 
+def source_texts(node) -> list[str]:
+    texts = [node.text]
+    for scenario in node.scenarios:
+        for step in scenario.get("steps") or []:
+            texts.extend(str(value) for key, value in step.items() if key.lower() in {"given", "when", "then"})
+    return texts
+
+
+EXCERPT = re.compile(r'\b(?:excerpt|snippet)s?\b', re.I)
+
+
+def excerpt_examples(tree: Tree) -> list[dict]:
+    """Example fields from requirements that ask for a text excerpt without specifying its length."""
+    size = re.compile(r'\b(?:character|char|word|byte|code unit|line|sentence|grapheme)s?\b'
+                      r'|\b(?:first|maximum|limit(?:ed to)?)\s+\d', re.I)
+    sample = re.compile(r'\b(?:example|sample) (?:[\w-]+ ){0,2}(body|text|description|content)\s*'
+                        r'(?:is\s*:\s*|:\s*)([^\n]+)', re.I)
+    examples = []
+    for node in tree.nodes.values():
+        clauses = [text.split('Seed prerequisites')[0] for text in source_texts(node)]
+        relevant = [clause for clause in clauses if EXCERPT.search(clause)]
+        if not relevant:
+            continue
+        if any(size.search(clause) for clause in relevant):
+            return []  # A different section can impose a shared length rule.
+        for clause in clauses:
+            for match in sample.finditer(clause):
+                literal = match[2].strip()
+                if literal.startswith(('"', '“')):
+                    quoted = re.match(r'^["“]([^"”\n]+)["”]', literal)
+                    value = quoted[1] if quoted else ''
+                else:
+                    value = re.split(r'(?<=[.!?])\s+', literal, maxsplit=1)[0]
+                if value and not value.startswith(('{', '[', '<')):
+                    examples.append({'requirement': node.id, 'field': match[1].lower(), 'value': value})
+    return examples
+
+
 def load(directory: Path) -> Tree:
     root = yaml.safe_load((directory / "requirements.yaml").read_text(encoding="utf-8-sig"))
     if not isinstance(root, dict):

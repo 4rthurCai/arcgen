@@ -159,7 +159,7 @@ def edited_routes(ctx, name, args, result):
     if 'backend/src/' not in path or not path.endswith(('.ts', '.js')) or 'lines written' not in str(result):
         return None
     seen = ctx.memory.setdefault('route_findings', set())
-    new = [issue for issue in checks.route_review(ctx.state.output) if issue not in seen]
+    new = [issue for issue in checks.route_review(ctx.state.output, ctx.state.tree) if issue not in seen]
     if new:
         seen.update(new[:4])
         return Effect(note='Review the affected flow while implementing its UI:\n' + '\n'.join(new[:4]))

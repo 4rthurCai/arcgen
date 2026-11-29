@@ -4380,3 +4380,42 @@ generation's platform score, repair turns and token savings remain unmeasured.
 All 328 repository tests passed with Node 24 and Chromium. The focused
 record-ownership regression passed independently after adding source
 controls for an unrelated action declaration and an unconfirmed template.
+
+## 2026-11-29 - Preserve the source example in an activity excerpt
+
+Stack submission 64 published the answer and retained its body after
+reload. The activity endpoint then used the first 120 code units of the
+164-character example. The result ended in the middle of a word. The
+source names an excerpt and gives the example answer without a length
+rule. The published control checks for that answer in activity.
+
+Two separate rebuilds of the archived app ran all 66 published scenarios
+with a fresh database each. The unmodified copy passed 62. Changing only
+the activity excerpt to the first paragraph passed 63. Publishing and
+discovering the answer was the only different outcome. The experiment
+edited an isolated app copy. The submission package contains the general
+agent change.
+
+The build instructions for excerpts now appear only on tasks whose text
+asks for an excerpt or snippet. The existing Express route review can
+identify a literal prefix slice assigned directly to an excerpt field.
+It gives the requirement ID and exact cut offset when a source example
+for that input field would be split inside a word. A stated size rule
+suppresses the advice. The archived route produced one note through the
+normal write hook and also appeared in check(). An identical write
+produced none, and the suggested first-paragraph edit cleared the review.
+This advice adds no new stop gate or model request.
+
+Against 23e7347, the combined free-agent system prompt and rendered work
+order shrank by 31 characters on the Stack archive and 164 on each of
+the BookStack, Keep and Ctrip archives and all six Lite packs. The latter
+nine had no applicable example. These are measured prompt characters.
+Live token usage, cache hits and platform results require fresh generation.
+This round incurred zero billable model tokens. The paired submission
+candidate remains a68f312.
+
+The full Node 24 and Chromium regression run passed 328 tests. After
+moving the guidance out of the unconditional system prompt, the six
+build-context tests (including the new case) and the Node scaffold
+integration also passed. The final route reviewer was verified through
+write_file, check and edit_file on a disposable copy of the archived app.

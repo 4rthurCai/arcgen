@@ -12,7 +12,7 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-from arcgen import log
+from arcgen import log, requirements
 from arcgen.config import COMMAND_TIMEOUT
 
 TSC_LINE = re.compile(r"^(?P<path>[^\s(][^(]*)\((?P<line>\d+),(?P<col>\d+)\): error (?P<code>TS\d+): (?P<message>.*)$")
@@ -41,11 +41,15 @@ def run(argv: list[str], cwd: Path, timeout: float = COMMAND_TIMEOUT, env: dict 
     return code, output
 
 
-def route_review(output: Path) -> list[str]:
+def route_review(output: Path, tree=None) -> list[str]:
     if not (output / 'backend/src').is_dir() or not (output / 'node_modules/typescript').is_dir():
         return []
     scanner = Path(__file__).with_name('route_review.cjs').resolve()
-    code, text = run(['node', str(scanner), str(output.resolve())], output, timeout=20)
+    examples = requirements.excerpt_examples(tree) if tree else []
+    args = ['node', str(scanner), str(output.resolve())]
+    if examples:
+        args.append('--excerpt-examples')
+    code, text = run(args, output, timeout=20, input_text=json.dumps(examples) if examples else None)
     if code:
         log.info('Route review unavailable: ' + log.one_line(text[-350:]))
         return []

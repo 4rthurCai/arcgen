@@ -237,6 +237,25 @@ router.post('/drafts/advance', (req, res) => {
     return res.status(409).end();
   }"""))
             self.assertFalse([s for s in checks.route_review(app) if route.name in s])
+            preview = "router.get('/changes', (req, res) => res.json({excerpt: row.body.slice(0, 8)}));"
+            route.write_text(preview)
+            description = 'The activity shows an excerpt. The sample revision body is: Resume processing after review.'
+            example = Tree('R', {'R': Requirement('R', 'Revision', description, None)})
+            state = Tools(app, {'free': True}, example, {}, lambda: 10000)
+            ctx = Context(state, 'build')
+            args = {'path': str(route.relative_to(app))}
+            notice = hook_rules.edited_routes(ctx, 'write_file', args, '1 lines written')
+            self.assertIn('offset 8 of 31', notice.note)
+            self.assertIsNone(hook_rules.edited_routes(ctx, 'write_file', args, '1 lines written'))
+            self.assertFalse(hook_rules.route_semantics(ctx, 'finish'))
+            for permitted in [preview.replace('0, 8', '0, 6'), preview.replace('row.body', 'row.description'),
+                              preview.replace('excerpt:', 'recordIds:'), preview.replace('slice(0, 8)', 'trim()'),
+                              preview.replace('0, 8', '0, userLimit')]:
+                route.write_text(permitted)
+                self.assertFalse(checks.route_review(app, example), permitted)
+            route.write_text(preview)
+            example.nodes['R'].scenarios = [{'steps': [{'Then': 'The excerpt is limited to eight characters.'}]}]
+            self.assertFalse(checks.route_review(app, example))
             # Replay minimal handlers from the two generated sites with the shipped scanner.
             archive = app.parent / 'archived-routes'
             samples = Path(__file__).parent / 'fixtures/submission-48-routes'

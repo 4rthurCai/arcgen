@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from arcgen import checks, lint, vision
+from arcgen.requirements import EXCERPT, source_texts as _texts
 
 PAIR = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]\s*[\(\uff08]\s*role\s*=\s*([a-z][a-z0-9-]*)\s*[\)\uff09]', re.I)
 EXAMPLES = {
@@ -25,14 +26,6 @@ EXAMPLES = {
 
 STATE = re.compile(r'\b(current|pressed|expanded|selected|checked)=(true|false|page|step|location|date|time|mixed)\b', re.I)
 ITEM_ROLES = {"region", "row", "listitem", "article"}
-
-
-def _texts(node) -> list[str]:
-    texts = [node.text]
-    for scenario in node.scenarios:
-        for step in scenario.get("steps") or []:
-            texts += [str(value) for key, value in step.items() if key.lower() in {"given", "when", "then"}]
-    return texts
 
 
 # Regions and statuses the source declares in prose rather than as "Name"(role=x) (patterns from cirno's
@@ -169,6 +162,9 @@ def shared_context(tree) -> str:
     states = state_values(tree)
     lines = [f'- aria-{attribute}: use exactly {" or ".join(json.dumps(v) for v in values)} as the source says'
         for attribute, values in states.items()]
+    if any(EXCERPT.search(text) for node in tree.nodes.values() for text in _texts(node)):
+        lines.append('- Follow stated excerpt lengths and formats. Otherwise keep the first paragraph intact. '
+                     'Use CSS line clamping for a compact preview.')
     lines += [f'- {json.dumps(p["name"])}(role={p["role"]}) from {p["requirement"]}: EVERY module that lists these '
         'items (active, archived, trash, search, filtered lists) renders each one with this role and name '
         '(region: <section aria-label={item.title}>), with that item\'s content and controls inside.'

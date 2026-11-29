@@ -1,9 +1,32 @@
-// Review literal SQLite operations in Express handlers without importing the generated server.
+// Review Express handlers without importing the generated server.
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(process.argv[2]);
 const ts = require(path.join(root, 'node_modules/typescript'));
 const routes = [];
+const issues = new Set();
+const examples = process.argv.includes('--excerpt-examples') ? JSON.parse(fs.readFileSync(0, 'utf8')) : [];
+
+function reviewExcerpt(node, source, file) {
+  if (!ts.isPropertyAssignment(node) || !['excerpt', 'snippet'].includes(node.name.text)) return;
+  const call = node.initializer;
+  if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression)
+      || !['slice', 'substring'].includes(call.expression.name.text) || call.arguments.length !== 2) return;
+  const [start, end] = call.arguments;
+  if (!ts.isNumericLiteral(start) || Number(start.text) !== 0 || !ts.isNumericLiteral(end)) return;
+  const receiver = call.expression.expression;
+  const field = ts.isPropertyAccessExpression(receiver) ? receiver.name.text : ts.isIdentifier(receiver) ? receiver.text : '';
+  const limit = Number(end.text);
+  if (!Number.isInteger(limit) || limit <= 0) return;
+  const sample = examples.find(({field: key, value}) => key === field &&
+    /\p{L}$/u.test(value.slice(0, limit)) && /^\p{L}/u.test(value.slice(limit)));
+  if (sample) {
+    const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+    issues.add(path.relative(root, file) + ':' + line + ': this ' + node.name.text + ' would cut the ' + sample.requirement +
+      ' example ' + field + ' inside a word at offset ' + limit + ' of ' + sample.value.length +
+      '. If this route supplies that view, keep the first paragraph unless the source sets a shorter length.');
+  }
+}
 
 function assignedName(expression) {
   let node = expression;
@@ -36,6 +59,7 @@ function inspect(file) {
           && url.text.startsWith('/') && handler && (ts.isArrowFunction(handler) || ts.isFunctionExpression(handler))) {
         const route = {method, url: url.text, queries: [], rejected: new Set()};
         function collect(child) {
+          if (examples.length && method === 'get') reviewExcerpt(child, source, file);
           if (ts.isIfStatement(child) && ts.isIdentifier(child.expression) && alwaysConflicts(child.thenStatement))
             route.rejected.add(child.expression.text);
           if (ts.isCallExpression(child) && ts.isPropertyAccessExpression(child.expression)) {
@@ -74,7 +98,6 @@ function walk(dir) {
 walk(path.join(root, 'backend/src'));
 
 const owners = new Map();
-const issues = new Set();
 for (const route of routes.filter(r => r.method === 'get')) {
   for (const {sql, op, where} of route.queries) {
     const read = /^select\b[^;]*?\bfrom (\w+) where (?:\w+\.)?((?:owner|account|user|tenant)(?:_?id)?)\s*=\s*\?/.exec(sql);

@@ -276,7 +276,7 @@ class Tools:
         roles = contract.check(self.output, self.spec, self.tree, review_titles=True, review_current=True)
         current = roles.pop('aria_current', {})
         return {'tsc':checks.typecheck(self.output), 'roles':roles,
-            'route_review': checks.route_review(self.output),
+            'route_review': checks.route_review(self.output, self.tree),
             'labels':lint.label_problems(self.output), 'interop':lint.interop_files(self.output),
             'aria_current':current,
             'unfinished_files': self.placeholders(),
