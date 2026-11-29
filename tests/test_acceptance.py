@@ -1040,6 +1040,46 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
 
 
 class AcceptanceFixtureTest(unittest.TestCase):
+    def test_secondary_failure_keeps_its_own_page_after_context_closes(self):
+        spec = """import {test, expect} from '../harness/acceptance_fixture.cjs';
+for (const mode of ['action', 'assertion', 'read', 'soft', 'caught', 'other-origin']) {
+  test(mode, async ({page, browser}) => {
+    async function show(p, url, text) {
+      await p.route(url, r => r.fulfill({contentType:'text/html', body:'<button>'+text+'</button>'}));
+      await p.goto(url);
+    }
+    await show(page, 'http://app.test/primary', 'Primary action');
+    const ctx = await browser.newContext();
+    try {
+      const tab = await ctx.newPage();
+      await show(tab, mode === 'other-origin' ? 'http://other.test/secondary' : 'http://app.test/secondary', 'Secondary action');
+      const missing = tab.getByRole('link', {name:'Secondary action'});
+      if (mode === 'assertion') await expect(missing).toBeVisible({timeout:150});
+      else if (mode === 'read') await missing.innerText({timeout:150});
+      else if (mode === 'soft') await expect.soft(missing).toBeVisible({timeout:150});
+      else if (mode === 'caught') await missing.click({timeout:150}).catch(() => {});
+      else await missing.click({timeout:150});
+    } finally { await ctx.close(); }
+    if (mode === 'caught') await expect(page.getByText('missing')).toBeVisible({timeout:150});
+  });
+}"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            with acceptance.on_disk(out, {'secondary.spec.ts': spec}):
+                result = acceptance._report(out, 'secondary', [], SimpleNamespace(log_tail=lambda: ''),
+                    {'ARC_TEST_URL':'http://app.test'}, time.monotonic() + 60)
+            self.assertEqual((result['passed'], result['total']), (0, 6), result)
+            for title, row in result['tests'].items():
+                path = 'primary' if title in ('caught', 'other-origin') else 'secondary'
+                self.assertEqual(row['url'], 'http://app.test/' + path, title)
+                self.assertIn(path.capitalize() + ' action', row['aria'])
+
     def test_repeated_actions_on_source_named_records(self):
         description = ('Each revision is a region named Revision <code>. Within "Revision <code>"(role=region) '
                        'use "Inspect"(role=button).')

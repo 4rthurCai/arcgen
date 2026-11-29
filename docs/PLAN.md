@@ -17,6 +17,11 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Trace the archived Stack multi-account search failure to its actual
+browser page. Preserve terminal evidence when a secondary context is
+closed by the test, and compare a view-specific title role change
+against both the unchanged self-test and the independent suite.
+
 Check the Stack writer response that repeats its fixture import in a
 separate code block. Compare its model request count, compiled test
 and rejection of ambiguous alternatives against the previous parser.

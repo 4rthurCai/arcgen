@@ -173,6 +173,7 @@ async function observeScopes(page, verified) {
   }));
 }
 const VERIFIED = Symbol('verifiedSource');
+const testPages = new WeakMap();
 const BEFORE_ACTION = Symbol.for('arcgen.beforeAction');
 const ENTER = Symbol('enterApplication');
 const READS = ['count', 'all', 'allTextContents', 'allInnerTexts', 'isVisible', 'isHidden', 'isEnabled',
@@ -213,16 +214,34 @@ function watchActions(page) {
     if (typeof original !== 'function') continue;
     proto[name] = async function (...args) {
       const page = this.page();
-      if (page[ENTER]) await page[ENTER]();
-      if (!ACTIONS.includes(name)) return original.apply(this, args);
-      const check = page[BEFORE_ACTION];
-      const after = check && await check(this, name, args[0]);
-      const result = await original.apply(this, args);
-      if (after) after();
-      recordLocator(this);
-      return result;
+      try {
+        if (page[ENTER]) await page[ENTER]();
+        if (!ACTIONS.includes(name)) return await original.apply(this, args);
+        const check = page[BEFORE_ACTION];
+        const after = check && await check(this, name, args[0]);
+        const result = await original.apply(this, args);
+        if (after) after();
+        recordLocator(this);
+        return result;
+      } catch (error) {
+        await rememberFailedPage(page, error);
+        throw error;
+      }
     };
   }
+}
+
+// Helpers can close a second user's context in finally, before fixture teardown.
+async function rememberFailedPage(page, error) {
+  try {
+    const state = testPages.get(base.info());
+    if (!state) return;
+    state.failure = null;
+    const url = page.url();
+    if (page === state.primary || new URL(url).origin !== state.origin || page.isClosed()) return;
+    const aria = await page.locator('body').ariaSnapshot({timeout: 500});
+    if (page.url() === url) state.failure = {messages:[error.message, String(error)], url, aria:aria.slice(0, 16000)};
+  } catch { /* Preserve the original action or assertion error when the page has gone away. */ }
 }
 
 function recordLocator(locator) {
@@ -253,9 +272,8 @@ function locatorAssertions(assertion, locator, positive = true, soft = false) {
       return async (...options) => {
         const page = locator.page();
         if (page[ENTER]) await page[ENTER]();
-        if (property === 'toContainText' && typeof options[0] === 'string' && options[0].trim()
-            && !options[1]?.useInnerText && /^arc-source \d+ \S+ (?:textbox|searchbox) /.test(locator.description() || ''))
-          return containsFieldText(assertions, locator, ...options);
+        const fieldText = property === 'toContainText' && typeof options[0] === 'string' && options[0].trim()
+          && !options[1]?.useInnerText && /^arc-source \d+ \S+ (?:textbox|searchbox) /.test(locator.description() || '');
         const errors = soft ? base.info().errors.length : 0;
         // These states have only an ARIA spelling on native buttons/links.
         // checked and selected can also be HTML attributes, so keep those literal.
@@ -263,9 +281,15 @@ function locatorAssertions(assertion, locator, positive = true, soft = false) {
             && bindings.states?.[options[0]]?.includes(options[1])
             && /^arc-source \d+ \S+ (?:button|link) /.test(locator.description() || ''))
           options[0] = 'aria-' + options[0];
-        const result = await value.apply(assertions, options);
-        if (positive && property === 'toBeVisible' && options[0]?.visible !== false
-            && (!soft || base.info().errors.length === errors)) recordLocator(locator);
+        let result;
+        try {
+          result = fieldText ? await containsFieldText(assertions, locator, ...options) : await value.apply(assertions, options);
+        } catch (error) {
+          await rememberFailedPage(page, error);
+          throw error;
+        }
+        if (soft && base.info().errors.length > errors) await rememberFailedPage(page, base.info().errors[errors]);
+        else if (positive && property === 'toBeVisible' && options[0]?.visible !== false) recordLocator(locator);
         return result;
       };
     },
@@ -454,6 +478,8 @@ async function crashedDestination(page, origin) {
 const test = base.extend({
   evidence: [async ({page}, use, info) => {
     const origin = process.env.ARC_TEST_URL && new URL(process.env.ARC_TEST_URL).origin;
+    const pages = {primary:page, origin};
+    testPages.set(info, pages);
     if (origin) await page.addInitScript(watchDocumentErrors);
     const earlier = new Map();
     const verified = page[VERIFIED] = new Set();
@@ -494,10 +520,14 @@ const test = base.extend({
       if (origin && pageErrors.length) crash = await crashedDestination(page, origin);
     }
     if (info.status !== 'passed' || crash) {
-      await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
-      const aria = await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
+      const failed = pages.failure;
+      const secondary = failed && info.errors.some(error => failed.messages.includes(error.message));
+      if (!secondary && pending.length)
+        await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
+      const aria = secondary ? failed.aria : await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
       await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
-        url:page.url(), aria:aria.slice(0,16000), consoleErrors:[...new Set(consoleErrors)], pageErrors, apiErrors})});
+        url:secondary ? failed.url : page.url(), aria:aria.slice(0,16000),
+        ...(secondary ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, apiErrors})})});
     }
     if (crash) throw new Error(crash);
   }, {auto:true, timeout:5000}],

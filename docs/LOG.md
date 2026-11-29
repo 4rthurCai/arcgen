@@ -4815,3 +4815,38 @@ prerequisite search, before deleting the comment. The independent
 deletion test passed in the archived Stack report. Actual token savings
 and fresh platform correctness remain unmeasured.
 All 41 acceptance regression tests passed with local Chromium enabled.
+
+## 2026-11-29 - Report the browser page on which a multi-account action failed
+
+In the Stack comment-deletion replay, account one created the question
+and account two searched for its exact title. The archived search
+returned the new question. Its summary card rendered the title as a
+button, whereas the source specifies question links in search results.
+The old report attached account one's question detail page after the
+test closed account two's context. Its snapshot could not show the
+search result or its actual role.
+
+The fixture now retains the URL and bounded accessibility snapshot of
+a failing same-origin secondary page while it is still open. The
+terminal Playwright error must match the captured failure. A caught
+secondary error followed by a primary failure still reports the primary
+page. Secondary evidence omits console and request events from the
+primary tab. Successful locator operations take no new snapshots.
+The build instructions tell shared record components to honor the role
+specified by each view.
+
+With the original app and unchanged test actions, the new report showed
+the exact submitted search query, the Search results region and the
+matching title with role button. The attached accessibility tree was
+2,114 characters, compared with 3,124 for the previous detail-page
+snapshot. Changing only the search view to render the title as a link
+made the same browser test pass 1/1. The full independent suite on
+that temporary edit reproduced the original 62/66 with identical
+outcomes on every case. Neither the sampled edit nor the compiler
+change establishes a fresh Stack score.
+
+The paired reconstructed applications passed all 35 BookStack and 33
+Keep self-tests. All 42 acceptance module tests passed. Further
+focused runs covered actions, reads, hard and soft assertions,
+caught failures, cross-origin pages, and the existing primary-page
+network evidence. No paid calls were made.

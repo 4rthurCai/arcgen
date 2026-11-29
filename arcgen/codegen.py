@@ -120,7 +120,7 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
   in both specified scopes. When an optional header control opens a page whose own control has the
   same name (a header "Sign in" button and the sign-in form's "Sign in" submit), the header control is
   not rendered on that page; a flow page (checkout) links to the header's action instead of adding a copy.
-- When the source allows alternatives ("X or Y", "may be links or buttons"), render exactly one of them.
+- Render one of the allowed alternatives. A shared record title uses each view's specified role, including a link where the source calls it a link.
 - An image the source names uses that name as alt on exactly one image per page area; thumbnails and
   decorations get other alt text (e.g. "NAME thumbnail 2") or alt="". The same picture enlarged in a zoom or
   lightbox dialog is still that image: its alt stays exactly NAME, not "NAME enlarged" or a generic label,
