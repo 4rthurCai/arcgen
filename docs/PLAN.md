@@ -17,6 +17,11 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Measure repeated startup data in the build work order on all six regular
+archives and Lite tasks. Reference a dataset only if its entire merged
+value is available in the same prompt. Check exact recovery, startup
+behavior and the size sent to the builder.
+
 Reproduce the archived PrestaShop failures. Compare visible confirmation
 text and formatted numeric statuses with the source and author guidance.
 Run the frozen public controls against a source-derived confirmation edit.

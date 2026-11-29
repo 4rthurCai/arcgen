@@ -36,13 +36,15 @@ def render(spec, tree, descriptions):
 
 def render_free(tree, descriptions):
     """Without a spec: the source, its role/name index and the screenshot facts, nothing about modules."""
+    seed_refs = {}
+    source = requirements.prompt(tree, seed_refs=seed_refs)
     return ('Build the application this source describes. Requirements are complete, including every scenario.\n'
-        + requirements.prompt(tree)
+        + source
         + '\nExact role/name index (declared pairs the UI must expose):\n'
         + contract.checklist(tree, {}, list(contract.index(tree).values()))
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
         + '\n' + source_copy.instructions(source_copy.catalog(tree))
         + entry.instructions(tree) + scenario_checks.instructions(scenario_checks.from_tree(tree))
-        + ''.join('\n\n' + part for part in [seeds.render(tree)] if part)
+        + ''.join('\n\n' + part for part in [seeds.render(tree, seed_refs=seed_refs)] if part)
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'
         + (vision.summary(descriptions, tree.image_references()) or '(none)'))

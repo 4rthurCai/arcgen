@@ -17,6 +17,10 @@ SHOWN = ("email", "username", "slug", "code", "name", "title", "number")
 PROMPT_CHARS = 24000
 
 
+def _compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+
 def _entries(text):
     offset, inside = 0, False
     for line in text.splitlines(keepends=True):
@@ -40,8 +44,10 @@ def in_given(text: str) -> dict:
     return found
 
 
-def share_repeated(text: str) -> str:
+def share_repeated(text: str, seed_refs=None) -> str:
     """Render repeated seed JSON once. Each occurrence retains its own dataset name and scenario."""
+    if seed_refs is not None:
+        seed_refs.clear()
     if '[[seed:' in text:
         return text  # Source literals must never be mistaken for our references.
     entries = [(offset + match.start(2), match[2]) for offset, match in _entries(text) if len(match[2]) >= 100]
@@ -65,7 +71,12 @@ def share_repeated(text: str) -> str:
             last = start + len(value)
     blocks.append(text[last:])
     compact = ''.join(blocks)
-    return compact if len(compact) < len(text) else text
+    if len(compact) >= len(text):
+        return text
+    if seed_refs is not None:
+        for value, ref in refs.items():
+            seed_refs.setdefault(_compact(json.loads(value)), ref)
+    return compact
 
 
 def _same(old, new) -> bool:
@@ -125,16 +136,53 @@ def identities(value) -> list[str]:
     return list(found)
 
 
-def render(tree) -> str:
+def _startup_refs(tree, merged, seed_refs):
+    """Only reference complete datasets, preserving record order, field types and scenario variants."""
+    values = {name: _compact(value) for name, value in merged.items()}
+    refs = {name: seed_refs[value] for name, value in values.items() if len(value) >= 256 and value in seed_refs}
+    pending = {name for name, value in values.items() if len(value) >= 512 and name not in refs}
+    if not pending:
+        return refs
+    steps = [step for node in tree.nodes.values() for scenario in node.scenarios for step in scenario.get('steps') or []]
+    ids = Counter(str(step['id']) for step in steps if step.get('id'))
+    for step in steps:
+        sid = step.get('id')
+        if not isinstance(sid, str) or ids[sid] != 1 or not re.fullmatch(r'[\w.-]{1,120}', sid):
+            continue
+        given = str(step.get('Given', step.get('given')) or '')
+        for name, value in in_given(given).items():
+            if name not in pending or _compact(value) != values[name]:
+                continue
+            if sum(m[1].strip() == name for _, m in _entries(given)) == 1:
+                refs[name] = f'Given in {sid}'
+                pending.remove(name)
+        if not pending:
+            break
+    return refs
+
+
+def render(tree, *, seed_refs=None) -> str:
     merged, conflicts = extract(tree)
     if not merged:
         return ""
-    text = json.dumps(merged, ensure_ascii=False, separators=(",", ":"))
+    refs = _startup_refs(tree, merged, seed_refs) if seed_refs is not None else {}
+    pointers = []
+    if refs:
+        pointers.append('Complete startup datasets already given above:')
+        pointers.extend(f'- {json.dumps(name, ensure_ascii=False)}: {refs[name]}' for name in merged if name in refs)
+    inline = {name: value for name, value in merged.items() if name not in refs}
+    text = _compact(inline) if inline else ''
+    # On oversized inputs the existing cap may already cost less than a long directory of pointers.
+    if pointers and len('\n'.join(pointers)) + len(text) >= min(len(_compact(merged)), PROMPT_CHARS):
+        pointers, text = [], _compact(merged)
     if len(text) > PROMPT_CHARS:
         text = text[:PROMPT_CHARS] + " ... (truncated; the scenarios hold the rest)"
     lines = ["Seed data the scenarios assume, merged from every scenario's seed prerequisites (dataset: records). "
         "Insert all of it at startup through seed.json (or the routes' own startup code), idempotently: the tests never "
-        "create these records.", text]
+        "create these records."]
+    lines.extend(pointers)
+    if text:
+        lines.append(text)
     if conflicts:
         lines.append("Values that differ between scenarios (read those scenarios and make each one possible):")
         lines += [f"- {item['path']}: {json.dumps(item['values'], ensure_ascii=False)[:300]}" for item in conflicts[:30]]

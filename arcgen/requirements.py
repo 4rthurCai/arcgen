@@ -165,6 +165,6 @@ def _share_prose(source: str) -> str:
     return compact if len(compact) < len(source) else source
 
 
-def prompt(tree: Tree, ids=None) -> str:
+def prompt(tree: Tree, ids=None, *, seed_refs=None) -> str:
     """Self-contained model view. Extractors and validation continue to use the original tree."""
-    return _share_prose(seeds.share_repeated(render(tree, ids)))
+    return _share_prose(seeds.share_repeated(render(tree, ids), seed_refs))

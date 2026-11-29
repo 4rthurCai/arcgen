@@ -4533,3 +4533,54 @@ candidate in dist remains a68f312.
 
 The final Node 24 and Chromium regression suite passed 332 tests in
 303 seconds.
+
+## 2026-11-29 - Reuse complete startup datasets in the build request
+
+The archived Stack Overflow app's build request repeated its complete
+historical question index in the startup instructions. The builder
+already receives the original requirement with the same records and a
+shared seed definition. The free build now reuses that definition when
+the entire serialized dataset agrees. A long dataset appearing just once
+can reference its original Given, provided its step ID and dataset name
+identify one location. This compares JSON values including field types
+and array order. Combined datasets that require several scenarios keep
+their merged JSON, and the conflict list is still rendered. Small payloads
+stay inline. Existing seed references are reused from 256 characters,
+and a step reference is considered from 512. The old size cap applies.
+
+Captured the first model request at the build session boundary for all
+six regular archived tasks and all six Lite inputs, on b0fcb63 and the
+candidate. An independent decoder recovered every merged dataset directly
+from the candidate message and compared it with the original, including
+all nested field values and array order. The text preceding the startup
+instructions was identical on every input.
+
+| Regular task | Complete datasets verified | First request characters removed |
+|---|---:|---:|
+| BookStack | 2 | 0 |
+| Keep | 1 | 0 |
+| Railway | 5 | 922 |
+| Ctrip | 11 | 231 |
+| PrestaShop | 5 | 287 |
+| Stack Overflow | 5 | 6,674 |
+
+Lite Stack Overflow saved 2,721 characters via a single original step.
+The five other Lite requests and the complete BookStack and Keep requests
+were byte-identical. All four full-size savings used directly available
+seed definitions. Those sizes are input characters per request. Fresh
+model usage is needed for measured cached tokens, uncached tokens and
+CNY.
+
+A scripted builder used only the captured question data to populate a
+free scaffold through the regular app file tools. After production builds
+with fresh SQLite databases, its HTTP API returned ten complete records
+from the full task and five from Lite in source order. The two comparisons
+covered 82 and 43 record fields respectively. No paid model calls or
+platform evaluations were launched. The paired submission candidate in
+dist remains a68f312.
+
+The complete offline Node 24 and Chromium suite passed 333 tests in
+300 seconds. After tightening step-ID uniqueness and Given selection,
+all eight seed and wording tests passed, including the added ambiguity
+regression. All twelve build requests were captured and decoded again
+on the final code.

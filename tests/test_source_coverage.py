@@ -73,6 +73,46 @@ class SeedsTest(unittest.TestCase):
         self.assertIn('catalog.items[0].price: [5, 6]', text)
         self.assertIn(text, build_context.render_free(tree(), {}))
 
+    def test_startup_references_resolve_only_to_complete_named_datasets(self):
+        t = tree()
+        first, second = [s['steps'][0] for s in t.nodes['ROOT'].scenarios]
+        shared = {"rows": [{"id": 1, "caption": 'Café (+1) ' * 66}, {"id": 2, "enabled": False}]}
+        single = [{"id": 5, "notes": 'one entry ' * 65}]
+        first.update(id='P-1', Given=first['Given'] + '- shared: ' + json.dumps(shared)
+            + '\n- single: ' + json.dumps(single) + '\n')
+        second.update(id='P-2', Given='Another seed list.\nSeed prerequisites:\n- shared: ' + json.dumps(shared)
+            + '\n\n' + second['Given'])
+        refs = {}
+        source = requirements.prompt(t, seed_refs=refs)
+        text = seeds.render(t, seed_refs=refs)
+        self.assertIn('[[seed:1]] = ' + json.dumps(shared), source)
+        self.assertIn('- "shared": [[seed:1]]', text)
+        self.assertIn('- "single": Given in P-1', text)
+        self.assertIn('"username":"bob"', text)
+        self.assertIn('catalog.items[0].price: [5, 6]', text)
+        self.assertIn(text, build_context.render_free(t, {}))
+
+        # Duplicated IDs, conflicting duplicate dataset names and literal marker collisions.
+        second['id'] = 'P-1'
+        self.assertNotIn('Given in P-1', seeds.render(t, seed_refs=refs))
+        second['id'] = 'P-2'
+        first['Given'] += '- single: ' + json.dumps(single) + '\n'
+        self.assertNotIn('Given in P-1', seeds.render(t, seed_refs=refs))
+        t.nodes['ROOT'].text += ' Literal [[seed:1]].'
+        requirements.prompt(t, seed_refs=refs)
+        self.assertEqual(refs, {})
+
+    def test_startup_step_must_be_present_in_rendered_source(self):
+        t = tree()
+        a, b = [s['steps'][0] for s in t.nodes['ROOT'].scenarios]
+        data = 'Seed prerequisites:\n- directory: ' + json.dumps(['record' * 110])
+        a.update({'id': 'one', 'Given': '', 'given': data})
+        b.update({'Given': data})  # No step ID on its actual occurrence.
+        self.assertEqual(seeds.render(t, seed_refs={}), seeds.render(t))
+        a.update({'id': 2, 'Given': data})
+        b['id'] = '2'  # Both step headers print the same ID.
+        self.assertEqual(seeds.render(t, seed_refs={}), seeds.render(t))
+
     def test_identities_missing_from_every_backend_file_are_reported(self):
         with TemporaryDirectory() as directory:
             out = Path(directory)
