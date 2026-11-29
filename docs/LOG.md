@@ -4124,3 +4124,30 @@ used the previous round's scripted author retry. No paid model calls or
 platform submissions were made. Fresh-generation accuracy and token
 savings remain unmeasured. All 320 repository tests passed with Node 24
 and Chromium.
+
+## 2026-11-29 - Distinguish unique record identity from collection capacity
+
+The archived BookStack recent-history test required every entry in the
+region to sum to one. The source allows ten entries and requires one
+match for the visited record. The compiler now checks those quantities
+independently when the source gives both and the draft checks the same
+scope and roles with an exact name from the scenario. It waits for the
+uniquely named visible member before polling the overall cap. No author
+prompt, model setting or budget changed.
+
+The original two-scenario author unit was reconstructed and compiled with
+one scripted reply. Both scenarios listed and passed without a retry.
+Running it alongside the other archived tests on a fresh database
+improved the same BookStack app from 32/34 to 33/34. Its existing platform
+result is 35/35. The remaining internal failure requires a literal
+tabindex on a native interactive element. One further scenario was
+unlisted by the archived author.
+
+In a separate Chromium control, two distinct records passed. Duplicate
+and missing identities failed on the scoped member. Collections over
+their cap failed on the count, including one populated asynchronously.
+The new rule had no applicable outcome in the archived full Keep source
+or the 181 scenarios in the six locally installed Lite packs. This round
+used no paid model calls and has no new platform measurement.
+All 321 repository tests passed. The final focused Chromium control also
+passed after adding the late-loading list and reversed source wording.

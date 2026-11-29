@@ -2,8 +2,10 @@
 const fs = require('node:fs');
 const ts = require(require.resolve('typescript', {paths: [process.cwd()]}));
 const input = fs.readFileSync(0, 'utf8');
-const multiline = process.argv[2] === '--multiline' ? JSON.parse(input) : null;
-const text = multiline ? multiline.text : input;
+const normalizers = {'--multiline': './multiline_draft.cjs', '--collection-count': './collection_count_draft.cjs'};
+const normalizer = normalizers[process.argv[2]];
+const draft = normalizer ? JSON.parse(input) : null;
+const text = draft ? draft.text : input;
 const file = ts.createSourceFile('draft.ts', text, ts.ScriptTarget.Latest, true);
 const tests = [];
 const names = new Set();
@@ -34,9 +36,9 @@ function callback(node) {
     }
     if (node && (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node))) return node.body;
 }
-if (multiline) {
-    const normalize = require('./multiline_draft.cjs');
-    const normalized = normalize(ts, file, multiline.sources, {fixtureName, declaration});
+if (draft) {
+    const normalize = require(normalizer);
+    const normalized = normalize(ts, file, draft.sources, {fixtureName, declaration});
     process.stdout.write(JSON.stringify(normalized));
     return;
 }

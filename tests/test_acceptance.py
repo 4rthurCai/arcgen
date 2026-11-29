@@ -344,6 +344,62 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_collection_limit_and_named_member_are_independent(self):
+        then = 'Activity shows exactly one record for the selected project and at most 3 records overall.'
+        cases = {'VALID': ['North', 'South'], 'DUPLICATE': ['North', 'North'],
+            'ABSENT': ['South'], 'OVER': ['North', 'South', 'East', 'West'], 'LATE': ['North', 'South', 'East', 'West']}
+        scenarios = [{'id': sid, 'steps': [{'id': 'SEE', 'Given': 'North is selected.', 'Then': then}]} for sid in cases]
+        limits = acceptance_drafts.collection_limits(scenarios)
+        self.assertEqual(set(limits), set(cases))
+        reversed_step = {'id': 'SEE', 'Then': '"Queue" has at most four entries in total and one item per project.'}
+        reversed_limits = acceptance_drafts.collection_limits([{'id': 'FLOW', 'steps': [reversed_step]}])
+        self.assertEqual(reversed_limits['FLOW']['SEE']['limit'], 4)
+        self.assertEqual(reversed_limits['FLOW']['SEE']['scope'], 'Queue')
+        self.assertFalse(acceptance_drafts.collection_limits([{'id': 'Only', 'steps': [
+            {'id': 'SEE', 'Then': 'Activity shows exactly one record.'}]}]))
+        head = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
+        def body(sid, names):
+            content = '<section aria-label="Activity">' + ''.join(f'<button>{n}</button>' for n in names) + '</section>'
+            if sid == 'LATE':
+                content = ('<section aria-label="Activity"></section><script>setTimeout(() => {'
+                    f'document.body.innerHTML = {json.dumps(content)};'
+                    '}, 300)</script>')
+            return f"""test('{sid}', async ({{page}}) => {{
+              await page.setContent({json.dumps(content)});
+              await test.step('SEE Then', async () => {{
+                const area = page.getByRole('region', {{name:'Activity',exact:true}});
+                const entries = area.getByRole('button');
+                await expect(entries).toHaveCount(1);
+                await expect(area.getByRole('button', {{name:'North',exact:true}})).toBeVisible();
+              }});
+            }});\n"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, msg = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, msg)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            normalize = lambda text: acceptance_drafts.normalize_collection_counts(out, text, limits)
+            original = head + ''.join(body(sid, names) for sid, names in cases.items())
+            corrected = normalize(original)
+            self.assertEqual(corrected.count('toBeLessThanOrEqual(3)'), len(cases))
+            self.assertEqual(normalize(corrected), corrected)
+            for other in (original.replace('SEE Then', 'SEE When'), original.replace("name:'Activity'", "name:'Archive'"),
+                    original.replace("name:'North'", "name:'Nor'"), original.replace("getByRole('button',", "getByRole('link',"),
+                    original.replace('await expect(entries)', 'await expect(entries.first())')):
+                self.assertEqual(normalize(other), other)
+            with acceptance.on_disk(out, {'limits.spec.ts': corrected}):
+                result = acceptance._report(out, 'bounds', [], SimpleNamespace(log_tail=lambda: ''), {}, time.monotonic() + 60)
+            self.assertEqual({sid for sid, row in result['tests'].items() if row['passed']}, {'VALID'}, result)
+            for sid, reason in [('DUPLICATE', 'strict mode'), ('ABSENT', 'toBeVisible'),
+                    ('OVER', 'toBeLessThanOrEqual'), ('LATE', 'toBeLessThanOrEqual')]:
+                self.assertIn(reason, result['errors'][result['tests'][sid]['error']])
+
     def test_multiline_round_trip_and_sequential_choices(self):
         scenario = {'id': 'FLOW', 'steps': [{'id': 'STEP', 'When': 'Enter East followed by a newline and West.',
             'Then': 'The itinerary shows both lines.'}]}

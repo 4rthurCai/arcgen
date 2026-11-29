@@ -337,6 +337,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             return {'scenarios': 0, 'listed': 0}
         local = [s for n in nodes for s in n.scenarios if s['id'] in ids]
         multiline = acceptance_drafts.multiline_sources(local)
+        limits = acceptance_drafts.collection_limits(local)
         sequential = acceptance_drafts.sequential_steps(local)
         direct_first = bool(draft_steps) and assigned is None
         basename = re.sub(r'[^\w.-]', '_', group)
@@ -400,6 +401,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             if app_install is not None:
                 app_install.result()  # test bodies need the app's TypeScript installation
             text = acceptance_drafts.normalize_multiline(output, text, multiline)
+            text = acceptance_drafts.normalize_collection_counts(output, text, limits)
             if sequential and '.or(' in text:
                 actions = (test_parts(text) or {}).get('unionActions', {})
                 mixed = [sid for sid, steps in sequential.items() if steps.intersection(actions.get(sid, []))]

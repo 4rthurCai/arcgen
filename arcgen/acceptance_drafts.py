@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from arcgen import checks
+from arcgen import checks, seeds
 
 
 def multiline_sources(scenarios):
@@ -34,11 +34,49 @@ def sequential_steps(scenarios):
     return selected
 
 
+def collection_limits(scenarios):
+    """A unique visited/selected identity and a separate total limit in the same outcome."""
+    result = {}
+    numbers = dict(zip('zero one two three four five six seven eight nine ten'.split(), range(11)))
+    member = (r'(?:exactly one (?:entry|record|item) for (?:that|the|each) [\w -]+?'
+              r'|(?:exactly )?one (?:entry|record|item) per [\w -]+?)')
+    bound = r'(?:no more than|at most|up to) (?P<number>\w+) (?:records|items|entries)(?: in total| overall)?'
+    join = r'(?:,? with the (?:region|list|collection) containing|,? and) '
+    for scenario in scenarios:
+        for raw in scenario.get('steps') or []:
+            step = {k.lower(): str(v) for k, v in raw.items()}
+            then = step.get('then', '')
+            collection = re.fullmatch(r'([^,;.]+?) (?:contains|shows|lists|displays|has) (.+?)\.?', then, re.I)
+            if not collection or not step.get('id') or re.search(r'\b(?:if|unless|otherwise|except)\b', then, re.I):
+                continue
+            quantities = collection[2]
+            match = re.fullmatch(member + join + bound, quantities, re.I) or re.fullmatch(bound + join + member, quantities, re.I)
+            if not match:
+                continue
+            number = match['number'].lower()
+            limit = int(number) if re.fullmatch(r'[0-9]{1,4}', number) else numbers.get(number, 0)
+            if limit > 1:
+                result.setdefault(scenario['id'], {})[step['id']] = {
+                    'scope': collection[1].strip('"'), 'limit': limit, 'given': seeds.HEADER.split(step.get('given', ''), 1)[0]}
+    return result
+
+
+def normalize_collection_counts(output, text, limits):
+    if ('toHaveCount' not in text or not any(sid in text for sid in limits)
+            or not (output / 'node_modules/typescript').is_dir()):
+        return text
+    return _normalize(output, text, limits, '--collection-count')
+
+
 def normalize_multiline(output, text, sources):
     if ('getByText' not in text or not any(sid in text for sid in sources)
             or not (output / 'node_modules/typescript').is_dir()):
         return text
-    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()), '--multiline'],
+    return _normalize(output, text, sources, '--multiline')
+
+
+def _normalize(output, text, sources, mode):
+    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()), mode],
         output, timeout=15, input_text=json.dumps({'text': text, 'sources': sources}))
     if code:
         return text
