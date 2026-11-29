@@ -4679,3 +4679,44 @@ public cases ran: 140 passed. The two remaining failures were the refund
 history row and the protected passenger row. The manual app copies served
 only as controls. The packaged change affects the shared test-author
 instructions. The paired small-task platform candidate stays at a68f312.
+
+## 2026-11-29 - Retain the actual comparison in a bounded repair message
+
+Replayed the archived refund and bulk removal self-tests from railway
+run 19cbc03d40d4 on the 140/142 experimental app. The current source
+fixture failed both. The history row rendered "Refunded" where the
+scenario requests "refunded". The protected person's name and "(You)"
+annotation rendered as a single text node. The original authored checks
+allowed either capitalization and matched the second row by substring.
+The existing fixture enforced both source outcomes without rewriting
+these authored tests.
+
+In the temporary app, two normal repair-tool edits kept the specified
+status spelling and rendered the surviving name in its own span. The
+annotation stayed visible. The same authored cases then passed 2/2.
+Running all 142 independent Chromium controls against a fresh database
+on the combined app passed 142/142. The original run was 137/142.
+This is a controlled repair of a saved app. The five recovered cases
+do not establish the pass rate of a new generation.
+
+In the repair message for the refund failure, the source table's column
+locators took up most of the first 738 characters. The Playwright
+expected pattern started at offset 738 and the received string at 803.
+The repair tool now excerpts the start and end of long fields when a
+single Expected/Received comparison would exceed the 500-character
+group excerpt. The new 500-character message includes the row identity,
+"refunded" and "Refunded". The complete raw error remains in the
+per-scenario evidence file. Short comparisons, ambiguous labels and
+errors without a recognized Playwright comparison keep their previous
+excerpts.
+
+Reconstructed 79 saved acceptance reports across all six regular tasks
+with the report parser, including 753 failure groups across the reports.
+All 753 original excerpts and all 79 model message sizes stayed unchanged.
+An earlier experiment also removed repeated call logs from short
+comparisons. That moved two railway reports below the long-result
+threshold and added 32,063 inline characters on that task in aggregate.
+The shipped version only adjusts comparisons previously cut off.
+All 68 agent and turn tests passed. The round used zero paid model calls.
+Actual model repair turns, token usage and fresh platform scores remain
+unmeasured. The paired small-task candidate remains a68f312.

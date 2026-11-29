@@ -17,6 +17,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Replay the two outstanding railway rows through the current acceptance
+fixture and independent controls. Check which expected and actual values
+reach the repair agent when a long locator fills its error summary.
+
 Replay consecutive setup and navigation on the archived railway app.
 Vary the document jump and the extra feedback wait independently. Confirm
 the observed failure against a source-consistent registration flow and

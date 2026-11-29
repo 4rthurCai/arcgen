@@ -138,6 +138,24 @@ class ToolsTest(unittest.TestCase):
         spill = text.split('errors): ')[1].split('\n')[0]
         self.assertEqual((self.out / spill).read_text().count('x'), 5000)  # full evidence kept
 
+    def test_long_locator_leaves_room_for_actual_values_in_repair_evidence(self):
+        target = "getByRole('row')." * 60 + "getByRole('cell')"
+        error = ('Error: item status\n\nexpect(locator).toContainText(expected) failed\nLocator: ' + target +
+                 '\nExpected substring: "open"\nReceived string: "Box A\nOpen"\n\nCall log:\n' + target)
+        report = {'tests': {'S inspect': {'passed': False, 'error': '1'}}, 'errors': {'1': error}}
+        digest = self.state.digest(report)
+        preview = digest.split('[1] 1 test(s): ')[1].split('\n- S inspect')[0]
+        self.assertLessEqual(len(preview), 500)
+        self.assertIn("getByRole('cell')", preview)
+        self.assertIn('Expected substring: "open"\nReceived string: "Box A\nOpen"', preview)
+        self.assertEqual(json.loads((self.out / self.state.latest_evidence).read_text())['errors']['1'], error)
+
+        for text in ['short', error.replace('Received string:', 'Timeout:'), error.replace('Call log:', 'Stack:'),
+                     error.replace('Box A\nOpen', 'Box A\nReceived: multiple labels'),
+                     error.replace(target, 'cell', 1)]:
+            report['errors']['1'] = text
+            self.assertIn(text[:500], self.state.digest(report))
+
     def test_read_one_scenario_from_a_saved_full_suite(self):
         full = {'tests': {'S alpha': {'passed': True}, 'S beta': {'passed': False, 'error': 'one'},
                           'S-22: large': {'passed': False, 'error': 'two', 'aria': 'a' * 65000,

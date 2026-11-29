@@ -43,6 +43,32 @@ DIGEST_CHARS = 20000
 SNAPSHOT_GROUPS, SNAPSHOT_CHARS = 6, 1500
 
 
+def _error_preview(error):
+    """Keep Playwright's expected and observed values together in the first repair message."""
+    limit = 500
+    if len(error) <= limit:
+        return error
+    summary, marker, _ = error.partition('\nCall log:\n')
+    summary = summary.rstrip()
+    if not marker or len(summary) <= limit:
+        return error[:limit]
+    labels = list(re.finditer(r'^(Expected|Received)(?: [a-z]+)*:', summary, re.M))
+    if [label[1] for label in labels] != ['Expected', 'Received']:
+        return error[:limit]
+    expected, received = labels
+
+    def excerpt(text, size):
+        if len(text) <= size:
+            return text
+        tail = size // 3
+        return text[:size - tail - 5] + ' ... ' + text[-tail:]
+
+    wanted = excerpt(summary[expected.start():received.start()].rstrip(), 140)
+    actual = excerpt(summary[received.start():], 220)
+    context = excerpt(summary[:expected.start()].rstrip(), limit - len(wanted) - len(actual) - 2)
+    return '\n'.join((context, wanted, actual)).lstrip('\n')
+
+
 def _scenario_evidence(content, scenario):
     try:
         report = json.loads(content)
@@ -596,7 +622,7 @@ class Tools:
             lines.append('Failures grouped by error, largest first. Use read_file with scenario ID for one case:')
         for rank, (key, members) in enumerate(sorted(groups.items(), key=lambda item: -len(item[1]))):
             error = ANSI.sub('', result.get('errors', {}).get(key, ''))
-            lines.append(f"\n[{key}] {len(members)} test(s): " + error[:500])
+            lines.append(f"\n[{key}] {len(members)} test(s): " + _error_preview(error))
             if note := _status_format_conflict(self.tree, error):
                 lines.append(note)
             locations = {}
