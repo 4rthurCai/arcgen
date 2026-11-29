@@ -521,6 +521,9 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             return len(kept)
 
         def validate_attempt(text, direct=False):
+            if direct and len(ids) == 1 and acceptance_drafts.empty_declaration(text, ids[0]):
+                log.record('acceptance_missing_callback', group=group, scenario=ids[0], response_chars=len(text))
+                raise acceptance_drafts.MissingCallback
             try:
                 return validate(text, direct=direct)
             except ValueError as error:
@@ -557,8 +560,14 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 'split_after': str(reason)[:300], 'parts': parts}
 
         def assignment(selected):
+            related = {}
+            if len(selected) == 1:
+                scenario = next(s for s in local if s['id'] == selected[0])
+                related = dict.fromkeys(rid for step in scenario.get('steps') or []
+                    for rid in acceptance_drafts.referenced_requirements(step, tree) if rid not in node_ids)
             return (f'Assigned group {group}; scenario IDs: {selected}\nContracts from the source ID index:\n'
                 + '\n'.join(item for rid in node_ids for item in pairs_by_owner.get(rid, ()))
+                + ('\nReferenced requirements: ' + ', '.join(related) if related else '')
                 + scenario_checks.instructions({sid: outcomes[sid] for sid in selected if sid in outcomes})
                 + ('\nIn each test body await test.step with its source step ID in the title and await an '
                     'assertion of its Then outcome.' if draft_steps else '')
@@ -572,6 +581,26 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 parse_capped=validate_capped,
                 slow_retries=int(not draft_steps and part_number is None and sum(len(n.scenarios) for n in nodes) == 1))
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
+        except acceptance_drafts.MissingCallback:
+            # Use the remaining reasoned attempt on behavior. Keep the common system prefix
+            # cacheable and leave source steps and assertions entirely to the test author.
+            log.info(f'tests {group}: empty singleton declaration, retrying its callback')
+            report = {'scenarios': 1, 'listed': 0, 'callback_retry': ids[0]}
+            def check_callback(text):
+                if app_install is not None:
+                    app_install.result()
+                module = acceptance_drafts.callback_module(local[0], text)
+                if ids[0] not in (test_parts(module) or {}).get('checked', []):
+                    raise ValueError('No executable assertion of a scenario outcome in the replacement callback.')
+                return validate(module, completed=ids, in_place=True)
+            try:
+                report['listed'] = llm.ask_text(system + '\nFor this callback assignment the compiler supplies the '
+                    'fixture import and outer test declaration. Return only executable TypeScript inside that callback.',
+                    acceptance_drafts.callback_assignment(local[0], tree), f'acceptance:{group}.callback',
+                    check_callback, attempts=1)
+            except Exception as error:
+                report['dropped'] = str(error)
+            return report
         except acceptance_drafts.ScopedRetry as retry:
             details = {'scenarios': len(ids), 'retried': retry.pending}
             log.record('acceptance_scoped_retry', group=group, kept=list(retry.kept), pending=retry.pending,

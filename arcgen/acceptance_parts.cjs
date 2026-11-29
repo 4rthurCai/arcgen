@@ -117,6 +117,15 @@ function differentChoices(a, b) {
     if (b.literal !== undefined) return a.literal !== b.literal;
     return !a.literal.startsWith(b.prefix) || !a.literal.endsWith(b.suffix);
 }
+// Comparing literal values cannot observe an app outcome. Either side may hold the observation.
+function constantValue(node) {
+    if (!node) return true;
+    if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return constantValue(node.expression);
+    if (ts.isArrayLiteralExpression(node)) return node.elements.every(constantValue);
+    if (ts.isObjectLiteralExpression(node)) return node.properties.every(p => ts.isPropertyAssignment(p)
+        && !ts.isComputedPropertyName(p.name) && constantValue(p.initializer));
+    return ts.isLiteralExpression(node) || [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword].includes(node.kind);
+}
 function evidence(body) {
     const titles = [], visited = new Set();
     let checked = false, conflict = false, stepId;
@@ -162,8 +171,16 @@ function evidence(body) {
                     target = target.expression;
                 if (ts.isCallExpression(target)) {
                     const root = target.expression;
-                    if (fixtureName(root) === 'expect' || (ts.isPropertyAccessExpression(root)
-                            && ['soft','poll'].includes(root.name.text) && fixtureName(root.expression) === 'expect')) checked = true;
+                    const fromFixture = fixtureName(root) === 'expect' || (ts.isPropertyAccessExpression(root)
+                        && ['soft','poll'].includes(root.name.text) && fixtureName(root.expression) === 'expect');
+                    let actual = target.arguments[0];
+                    if (fromFixture && ts.isPropertyAccessExpression(root) && root.name.text === 'poll') {
+                        const body = callback(actual);
+                        if (body && !ts.isBlock(body)) actual = body;
+                        else if (body?.statements.length === 1 && ts.isReturnStatement(body.statements[0]))
+                            actual = body.statements[0].expression;
+                    }
+                    if (fromFixture && !(constantValue(actual) && node.arguments.every(constantValue))) checked = true;
                 }
             }
         } else {

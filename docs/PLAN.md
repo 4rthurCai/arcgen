@@ -9,6 +9,10 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
+Inspect the omitted singleton BookStack scenario. Recover executable
+behavior within the existing author retry limit, preserve the common
+prompt prefix and verify the result on working and damaged archives.
+
 Replay the remaining BookStack keyboard-entry self-test on a working
 archive and a copy with its entry removed from the tab order. Confirm
 repair's stop reason with the original coverage manifest and check the

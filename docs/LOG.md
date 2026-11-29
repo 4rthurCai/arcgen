@@ -4177,3 +4177,41 @@ experiment starts at the final archived app, so the original repair's
 28 calls cannot all be counted as savings. No paid run or holdout was used.
 All 322 repository tests passed with Node 24 and Chromium. Both the
 keyboard and collection controls passed on the final shared parser.
+
+## 2026-11-29 - Recover a missing singleton test body
+
+The original writer returned an import and an end marker twice for the
+recently published page scenario. Its two calls used 43,344 input tokens
+(41,984 cached) and 1,933 output tokens including reasoning. The generic
+retry reported a malformed title. The assigned step's explicit pointer
+to the publishing requirement was present in YAML but absent from the
+rendered scenario text.
+
+Standalone assignments now include the IDs of requirements their steps
+reference outside their own unit. This added 66 characters across the
+BookStack first requests, zero for Keep and 145 across the six Lite
+packs. These are prompt character counts, not billed token estimates.
+
+When a direct single-scenario reply contains only this kind of stub, its
+existing reasoned retry can return the callback body. The compiler
+supplies the fixture import and quoted outer title. The retry carries
+the source step, its requirement references and its observable outcomes.
+Long clauses stay in the shared source. The common system prefix remains
+available for caching. Complete standalone replacements also work. The
+compiled callback must satisfy step, assertion, binding, TypeScript and
+Playwright listing checks. Literal-only comparisons no longer establish
+an observed outcome in the TypeScript draft check.
+
+The offline BookStack replay supplied 10 archived unit replies and one
+scripted replacement body. All 35 scenarios listed and passed, including
+publishing a new page, selecting it from the homepage and checking the
+saved body. The repair loop stopped with passed and zero model calls.
+Removing the saved body from the reader made the recovered test fail at
+that assertion. An empty second reply still left the scenario unlisted.
+The same candidate's Keep controls remained 33/33 on the working build
+and 32/33 on the damaged autosave snapshot. This measures local execution
+on frozen apps. Fresh author reliability, actual cost and same-release
+platform pass rates remain unmeasured.
+All 323 repository tests passed with Node 24 and Chromium. All 14 author
+unit tests also passed after tightening literal assertion checks, and
+the focused retry test passed with the first-request reference hint.

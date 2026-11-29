@@ -134,6 +134,52 @@ def module_text(response):
     return text
 
 
+class MissingCallback(Exception):
+    """A direct singleton reply contained only the fixture import or its end marker."""
+
+
+def empty_declaration(text, sid):
+    module = module_text(text)
+    return bool(re.fullmatch(r"\s*(?:import\s*\{[\w\s,]*\}\s*from\s*(['\"])"
+        r"\.\./harness/acceptance_fixture\.cjs\1\s*;?\s*)?(?://\s*end-test\s+" + re.escape(sid) + r"\s*)?", module))
+
+
+CALLBACK_IMPORTS = 'test, expect, expectExactText, expectTextToken, expectRecordSet, expectNamedRecordSet, expectAcrossReload'
+
+
+def referenced_requirements(step, tree):
+    refs = [m[1] for ref in step.get('references') or []
+        if (m := re.fullmatch(r'\\ref\[requirement\]\(([^)]+)\)', str(ref))) and m[1] in tree.nodes]
+    return list(dict.fromkeys(refs))
+
+
+def callback_assignment(scenario, tree):
+    step = {k.lower(): v for k, v in scenario['steps'][0].items()}
+    lines = [f"Write the executable body for {scenario['id']} ({scenario.get('name') or scenario['id']}).",
+        f"In scope: page, {CALLBACK_IMPORTS}. Use await test.step with source ID {step['id']}.",
+        "Perform the setup and actions, then assert the observable results. Define needed helpers inside the body."]
+    for clause in ('given', 'when', 'then'):
+        value = step[clause].strip()
+        if len(value) > 1000:
+            value = f"Use the full {clause.title()} clause of {step['id']} in the shared source."
+        lines.append(clause.title() + ': ' + value)
+    refs = referenced_requirements(step, tree)
+    if refs:
+        lines.append("Referenced requirements in the shared source: " + ', '.join(
+            f'{rid} ({tree.nodes[rid].name})' for rid in refs))
+    return '\n'.join(lines)
+
+
+def callback_module(scenario, text):
+    body = module_text(text)
+    if re.match(r'import\b', body):
+        return body  # A complete standalone replacement still receives the same checks.
+    sid = scenario['id']
+    title = json.dumps(sid + ' ' + (scenario.get('name') or 'scenario'), ensure_ascii=False)
+    return (f"import {{{CALLBACK_IMPORTS}}} from '../harness/acceptance_fixture.cjs';\n"
+        f"test({title}, async ({{page}}) => {{\n{body}\n}});\n// end-test {sid}")
+
+
 class ScopedRetry(Exception):
     def __init__(self, original, kept, pending, error):
         super().__init__(str(error))

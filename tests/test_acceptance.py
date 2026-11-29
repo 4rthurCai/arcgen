@@ -344,6 +344,47 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_missing_singleton_callback_reuses_second_attempt(self):
+        step = {'id': 'STEP', 'Given': 'The draft exists.', 'When': 'Open the draft.',
+            'Then': 'Its title is visible.', 'references': [r'\ref[requirement](SETUP)', r'\ref[image](shot)']}
+        scenario = {'id': 'FLOW', 'name': 'Read "saved" title', 'steps': [step]}
+        tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'App', '', None, children=['SETUP','READ']),
+            'SETUP': Requirement('SETUP', 'Create draft', 'Use the public form.', 'ROOT'),
+            'READ': Requirement('READ', 'Read', '', 'ROOT', scenarios=[scenario])})
+        stub = "import {test, expect} from '../harness/acceptance_fixture.cjs';\n// end-test FLOW"
+        body = "await test.step('STEP Then', async () => {await expect(page.getByRole('heading')).toBeVisible();});"
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, msg = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, msg)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            for answer, expected in [(body, 1), (acceptance_drafts.callback_module(scenario, body), 1), (stub, 0),
+                    ("await test.step('STEP Then', async () => {await expect(true).toBe(true);});", 0),
+                    ("await test.step('STEP Then', async () => {});", 0), (body.replace('page.getByRole', 'missing.getByRole'), 0)]:
+                calls = []
+                def respond(messages, label, **options):
+                    calls.append((messages, options['thinking']))
+                    return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=stub if len(calls)==1 else answer))
+                with self.subTest(answer=answer), patch.object(llm, '_complete', side_effect=respond):
+                    report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}))
+                    self.assertEqual(report['listed'], expected, report)
+                    self.assertEqual([thinking for _, thinking in calls], [False, True])
+                    first, retry = (messages for messages, _ in calls)
+                    self.assertIn('Referenced requirements: SETUP', first[1]['content'])
+                    self.assertTrue(retry[0]['content'].startswith(first[0]['content']))
+                    self.assertEqual(len(retry), 2)
+                    self.assertIn('SETUP (Create draft)', retry[1]['content'])
+                    self.assertIn(step['When'], retry[1]['content'])
+                    self.assertEqual(report['groups']['READ']['callback_retry'], 'FLOW')
+                    if not expected:
+                        self.assertEqual(report['unlisted'], ['FLOW'])
+                        self.assertFalse(acceptance.suite(out))
+
     def test_keyboard_entry_uses_real_tab_navigation_only_at_final_source_outcome(self):
         cases = {'NATIVE': '<button>Atlas</button>', 'LINK': '<a href="#">Atlas</a>',
                  'NEGATIVE': '<button tabindex="-1">Atlas</button>', 'DISABLED': '<button disabled tabindex="0">Atlas</button>'}
@@ -590,6 +631,7 @@ class UnitTest(unittest.TestCase):
         cases = {
             'soft': "await check.soft(page.getByRole('main')).not.toBeHidden();",
             'poll': "return check.poll(() => page.title()).toBe('Board');",
+            'reverse': "await check('Board').toBe(await page.title());",
             'helper': "await checkBoard(page);",
             'all': "await Promise.all([check(page.getByRole('main')).toBeVisible()]);",
             'comment': "/* await check(page).toHaveTitle('Board'); */",
@@ -598,6 +640,7 @@ class UnitTest(unittest.TestCase):
             'bare': "await check(page);",
             'returned': "return; await check(page).toHaveTitle('Board');",
             'conditional': "if (false) await check(page).toHaveTitle('Board');",
+            'constant_poll': "await check.poll(() => ({ready:true})).toEqual({ready:true});",
         }
         code = ("import {test, expect as check} from '../harness/acceptance_fixture.cjs';\n"
             "async function checkBoard(page) { await check(page.getByRole('main')).toBeVisible(); }\n"
@@ -612,7 +655,7 @@ class UnitTest(unittest.TestCase):
             parts = acceptance_drafts.split(out, code)
             self.assertIsNotNone(parts)
             self.assertEqual(acceptance._weak_drafts(code, {sid: 'STEP-'+sid for sid in [*cases, 'wrong']}, parts),
-                ['comment', 'unused', 'shadow', 'bare', 'returned', 'conditional', 'wrong'])
+                ['comment', 'unused', 'shadow', 'bare', 'returned', 'conditional', 'constant_poll', 'wrong'])
             row = "getByRole('row', {name: id, exact: true})"
             table = "page.getByRole('table', {name: 'History', exact: true})"
             present = f"await check({table}.{row}).toHaveCount(1);"
