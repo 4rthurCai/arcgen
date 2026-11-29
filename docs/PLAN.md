@@ -17,6 +17,11 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Verify whether the remaining archived PrestaShop failures distinguish
+record-specific descriptions and displayed field values from a region
+heading or a filter option. Keep filter behavior and user-supplied
+descriptions as controls and measure the complete independent suite.
+
 Measure repeated role/name index rows across regular test-writing
 requests. Preserve every source ID, parent, exact spelling, and
 assignment while reducing the common prefix. Verify the paired

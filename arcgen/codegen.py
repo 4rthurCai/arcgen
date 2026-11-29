@@ -191,13 +191,13 @@ How the graders run (these rules hold in every module)
   row. Everything the source lists for a page goes inside that page's region, not beside it. A control the
   source says a region exposes or offers, or that a step uses in it ("Click Oldest in Item list"), sits
   inside that region's element on every page that shows the region; mount a widget providing it inside too.
-- A message or text the source only describes (an over-limit alert, a minimum-length rule, a description of
-  a record) contains the description's own words in its case and order, with numbers as digits next to their
-  unit ("exceeds the limit", "at least 8 characters"), and a record's description names the record as written;
-  never wording taken from a real product or a screenshot instead.
+- For descriptive messages keep the source's words in order and case, with numbers beside their units
+  ("exceeds the limit", "at least 8 characters"). Use the supplied record description when available.
+  Otherwise write about the current record and name it. Reference copy belongs to the record shown.
 - A page or area the source names has a heading with exactly that name and case, even where a screenshot or the
   real product titles it otherwise; capitals in a screenshot come from CSS uppercase, never from the markup.
-  Labels the source gives values (Created, Updated) are shown as written; a status's name never replaces them.
+  Render stated values in each view's spelling even when the stored value or filter label differs.
+  Give a status its own visible value (Created, Updated).
 - A record's image has alt equal to the record's name. Without a page size in the source, a list shows all
   its records on one page (tests add records and still expect the seeded ones there); a pagination control
   the source names stays, disabled. Keep same-named actions unique within their specified scopes.

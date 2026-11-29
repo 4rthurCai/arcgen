@@ -4889,3 +4889,40 @@ BookStack application passed 35/35 and Keep passed 33/33 in Chromium.
 No paid generation or platform submission was run.
 All 20 source-copy tests, including its browser control, and all 21
 locator and acceptance coverage tests passed.
+
+## 2026-11-29 - Check the selected record's description and field spelling
+
+The 84/86 experimental PrestaShop copy still showed a near-duplicate
+of its parent category's reference description on the child page. The
+product details panel printed a stored material value with the filter's
+capitalization. The source describes the material in the details panel
+in lowercase and separately names the capitalized filter choice. The
+archived self-tests checked that the description was visible and used
+a case-insensitive material match. A third control applied the named
+filter and checked the resulting records and count.
+
+The shared builder guidance now uses supplied description text when
+available, identifies the current record when composing a description,
+and separates each view's field spelling from the stored value or
+filter label. The author instructions check the supplied text or stated
+subject within the description and retain the case of visible field
+values within a longer passage. These edits shortened the common
+author prompt by 12 characters and the free builder rules by 45.
+
+In a scripted replay through the ordinary test author, two units
+compiled and listed all 13 assigned scenarios on the first response.
+The three focused scenarios originally passed 3/3 on the archived
+copy. Checking the subject in the description and the detail value's
+case exposed both defects (1/3). Repair-tool changes to the category
+copy and then the displayed material brought the result to 2/3 and 3/3.
+The unmodified filter test passed at every stage. The full independent
+Chromium suite went from 84/86 to 86/86 with exactly those two gains.
+The package contains the general instructions. Both application edits
+were confined to disposable offline copies.
+
+The frozen BookStack suite passed 35/35, including a saved description
+that contains no book title. Replacing that description with the
+title caused the relevant reopen test to fail. The frozen Keep suite
+passed 33/33. All 22 acceptance coverage and prose
+contract tests passed. No model billing was incurred. The platform
+history still listed submission74 as its latest numbered submission.

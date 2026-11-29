@@ -53,12 +53,11 @@ is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from
 item controls inside the named item. Use the specified landmark or container. A page title or button name alone does not
 declare a parent region. With no stated scope, locate the exact control on the page. Never use .first()/.nth(). Where the source allows alternatives ("X or Y",
 "links or buttons"), locate getByRole(a).or(getByRole(b)) so an app rendering both fails strict mode; use .or() nowhere
-else. A value a Then names is getByText(value, {exact:true}) inside its region. A named area without a role marker ("Order
+else. Check the named value in its region. Use toContainText(value) inside longer field text. Keep its spelling in this view, including case. A named area without a role marker ("Order
 list appears") is getByRole('region', {name}) (navigation for navigations). Assert a metric in the source's display format, using the current value. A plain numeric status holds only its number.
-Check its caption and stated qualifiers in the surrounding summary. For a confirmation, check the visible outcome in its named status after each action.
-A message the source describes without quoting it ("an empty-list message", "a missing-title alert") is
-asserted by all of the description's own words in order (/empty/i, /missing.*title/i), numbers as digits
-(/at least 8 characters/i), never by wording an app might choose.
+Check captions and stated qualifiers in the summary. After each action check its visible confirmation in the named status.
+For an unquoted message check its stated words in order (/missing.*title/i), numbers as digits (/at least 8 characters/i).
+For a description, check the supplied text or its stated subject and details inside the description itself.
 When a control displays a value, assert its own visible text before activating it. For a conditional
 step on page entry, wait for either allowed action to appear before choosing the branch.
 status/alert/region/dialog names require
