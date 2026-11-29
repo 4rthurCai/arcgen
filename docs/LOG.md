@@ -4339,3 +4339,44 @@ The paired small-task submission stays at a68f312.
 All 327 repository tests passed with Node 24 and Chromium. A separate
 focused run also verified that mixed-in runtime imports reject the entire
 single-scenario module and a malformed typed draft is passed through.
+
+## 2026-11-29 - Nested actions on independently named records
+
+On the unchanged Stack Overflow submission 64 app, the published
+comment test passed, including checking the result after refresh. The
+agent's test also finished those actions and assertions. Its global
+collision check then rejected the upvote, edit and delete controls
+because the enclosing post offered controls with the same names.
+This finding appeared in 15 stored executions of the same scenario.
+The requirements explicitly give each comment its own named region and
+assign actions to those records.
+
+The acceptance fixture and browse tool now read the record naming
+pattern and the button/link declarations from the source. The nested
+control must have its declared role and case-sensitive name, and the
+record must show its identifying value. The parent and each participating
+record can each contribute only one control of that name. The shared
+generation instructions now retain per-record actions.
+
+On separate fresh databases, all 61 archived self-tests ran against the
+same built application with the previous and revised fixture. The count
+went from 38/61 to 39/61. Only publishing a question comment changed.
+The independently executed public suite passed 62/66, including that
+comment. In a disposable copy where the server acknowledged a comment
+without storing it, both the revised self-test and the public test failed.
+Independent browser cases also retained failures for an ambiguous parent
+click, extra copies on either owner, a missing identity, an undeclared
+action, a wrong role and a nested navigation duplicate.
+
+With archived author responses, the revised compiler's BookStack suite
+passed 35/35 on the working app and stopped repair before a model call.
+It caught the missing body on the damaged reader. Keep passed 33/33 on
+the reconstructed pre-repair build and failed the same autosave case on
+the submitted snapshot (32/33). Neither task, the Ctrip archive nor the
+six Lite sources activated the new record rule. There were no billable
+model calls. The paired submission candidate stays at a68f312. A fresh
+generation's platform score, repair turns and token savings remain unmeasured.
+
+All 328 repository tests passed with Node 24 and Chromium. The focused
+record-ownership regression passed independently after adding source
+controls for an unrelated action declaration and an unconfirmed template.

@@ -6,8 +6,8 @@ const {verifyOutcomes, textToken, expectRecordSet: assertRecordSet} = require('.
 const SCOPES = 'section,nav,header,footer,main,aside,form,article,li,tr,[role=region],[role=dialog],' +
   '[role=navigation],[role=banner],[role=row],[role=listitem]';
 
-async function sharedNames(page, declaredAreas = [], fragments = []) {
-  return page.evaluate(({scopes, declaredAreas, fragments}) => {
+async function sharedNames(page, {areas: declaredAreas = [], fragments = [], recordRegions = []} = {}) {
+  return page.evaluate(({scopes, declaredAreas, fragments, recordRegions}) => {
     const clean = text => (text || '').trim().replace(/\s+/g, ' ');
     const byScope = new Map();
     for (const element of document.querySelectorAll('a[href],button,[role=link],[role=button]')) {
@@ -117,19 +117,41 @@ async function sharedNames(page, declaredAreas = [], fragments = []) {
     // find both (full stackoverflow 3bf65834ce89: Profile navigation held Activity navigation, each with Reputation).
     const areas = 'nav[aria-label],[role=navigation][aria-label],section[aria-label],[role=region][aria-label],' +
       '[role=dialog][aria-label],form[aria-label]';
+    // Independently identifiable records can offer the same action as their parent.
+    // Require the source's naming pattern and the actual record value on screen.
+    function sourceRecordAction(owner, element) {
+      if (!recordRegions.length || !owner.matches('section:not([role]),[role=region]')) return false;
+      const label = clean(owner.getAttribute('aria-label'));
+      const role = element.getAttribute('role') || (element.tagName === 'BUTTON' ? 'button' : 'link');
+      const name = clean(element.getAttribute('aria-label') || element.textContent);
+      return recordRegions.some(([prefix, suffix, actions]) => {
+        if (!label.startsWith(prefix) || !label.endsWith(suffix)) return false;
+        const identity = label.slice(prefix.length, label.length - suffix.length);
+        return identity && actions.some(([r, n]) => r === role && n === name)
+          && owner.innerText?.split('\n').some(line => clean(line) === identity);
+      });
+    }
     for (const area of document.querySelectorAll(areas)) {
       if (!area.getClientRects().length) continue;
-      const direct = new Set(), nested = new Set();
+      const ownersByName = new Map();
       for (const element of area.querySelectorAll('a[href],button,[role=link],[role=button]')) {
         if (!element.getClientRects().length) continue;
         const name = clean(element.getAttribute('aria-label') || element.textContent).toLowerCase();
-        if (name) (element.parentElement.closest(areas) === area ? direct : nested).add(name);
+        if (!name) continue;
+        const owner = element.parentElement.closest(areas);
+        const owners = ownersByName.get(name) || new Map();
+        // Keep the one eligible control, or null when the owner has duplicate controls.
+        owners.set(owner, owners.has(owner) ? null : element);
+        ownersByName.set(name, owners);
       }
-      direct.forEach(name => { if (nested.has(name))
-        found.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`); });
+      for (const [name, owners] of ownersByName) {
+        if (!owners.has(area) || owners.size === 1) continue;
+        if ([...owners].every(([owner, el]) => el && (owner === area || sourceRecordAction(owner, el)))) continue;
+        found.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`);
+      }
     }
     return [...new Set(found)];
-  }, {scopes: SCOPES, declaredAreas, fragments});
+  }, {scopes: SCOPES, declaredAreas, fragments, recordRegions});
 }
 
 const ACTIONS = ['click', 'dblclick', 'tap', 'hover', 'fill', 'type', 'pressSequentially', 'press', 'check',
@@ -438,7 +460,7 @@ const test = base.extend({
     watchActions(page);
     page[BEFORE_ACTION] = async () => {
       await observeScopes(page, verified);
-      const names = await sharedNames(page, bindings.areas, bindings.fragments).catch(() => []);
+      const names = await sharedNames(page, bindings).catch(() => []);
       const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
       for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
     };
@@ -464,7 +486,7 @@ const test = base.extend({
       body:JSON.stringify([...verified].sort())});
     let crash = '';
     if (info.status === 'passed' && !page.isClosed()) {
-      const final = await sharedNames(page, bindings.areas, bindings.fragments).catch(() => []);
+      const final = await sharedNames(page, bindings).catch(() => []);
       const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
         .map(([name, path]) => `${name} (on ${path})`)];
       if (shared.length) throw new Error('Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +

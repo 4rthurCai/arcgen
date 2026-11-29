@@ -128,6 +128,25 @@ def shared_items(tree) -> list[dict]:
         if pair["role"] in ITEM_ROLES and re.fullmatch(r"\{[^{}]+\}", pair["name"])]
 
 
+def record_region_actions(tree):
+    """Declared actions in requirements that identify each record by a region name template."""
+    texts = [node.text.split('Seed prerequisites')[0] for node in tree.nodes.values()]
+    pairs = [PAIR.findall(text) for text in texts]
+    templates = {name for declarations in pairs for name, role in declarations if role.lower() == 'region'}
+    records = []
+    for name in sorted(templates):
+        parts = re.split(r'<[\w -]+>|\{[\w -]+\}', name)
+        if len(parts) != 2 or not any(part.strip() for part in parts):
+            continue
+        declaration = re.compile(r'\b(?:each|every) [\w-]+ is a region named\s+["“]?' + re.escape(name)
+                                 + r'(?=["”,.;:\n]|$)', re.I)
+        actions = {(role.lower(), label) for text, declarations in zip(texts, pairs) if declaration.search(text)
+                   for label, role in declarations if role.lower() in {'button', 'link'}}
+        if actions:
+            records.append([*parts, sorted(actions)])
+    return records
+
+
 def repeated_text_fragments(tree):
     """A source can name every occurrence of the same matched text inside a record."""
     patterns = set()

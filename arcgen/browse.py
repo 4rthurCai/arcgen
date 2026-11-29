@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import shutil
 
-from arcgen import checks, clock
+from arcgen import checks, clock, contract
 
 MAX_STEPS = 30
 SNAPSHOT_CHARS = 6000
@@ -89,7 +89,7 @@ def run(output: Path, tree, steps: list[dict]) -> str:
         if not server.start():
             return "The built server did not start:\n" + server.log_tail(2500)
         incoming.write_text(json.dumps({"url": server.url, "steps": steps, "result": str(outgoing),
-            "clock": stated["start"] if stated else None}), encoding="utf-8")
+            "clock": stated["start"] if stated else None, "recordRegions": contract.record_region_actions(tree)}), encoding="utf-8")
         outgoing.unlink(missing_ok=True)
         code, text = checks.run(["node", str(harness / "browse.cjs"), str(incoming)], output, timeout=TIMEOUT,
             env={"PLAYWRIGHT_BROWSERS_PATH": str(harness / "browsers")})

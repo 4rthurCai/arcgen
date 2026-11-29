@@ -84,8 +84,10 @@ it is listed or run, under the lock every shell command takes; raw Playwright re
 `acceptance.persist` writes all of them after the session. It gets failures grouped by error with the page at failure.
 Every passing own test also fails when its final page, or any page it acted on (checked before every locator
 action), has a link and a button sharing a name in one section, a field label equal to a container aria-label,
-two items in one collection with matching role, accessible label and visible text, two regions with one name in one container, or a named area and a named part of it each holding a control with one name (fixture strict-mode guard);
-actions and assertions time out after 3 s, and one full suite run may take 15 min.
+two items in one collection with matching role, accessible label and visible text, two regions with one name in one
+container, or a named area and a named part of it each holding a control with one name. The last check permits
+a single declared action per source-named record when its identifying value is visible. Ambiguous locator actions
+still fail in Playwright. Actions and assertions time out after 3 s, and one full suite run may take 15 min.
 A write reports esbuild parse errors at once; a full run that fails to build, start or execute its test runner
 is not counted as a stall, nor is a run the auto_test hook started, and three stalled runs do not end the repair
 while starter files are unwritten. A completed full run more than two tests below the best tested version restores that

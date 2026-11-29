@@ -203,8 +203,8 @@ How the graders run (these rules hold in every module)
   Labels the source gives values (Created, Updated) are shown as written; a status's name never replaces them.
 - A record's image has alt equal to the record's name. Without a page size in the source, a list shows all
   its records on one page (tests add records and still expect the seeded ones there); a pagination control
-  the source names stays, disabled. A named navigation, region or dialog never holds a named part repeating
-  one of its own control names.
+  the source names stays, disabled. Keep same-named actions unique within their specified scopes.
+  Preserve actions the source assigns to individual named records.
 - "Hidden" or "not shown" means not rendered, never CSS-hidden. Leave out optional extra dialogs ("if a
   confirmation is offered") unless a scenario needs one; a confirmation appears before its action applies.
 - A rejected action changes nothing and creates no session. Every route works when opened directly and

@@ -785,7 +785,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
     binding_file = output / '.arcgen/harness/source-bindings.json'
     binding_file.write_text(json.dumps({'scopes': source_copy.browser_bindings(catalog), 'areas': areas,
                                         'states': contract.state_values(tree), 'fragments': contract.repeated_text_fragments(tree),
-                                        'scenarios': scenario_checks.from_tree(tree)}))
+                                        'recordRegions': contract.record_region_actions(tree), 'scenarios': scenario_checks.from_tree(tree)}))
     with checks.Server(output, f'acceptance-{serial}') as server:
         if not server.start(timeout=max(1,min(30,deadline-time.monotonic()))):
             return {'passed': 0, 'tests': {}, 'server_error': server.log_tail()}

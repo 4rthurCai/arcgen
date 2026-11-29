@@ -76,7 +76,7 @@ async function run() {
       }
     }
     const snapshot = await page.locator('body').ariaSnapshot({timeout: STEP_MS}).catch(e => `(no snapshot: ${e.message})`);
-    const shared = await sharedNames(page).catch(() => []);
+    const shared = await sharedNames(page, {recordRegions: input.recordRegions}).catch(() => []);
     fs.writeFileSync(input.result, JSON.stringify({results, url: page.url(), snapshot, shared,
       requests: requests(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {

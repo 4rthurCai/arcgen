@@ -1027,6 +1027,59 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
 
 
 class AcceptanceFixtureTest(unittest.TestCase):
+    def test_repeated_actions_on_source_named_records(self):
+        description = ('Each revision is a region named Revision <code>. Within "Revision <code>"(role=region) '
+                       'use "Inspect"(role=button).')
+        tree = Tree('R', {'R': Requirement('R', 'History', description, None),
+                          'S': Requirement('S', 'Settings', 'Use "Archive"(role=button).', 'R')})
+        records = contract.record_region_actions(tree)
+        self.assertEqual(records, [['Revision ', '', [('button', 'Inspect')]]])
+        plain = Tree('R', {'R': Requirement('R', 'History', description.split('. ', 1)[1], None)})
+        self.assertEqual(contract.record_region_actions(plain), [])
+        spec = """import {test} from '../harness/acceptance_fixture.cjs';
+const button = '<button>Inspect</button>';
+async function show(page, child, action = button) {
+  await page.setContent('<section aria-label="Document">' + action + child + '</section>');
+}
+function revision(value, action = button, body = value) {
+  return '<section aria-label="Revision ' + value + '"><p>' + body + '</p>' + action + '</section>';
+}
+test('scoped records', async ({page}) => {
+  await show(page, revision('A12') + revision('B24'));
+  await page.getByRole('region', {name:'Revision B24', exact:true}).getByRole('button', {name:'Inspect'}).click();
+});
+test('ambiguous parent click', async ({page}) => {
+  await show(page, revision('A12'));
+  await page.getByRole('region', {name:'Document'}).getByRole('button', {name:'Inspect'}).click();
+});
+test('duplicate inside record', async ({page}) => { await show(page, revision('A12', button + button)); });
+test('duplicate on parent', async ({page}) => { await show(page, revision('A12'), button + button); });
+test('missing identity', async ({page}) => { await show(page, revision('A12', button, 'B24')); });
+test('unexpected role', async ({page}) => { await show(page, revision('A12', '<a href="/">Inspect</a>')); });
+test('unrelated action', async ({page}) => {
+  const extra = '<button>Archive</button>'; await show(page, revision('A12', extra), extra);
+});
+test('nested navigation', async ({page}) => { await show(page, '<nav aria-label="Menu">' + button + '</nav>'); });"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            bindings = out / '.arcgen/harness/bindings.json'
+            bindings.write_text(json.dumps({'recordRegions': records}))
+            with acceptance.on_disk(out, {'records.spec.ts': spec}):
+                result = acceptance._report(out, 'records', [], SimpleNamespace(log_tail=lambda: ''),
+                    {'ARC_SOURCE_BINDINGS': str(bindings)}, time.monotonic() + 70)
+            self.assertEqual((result['passed'], result['total']), (1, 8), result)
+            self.assertTrue(result['tests']['scoped records']['passed'])
+            for name, case in result['tests'].items():
+                if not case['passed']:
+                    expected = 'strict mode violation' if name == 'ambiguous parent click' else 'a named part of it'
+                    self.assertIn(expected, result['errors'][case['error']])
+
     def test_named_records_distinguish_accessible_names_from_body_text(self):
         spec = """import {test,expectNamedRecordSet,expectRecordSet} from '../harness/acceptance_fixture.cjs';
 test.beforeEach(async ({page}) => {

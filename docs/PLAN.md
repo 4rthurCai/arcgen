@@ -17,6 +17,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Check whether nested actions with the same name belong to independent
+source-named records. Replay the Stack comment flow and retain strict
+failures for ambiguous clicks, duplicate actions and nested menus.
+
 Check the Stack Overflow writer's rejected Playwright type annotations.
 Preserve type checking on recovered tests and the fixture-only runtime
 import rule. Measure requests and executed cases on offline controls.
