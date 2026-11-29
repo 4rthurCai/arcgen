@@ -4720,3 +4720,38 @@ The shipped version only adjusts comparisons previously cut off.
 All 68 agent and turn tests passed. The round used zero paid model calls.
 Actual model repair turns, token usage and fresh platform scores remain
 unmeasured. The paired small-task candidate remains a68f312.
+
+## 2026-11-29 - Search the saved evidence the repair agent requested
+
+The Keep repair session searched for two scenario IDs in the report
+named by its test run. Both searches returned empty because the search
+tool only enumerated app source. Ctrip and Stack also supplied a report
+filename as a path argument, which the tool rejected. The previous shell
+denial directed the agent back to paging through reports by line number.
+
+An explicit numeric spill filename or spill glob now searches the
+existing readable files, newest first. Results include a short excerpt
+at the match and its line in read_file. Wrapped long lines and absolute
+paths share the same coordinates. One call returns at most twelve hits.
+A miss distinguishes a missing file from a search with no matching
+text. Regular app searches retain their original scope. Both path and
+glob can specify the search location. The shell reply points to the
+existing scenario reader or the evidence search. The serialized search
+tool definition grew by four characters.
+
+Replayed the exact 27 report queries from six archived regular tasks.
+For each call the replay exposed files only up to the highest saved
+report number already referenced in the trace. Previously all 27 yielded
+empty results or an argument error. Twenty-four now found the requested
+text. The three other queries had no match in the available files.
+Every hit opened to matching text at the returned position. Both Keep
+queries returned useful results (at most 277 characters each), and
+direct scenario reads returned the full errors for both IDs requested by
+the first call. The longest response across tasks was 2,698 characters.
+BookStack had no such search. These counts measure recovered lookups.
+A fresh generation is needed to measure repair turns, cost or passes.
+
+All 69 agent/turn, 15 hook and five shell regression tests passed. No
+paid calls were made. The refreshed platform history still showed
+submission74 as the latest numbered submission. The paired small-task
+candidate remains a68f312.

@@ -262,6 +262,26 @@ class ToolsTest(unittest.TestCase):
         self.assertIn('A.tsx:1', self.state.search('api(', 'frontend/**/*.{ts,tsx}'))  # unbalanced: literal
         self.assertEqual(self.state.search('api', '*.{css,json}'), '')
 
+    def test_explicit_spill_search_points_into_the_readable_report(self):
+        body = 'header\n' + 'x' * 999 + 'needle across boundary\n' + 'y' * 1200 + 'needle here'
+        path = self.state.write_spill(body)
+        relative = self.state.dispatch('search', {'pattern': 'needle', 'glob': path})
+        absolute = str(self.out.resolve() / path)
+        self.assertEqual(self.state.dispatch('search', {'pattern': 'needle', 'path': absolute}), relative)
+        self.assertIn(f'{path}:2:', relative)
+        self.assertIn(f'{path}:5:', relative)
+        self.assertIn('needle here', self.state.read_file(absolute, offset=4, limit=1))
+        self.assertEqual(self.state.search('needle'), '')
+        self.assertNotIn('original', self.state.search('original', '.arcgen/**/*'))
+        many = self.state.write_spill('needle\n' * 50)
+        result = self.state.dispatch('search', {'pattern': 'needle', 'glob': '.arcgen/agent/spill/*.txt'})
+        self.assertTrue(result.startswith(many + ':1:'))
+        self.assertIn('No matching lines in 2', self.state.search('absent', '.arcgen/agent/spill/*.txt'))
+        self.assertIn('No saved files', self.state.search('needle', '.arcgen/agent/spill/099.txt'))
+        self.assertEqual(result.count('needle'), 12)
+        self.assertIn('Narrow', result)
+        self.assertLess(len(result), 4000)
+
     def test_writes_report_typecheck_while_the_build_is_broken(self):
         self.assertNotIn('Typecheck', self.state.write_file('frontend/src/pages/A.tsx','x'))  # build was fine
         self.state.latest = {**result(), 'build_error':'tsc failed'}

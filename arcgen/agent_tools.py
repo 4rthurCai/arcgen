@@ -12,7 +12,7 @@ from arcgen import spec as specs
 
 PARAMS = {
     'read_file': ('0-based offset, default 400 lines. Spills wrap at 1000 chars. Report scenario: exact ID/title.', {'path':'string', 'offset':'integer', 'limit':'integer', 'scenario':'string'}, ['path']),
-    'search': ('Regex search readable source/test files; glob defaults to **/*.', {'pattern':'string', 'glob':'string'}, ['pattern']),
+    'search': ('Regex search app files or named spills.', {'pattern':'string', 'glob':'string', 'path':'string'}, ['pattern']),
     'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
     'run_tests': ('Run UI tests on a fresh database. Omit grep for a full checkpoint. Repeated full requests reuse the last complete result for unchanged code; fresh=true reruns it to investigate flaky behavior.', {'grep':'string', 'fresh':'boolean'}, []),
@@ -41,6 +41,8 @@ def _braces(glob):
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
 DIGEST_CHARS = 20000
 SNAPSHOT_GROUPS, SNAPSHOT_CHARS = 6, 1500
+SPILL_DIR = '.arcgen/agent/spill'
+SPILL_LINE = 1000
 
 
 def _error_preview(error):
@@ -266,12 +268,12 @@ class Tools:
         if content is None:
             return f'{path}: binary file'
         if scenario is not None:
-            if not target.is_relative_to(self.output / '.arcgen/agent/spill'):
+            if not target.is_relative_to(self.output / SPILL_DIR):
                 raise ValueError('Use scenario with a saved test evidence path.')
             content = _scenario_evidence(content, scenario)
         lines = content.splitlines()
-        if scenario is not None or path.startswith('.arcgen/agent/spill/'):
-            lines = [line[i:i+1000] for line in lines for i in range(0,max(1,len(line)),1000)]
+        if target.is_relative_to(self.output / SPILL_DIR):
+            lines = [line[i:i+SPILL_LINE] for line in lines for i in range(0,max(1,len(line)),SPILL_LINE)]
         start = max(0, offset)
         stop = min(len(lines), start + min(800, limit))
         page = [f'{i+1}: {lines[i]}' for i in range(start, stop)]
@@ -288,12 +290,45 @@ class Tools:
             size += len(line) + 1
         return '\n'.join(page)
 
-    def search(self, pattern, glob='**/*'):
+    def _search_spills(self, regex, globs):
+        directory = self.output / SPILL_DIR
+        matches, searched = [], 0
+        for target in sorted(directory.glob('*.txt'), key=lambda p: (len(p.stem), p.stem), reverse=True):
+            relative = target.relative_to(self.output).as_posix()
+            if not target.stem.isdecimal() or not any(fnmatch.fnmatchcase(relative, g) for g in globs):
+                continue
+            if target.is_symlink() or not target.is_file():
+                continue
+            searched += 1
+            line_number = 1
+            for line in self.path(relative).read_text(encoding='utf-8').splitlines():
+                match = regex.search(line)
+                if match:
+                    if len(matches) == 12:
+                        return '\n'.join([*matches, 'More matches. Narrow the file glob or expression.'])
+                    start = max(0, match.start() - 40)
+                    excerpt = line[start:start + 180]
+                    location = line_number + min(match.start(), max(0, len(line) - 1)) // SPILL_LINE
+                    matches.append(f'{relative}:{location}: ' + ('...' if start else '') + excerpt
+                                   + ('...' if start + len(excerpt) < len(line) else ''))
+                line_number += max(1, (len(line) + SPILL_LINE - 1) // SPILL_LINE)
+        if not searched:
+            return 'No saved files match this glob. Use the evidence path from the test result.'
+        return '\n'.join(matches) or f'No matching lines in {searched} saved file(s). For one test use read_file(path, scenario=ID).'
+
+    def search(self, pattern, glob='**/*', path=None):
+        if path is not None:
+            if glob != '**/*' and glob != path:
+                raise ValueError('Use one search path or glob.')
+            glob = path
+        glob = glob.removeprefix(f'{self.output}/')
         try:
             regex = re.compile(pattern)
         except re.error:  # e.g. an unbalanced `api\\(`; search the text literally instead
             regex = re.compile(re.escape(pattern))
         globs, matches = _braces(glob), []
+        if glob.startswith(SPILL_DIR + '/'):
+            return self._search_spills(regex, globs)
         for relative, path in self._app_files():
             if not any(fnmatch.fnmatch(relative, g) for g in globs):
                 continue

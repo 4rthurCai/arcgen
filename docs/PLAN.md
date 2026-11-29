@@ -17,6 +17,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Replay the repair agent's unsuccessful searches for saved test evidence
+on regular tasks. Check result sizes, source-file behavior, and whether a
+matching line opens at the same position through the file reader.
+
 Replay the two outstanding railway rows through the current acceptance
 fixture and independent controls. Check which expected and actual values
 reach the repair agent when a long locator fills its error summary.
