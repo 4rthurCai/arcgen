@@ -1,5 +1,4 @@
-// A strict visible assertion on a named subset already requires one match. Apply the
-// source's separate upper bound to the unfiltered collection in the preceding assertion.
+// Correct record assertions only when their scope, roles and exact identity agree with the source.
 module.exports = function normalize(ts, file, sources, {fixtureName, declaration}) {
     function constant(node) {
         const decl = node && declaration(node);
@@ -52,7 +51,19 @@ module.exports = function normalize(ts, file, sources, {fixtureName, declaration
         return {scope, name, roles: [role]};
     }
     const edits = [];
-    function check(block, source) {
+    function checkKeyboard(block, source) {
+        if (block.statements.length < 2) return;
+        const call = awaited(block.statements.at(-1)), previous = awaited(block.statements.at(-2));
+        const check = assertion(call, 'toHaveAttribute'), visible = assertion(previous, 'toBeVisible');
+        if (!check || !visible || previous.arguments.length || call.arguments.length !== 1
+                || literal(call.arguments[0])?.toLowerCase() !== 'tabindex') return;
+        const target = check.arguments[0];
+        if (!ts.isIdentifier(target) || declaration(target) !== declaration(visible.arguments[0])) return;
+        const entry = members(constant(target), source, true);
+        if (!entry || !entry.roles.every(role => role === 'button' || role === 'link')) return;
+        edits.push([call.expression.name.getStart(file), call.end, 'toBeTabReachable()']);
+    }
+    function checkLimit(block, source) {
         for (let i = 1; i < block.statements.length; i++) {
             const count = awaited(block.statements[i - 1]), visible = awaited(block.statements[i]);
             const broad = assertion(count, 'toHaveCount'), specific = assertion(visible, 'toBeVisible');
@@ -71,19 +82,21 @@ module.exports = function normalize(ts, file, sources, {fixtureName, declaration
     for (const statement of file.statements) {
         const test = ts.isExpressionStatement(statement) && statement.expression;
         if (!test || !ts.isCallExpression(test) || fixtureName(test.expression) !== 'test') continue;
-        const steps = sources[literal(test.arguments[0])?.split(/\s/, 1)[0]];
+        const id = literal(test.arguments[0])?.split(/\s/, 1)[0];
+        const counts = sources.counts[id], tab = sources.tab[id];
         const run = test.arguments[1];
-        if (!steps || !run || !ts.isArrowFunction(run) || !ts.isBlock(run.body)) continue;
+        if ((!counts && !tab) || !run || !ts.isArrowFunction(run) || !ts.isBlock(run.body)) continue;
         for (const statement of run.body.statements) {
             const call = awaited(statement);
             if (!method(call, 'step') || fixtureName(call.expression.expression) !== 'test') continue;
             const title = literal(call.arguments[0])?.match(/^(\S+)\s+Then\b/i);
             const callback = call.arguments[1];
-            if (title && steps[title[1]] && callback && ts.isArrowFunction(callback) && ts.isBlock(callback.body))
-                check(callback.body, steps[title[1]]);
+            if (!title || !callback || !ts.isArrowFunction(callback) || !ts.isBlock(callback.body)) continue;
+            if (counts?.[title[1]]) checkLimit(callback.body, counts[title[1]]);
+            if (tab?.[title[1]] && statement === run.body.statements.at(-1)) checkKeyboard(callback.body, tab[title[1]]);
         }
     }
     let text = file.text;
-    for (const [start, end, replacement] of edits.reverse()) text = text.slice(0, start) + replacement + text.slice(end);
+    for (const [start, end, replacement] of edits.sort((a, b) => b[0] - a[0])) text = text.slice(0, start) + replacement + text.slice(end);
     return text;
 };

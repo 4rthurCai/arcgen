@@ -344,6 +344,54 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_keyboard_entry_uses_real_tab_navigation_only_at_final_source_outcome(self):
+        cases = {'NATIVE': '<button>Atlas</button>', 'LINK': '<a href="#">Atlas</a>',
+                 'NEGATIVE': '<button tabindex="-1">Atlas</button>', 'DISABLED': '<button disabled tabindex="0">Atlas</button>'}
+        scenarios = [{'id': sid, 'steps': [{'id': 'END', 'Given': 'The project Atlas exists.',
+            'Then': 'The opening entry is keyboard-accessible.'}]} for sid in cases]
+        node = Requirement('R', 'Picker', 'The "Projects"(role=region) shows each "{title}"(role=button) '
+            'as a keyboard-accessible entry.', None, scenarios=scenarios)
+        keyboard = acceptance_drafts.keyboard_records(node)
+        self.assertEqual(set(keyboard), set(cases))
+        def body(sid, control):
+            html = '<button>Earlier</button><section aria-label="Projects">' + control + '</section>'
+            role = 'link' if sid == 'LINK' else 'button'
+            return f"""test('{sid}', async ({{page}}) => {{
+              await page.setContent({json.dumps(html)});
+              await test.step('END Then', async () => {{
+                const area = page.getByRole('region', {{name:'Projects',exact:true}});
+                const action = area.getByRole('{role}', {{name:'Atlas',exact:true}});
+                await expect(action).toBeVisible();
+                await expect(action).toHaveAttribute('tabindex');
+              }});
+            }});\n"""
+        original = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n" + ''.join(
+            body(sid, control) for sid, control in cases.items())
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, msg = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, msg)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            normalize = lambda text: acceptance_drafts.normalize_records(out, text, {}, keyboard)
+            checked = normalize(original)
+            self.assertEqual(checked.count('toBeTabReachable()'), len(cases))
+            for other in (original.replace('END Then', 'END Given'), original.replace("name:'Atlas'", "name:'Other'"),
+                    original.replace("'tabindex');", "'tabindex', '0');"), original.replace('.toHaveAttribute', '.not.toHaveAttribute'),
+                    original.replace("'tabindex');", "'tabindex'); await action.click();")):
+                self.assertEqual(normalize(other), other)
+            with acceptance.on_disk(out, {'keyboard.spec.ts': checked}):
+                result = acceptance._report(out, 'tab', [], SimpleNamespace(log_tail=lambda: ''), {}, time.monotonic() + 60)
+            self.assertEqual(set(result['tests']), set(cases), result)
+            self.assertEqual({sid for sid, row in result['tests'].items() if row['passed']}, {'NATIVE','LINK'}, result)
+            for sid in ('NEGATIVE', 'DISABLED'):
+                self.assertIn('Tab navigation did not reach', result['errors'][result['tests'][sid]['error']])
+
     def test_collection_limit_and_named_member_are_independent(self):
         then = 'Activity shows exactly one record for the selected project and at most 3 records overall.'
         cases = {'VALID': ['North', 'South'], 'DUPLICATE': ['North', 'North'],
@@ -384,7 +432,7 @@ class UnitTest(unittest.TestCase):
                     (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
-            normalize = lambda text: acceptance_drafts.normalize_collection_counts(out, text, limits)
+            normalize = lambda text: acceptance_drafts.normalize_records(out, text, limits)
             original = head + ''.join(body(sid, names) for sid, names in cases.items())
             corrected = normalize(original)
             self.assertEqual(corrected.count('toBeLessThanOrEqual(3)'), len(cases))

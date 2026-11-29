@@ -9,6 +9,11 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
+Replay the remaining BookStack keyboard-entry self-test on a working
+archive and a copy with its entry removed from the tab order. Confirm
+repair's stop reason with the original coverage manifest and check the
+same fixture on both Keep snapshots without a paid run.
+
 Check whether the author's collection count measures one record or every
 record. Replay the BookStack archive and check duplicates, unrelated
 records, missing identities, and late-loading over-capacity collections.

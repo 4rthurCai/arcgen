@@ -329,6 +329,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         f'{cid} {p.get("role", "text")} {json.dumps(p["name"], ensure_ascii=False)} {p.get("scope", "")}'.rstrip()
         for cid, p in entries.items())
 
+    # An explicit attribute requirement or a composite keyboard protocol takes precedence.
+    keyboard = {} if re.search(r'tabindex|roving|arrow keys?|aria-activedescendant', source, re.I) else {
+        sid: steps for node in tree.nodes.values() for sid, steps in acceptance_drafts.keyboard_records(node).items()}
+
     def one(unit, draft_steps, assigned=None, binding_hint='', part_number=None):
         group, node_ids = unit
         nodes = [tree.nodes[rid] for rid in node_ids]
@@ -401,7 +405,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             if app_install is not None:
                 app_install.result()  # test bodies need the app's TypeScript installation
             text = acceptance_drafts.normalize_multiline(output, text, multiline)
-            text = acceptance_drafts.normalize_collection_counts(output, text, limits)
+            text = acceptance_drafts.normalize_records(output, text, limits, keyboard)
             if sequential and '.or(' in text:
                 actions = (test_parts(text) or {}).get('unionActions', {})
                 mixed = [sid for sid, steps in sequential.items() if steps.intersection(actions.get(sid, []))]

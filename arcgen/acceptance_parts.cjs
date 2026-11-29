@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const ts = require(require.resolve('typescript', {paths: [process.cwd()]}));
 const input = fs.readFileSync(0, 'utf8');
-const normalizers = {'--multiline': './multiline_draft.cjs', '--collection-count': './collection_count_draft.cjs'};
+const normalizers = {'--multiline': './multiline_draft.cjs', '--record': './record_draft.cjs'};
 const normalizer = normalizers[process.argv[2]];
 const draft = normalizer ? JSON.parse(input) : null;
 const text = draft ? draft.text : input;

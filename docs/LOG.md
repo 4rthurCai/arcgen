@@ -4151,3 +4151,29 @@ or the 181 scenarios in the six locally installed Lite packs. This round
 used no paid model calls and has no new platform measurement.
 All 321 repository tests passed. The final focused Chromium control also
 passed after adding the late-loading list and reversed source wording.
+
+## 2026-11-29 - Check keyboard access to an ordinary record action
+
+The BookStack suite's final failing assertion checked only for the
+presence of tabindex. It failed on the native book button. In an isolated
+copy, giving the same button tabindex="-1" made that assertion pass even
+though the button disappeared from the keyboard tab order.
+
+The compiler recognizes a final positive source outcome for a named,
+keyboard-accessible record action in a single collection. If the author
+checks that exact action's visibility and then requires a bare tabindex,
+the compiled assertion uses real Tab presses. An explicit attribute or
+specified arrow-key protocol in the source preserves the authored check.
+The same two archived author replies produced nine listed tests in two
+scripted calls. The complete archived suite then passed 34/34. The
+negative copy failed at the keyboard assertion. The full Keep archive
+pair again scored 33/33 before the regressive edit and 32/33 after it.
+
+Using the original coverage manifest, repair stopped on the tested
+BookStack snapshot with zero calls and reported coverage_incomplete.
+The archived author omitted SCN-REQ-9.1-01 (open a recently published
+page). The platform result for this particular app was 35/35. This
+experiment starts at the final archived app, so the original repair's
+28 calls cannot all be counted as savings. No paid run or holdout was used.
+All 322 repository tests passed with Node 24 and Chromium. Both the
+keyboard and collection controls passed on the final shared parser.

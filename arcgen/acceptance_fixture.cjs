@@ -265,7 +265,35 @@ function wrapExpect(target, soft = false) {
     },
   });
 }
-const fixtureExpect = wrapExpect(expect);
+// Only a final record assertion is compiled to this probe. Real Tab presses leave focus
+// on the target and include positive tab order, shadow roots, inert and disabled controls.
+const fixtureExpect = wrapExpect(expect.extend({
+  async toBeTabReachable(locator) {
+    const deadline = Date.now() + 3000;
+    const visited = await locator.evaluateHandle(() => new WeakSet(), undefined, {timeout:3000});
+    let pass = false;
+    try {
+      while (Date.now() < deadline) {
+        await locator.page().keyboard.press('Tab');
+        const state = await locator.evaluate((el, seen) => {
+          let active = el.ownerDocument.activeElement;
+          while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+          if (active === el && el.ownerDocument.hasFocus()) return 'reached';
+          // While tabbing through a frame its containing document sees only the frame.
+          if (!active || active.matches('iframe,frame') || !el.ownerDocument.hasFocus()) return 'moving';
+          if (seen.has(active)) return 'cycle';
+          seen.add(active);
+          return 'moving';
+        }, visited, {timeout:Math.max(1, deadline - Date.now())});
+        if (state === 'reached') { pass = true; break; }
+        if (state === 'cycle') break;
+      }
+    } finally {
+      await visited.dispose();
+    }
+    return {pass, message: () => pass ? 'Tab reached ' + locator : 'Tab navigation did not reach ' + locator};
+  }
+}));
 
 // Poll until the *visible container's raw DOM text* has the required form. A child span or a CSS gap alone
 // does not establish a word boundary in its containing cell.

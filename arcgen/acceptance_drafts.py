@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from arcgen import checks, seeds
+from arcgen import checks, contract, seeds
 
 
 def multiline_sources(scenarios):
@@ -61,11 +61,37 @@ def collection_limits(scenarios):
     return result
 
 
-def normalize_collection_counts(output, text, limits):
-    if ('toHaveCount' not in text or not any(sid in text for sid in limits)
-            or not (output / 'node_modules/typescript').is_dir()):
+def keyboard_records(node):
+    """Only ordinary record actions in one named collection, with no prescribed markup or key sequence."""
+    text = node.text
+    if not re.search(r'keyboard[- ](?:accessible|focusable|reachable)', text, re.I):
+        return {}
+    pairs = contract.PAIR.findall(text)
+    scopes = {name for name, role in pairs if role in {'region', 'list', 'group', 'table'}}
+    if len(scopes) != 1 or not any(role in {'button', 'link'} and re.search(r'<[^<>]+>|\{[^{}]+\}', name)
+            for name, role in pairs):
+        return {}
+    scope = scopes.pop()
+    result = {}
+    for scenario in node.scenarios:
+        steps = scenario.get('steps') or []
+        if not steps:
+            continue
+        last = {k.lower(): str(v) for k, v in steps[-1].items()}
+        then = last.get('then', '')
+        if (last.get('id') and re.search(r'keyboard[- ](?:accessible|focusable|reachable)', then, re.I)
+                and not re.search(r'\b(?:no|not|never|cannot|without|unless|if)\b', then, re.I)):
+            result[scenario['id']] = {last['id']: {'scope': scope,
+                'given': seeds.HEADER.split(last.get('given', ''), 1)[0]}}
+    return result
+
+
+def normalize_records(output, text, limits, keyboard=None):
+    counts = limits if 'toHaveCount' in text else {}
+    tab = (keyboard or {}) if 'tabindex' in text.lower() else {}
+    if not any(sid in text for sid in (*counts, *tab)) or not (output / 'node_modules/typescript').is_dir():
         return text
-    return _normalize(output, text, limits, '--collection-count')
+    return _normalize(output, text, {'counts': counts, 'tab': tab}, '--record')
 
 
 def normalize_multiline(output, text, sources):
