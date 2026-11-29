@@ -105,6 +105,21 @@ class ToolsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.state.write_file('.arcgen/vision.json','changed')
 
+    def test_digits_only_failure_with_source_formatted_status(self):
+        self.state.tree = Tree('R', {'R': Requirement('R', '', '', None, children=['A', 'B']),
+            'A': Requirement('A', '', 'A numeric "Progress"(role=status).', 'R'),
+            'B': Requirement('B', '', '"Progress"(role=status) shows <done> of <total>.', 'R')})
+        error = ('Error: expect(locator).toHaveText(expected) failed\n\nLocator: arc-source 52 A:1 status Progress\n'
+            + r'Expected pattern: /^\d+$/' + '\nReceived string:  "7 of 11"')
+        def digest(message):
+            return self.state.digest({'passed': 0, 'total': 1, 'errors': {'1': message},
+                'tests': {'s inspect': {'passed': False, 'error': '1'}}})
+        self.assertIn('matches the format in B', digest(error))
+        for old, new in [('7 of 11', '7 from 11'), ('status Progress', 'status Drafts'),
+                         ('A:1', 'A:2'), (r'/^\d+$/', '/^42$/'), (').toHaveText', ').not.toHaveText')]:
+            with self.subTest(new=new):
+                self.assertNotIn('matches the format', digest(error.replace(old, new)))
+
     def test_test_results_come_back_as_a_compact_digest(self):
         full = {'passed':1, 'total':2, 'errors':{'1':'\x1b[31mError: locator.click: Log in\x1b[39m'}, 'tests':{
             'SCN-1 ok':{'passed':True},

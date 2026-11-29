@@ -99,17 +99,16 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - Errors and validation messages render in an element with role="alert"; success notices use role="status".
   Playwright never names status, alert, region, dialog, group, navigation or menu elements from their
   text: when the requirement names one ("Note deleted"(role=status)), set aria-label to that exact name
-  and also show the text. Render the actions offered with a notice or dialog (Undo, Dismiss, Confirm)
+  and show the stated outcome. A confirmation reports what succeeded. Render offered actions (Undo, Dismiss, Confirm)
   INSIDE that element, so getByRole(status, {name}).getByRole(button, ...) reaches them.
 - Validate in the submit handler and render the exact source message. Every <form> gets noValidate, so
   never rely on native required/type="email" bubbles; empty and malformed input reach your handler.
 - A page area the source names without a role marker ("Order list appears", "Follow Help in Site
   navigation") is still a named container: role="region" (a <nav> for navigation) with aria-label set to
   exactly that name, wrapping the area's heading and content. Tests scope their queries inside it.
-- A status/region named as a metric (its name ends in count, score, votes, reputation or total, or the source
-  calls it numeric) holds ONLY the number: <span role="status" aria-label="Item count">42</span>, with any words
-  outside the value. Copy the visible caption from the matching reference detail or summary, even when
-  the accessible name uses different wording. Populate the value from the current record.
+- Use the source's display format for a metric, including range text and units. A plain count, score, votes,
+  reputation or total with no stated format holds just the current number. Keep its visible caption outside
+  the value and match the reference detail or summary.
 - Do not duplicate a control. When two features need it, its owner renders it once.
   Page-specific UI bindings override the original requirement module for duplicated name/role pairs.
   A shared non-navigation action belongs to the feature that implements its behavior, not Layout.

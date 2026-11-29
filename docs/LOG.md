@@ -4460,3 +4460,76 @@ paired platform candidate remains a68f312.
 
 The complete Node 24 and Chromium regression suite passed 330 tests in
 304 seconds.
+
+## 2026-11-29 - Separate a status name from the text it displays
+
+The archived PrestaShop submission dc5900ed57e9 reproduced its platform
+81/86 on all 86 public Chromium tests with a fresh database. Its compiler
+report logged 9,945.6 seconds, 29,224,905 input tokens (28,562,048
+cached), and 415,046 output tokens. Its own suite moved from 46 to 85
+of 86 over 141 repair steps. Its five public
+failures were the category description on the Men page, the material in
+the details panel, the visible tax qualification in the cart, the user's
+name inside the account overview, and the profile-save confirmation.
+The details panel displayed the filter value "Cotton" where the source
+described the data sheet as "cotton". The category reference showed
+the parent CLOTHES page and its description. The child page reused that
+description with a spelling change.
+
+The disputed numeric status was a separate self-test error. The public
+category test checked visibility of the count. The pagination requirement
+explicitly formatted that same status as a range. The agent's original
+writer and builder rules always requested a standalone integer. They now
+use the declared format for the current view. The source index points a
+numeric status to a unique explicit display template under the same
+requirement parent and identifies an explicitly named confirmation.
+The test writer also checks qualifiers in their summary, confirmation
+content after each action, and the signed-in identity inside its view.
+
+On an actual digits-only assertion failure, repair compares the source
+locator ID and name, the expected regex and the received string against
+the original template. When the literal text and number positions agree
+it cites the formatting requirement. The archived final failure emitted
+one such note in the normal digest without changing the test, pass count
+or disputes. A differently worded readout, unrelated source ID or name,
+different matcher, negative assertion or conflicting sibling formats
+does not give this advice.
+
+Two controlled author replays used scripted responses and the real
+compiler, Playwright listing and browser runtime. The first listed all
+13 cases in its two units in two calls. Its range and confirmation checks
+reversed two misleading outcomes on the original app. The formatted
+range passed and the neutral save message failed. Changing that one
+message to acknowledge the successful update made both pass. The second
+replay listed all 15 cases in its two units in two calls. Both original
+checks passed on the app missing the tax explanation and in-view user.
+The revised checks both failed there and passed on a corrected copy.
+On the corrected page the old global name lookup also failed because the
+header and account overview each displayed the name.
+
+| Frozen PrestaShop application | Public tests | Change from preceding copy |
+|---|---:|---|
+| Archived submission | 81/86 | Reproduced the platform result |
+| Confirmation describes the successful profile change | 82/86 | +1, no regressions |
+| Also display the session user's name in the overview and the tax qualification beside the amount | 84/86 | +2, no regressions |
+
+All three app edits were diagnostic changes to disposable copies. The
+agent package contains the generalized rules and diagnostic. The working
+BookStack archive and repaired Keep archive passed 35/35 and 33/33 on
+fresh independent public suites. These scores characterize the saved
+apps. They do not measure a fresh generation or same-release submission.
+
+Compared with 96a8557 the common test-author instructions shrank by
+58 characters. The combined free build system and work order shrank by
+128 characters on the four non-PrestaShop archives and five other Lite
+packs, shrank by 107 on Lite PrestaShop, and grew by 51 on full archived
+PrestaShop with its two specific source notes. All model responses in
+these controls were replayed or scripted. No billable tokens, platform
+tests or GitHub/Sheet runs were used.
+
+The default free dry scaffold also passed dependency installation,
+type checking, build, server smoke and login. The paired platform
+candidate in dist remains a68f312.
+
+The final Node 24 and Chromium regression suite passed 332 tests in
+303 seconds.

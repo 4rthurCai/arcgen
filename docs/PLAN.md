@@ -17,6 +17,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Reproduce the archived PrestaShop failures. Compare visible confirmation
+text and formatted numeric statuses with the source and author guidance.
+Run the frozen public controls against a source-derived confirmation edit.
+
 Measure how much of each archived test report repair reads to reach a
 failure. Compare direct scenario lookup with paging for the same
 evidence, including large reports and reads after context compaction.

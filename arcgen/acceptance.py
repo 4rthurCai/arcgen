@@ -55,10 +55,8 @@ Scope every action to the container the step names (getByRole('banner'), the nam
 getByRole('navigation', {name})), never .first()/.nth(). Where the source allows alternatives ("X or Y",
 "links or buttons"), locate getByRole(a).or(getByRole(b)) so an app rendering both fails strict mode; use .or() nowhere
 else. A value a Then names is getByText(value, {exact:true}) inside its region. A named area without a role marker ("Order
-list appears") is getByRole('region', {name}) (navigation for navigations). A status named as a count/score/
-votes/reputation/total holds only its number: assert it with toHaveText(/^-?\\d+$/) or the exact number.
-On a page with labelled data, also check the visible caption shown for that value in the referenced UI.
-Use its stable wording with the scenario's current value. A check of the accessible name alone misses the caption.
+list appears") is getByRole('region', {name}) (navigation for navigations). Assert a metric in the source's display format, using the current value. A plain numeric status holds only its number.
+Check its caption and stated qualifiers in the surrounding summary. For a confirmation, check the visible outcome in its named status after each action.
 A message the source describes without quoting it ("an empty-list message", "a missing-title alert") is
 asserted by all of the description's own words in order (/empty/i, /missing.*title/i), numbers as digits
 (/at least 8 characters/i), never by wording an app might choose.
@@ -87,8 +85,8 @@ When a value or absence must hold both before and after reload, import expectAcr
 Call await expectAcrossReload(page, 'source outcome', async () => { ... }) at that step. Put the same scoped
 assertions in the callback, waiting for the ready view before checking absence. Perform edits outside it.
 If only the post-reload state is specified, reload and assert at that point. For an account switch,
-verify the specified active identity before checking its records. Assert only the ownership or visibility
-the scenario requires. Shared data and private data can coexist.
+verify the active identity before checking its records. When a named view displays the user, check the name inside that view.
+Assert the stated ownership and visibility of shared and private data.
 When a step names the page or list reached by navigation, verify the destination by a heading with
 exactly the name the source gives that page or area (and its landmark when the source names one), preserving
 its spelling and case. Check each named form step's heading on entry, after advancing, and when a rejected

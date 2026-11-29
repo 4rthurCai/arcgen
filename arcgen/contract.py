@@ -17,7 +17,7 @@ EXAMPLES = {
     "dialog": '<div role="dialog" aria-label="NAME">',
     "checkbox": '<input type="checkbox"> with associated label NAME',
     "combobox": '<select aria-label="NAME">',
-    "status": '<div role="status" aria-label="NAME">NAME and every action offered with it (e.g. Undo)</div>',
+    "status": '<div role="status" aria-label="NAME">specified result or value and its offered actions</div>',
     "alert": '<div role="alert" aria-label="NAME">NAME</div>',
     "group": '<div role="group" aria-label="NAME">',
     "navigation": '<nav aria-label="NAME">',
@@ -47,7 +47,7 @@ LEADING = re.compile(r"^(?:The|A|An|Its|Each|Every|Their|This|That|Both|Any|All)
 AMOUNT_NOTE = ("named amount: the region holds only the number and currency marker, "
     "e.g. <div role=\"region\" aria-label=\"NAME\">$24.00</div>, on every page that shows it")
 REGION_NOTE = "the source calls this a named region: <section aria-label=\"NAME\"> holding what the source lists for it"
-NUMERIC_NOTE = "numeric status: holds only the number, words outside it"
+NUMERIC_NOTE = "numeric status: use the specified display format, otherwise the number alone"
 
 
 def _listed(phrase: str) -> list[str]:
@@ -172,9 +172,38 @@ def shared_context(tree) -> str:
     return "\n".join(lines) or "(none)"
 
 
+def _status_notes(tree):
+    """Connect a numeric declaration to a sibling's display template without conflating unrelated pages."""
+    numeric, formats, notes = {}, {}, {}
+    for rid, node in tree.nodes.items():
+        for match in PAIR.finditer(node.text):
+            if match[2].lower() != 'status':
+                continue
+            name = match[1]
+            tail = node.text[match.end():match.end() + 200]
+            if re.search(r'\bnumeric\s+$', node.text[max(0, match.start() - 16):match.start()], re.I):
+                numeric[rid, name] = (node.parent, name)
+            display = re.match(r'\s+(?:displays|shows|reads)\s+([^.;!?\n]{1,150})(?=[.;!?\n]|$)', tail, re.I)
+            if display and re.search(r'<[\w -]+>|\{[\w -]+\}', display[1]):
+                template = display[1].strip()
+                if (template[0], template[-1]) in {('"', '"'), ('“', '”')}:
+                    template = template[1:-1]
+                formats.setdefault((node.parent, name), {}).setdefault(template, rid)
+            if re.match(r'\s+confirmation\b', tail, re.I):
+                notes[rid, name] = {'note': 'Check the visible confirmation after the action; the name identifies the status.'}
+    for key, scope in numeric.items():
+        variants = formats.get(scope, {})
+        if len(variants) == 1:
+            template, rid = next(iter(variants.items()))
+            notes[key] = {'format_requirement': rid, 'display_format': template,
+                'note': f'Compare the display format in {rid} for this view: {template}'}
+    return notes
+
+
 def index(tree) -> dict[str, dict]:
     """Stable per-requirement IDs let the spec bind source obligations without rewriting them."""
     result, seen, numbers = {}, set(), {}
+    status_notes = _status_notes(tree)
     for pair in extract(tree):
         key = (pair["requirement"], pair["name"], pair["role"])
         if key in seen:
@@ -184,6 +213,8 @@ def index(tree) -> dict[str, dict]:
         numbers[rid] = numbers.get(rid, 0) + 1
         cid = f"{rid}:{numbers[rid]}"
         result[cid] = {"id": cid, **pair}
+        if pair['role'] == 'status':
+            result[cid].update(status_notes.get((rid, pair['name']), {}))
     return result
 
 

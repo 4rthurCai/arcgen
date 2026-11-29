@@ -30,6 +30,21 @@ class ProseContractTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertTrue(set(names(text)) <= {('Answers', 'region')}, names(text))
 
+    def test_numeric_status_links_only_to_one_format_in_its_requirement_group(self):
+        text = 'Inspect the numeric "Progress"(role=status).'
+        tree = Tree('ROOT', {'ROOT': Requirement('ROOT', '', '', None, children=['P', 'Q']),
+            'P': Requirement('P', '', '', 'ROOT', children=['A', 'B']),
+            'Q': Requirement('Q', '', '', 'ROOT', children=['C', 'D']), 'A': Requirement('A', '', text, 'P'),
+            'B': Requirement('B', '', '"Progress"(role=status) displays "<done> of <total>".', 'P'),
+            'C': Requirement('C', '', text, 'Q'),
+            'D': Requirement('D', '', 'Save displays "Change result"(role=status) confirmation.', 'Q')})
+        pairs = contract.index(tree)
+        self.assertIn('B for this view: <done> of <total>', pairs['A:1']['note'])
+        self.assertNotIn('note', pairs['C:1'])
+        self.assertIn('visible confirmation', pairs['D:1']['note'])
+        tree.nodes['E'] = Requirement('E', '', '"Progress"(role=status) shows <value>%.', 'P')
+        self.assertNotIn('note', contract.index(tree)['A:1'])
+
     def test_marked_pairs_are_not_repeated(self):
         tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'Shop', '', None, children=['A']),
             'A': Requirement('A', 'Cart', '"Subtotal"(role=region) shows the sum. Rows expose named Subtotal and Unit price amounts.', 'ROOT')})

@@ -91,6 +91,28 @@ def _text(raw: bytes) -> str | None:
         return None
 
 
+def _status_format_conflict(tree, error):
+    """An integer-only assertion can reject the exact range format the source gives the same status."""
+    if 'expect(locator).toHaveText(expected) failed' not in error:
+        return None
+    patterns = {r'Expected pattern: /^\d+$/', r'Expected pattern: /^-?\d+$/'}
+    if patterns.isdisjoint(error.splitlines()):
+        return None
+    target = re.search(r'^Locator: arc-source \d+ (\S+) status ([^\n]+)$', error, re.M)
+    received = re.search(r'^Received string:\s*("[^"\n]*")$', error, re.M)
+    if not target or not received:
+        return None
+    pair = contract.index(tree).get(target[1], {})
+    template = pair.get('display_format')
+    if not template or pair['name'] != target[2]:
+        return None
+    parts = re.split(r'<[\w -]+>|\{[\w -]+\}', template)
+    if not any(parts) or re.split(r'[0-9]+', received[1][1:-1]) != parts:
+        return None
+    return (f'The observed status text matches the format in {pair["format_requirement"]}: {template}. '
+        'The test expects an integer alone. Check this view and its values against both requirements before editing.')
+
+
 def _visible_rejections(failing):
     """Group rejected app mutations whose response message is still on the page at failure."""
     groups = {}
@@ -573,7 +595,10 @@ class Tools:
         if groups:
             lines.append('Failures grouped by error, largest first. Use read_file with scenario ID for one case:')
         for rank, (key, members) in enumerate(sorted(groups.items(), key=lambda item: -len(item[1]))):
-            lines.append(f"\n[{key}] {len(members)} test(s): " + ANSI.sub('', result.get('errors', {}).get(key, ''))[:500])
+            error = ANSI.sub('', result.get('errors', {}).get(key, ''))
+            lines.append(f"\n[{key}] {len(members)} test(s): " + error[:500])
+            if note := _status_format_conflict(self.tree, error):
+                lines.append(note)
             locations = {}
             for name, test in members:
                 step = next((s.get('title', '') for s in test.get('steps', []) if s.get('error')), '')
