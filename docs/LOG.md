@@ -5040,3 +5040,50 @@ BookStack passed 35/35 internally and independently. Keep
 passed 33/33 on both suites. All provider responses in these
 replays were scripted. This round used zero paid tokens.
 The latest numbered platform submission visible was 74.
+
+## 2026-11-29 - Shorten repeated screenshot descriptions in model requests
+
+The screenshot summary now writes the type once for adjacent elements of
+the same transcribed UI type when doing so saves characters. The original
+vision data stays available. Across 148 screenshots from the six regular
+tasks, decoding the new summaries recovered all 6,575 original element
+descriptions in order, including duplicate values and their exact case.
+119 screenshot summaries used fewer tokens and 29 used the same count.
+The build and test-author prompts had identical content outside these
+summaries. Every test-writing unit received the same assignment as before.
+
+Input tokens counted with the DeepSeek V4 Flash tokenizer on the archived
+transcriptions and the actual request builders:
+
+| Task | Images | Previous writer prefix | New writer prefix | First-batch writers |
+|---|---:|---:|---:|---:|
+| BookStack | 19 | 21,333 | 21,022 | 10 |
+| Keep | 20 | 17,910 | 17,645 | 7 |
+| Railway | 26 | 75,127 | 74,670 | 27 |
+| Ctrip | 46 | 90,866 | 87,628 | 25 |
+| PrestaShop | 22 | 44,570 | 44,332 | 15 |
+| Stack Overflow | 15 | 50,613 | 49,566 | 11 |
+
+The six initial build contexts used 5,556 fewer tokens in total. Across
+the 95 first-batch writer requests, their shared prefixes used 113,341
+fewer input tokens (1.93%). These are local input counts. The cost and
+cache split require provider measurements. Tokenizer revision
+a7aaed80dd2df27620eb534454253ea25eb11c7a.
+
+On the archived Ctrip control, the final two rejection scenarios passed
+2/2 on fresh databases. When each account first created a record, both
+create scenarios passed, and both subsequent rejection scenarios failed.
+With the real list request held across reload, the traveler view hid its
+list and the invoice view displayed its empty message. Releasing the
+request returned the previously saved record in both views. The controls
+therefore expose order dependence and one premature empty-state message.
+
+Both clean builds used archived model responses and fresh output
+directories. BookStack passed 35/35 at its first internal suite and
+35/35 after independent deployment. Keep passed 33/33 on both suites.
+Neither required a repair turn. The 54 BookStack and 43 Keep application
+source, asset and self-test files matched the previous replay byte for
+byte. Generation through final smoke took 157.7 s and 172.1 s
+respectively. Both reports recorded zero paid model calls or tokens.
+The offline regression suite with Node 24 and Chromium passed 343/343
+in 872 s.

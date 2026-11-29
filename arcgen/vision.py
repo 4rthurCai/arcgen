@@ -4,6 +4,7 @@ import base64
 import io
 import json
 import re
+from itertools import groupby
 from pathlib import Path
 
 from PIL import Image
@@ -75,6 +76,34 @@ def caption_groups(item):
         and all(isinstance(c, str) and 0 < len(c.strip()) <= 64 for c in group) and len(set(group)) == len(group)]
 
 
+_ELEMENT_TYPE = re.compile(r"([A-Za-z][A-Za-z /-]{0,40}): (.+)")
+_UI_TYPE = re.compile(r"(?:^|[ /-])(?:links?|buttons?|labels?|headings?|headers?|texts?|icons?|images?|"
+    r"items?|fields?|options?|cells?|rows?|tabs?|inputs?|cards?|badges?|checkbox(?:es)?|radio)$", re.I)
+
+
+def _element_lines(elements):
+    """Keep the reading order and spelling; adjacent transcribed items often repeat the same type."""
+    lines = [str(element) for element in elements]
+    if any(line.splitlines() != [line] for line in lines):
+        return "\n".join(f"- {line}" for line in lines)
+
+    def kind(line):
+        match = _ELEMENT_TYPE.fullmatch(line)
+        return match[1] if match and _UI_TYPE.search(match[1]) else None
+
+    parts = []
+    for prefix, items in groupby(lines, key=kind):
+        items = list(items)
+        flat = "\n".join(f"- {item}" for item in items)
+        if prefix and len(items) > 1:
+            values = (item[len(prefix) + 2:] for item in items)
+            grouped = f"- {prefix} (each):\n" + "\n".join(f"  {value}" for value in values)
+            if len(grouped) < len(flat):
+                flat = grouped
+        parts.append(flat)
+    return "\n".join(parts)
+
+
 def summary(descriptions: dict, references) -> str:
     parts = []
     for reference in references:
@@ -83,7 +112,7 @@ def summary(descriptions: dict, references) -> str:
             title = item.get('page_heading')
             heading = f"\nVisible main heading: {title}" if isinstance(title, str) and title.strip() else ''
             parts.append(f"[{reference}]\nLayout: {item.get('layout', '')}{heading}\nElements:\n"
-                + "\n".join(f"- {element}" for element in item.get("elements", []))
+                + _element_lines(item.get("elements", []))
                 + ''.join('\nVisible data captions: ' + ' | '.join(group) for group in caption_groups(item))
                 + f"\nStyle: {item.get('style', '')}")
     return "\n\n".join(parts)

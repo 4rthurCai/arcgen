@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from arcgen import files, llm
+from arcgen import files, llm, vision
 
 
 def response(content, finish='stop'):
@@ -435,6 +435,22 @@ class PerModelTest(unittest.TestCase):
         self.assertEqual([c.kwargs.get('extra_body') for c in create.call_args_list],
             [{'thinking': {'type': 'disabled'}}, None, {'thinking': {'type': 'enabled'}}])
 
+    def test_screenshot_summary_preserves_neighbors_duplicates_and_exact_spelling(self):
+        elements = ['Sidebar link: My Passengers', 'Sidebar link: My passengers', 'Sidebar link: My Passengers',
+            'Status: 09:30', 'sidebar link: "A: B"', 'sidebar link:  C ',
+            'Sidebar link: Home']
+        descriptions = {'a': {'elements': elements}, 'b': {'elements': ['Sidebar link: Next']}}
+        rendered = vision.summary(descriptions, ['a', 'b'])
+        self.assertIn('- Sidebar link (each):\n  My Passengers\n  My passengers\n  My Passengers'
+            '\n- Status: 09:30\n- sidebar link (each):\n  "A: B"\n   C \n- Sidebar link: Home', rendered)
+        self.assertEqual(descriptions['a']['elements'], elements)
+        self.assertIn('[b]\nLayout: \nElements:\n- Sidebar link: Next', rendered)
+        self.assertEqual(vision._element_lines(['Departure: A', 'Departure: B', 'Departure: C']),
+            '- Departure: A\n- Departure: B\n- Departure: C')
+        for multiline in ['a\nb', 'b\n', 'x\u2028y']:
+            items = [*elements, multiline]
+            self.assertEqual(vision._element_lines(items), '\n'.join('- ' + item for item in items))
+
     def test_vision_turns_thinking_off_and_other_calls_keep_it(self):
         answer = SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
             message=SimpleNamespace(content='{"elements": []}', tool_calls=None))])
@@ -443,7 +459,6 @@ class PerModelTest(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from PIL import Image
-        from arcgen import vision
         with TemporaryDirectory() as directory, patch.object(llm, 'client', return_value=client), \
                 patch.object(llm, '_reasoning', {}), patch.object(llm, '_stream', {}), patch.object(llm, '_json_mode', {}):
             Image.new('RGB', (4, 4)).save(Path(directory) / 'a.png')

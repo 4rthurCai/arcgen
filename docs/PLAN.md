@@ -17,6 +17,12 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Measure the repeated screenshot element descriptions in the six regular
+tasks using the model tokenizer. Preserve each reference, its UI types,
+the exact text and its reading order. Check both small tasks from a clean
+entry point. Separately compare the remaining archived Ctrip validation
+cases on fresh accounts and accounts with a saved record.
+
 Check whether an extra navigation in a self-test hides a collection
 missing from the specified return view. Replay the authored scenario
 on both views and compare the same independent Stack Overflow suite
