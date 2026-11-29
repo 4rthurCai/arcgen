@@ -17,6 +17,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Check the Stack writer response that repeats its fixture import in a
+separate code block. Compare its model request count, compiled test
+and rejection of ambiguous alternatives against the previous parser.
+
 Reconstruct the BookStack and Keep applications before repair. Compare
 the author's inputs and locator scopes with their source. Replay the
 full self-tests and independent controls on those applications and

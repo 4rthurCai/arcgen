@@ -159,6 +159,16 @@ def module_text(response):
     if '```' not in text:
         return text
     fences = list(re.finditer(r'^```([^\r\n]*)\r?$', text, re.MULTILINE))
+    # An author may fence the fixture import alone, then repeat it in the actual module.
+    if len(fences) in (3, 4) and fences[0].start() == 0:
+        opening, closing, module = fences[:3]
+        prelude = text[opening.end():closing.start()].strip()
+        if (opening[1].strip().lower() in ('ts', 'typescript', '') and not closing[1].strip()
+                and not text[closing.end():module.start()].strip()
+                and module[1].strip().lower() in ('ts', 'typescript', '')
+                and re.fullmatch(r"import\s*\{[\w\s,]+\}\s*from\s*(['\"])\.\./harness/acceptance_fixture\.cjs\1;?", prelude)
+                and text[module.end():].lstrip().split('\n', 1)[0].rstrip('\r') == prelude):
+            return module_text(text[module.start():])
     if len(fences) == 2:
         opening, closing = fences
         if opening[1].strip().lower() in ('ts', 'typescript', '') and not closing[1].strip():

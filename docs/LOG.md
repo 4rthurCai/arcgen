@@ -4790,3 +4790,28 @@ tokens. The replay used no paid calls. It measures whether the intended
 tests distinguish working and broken behavior. Fresh author adherence,
 platform pass rates and savings remain unmeasured.
 All 40 acceptance regression tests passed with local Chromium enabled.
+
+## 2026-11-29 - Recover a test module following its repeated fixture import
+
+The archived Stack REQ-5.5 author reply started with a fenced fixture
+import and repeated the same import at the start of its test module.
+Listing found zero scenarios. The historical retry consumed 53,969
+input tokens (52,608 cached) and 1,758 output tokens. The available
+trace retains the first 4,096 characters of the first author reply.
+
+The response reader can now discard a separately fenced, single-line
+fixture import when the following module repeats the exact line.
+A different import, setup code or prose between the fences keeps the
+old rejection behavior. Both intact modules and already-supported
+truncated prefixes still go through the existing validation.
+
+The controlled Stack replay used the archived wrapper and the complete
+saved test from the retry. Its three step titles used the source step ID
+required by the current validator. The previous parser needed two author
+responses and the updated one needed one. Both produced byte-identical
+test modules. A wrapper with an additional setup action still required
+two responses. In Chromium the retained test executed and failed in its
+prerequisite search, before deleting the comment. The independent
+deletion test passed in the archived Stack report. Actual token savings
+and fresh platform correctness remain unmeasured.
+All 41 acceptance regression tests passed with local Chromium enabled.

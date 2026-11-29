@@ -30,6 +30,19 @@ class CoverageTest(unittest.TestCase):
                          wrapped.replace('typescript', 'python')]:
             self.assertEqual(acceptance_drafts.module_text(response), response)
 
+    def test_fenced_fixture_import_repeated_by_the_test_module(self):
+        fixture = "import {test, expect} from '../harness/acceptance_fixture.cjs';"
+        code = fixture + "\n\ntest('S opens', async ({page}) => { await expect(page).toHaveTitle('Home'); });"
+        prelude = '```ts\n' + fixture + '\n```\n\n'
+        module = '```typescript\n' + code + '\n```'
+        for ending in [module, module.removesuffix('\n```')]:
+            for newline in ['\n', '\r\n']:
+                response = (prelude + ending).replace('\n', newline)
+                self.assertEqual(acceptance_drafts.module_text(response), code.replace('\n', newline))
+        for extra in [prelude.replace(fixture, fixture + '\nsetup();'), prelude.replace('expect', 'other'),
+                      prelude.replace('```ts', '```python'), prelude + 'Use the other version instead:\n']:
+            self.assertEqual(acceptance_drafts.module_text(extra + module), extra + module)
+
     def test_short_draft_during_install_requires_a_matcher_call(self):
         head = "test('S board', async ({page}) => { await test.step('STEP open', async () => { "
         cases = {
