@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const feedbackCopies = require('./jsx_feedback.cjs');
+const bareRecordLine = require('./jsx_record_collection.cjs');
 const root = path.resolve(process.argv[2]);
 const ts = require(path.join(root, 'node_modules/typescript'));
 const copyPath = path.join(root, 'frontend/src/lib/source-copy.ts');
@@ -12,6 +13,8 @@ const copy = copyMatch ? JSON.parse(copyMatch[1]) : {};
 const result = [];
 const review = process.argv[3] === '--review', feedbackReview = [];
 const reviewCurrent = process.argv.includes('--current');
+const collectionsArg = process.argv.indexOf('--record-collections');
+const collections = new Set(collectionsArg < 0 ? [] : JSON.parse(process.argv[collectionsArg + 1]));
 const UNKNOWN = '\u0000';
 const NAME_FROM_CONTENT = new Set(['button', 'cell', 'checkbox', 'columnheader', 'gridcell', 'heading', 'link',
   'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'row', 'rowheader', 'switch', 'tab',
@@ -160,6 +163,15 @@ function inspect(filename) {
     }
     if (hidden) continue;
     const actualRole = role(node), candidates = names(node, actualRole).map(normalize);
+    let bareRecords;
+    if (collections.size && !tagOf(node).attributes.properties.some(ts.isJsxSpreadAttribute)) {
+      const scopeNames = tagName(node) === 'Region' ? attribute(node, 'name')
+        : ['region', 'group', 'list', 'table'].includes(actualRole) ? candidates : [];
+      if (scopeNames.length === 1 && collections.has(scopeNames[0])) {
+        const line = bareRecordLine(ts, node, sf);
+        if (line) bareRecords = {name: scopeNames[0], line};
+      }
+    }
     if (review && actualRole === 'alert' && ts.isJsxElement(node)) alerts.push(node);
     // A caption can start a wrapper or be a plain inline sibling of its value.
     let readout;
@@ -195,6 +207,7 @@ function inspect(filename) {
       dynamic:candidates.some(s => s.includes(UNKNOWN)), prop_names:props,
       ...(state && ts.isJsxAttribute(state) ? {aria_current:currentValues(state.initializer)} : {}),
       ...(readout ? {readout} : {}),
+      ...(bareRecords ? {bare_records:bareRecords} : {}),
       ...(regionNames.length ? {region_names:regionNames} : {}),
       import_path:imports.get(tagName(node)) || null});
   }

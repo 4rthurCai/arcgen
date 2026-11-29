@@ -13,6 +13,20 @@ def tree_with(text):
 
 
 class RoleContractTest(unittest.TestCase):
+    def test_named_records_require_a_positive_outcome_in_the_declared_collection(self):
+        tree = tree_with('"Review queue"(role=region), "Archive"(role=button).')
+        for outcome, expected in [
+            ('Saved; Review queue contains exactly those two named records.', {'Review queue': 'S'}),
+            ('The "Review queue" lists a named record.', {'Review queue': 'S'}),
+            ('Review queue contains exactly 0 named records.', {}),
+            ('Review queue can display named records.', {}),
+            ('Review queue shows named records if available.', {}),
+            ('Archive lists five named records.', {}),
+        ]:
+            with self.subTest(outcome=outcome):
+                tree.nodes['FEATURE'].scenarios = [{'id': 'S', 'steps': [{'Then': outcome}]}]
+                self.assertEqual(contract.named_record_scopes(tree), expected)
+
     def test_visible_readout_captions_require_a_single_aligned_reference(self):
         tree = tree_with('"Queued"(role=status), "Running"(role=status), "Completion count"(role=status).')
         node = tree.nodes['FEATURE']

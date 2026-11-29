@@ -118,6 +118,28 @@ export function Menu({route, props, external, flag, mode}: {route:string, props:
             hooks = Hooks(hook_rules.default_hooks(), Context(session, 'repair'))
             self.assertEqual(hooks.before_model(), findings)
             self.assertEqual(hooks.before_model(), [])
+            record_page = pages / 'Selection.tsx'
+            record_tree = Tree('R', {'R': Requirement('R', 'Selection',
+                '"Selection"(role=region)', None, scenarios=[{'id': 'S', 'steps': [
+                    {'Then': 'Selection contains exactly those two named records.'}]}])})
+            def record_feedback(body, owner='Region name="Selection"'):
+                record_page.write_text('export function Items({items}) { return <' + owner + '>' + body
+                    + '</' + owner.split()[0] + '>; }')
+                report = contract.check(archive, {'free': True}, record_tree, review_titles=True)
+                self.assertIsNone(report['checker_error'])
+                return report.get('record_review', [])
+            mapping = 'items.map(item => <span key={item.id}>{item.label}</span>)'
+            body = '<div className="row">{items.length === 0 ? <span>Empty</span> : ' + mapping + '}</div>'
+            self.assertEqual(len(record_feedback(body)), 1)
+            self.assertEqual(len(record_feedback(body, 'section aria-label="Selection"')), 1)
+            self.assertFalse(record_feedback(body, 'section aria-label="Other"'))
+            self.assertFalse(record_feedback(body.replace('<span key=', '<span role="group" aria-label={item.label} key=')))
+            self.assertFalse(record_feedback(body.replace('<span key=', '<span {...item.props} key=')))
+            self.assertFalse(record_feedback('<article aria-label="Named record">' + body + '</article>'))
+            self.assertFalse(record_feedback('<span>Results</span>' + body))
+            record_tree.nodes['R'].scenarios[0]['steps'][0]['Then'] = 'Selection displays the chosen labels.'
+            self.assertFalse(record_feedback(body))
+            record_page.unlink()
             page.write_text(original.replace('{error &&', '{!addOpen && error &&', 1))
             self.assertEqual(review(), [])  # Different active surfaces legitimately use the same message.
             page.write_text(original.replace('<form>', '<form hidden>'))

@@ -140,7 +140,7 @@ def declared_pairs(ctx, kind):
         ctx.memory['names_reviewed'] = True
         notes.append('Review these source role/name and page-heading discrepancies before finishing:\n'
             + '\n'.join(titles[:5] + problems[:PAIR_LINES]))
-    feedback = _feedback_note(ctx, report.get('feedback_review'))
+    feedback = _feedback_note(ctx, report)
     if feedback:
         notes.append(feedback)
     if notes:
@@ -167,9 +167,12 @@ def edited_routes(ctx, name, args, result):
 
 def _names_state(ctx) -> set | None:
     """IDs of declared pairs now present and IDs now missing or with another role; None when unchecked."""
+    if 'record_scopes' not in ctx.memory:
+        ctx.memory['record_scopes'] = contract.named_record_scopes(ctx.state.tree)
     report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree,
-        review_feedback=not ctx.memory.get('feedback_reviewed'))
-    ctx.memory['feedback_findings'] = report.get('feedback_review')
+        review_feedback=not ctx.memory.get('feedback_reviewed'),
+        record_scopes={} if ctx.memory.get('record_reviewed') else ctx.memory['record_scopes'])
+    ctx.memory['feedback_findings'] = {key: report.get(key) for key in ('feedback_review', 'record_review')}
     statuses = report.get('statuses')
     if statuses is None:
         return None
@@ -183,17 +186,19 @@ def names_baseline(ctx):
         _names_state(ctx)
 
 
-def _feedback_note(ctx, findings):
-    if not findings or ctx.memory.get('feedback_reviewed'):
-        return ''
-    ctx.memory['feedback_reviewed'] = True
-    return '\n'.join(findings[:4])
+def _feedback_note(ctx, report):
+    notes = []
+    for key, sent, limit in [('feedback_review', 'feedback_reviewed', 4), ('record_review', 'record_reviewed', 2)]:
+        if report.get(key) and not ctx.memory.get(sent):
+            ctx.memory[sent] = True
+            notes.extend(report[key][:limit])
+    return '\n'.join(notes)
 
 
 def dialog_feedback(ctx):
     # The existing baseline and post-edit JSX scans supply the lines. Deliver them before the
     # next request, including the first repair request after an interrupted build.
-    note = _feedback_note(ctx, ctx.memory.get('feedback_findings'))
+    note = _feedback_note(ctx, ctx.memory.get('feedback_findings') or {})
     if note:
         return Effect(note=note)
 
@@ -280,7 +285,7 @@ def default_hooks() -> list[Hook]:
     return [
         Hook('before_model', 'budget_notice', budget_notice, limit=1),
         Hook('before_model', 'names_baseline', names_baseline),
-        Hook('before_model', 'dialog_feedback', dialog_feedback, limit=1),
+        Hook('before_model', 'dialog_feedback', dialog_feedback, limit=2),
         Hook('before_model', 'inherited_runtime_names', inherited_runtime_names, phases=repair),
         Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
         Hook('before_tool', 'tests_after_build', tests_after_build, tools=('run_tests', 'dispute_test', 'replay_tests'), phases=build),

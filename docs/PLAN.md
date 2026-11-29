@@ -9,6 +9,11 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
+Keep the paired small-task candidate fixed. Check whether the archived
+Ctrip selection summary exposes the named records required by its source.
+Compare the frozen app with a single semantic edit on the same controls.
+Only report a generator finding when both the source and JSX support it.
+
 Inspect the omitted singleton BookStack scenario. Recover executable
 behavior within the existing author retry limit, preserve the common
 prompt prefix and verify the result on working and damaged archives.

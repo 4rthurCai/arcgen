@@ -4215,3 +4215,42 @@ platform pass rates remain unmeasured.
 All 323 repository tests passed with Node 24 and Chromium. All 14 author
 unit tests also passed after tightening literal assertion checks, and
 the focused retry test passed with the first-request reference hint.
+
+## 2026-11-29 - Named records in selection summaries
+
+Ctrip submission 68 passed 146/152 on the platform with 42.322M tokens
+and 6.7797 CNY. In its selection summary, checking or unchecking an
+item updated the correct names and totals. The archived self-tests only
+asserted the text inside the region. Both passed in the archived initial
+and final self-test reports. The source also required separately
+named records. Other views of the same entities already implemented the
+source's record naming convention.
+
+The agent now matches explicit positive named-record outcomes to their
+declared collections. Its existing TypeScript scan can flag a collection
+whose sole content maps each item to an anonymous span or div showing
+its value. A layout wrapper or empty-state branch can surround that map.
+The diagnostic cites the scenario, source file and line. Semantic
+containers, arbitrary prop spreads and maps inside another record are
+left to the author. Each phase can report this finding independently of
+dialog feedback. The change adds no standing prompt or model request.
+
+Frozen Ctrip app, fresh SQLite database for each run, same 152 external
+controls in their original order:
+
+| App source in the replay | Passed | Newly passing | Previously passing lost |
+|---|---:|---|---:|
+| Submitted archive | 146 | - | - |
+| Give each selected item the existing named group convention | 148 | Select two items and remove one | 0 |
+| Also use a native button in the city picker | 150 | Choose a popular city and choose by group | 0 |
+
+Only the isolated comparison copy received those edits by hand. The new
+scanner emitted one finding on the archived app and cleared it after the
+record edit. It emitted none on either the Keep or BookStack archive.
+Among the six Lite requirement packs, only Ctrip declared a matching collection.
+The two remaining Ctrip failures were the previously reproduced validation
+cases affected by earlier writes to the same database. These replays used
+zero billable model tokens. A newly generated app's pass rate and cost
+remain unmeasured. The a68f312 paired small-task release stays in dist.
+All 325 repository tests passed with Node 24 and Chromium on the final
+revision, including independent delivery of the two feedback categories.

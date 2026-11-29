@@ -394,15 +394,41 @@ def caption_problems(tree, descriptions, evidence):
     return issues
 
 
-def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False, review_current=False) -> dict:
+def named_record_scopes(tree):
+    """Only an explicit positive postcondition can require named records in this collection."""
+    scopes = {}
+    if not tree:
+        return scopes
+    postcondition = re.compile(r'(?:^|[.;]\s*)(?:The )?["“]?([^"”;\n.]+?)["”]?\s+'
+        r'(?:contains|shows|lists|displays)\s+(?:(?:exactly|those|these|the|a|all)\s+)*'
+        r'(?:(?:[1-9]\d*|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?'
+        r'named records?(?=[.;]|$)', re.I)
+    for node in tree.nodes.values():
+        declared = {name for name, role in PAIR.findall(node.text) if role.lower() in {'region', 'group', 'list', 'table'}}
+        for scenario in node.scenarios:
+            for step in scenario.get('steps') or []:
+                outcome = ' '.join(str(step.get('Then', '')).split())
+                if 'named record' not in outcome.lower():
+                    continue
+                for match in postcondition.finditer(outcome):
+                    if match[1] in declared:
+                        scopes.setdefault(match[1], scenario.get('id') or node.id)
+    return scopes
+
+
+def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False, review_current=False,
+        record_scopes=None) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
     current = state_values(tree).get('current', []) if review_current else []
-    review = review_titles or review_feedback or bool(current)
+    collections = named_record_scopes(tree) if review_titles and record_scopes is None else record_scopes or {}
+    review = review_titles or review_feedback or bool(current) or bool(collections)
     if review:
         args.append('--review')
     if current:
         args.append('--current')
+    if collections:
+        args.extend(['--record-collections', json.dumps(sorted(collections))])
     code, text = checks.run(args, output, timeout=60)
     if code:
         return {"checker_error": text[-2000:], "problems": {}, "counts": {}}
@@ -414,6 +440,16 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
             result['aria_current'] = lint.current_problems(evidence, current)
         if review and scan['feedback']:
             result['feedback_review'] = scan['feedback']
+        if collections:
+            findings = []
+            for element in evidence:
+                if bare := element.get('bare_records'):
+                    name = bare['name']
+                    findings.append(f"{element['file']}:{bare['line']}: {collections[name]} requires named records "
+                        f"in {name!r}. This map returns plain text wrappers. Give each record its own semantic "
+                        "element and accessible name using the source's naming convention.")
+            if findings:
+                result['record_review'] = findings
         cache = output / '.arcgen/vision.json'
         if review_titles and cache.is_file():
             try:

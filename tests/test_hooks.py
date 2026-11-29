@@ -124,6 +124,19 @@ class RuleTest(unittest.TestCase):
                 self.assertEqual(scan.call_count, 3)
                 self.assertFalse(scan.call_args.kwargs['review_feedback'])
 
+    def test_record_review_and_alert_review_can_arrive_on_different_edits(self):
+        hooks = self.hooks('repair')
+        record = {'record_review': ['Record summary is anonymous'], 'statuses': {}}
+        both = {**record, 'feedback_review': ['Duplicate alert']}
+        with patch.object(contract, 'check', side_effect=[record, both, both]):
+            self.assertEqual(hooks.before_model(), record['record_review'])
+            self.state.revision += 1
+            hooks.turn_end()
+            self.assertEqual(hooks.before_model(), both['feedback_review'])
+            self.state.revision += 1
+            hooks.turn_end()
+            self.assertEqual(hooks.before_model(), [])
+
     def test_build_reminder_counts_writes_since_the_last_successful_build(self):
         hooks = self.hooks()
         self.state.revision = 7
