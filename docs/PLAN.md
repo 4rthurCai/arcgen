@@ -17,6 +17,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Measure how much of each archived test report repair reads to reach a
+failure. Compare direct scenario lookup with paging for the same
+evidence, including large reports and reads after context compaction.
+
 Compare the published-answer flow on the archived Stack app with a
 complete first-paragraph excerpt. Report a lossy cut only when code
 splits a word from a source example, respecting stated length limits.

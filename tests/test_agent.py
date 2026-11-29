@@ -123,6 +123,47 @@ class ToolsTest(unittest.TestCase):
         spill = text.split('errors): ')[1].split('\n')[0]
         self.assertEqual((self.out / spill).read_text().count('x'), 5000)  # full evidence kept
 
+    def test_read_one_scenario_from_a_saved_full_suite(self):
+        full = {'tests': {'S alpha': {'passed': True}, 'S beta': {'passed': False, 'error': 'one'},
+                          'S-22: large': {'passed': False, 'error': 'two', 'aria': 'a' * 65000,
+                                          'steps': [{'title': 'Visible after refresh'}]}},
+                'errors': {'one': 'other error', 'two': 'Element absent'}}
+        self.state.digest(full)
+        path = self.state.latest_evidence
+        resumed = Tools(self.out, self.spec, self.tree, {}, lambda: 1000)
+        self.assertIn('found 2', resumed.dispatch('read_file', {'path': path, 'scenario': 'S'}))
+        self.assertIn('found 0', resumed.dispatch('read_file', {'path': path, 'scenario': 'S-2'}))
+        passed = resumed.read_file(path, scenario='S alpha')
+        self.assertIn('"passed": true', passed)
+        self.assertNotIn('other error', passed)
+        self.assertIn('Use scenario with a saved test evidence path', resumed.dispatch('read_file',
+                      {'path': 'frontend/src/pages/A.tsx', 'scenario': 'S'}))
+        self.assertIn('other error', resumed.read_file(path))
+        offset, pages = 0, []
+        while True:
+            page = resumed.dispatch('read_file', {'path': str(resumed.output / path), 'scenario': 'S-22', 'offset': offset})
+            self.assertLessEqual(len(page), 20000)
+            lines = page.splitlines()
+            self.assertTrue(lines[0].startswith(f'{offset + 1}: '), lines[0][:120])
+            if lines[-1].startswith('Continue this read'):
+                offset = int(lines.pop().split('offset=')[1].rstrip('.'))
+                self.assertGreater(offset, len(pages))
+            else:
+                pages.extend(lines)
+                break
+            pages.extend(lines)
+        text = '\n'.join(line.partition(': ')[2] for line in pages)
+        self.assertIn('Element absent', text)
+        self.assertIn('Visible after refresh', text)
+        expected = {'title': 'S-22: large', 'passed': False, 'error': 'two', 'steps': [{'title': 'Visible after refresh'}],
+                    'error_message': 'Element absent', 'aria': 'a' * 65000}
+        segments = [line[i:i+1000] for line in json.dumps(expected, indent=2).splitlines()
+                    for i in range(0, max(1, len(line)), 1000)]
+        self.assertEqual(pages, [f'{i}: {segment}' for i, segment in enumerate(segments, 1)])
+        self.assertNotIn('other error', text)
+        self.assertEqual(resumed.spills, 0)
+        self.assertEqual(json.loads((self.out / path).read_text()), full)
+
     def test_digest_shares_only_identical_locations_and_pages(self):
         page = 'Page details ' * 120
         tests = {name: {'passed': False, 'error': group, 'aria': aria, 'url': url,

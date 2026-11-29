@@ -4419,3 +4419,44 @@ moving the guidance out of the unconditional system prompt, the six
 build-context tests (including the new case) and the Node scaffold
 integration also passed. The final route reviewer was verified through
 write_file, check and edit_file on a disposable copy of the archived app.
+
+## 2026-11-29 - Read one saved failure with its shared error
+
+A Keep repair used six spill reads returning 39,239 characters. The
+Stack archive recorded 44 such reads returning 214,877 characters.
+The saved suite already contains the exact scenario title, case record
+and shared error. Repair can now select that record by ID or full title
+on the existing read_file tool. Long records page on the same immutable
+file. The serialized free-mode tool schema grew by one character.
+
+Compared against 377b68b on the same five archived reports. For each
+report, the task was to read its first complete failing case and shared
+error. The old reader paged sequentially with a known end position.
+Counts below measure tool-response characters, including paging output.
+
+| Saved report | Cases | Paged calls | Paged characters | Selected calls | Selected characters |
+|---|---:|---:|---:|---:|---:|
+| Keep | 33 | 10 | 62,666 | 1 | 5,843 |
+| BookStack | 34 | 13 | 61,184 | 1 | 4,466 |
+| Stack Overflow | 61 | 35 | 304,595 | 1 | 13,921 |
+| Ctrip | 152 | 53 | 279,067 | 1 | 6,597 |
+| PrestaShop | 86 | 33 | 186,744 | 1 | 7,822 |
+
+The selector reproduced all 366 records and shared errors line for line.
+Replaying 59 unmodified historical spill reads on the first four archives
+returned the same text before and after the change. The scenario
+regression also reads an entire large snapshot across page boundaries
+after creating a fresh tool session, and checks duplicate and unknown IDs.
+
+A fresh copy of the archived Keep app failed the multiline note test at
+32/33. Scripted repair selected that failure, edited the note display
+and reran the full browser suite in three tool calls. Its suite and the
+independent public tests both passed 33/33. On the working BookStack
+archive both suites passed 35/35 with zero repair decisions, and removing
+the saved body still failed its own test. This round used zero billable
+model tokens. The reduction above measures diagnostic text only. Fresh
+generation is needed to measure model usage and platform pass rate. The
+paired platform candidate remains a68f312.
+
+The complete Node 24 and Chromium regression suite passed 330 tests in
+304 seconds.

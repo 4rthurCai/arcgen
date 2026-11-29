@@ -82,6 +82,8 @@ The final repair loop can edit the union of module-owned paths. Compiler-owned f
 the acceptance suite is hidden from it (as the graders' tests are): it lives in memory and is on disk only while
 it is listed or run, under the lock every shell command takes; raw Playwright reports are read and removed, and
 `acceptance.persist` writes all of them after the session. It gets failures grouped by error with the page at failure.
+On a saved test report, `read_file(path, scenario=...)` selects an exact scenario ID or test title and returns
+its recorded fields and shared error message. A large scenario result gives the next zero-based offset in that view.
 Every passing own test also fails when its final page, or any page it acted on (checked before every locator
 action), has a link and a button sharing a name in one section, a field label equal to a container aria-label,
 two items in one collection with matching role, accessible label and visible text, two regions with one name in one

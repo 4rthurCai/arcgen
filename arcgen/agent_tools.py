@@ -11,7 +11,7 @@ from arcgen import acceptance, browse, checks, contract, files, forms, free_scaf
 from arcgen import spec as specs
 
 PARAMS = {
-    'read_file': ('Read lines; zero-based offset, limit defaults to 400. Spill files wrap long lines into 1000-character segments for paging.', {'path':'string', 'offset':'integer', 'limit':'integer'}, ['path']),
+    'read_file': ('0-based offset, default 400 lines. Spills wrap at 1000 chars. Report scenario: exact ID/title.', {'path':'string', 'offset':'integer', 'limit':'integer', 'scenario':'string'}, ['path']),
     'search': ('Regex search readable source/test files; glob defaults to **/*.', {'pattern':'string', 'glob':'string'}, ['pattern']),
     'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
@@ -41,6 +41,28 @@ def _braces(glob):
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
 DIGEST_CHARS = 20000
 SNAPSHOT_GROUPS, SNAPSHOT_CHARS = 6, 1500
+
+
+def _scenario_evidence(content, scenario):
+    try:
+        report = json.loads(content)
+    except ValueError:
+        raise ValueError('Use the full evidence file named in the test result.') from None
+    if not isinstance(report, dict) or not isinstance(report.get('tests'), dict):
+        raise ValueError('This file is not a test report.')
+    tests = report['tests']
+    titles = [scenario] if scenario in tests else [
+        t for t in tests if t.partition(' ')[0].rstrip(':') == scenario.rstrip(':')]
+    if len(titles) != 1:
+        raise ValueError(f'Expected one exact test ID or title, found {len(titles)}. Use its listed title.')
+    title = titles[0]
+    test = tests[title]
+    evidence = {'title': title, **test}
+    if test.get('error') in report.get('errors', {}):
+        evidence['error_message'] = report['errors'][test['error']]
+    if 'aria' in evidence:
+        evidence['aria'] = evidence.pop('aria')  # Keep the full page after the shorter diagnostics.
+    return json.dumps(evidence, ensure_ascii=False, indent=2)
 
 
 SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description, 'parameters':{
@@ -190,14 +212,33 @@ class Tools:
         self.dirty = True
         self.revision += 1
 
-    def read_file(self, path, offset=0, limit=400):
-        content = _text(self.path(path).read_bytes())
+    def read_file(self, path, offset=0, limit=400, scenario=None):
+        target = self.path(path)
+        content = _text(target.read_bytes())
         if content is None:
             return f'{path}: binary file'
+        if scenario is not None:
+            if not target.is_relative_to(self.output / '.arcgen/agent/spill'):
+                raise ValueError('Use scenario with a saved test evidence path.')
+            content = _scenario_evidence(content, scenario)
         lines = content.splitlines()
-        if path.startswith('.arcgen/agent/spill/'):
+        if scenario is not None or path.startswith('.arcgen/agent/spill/'):
             lines = [line[i:i+1000] for line in lines for i in range(0,max(1,len(line)),1000)]
-        return '\n'.join(f'{i+1}: {line}' for i,line in enumerate(lines) if max(0,offset) <= i < max(0,offset)+min(800,limit))
+        start = max(0, offset)
+        stop = min(len(lines), start + min(800, limit))
+        page = [f'{i+1}: {lines[i]}' for i in range(start, stop)]
+        text = '\n'.join(page)
+        if scenario is None or len(text) <= DIGEST_CHARS:
+            return text
+        # Continue on the same immutable case instead of spilling this page to another file.
+        size = 0
+        for index, line in enumerate(page):
+            notice = f'Continue this read with offset={start + index}.'
+            if size + len(line) + len(notice) + 1 > DIGEST_CHARS:
+                page[index:] = [notice]
+                break
+            size += len(line) + 1
+        return '\n'.join(page)
 
     def search(self, pattern, glob='**/*'):
         try:
@@ -529,7 +570,8 @@ class Tools:
         for name, test in failing:
             groups.setdefault(test.get('error'), []).append((name, test))
         snapshots = {}
-        lines.append('Failures grouped by error, largest group first (one fix may clear a group):')
+        if groups:
+            lines.append('Failures grouped by error, largest first. Use read_file with scenario ID for one case:')
         for rank, (key, members) in enumerate(sorted(groups.items(), key=lambda item: -len(item[1]))):
             lines.append(f"\n[{key}] {len(members)} test(s): " + ANSI.sub('', result.get('errors', {}).get(key, ''))[:500])
             locations = {}
