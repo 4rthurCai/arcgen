@@ -4254,3 +4254,53 @@ zero billable model tokens. A newly generated app's pass rate and cost
 remain unmeasured. The a68f312 paired small-task release stays in dist.
 All 325 repository tests passed with Node 24 and Chromium on the final
 revision, including independent delivery of the two feedback categories.
+
+## 2026-11-29 - Measure record counts across rejected submissions
+
+The two remaining failures on the 150/152 Ctrip comparison were reproduced
+with saved records in the database. In both unchanged external traces the
+first count returned zero within 2 ms of the destination-link click ending.
+The snapshot taken while opening the form already contained the previously
+saved record, before the Save action. The traveler form rejected the input
+locally. The invoice POST returned 400. Two independent browser probes on
+the archived app waited for the known record, rejected an invalid form and
+verified the same identity and count both immediately and after reload.
+Both passed. The external 150/152 score is unchanged.
+
+The invoice self-test had a separate problem. Its helper counted visible
+text beginning with a literal prefix. The source explicitly assigned that
+prefix to accessible record names within a particular region. The helper
+returned zero even with an existing record. On a copy where a rejected
+save hid the previously saved row, the original creation and validation
+tests both passed.
+
+The compiler now recognizes a comparison between two calls to the same
+simple local count helper in a source-declared unchanged-count scenario.
+It requires the same bound page collection and a complete literal prefix
+matching the declared name template. The fixture samples the declared
+roles, preserving the author's original numeric reads. Two equal reads
+with the same most recent same-origin fetch/XHR and no outstanding such
+request establish a sample. Sampling is bounded. If either sample is
+inconclusive, or no named records were observed on either side, the
+original numeric assertion still runs. Other helper callers are unchanged.
+
+Reading the names only once initially gave a false failure on the good
+archive and was discarded. With the settled comparison the working
+archive passed both tests. The damaged copy passed creation and failed
+validation with one record before and zero after. Giving the normal author
+pipeline the archived module listed all three invoice scenarios with one
+scripted reply. All three passed on the working app. A separate browser
+control confirmed a permanently pending request still preserves a failing
+original comparison.
+
+Of 31 archived Ctrip modules, one changed. None of the 9 BookStack or
+7 Keep archived modules changed, and none of the six Lite sources
+qualified. There is no new prompt text, model request or budget increase.
+This round used no billable model tokens. The paired platform candidate
+is still a68f312; fresh platform scores and token savings are unmeasured.
+
+A four-case run of the untouched external creation/validation pairs
+retained both creation passes and both validation failures. The repository
+suite passed all 326 tests with Node 24 and Chromium. The focused browser
+regression also passed after adding the outstanding-request control and
+excluding alternative naming formats.

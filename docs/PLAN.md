@@ -9,6 +9,11 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
+Measure the two remaining Ctrip validation failures with a populated
+list. Check whether the self-tests distinguish visible text from a
+source-declared record name and catch loss of an existing record.
+Keep the external controls and paired small-task candidate fixed.
+
 Keep the paired small-task candidate fixed. Check whether the archived
 Ctrip selection summary exposes the named records required by its source.
 Compare the frozen app with a single semantic edit on the same controls.

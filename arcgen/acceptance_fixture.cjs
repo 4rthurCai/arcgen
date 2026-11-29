@@ -336,6 +336,40 @@ async function expectNamedRecordSet(collection, role, names, {ordered = false} =
     + collection.toString() + ' = ' + JSON.stringify(names));
 }
 
+// A raw count can return zero while a destination is mounting, or return old
+// rows while a submission is being handled. Observe only browser activity;
+// the count itself always comes from the source-defined accessibility roles.
+async function captureNamedCount(collection, roles, prefix) {
+  const page = collection.page();
+  const name = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '.+');
+  const records = roles.map(role => collection.getByRole(role, {name})).reduce((a, b) => a.or(b));
+  const origin = new URL(page.url()).origin;
+  async function sample() {
+    // Persistent background requests or an absent collection make this measurement
+    // inconclusive. Preserve the original comparison on both sides in that case.
+    const deadline = Date.now() + 1500;
+    let previous;
+    do {
+      const requests = (await page.requests()).filter(request => ['xhr', 'fetch'].includes(request.resourceType())
+        && new URL(request.url()).origin === origin);
+      if (await collection.count() === 1 && !requests.some(r => r.timing().responseEnd < 0 && !r.failure())) {
+        const count = await records.count();
+        const last = requests.at(-1);
+        if (previous && previous.count === count && previous.last === last) return count;
+        previous = {count, last};
+      } else previous = undefined;
+      await new Promise(resolve => setTimeout(resolve, 60));
+    } while (Date.now() < deadline);
+    return undefined;
+  }
+  const before = await sample();
+  return async (originalAfter, originalBefore) => {
+    const after = before === undefined ? undefined : await sample();
+    if (after === undefined || (before === 0 && after === 0)) expect(originalAfter).toBe(originalBefore);
+    else expect(after, 'Record count changed in ' + collection).toBe(before);
+  };
+}
+
 async function expectAcrossReload(page, label, assertState) {
   await base.step('Before reload: ' + label, assertState);
   await page.reload();
@@ -455,4 +489,4 @@ const test = base.extend({
   }, {auto: true, timeout: 10000}]
 });
 module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken, expectRecordSet,
-  expectNamedRecordSet, expectAcrossReload};
+  expectNamedRecordSet, expectAcrossReload, captureNamedCount};

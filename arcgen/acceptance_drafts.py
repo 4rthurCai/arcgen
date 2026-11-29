@@ -86,12 +86,42 @@ def keyboard_records(node):
     return result
 
 
-def normalize_records(output, text, limits, keyboard=None):
+def named_count_sources(node):
+    """Bind an unchanged record count to the collection's own declared roles and name prefix."""
+    contracts = []
+    role_names = {'rows': 'row', 'listitems': 'listitem', 'groups': 'group', 'articles': 'article',
+        'options': 'option', 'treeitems': 'treeitem'}
+    for name, role in set(contract.PAIR.findall(node.text)):
+        if role not in {'region', 'group', 'list', 'table', 'grid'}:
+            continue
+        pattern = (r'(?:^|[.\n]\s*)' + re.escape(name) + r' records (?:may be|are) ([\w ,]+?) named '
+            r'["“]([\w -]+ )<[^<>"\n]+>["”](?=\.(?:\s|$)|\n|$)')
+        for match in re.finditer(pattern, node.text):
+            words = re.split(r',\s*(?:or\s+)?|\s+or\s+', match[1])
+            if all(word in role_names for word in words):
+                contracts.append({'scope': name, 'scopeRole': role, 'prefix': match[2],
+                    'roles': sorted({role_names[word] for word in words})})
+    if len(contracts) != 1:
+        return {}
+    source = contracts[0]
+    count = r'(?:the list|' + re.escape(source['scope']) + r') count (?:is|remains|stays) unchanged\b'
+    result = {}
+    for scenario in node.scenarios:
+        for step in scenario.get('steps') or []:
+            outcome = str(step.get('Then', ''))
+            if (scenario.get('id') and re.search(count, outcome, re.I)
+                    and not re.search(r'\b(?:if|unless|otherwise|either|may|might)\b', outcome, re.I)):
+                result[scenario['id']] = source
+    return result
+
+
+def normalize_records(output, text, limits, keyboard=None, named_counts=None):
     counts = limits if 'toHaveCount' in text else {}
     tab = (keyboard or {}) if 'tabindex' in text.lower() else {}
-    if not any(sid in text for sid in (*counts, *tab)) or not (output / 'node_modules/typescript').is_dir():
+    named = (named_counts or {}) if 'getByText' in text and '.count(' in text else {}
+    if not any(sid in text for sid in (*counts, *tab, *named)) or not (output / 'node_modules/typescript').is_dir():
         return text
-    return _normalize(output, text, {'counts': counts, 'tab': tab}, '--record')
+    return _normalize(output, text, {'counts': counts, 'tab': tab, 'named': named}, '--record')
 
 
 def normalize_multiline(output, text, sources):

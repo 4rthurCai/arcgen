@@ -85,7 +85,11 @@ module.exports = function normalize(ts, file, sources, {fixtureName, declaration
         const id = literal(test.arguments[0])?.split(/\s/, 1)[0];
         const counts = sources.counts[id], tab = sources.tab[id];
         const run = test.arguments[1];
-        if ((!counts && !tab) || !run || !ts.isArrowFunction(run) || !ts.isBlock(run.body)) continue;
+        const named = sources.named?.[id];
+        if (!run || !ts.isArrowFunction(run) || !ts.isBlock(run.body)) continue;
+        if (named) require('./named_count_draft.cjs')(ts, file, run, named,
+            {constant, declaration, exactName, fixtureName, literal, method}, edits);
+        if (!counts && !tab) continue;
         for (const statement of run.body.statements) {
             const call = awaited(statement);
             if (!method(call, 'step') || fixtureName(call.expression.expression) !== 'test') continue;
