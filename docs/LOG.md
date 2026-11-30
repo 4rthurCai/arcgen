@@ -5611,3 +5611,33 @@ buying another Sheet generation. The historical replies are truncated,
 so their complete executability after that fix remains unknown.
 This round inspected existing artifacts without invoking either suite,
 generating an application or consuming paid model tokens.
+
+## 2026-11-30 - Validate module imports in generated acceptance tests
+
+The writer now reads simple import headers directly. For ambiguous source,
+such as a UI label containing the word import, the installed TypeScript
+parser identifies module references without executing the draft. External
+modules still fail validation. Simple named and side-effect import headers
+also give the offending path when validating before the app install.
+The writer prompt, tool schema and model budgets did not change.
+
+Each of the two archived rejected Sheet drafts retained a complete,
+parseable helper prefix. Both now yield exactly the fixture dependency.
+The old check found two paths in each prefix. On a synthetic click and
+visible-text scenario containing both import and from in UI strings, one
+writer response was sufficient to validate and list the test. Controls
+covered extra named imports, side-effect imports, re-exports, comments
+and a draft missing its fixture import. The archived replies are cut off
+at 4,096 characters. This check cannot establish scores for their eight
+original scenarios.
+
+All 142 saved modules across six regular-task archives retained their
+original import verdict. Two needed the TypeScript path. Static inspection
+of the pinned competition inputs also verified that all 326 GitHub clauses
+and 300 Sheet clauses appear verbatim in both the builder work order and
+the shared test-author source (repeated clauses may share a definition).
+Each of the two unit plans assigns all 100 source IDs exactly once.
+No holdout was generated or graded and there were no paid calls.
+Default discovery ran 355 tests with 29 opt-in skips. All 47 acceptance
+module tests passed with Chromium integration enabled, including capacity
+splits that validate a draft before the app's TypeScript install.

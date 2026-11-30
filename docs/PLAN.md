@@ -2,8 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
-Current priority, 2026-11-30. Research GitHub and Sheet using the existing
-requirements and run artifacts. The user reported 35/35 BookStack and
+Current goal, 2026-11-30. Bring GitHub and Sheet to at least 90/100 each
+while tracking tokens and cost and preserving the small-task baseline.
+Use existing requirements and run artifacts before new evaluations. Start
+with false rejection of test drafts during module import validation.
+The user reported 35/35 BookStack and
 33/33 Keep on the same platform submission. Keep this as the small-task
 baseline. The screenshot does not identify the uploaded commit.
 Defer additional regular-task submissions. The longer-term targets are railway

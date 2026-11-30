@@ -166,6 +166,27 @@ def fixture_role_calls(output, text, app_install):
     return _normalize(output, text, {}, '--fixture-roles')
 
 
+_LITERAL_IMPORT = re.compile(r"""\s*import\s*(?:\{[\w\s,$]+\}\s*from\s*)?(['"])([^'"\\\r\n]+)\1\s*;?""")
+
+
+def module_paths(output, text, app_install):
+    """Read actual module references without treating words in button names as imports."""
+    paths = []
+    end = 0
+    while match := _LITERAL_IMPORT.match(text, end):
+        paths.append(match[2])
+        end = match.end()
+    if not re.search(r'\b(?:import|export)\b', text[end:]):
+        return paths
+    if app_install is not None:
+        app_install.result()
+    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()),
+        '--module-paths'], output, timeout=15, input_text=text)
+    if code:
+        raise ValueError('Could not parse the test module to verify its imports.')
+    return json.loads(result)
+
+
 def browser_types(output, text, app_install):
     if '@playwright/test' not in text or not re.search(r'\bimport\s*(?:\(|\btype\b)', text):
         return text

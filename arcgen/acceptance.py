@@ -386,13 +386,13 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                         'and an awaited assertion of the Then outcome in the test body.')
                 text, removed[:] = kept
             text = container_root(text)
-            imports = re.findall(r'''\b(?:from\s+|import\s*)['"]([^'"]+)''', text)
             found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
             if found and can_drop and (kept := without_bypasses(text)):
                 # A second bypass loses only the offending tests, not the whole group (Lite REQ-3: 8 scenarios).
                 text, dropped = kept
                 removed.extend(dropped)
                 found = []
+            imports = acceptance_drafts.module_paths(output, text, app_install)
             invalid_imports = set(imports) != {'../harness/acceptance_fixture.cjs'}
             if found or invalid_imports:
                 raise ValueError('Use only the fixture import and real UI actions; no test bypasses or API shortcuts. '

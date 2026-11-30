@@ -397,6 +397,36 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_module_paths_distinguish_ui_text_from_real_dependencies(self):
+        fixture = '../harness/acceptance_fixture.cjs'
+        header = f"import {{test, expect}} from '{fixture}';\n"
+        body = """// import 'comment-only'
+test('FLOW reads settings', async ({page}) => {
+  await page.getByRole('button', {name: 'Confirm import', exact: true}).click();
+  await expect(page.getByText("Read from 'archive'", {exact:true})).toBeVisible();
+});"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, msg = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, msg)
+            self.assertEqual(acceptance_drafts.module_paths(out, header + body, None), [fixture])
+            for statement in ["import 'extra';", "import {x} from 'extra';", "export {x} from 'extra';"]:
+                self.assertEqual(acceptance_drafts.module_paths(out, header + body + '\n' + statement, None),
+                                 [fixture, 'extra'])
+            self.assertEqual(acceptance_drafts.module_paths(out, body, None), [])
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            tree = Tree('R', {'R': Requirement('R', 'Settings', '', None, scenarios=[{'id': 'FLOW'}])})
+            reply = SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=header + body))
+            with patch.object(llm, '_complete', return_value=reply) as model:
+                report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok':True}), workers=1)
+            self.assertEqual(report['listed'], 1, report)
+            model.assert_called_once()
+
     def test_references_follow_the_selected_steps_in_a_group_or_retry(self):
         first = Requirement('A', 'First', '', None, scenarios=[{'id': 'flow', 'steps': [
             {'references': [r'\ref[requirement](B)', r'\ref[image](Shot)', r'\ref[requirement](B)']},

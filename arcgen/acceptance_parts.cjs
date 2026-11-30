@@ -15,6 +15,20 @@ const imports = [];
 let importsOnly = true;
 const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload']);
 if (file.parseDiagnostics.length) process.exit(1);
+if (process.argv[2] === '--module-paths') {
+    const paths = [];
+    function visit(node) {
+        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier)
+            paths.push(node.moduleSpecifier.text);
+        else if (ts.isExternalModuleReference(node)) paths.push(node.expression.text);
+        else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+            paths.push('<dynamic import>');
+        ts.forEachChild(node, visit);
+    }
+    visit(file);
+    process.stdout.write(JSON.stringify(paths));
+    return;
+}
 if (browserTypes) {
     const types = new Set(['Page', 'Locator', 'BrowserContext', 'TestInfo']);
     const edits = [];
