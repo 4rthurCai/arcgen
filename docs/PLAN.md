@@ -18,6 +18,11 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Compare the e739dbf and cf8e2d7 submission zips from empty BookStack and
+Keep output directories. Replay the same author and builder responses,
+score each deployed app independently and compare the textual inputs sent
+for corresponding build and test-authoring requests.
+
 Check oversized reads of saved reports against the recorded requests for
 all six regular tasks. Preserve original line numbers and measure the
 size of the immediate response and the completeness of follow-up reads.

@@ -5540,3 +5540,39 @@ first. The candidate has no fresh platform score in that history.
 No paid model calls or platform submissions were made in this round.
 Default regression discovery completed in 71 seconds with 326 passes
 and 28 opt-in tests skipped.
+
+## 2026-11-30 - Compare both submission zips from empty output directories
+
+Unpacked the archives in dist, checked their manifests, and invoked each
+archive's main.main with the requirements directory and output directory
+used by the platform CLI. Each of the four apps started from an empty
+output directory. Both versions received the same recorded builder
+decisions, vision descriptions and controlled test-author replies.
+The fixture mapped recorded shell commands to the local app directory and
+a free port. Both builds verified the system toolchain and used cached npm
+dependencies and Chromium. No provider credentials were loaded.
+
+| Task | cf8e2d7 self / independent | e739dbf self / independent | Baseline textual input | Candidate textual input |
+|---|---|---|---:|---:|
+| BookStack | 35/35, 35/35 | 35/35, 35/35 | 6,760,496 | 6,651,856 |
+| Keep | 33/33, 33/33 | 33/33, 33/33 | 5,343,109 | 5,289,019 |
+
+All four reports recorded a complete suite, a passing initial run, zero
+repair steps, a successful final build and a healthy server. Each app's
+deploy.sh then started the independently scored deployment on a fresh
+database. There were no independent skips or flaky cases. Across the two
+versions the only differing frontend or backend source file per app was
+the compiler-owned session library.
+
+The input measurement uses the model tokenizer on each serialized text
+message and tool schema for corresponding build and acceptance-author
+requests. BookStack matched all 85 build requests and 11 author requests.
+Keep matched all 80 and 8 respectively. The combined reduction was 162,730
+tokens (1.34%). These counts include repeated history and exclude vision,
+output, provider framing and cache discounts. The model replies were fixed
+and no paid model ran. Fresh generation pass rates and cost still need
+platform evidence on the same submission.
+
+Verified candidate SHA-256:
+`eea5d63e19f669a04fd22c21d59ba5b0ce6468a529602b24976b7a1fbb0d09b6`.
+This round keeps the e739dbf package for the next paired platform check.
