@@ -65,12 +65,14 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
     for (const field of document.querySelectorAll('input,textarea,select')) {
       if (!field.getClientRects().length) continue;
       const label = clean(field.getAttribute('aria-label') || (field.labels && field.labels[0] && field.labels[0].textContent));
-      if (label && containers.some(other => {
+      if (!label) continue;
+      const conflict = containers.find(other => {
         if (clean(other.getAttribute('aria-label')) !== label) return false;
         // e.g. a sidebar button and a checkbox in a dialog can share an item name.
         return !(other.matches('button,a[href],[role=button],[role=link]') &&
           hasSeparateOwner(field, other) && hasSeparateOwner(other, field));
-      })) found.push(label);
+      });
+      if (conflict) found.push(`${label} (label matches ${field.localName} and ${conflict.localName}[aria-label])`);
     }
     // A second copy of a named item, or of a named region inside one container: a widget repeating its host page's
     // cart rows (each with its own Unit price) failed REQ-4.1 on full prestashop a6f40fcfa311 while this suite passed.
@@ -482,6 +484,7 @@ const test = base.extend({
     testPages.set(info, pages);
     if (origin) await page.addInitScript(watchDocumentErrors);
     const earlier = new Map();
+    let firstConflict;
     const verified = page[VERIFIED] = new Set();
     watchActions(page);
     page[BEFORE_ACTION] = async () => {
@@ -489,6 +492,11 @@ const test = base.extend({
       const names = await sharedNames(page, bindings).catch(() => []);
       const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
       for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
+      if (names.length && !firstConflict) {
+        const url = page.url();
+        const aria = await page.locator('body').ariaSnapshot({timeout:500}).catch(String);
+        firstConflict = {url, aria:page.url() === url ? aria.slice(0,16000) : ''};
+      }
     };
     const consoleErrors = [], pageErrors = [], apiErrors = [], pending = [];
     page.on('pageerror', error => {
@@ -510,26 +518,28 @@ const test = base.extend({
     if (!page.isClosed()) await observeScopes(page, verified);
     if (verified.size) await info.attach('verified-source', {contentType:'application/json',
       body:JSON.stringify([...verified].sort())});
-    let crash = '';
-    if (info.status === 'passed' && !page.isClosed()) {
-      const final = await sharedNames(page, bindings).catch(() => []);
+    let fixtureError = '', earlierConflict;
+    if (info.status === 'passed') {
+      const final = page.isClosed() ? [] : await sharedNames(page, bindings).catch(() => []);
       const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
         .map(([name, path]) => `${name} (on ${path})`)];
-      if (shared.length) throw new Error('Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +
-        '. Check the controls in their source-defined scopes. Preserve separately required actions.');
-      if (origin && pageErrors.length) crash = await crashedDestination(page, origin);
+      if (shared.length) {
+        fixtureError = 'Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +
+          '. Check the controls in their source-defined scopes. Preserve separately required actions.';
+        if (!final.length) earlierConflict = firstConflict;
+      } else if (origin && pageErrors.length && !page.isClosed()) fixtureError = await crashedDestination(page, origin);
     }
-    if (info.status !== 'passed' || crash) {
+    if (info.status !== 'passed' || fixtureError) {
       const failed = pages.failure;
-      const secondary = failed && info.errors.some(error => failed.messages.includes(error.message));
-      if (!secondary && pending.length)
+      const observed = failed && info.errors.some(error => failed.messages.includes(error.message)) ? failed : earlierConflict;
+      if (!observed && pending.length)
         await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
-      const aria = secondary ? failed.aria : await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
+      const aria = observed ? observed.aria : await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
       await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
-        url:secondary ? failed.url : page.url(), aria:aria.slice(0,16000),
-        ...(secondary ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, apiErrors})})});
+        url:observed ? observed.url : page.url(), aria:aria.slice(0,16000),
+        ...(observed ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, apiErrors})})});
     }
-    if (crash) throw new Error(crash);
+    if (fixtureError) throw new Error(fixtureError);
   }, {auto:true, timeout:5000}],
   // The evidence fixture starts first and tears down last, so a source assertion failure retains the page.
   sourceOutcomes: [async ({page, evidence}, use, info) => {

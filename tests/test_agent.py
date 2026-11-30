@@ -216,6 +216,18 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(resumed.spills, 0)
         self.assertEqual(json.loads((self.out / path).read_text()), full)
 
+    def test_collision_digest_keeps_page_evidence_available_by_scenario(self):
+        headline = 'Error: Strict-mode hazard. Names: Tags (label matches input and section[aria-label])'
+        page = '- region "Tags"\n- textbox "Tags"'
+        report = {'passed': 0, 'total': 1, 'errors': {'1': headline + '\n    at fixture.js:10'},
+                  'tests': {'CASE check tags': {'passed': False, 'error': '1', 'url': '/edit', 'aria': page}}}
+        digest = self.state.digest(report)
+        self.assertIn(headline, digest)
+        self.assertIn('(url /edit)', digest)
+        self.assertNotIn('fixture.js', digest)
+        self.assertNotIn(page, digest)
+        self.assertIn('textbox', self.state.read_file(self.state.latest_evidence, scenario='CASE'))
+
     def test_digest_shares_only_identical_locations_and_pages(self):
         page = 'Page details ' * 120
         tests = {name: {'passed': False, 'error': group, 'aria': aria, 'url': url,

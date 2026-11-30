@@ -662,7 +662,10 @@ class Tools:
             lines.append('Failures grouped by error, largest first. Use read_file with scenario ID for one case:')
         for rank, (key, members) in enumerate(sorted(groups.items(), key=lambda item: -len(item[1]))):
             error = ANSI.sub('', result.get('errors', {}).get(key, ''))
-            lines.append(f"\n[{key}] {len(members)} test(s): " + _error_preview(error))
+            # The fixture names the colliding controls. Keep its stack and full page in the per-case report.
+            collision = error.startswith('Error: Strict-mode hazard. Names: ')
+            preview = error.split('\n', 1)[0] if collision else error
+            lines.append(f"\n[{key}] {len(members)} test(s): " + _error_preview(preview))
             if note := _status_format_conflict(self.tree, error):
                 lines.append(note)
             locations = {}
@@ -685,7 +688,7 @@ class Tools:
             if conflicts:
                 lines.append('HTTP 409 during this group: ' + ', '.join(sorted(conflicts)[:5])
                     + '. If this blocked a shared prerequisite, replay it and compare owner and record identity with the source.')
-            if rank < SNAPSHOT_GROUPS and members[0][1].get('aria'):
+            if not collision and rank < SNAPSHOT_GROUPS and members[0][1].get('aria'):
                 snapshot = members[0][1]['aria']
                 if snapshot in snapshots:
                     lines.append(f"Page at failure: same as group [{snapshots[snapshot]}].")

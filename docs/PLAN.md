@@ -18,6 +18,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Verify that a detected label collision reaches repair with the page and
+controls that caused it. Measure its repair digest and replay the two
+small-task archives plus the affected account workflows.
+
 Transfer a frozen account-workflow suite to two archived Ctrip apps.
 Compare failures by source ID before and after changing only the setup
 locators. Preserve source-specified roles and scope in outcome checks.

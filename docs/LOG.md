@@ -5479,3 +5479,35 @@ were applied by hand in the diagnostic suites. Fresh authoring behavior,
 total provider usage and platform results remain unmeasured.
 Default regression discovery completed in 66.4 seconds with 324 passes
 and 28 skips. The archived browser comparisons above ran separately.
+
+## 2026-11-30 - Keep the page where strict label collisions occurred
+
+In the frozen Ctrip submission 66 account suite, two failing self-tests
+reported a collision named Login password. Their saved reports lacked
+both the page URL and accessibility snapshot. The fixture threw during
+teardown before attaching the evidence. One scenario had already left
+the identity-verification form.
+
+The fixture now records one bounded snapshot on the first observed
+collision before an action. If the conflict persists through teardown it
+uses the final page. If the conflict disappears or the page closes, it
+can report the earlier observation. Field collisions name both element
+types. The repair digest includes the collision and URL. Its stack and
+full page remain available by scenario in the saved report.
+
+Both affected tests now identify an input and a section on /security.
+On a disposable application copy, we kept the Login password settings
+region on the overview and removed it while the phone verification view
+was active. The transferred suite went from 7/9 to 9/9. On separate
+fresh databases the independent account suite also went from 7/9 to 9/9.
+The app change was a manual causal control.
+
+For the same two failures, the previous repair digest measured 402 model
+tokens. Inlining the newly captured pages would use 939. The revised
+digest used 240 with the pages available on demand. The frozen BookStack
+44 and Keep 76 suites passed 35/35 and 33/33 on their unmodified archives.
+This round made no paid model calls or platform submissions.
+Default discovery ran 352 tests with 28 skips. All 46 tests in the
+acceptance module passed with Chromium integration enabled. The final
+focused run also passed the explicit page-close and per-scenario digest
+checks.

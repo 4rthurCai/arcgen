@@ -1503,6 +1503,8 @@ test('FLOW-1 create item',async({page})=>{
                 self.assertEqual(hazard['passed'],0,hazard)
                 self.assertIn('Strict-mode hazard',json.dumps(hazard['errors']))
                 self.assertIn('Names: Open',json.dumps(hazard['errors']))
+                self.assertEqual(hazard['tests']['FLOW-1 create item']['url'], server.url+'/')
+                self.assertIn('link "Open"', hazard['tests']['FLOW-1 create item']['aria'])
                 fixed['duplicate']=False;fixed['header']=True  # header Sign in beside a page SIGN IN button
                 (out/'.arcgen/e2e/flow.spec.ts').write_text((out/'.arcgen/e2e/flow.spec.ts').read_text().replace(
                     "await page.goto('/');","await page.goto('/');await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<main><button>SIGN IN</button></main>'));"))
@@ -1517,10 +1519,14 @@ test('FLOW-1 create item',async({page})=>{
                     "<main><button>SIGN IN</button></main>","<section aria-label=\"Tags\">x</section><label for=t>Tags</label><input id=t>").replace(
                     "await page.getByRole('button',{name:'Create item',exact:true}).click();",
                     "await page.getByRole('textbox',{name:'Tags',exact:true}).fill('a');"
-                    "await page.evaluate(()=>document.querySelectorAll('section,label,input').forEach(e=>e.remove()));"
+                    "await page.evaluate(()=>{document.querySelectorAll('section,label,input').forEach(e=>e.remove());"
+                    "history.pushState(null,'','/finished');});"
                     "await page.getByRole('button',{name:'Create item',exact:true}).click();"))
-                form=json.dumps(acceptance.run(out,tree,'form',rebuild=False)['errors'])
-                self.assertIn('Tags (on /)',form)
+                form=acceptance.run(out,tree,'form',rebuild=False)
+                self.assertIn('Tags (label matches input and section[aria-label]) (on /)',str(form['errors']))
+                observed=form['tests']['FLOW-1 create item']
+                self.assertEqual(observed['url'],server.url+'/')
+                self.assertIn('textbox "Tags"', observed['aria'])
                 tree.nodes['ROOT'].text = ('"Change plan"(role=region) contains "Continue"(role=button). '
                     '"Chooser"(role=dialog) and "Shortcuts"(role=navigation) each offer an item.')
                 (out/'.arcgen/e2e/flow.spec.ts').write_text("""
@@ -1549,6 +1555,11 @@ test('SEPARATE named choices', async ({page}) => {
 });
 test('SAME field and action', async ({page}) => {
   await page.setContent('<div role="dialog" aria-label="Chooser">' + action + field + '</div>');
+});
+test('CLOSED earlier collision', async ({page}) => {
+  await page.setContent('<main>' + action + field + '</main>');
+  await page.getByRole('checkbox', {name:'Public'}).check();
+  await page.close();
 });""")
                 scoped = acceptance.run(out,tree,'scoped',rebuild=False)
                 self.assertTrue(scoped['tests']['SCOPED distinct actions']['passed'], scoped)
@@ -1559,6 +1570,9 @@ test('SAME field and action', async ({page}) => {
                 self.assertTrue(scoped['tests']['SEPARATE named choices']['passed'], scoped)
                 self.assertFalse(scoped['tests']['SAME field and action']['passed'])
                 self.assertIn('Public', scoped['errors'][scoped['tests']['SAME field and action']['error']])
+                closed = scoped['tests']['CLOSED earlier collision']
+                self.assertIn('label matches input and button[aria-label]', scoped['errors'][closed['error']])
+                self.assertIn('checkbox "Public"', closed['aria'])
                 self.assertEqual(constructor.call_count,7)
         finally:http.shutdown();http.server_close();thread.join()
 
