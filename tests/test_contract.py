@@ -13,6 +13,17 @@ def tree_with(text):
 
 
 class RoleContractTest(unittest.TestCase):
+    def test_quoted_role_declarations_preserve_old_ids_and_literal_names(self):
+        tree = tree_with('A dialog named "Options", with combo boxes labeled "From" and "To". '
+                         'The ARIA grid role, has the accessible name "Daily Grid". '
+                         'A button is named "Edit <id>". No button named "Gone" is shown. '
+                         'Provide a link or button named "Alternative". "Old"(role=button). '
+                         'A text box labeled "Mixed Case" accepts arbitrary text.')
+        tree.nodes['FEATURE'].scenarios = [{'steps': [{'Then': 'There is no dialog named "Removed".'}]}]
+        self.assertEqual([(p['role'], p['name']) for p in contract.index(tree).values()],
+            [('button', 'Old'), ('dialog', 'Options'), ('combobox', 'From'), ('combobox', 'To'),
+             ('grid', 'Daily Grid'), ('button', 'Edit <id>'), ('textbox', 'Mixed Case')])
+
     def test_named_records_require_a_positive_outcome_in_the_declared_collection(self):
         tree = tree_with('"Review queue"(role=region), "Archive"(role=button).')
         for outcome, expected in [
@@ -78,9 +89,12 @@ class RoleContractTest(unittest.TestCase):
         self.assertIn('action', wording.names(tree)['Recipez'])
         self.assertIn('action', wording.names(tree)['In Progress'])
 
-    def test_sample_without_explicit_annotations_is_not_guessed(self):
+    def test_sample_extracts_only_explicitly_labeled_controls(self):
         tree = requirements.load(Path(__file__).resolve().parents[1] / 'input')
-        self.assertEqual(contract.extract(tree), [])
+        pairs = contract.extract(tree)
+        self.assertEqual([(p['requirement'], p['role']) for p in pairs],
+                         [('REQ-2','checkbox'), ('REQ-2','button'), ('REQ-3','button'), ('REQ-4','button')])
+        self.assertEqual([p['name'] for p in pairs[1:]], ['Next step', 'LOGIN', 'Logout'])
 
     def test_region_heading_requires_destination_screenshot_and_matching_link(self):
         tree = tree_with('Clicking "Recipes"(role=link) on the page displays "Recipe list"(role=region).')

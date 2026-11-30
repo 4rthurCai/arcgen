@@ -1,8 +1,7 @@
 const {test: base, expect} = require('@playwright/test');
 const {verifyOutcomes, textToken, expectRecordSet: assertRecordSet} = require('./scenario_fixture.cjs');
 
-// Name collisions that make graders' strict locators find two elements; checked on the final page and before
-// every action, since intermediate pages (a form the test leaves) count too.
+// Inspect rendered controls at action boundaries as well as on the final page.
 const SCOPES = 'section,nav,header,footer,main,aside,form,article,li,tr,[role=region],[role=dialog],' +
   '[role=navigation],[role=banner],[role=row],[role=listitem]';
 
@@ -23,8 +22,7 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
     }
     const found = [];
     byScope.forEach(names => names.forEach((roles, name) => { if (roles.size > 1) found.push(name); }));
-    // A header/navigation control and a page control with one role and name: graders that locate without a scope
-    // (case-insensitively) find both, e.g. a header "Sign in" beside the sign-in form's submit (Lite prestashop).
+    // Compare header and page actions in their declared scopes.
     const chrome = 'header,[role=banner],nav,[role=navigation]';
     const places = new Map();
     for (const element of document.querySelectorAll('a[href],button,[role=link],[role=button]')) {
@@ -68,14 +66,19 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
       if (!label) continue;
       const conflict = containers.find(other => {
         if (clean(other.getAttribute('aria-label')) !== label) return false;
+        if (!other.getClientRects().length || other.closest('[inert],[aria-hidden="true"]')
+            || getComputedStyle(other).visibility !== 'visible') return false;
+        // A data cell or header can legitimately share a value with a filter
+        // option outside the table. Role-scoped actions still locate both.
+        if (other.matches('th,td,[role=rowheader],[role=columnheader],[role=gridcell],[role=cell]')
+            && !other.contains(field) && !other.matches('button,a[href],[role=button],[role=link]')) return false;
         // e.g. a sidebar button and a checkbox in a dialog can share an item name.
         return !(other.matches('button,a[href],[role=button],[role=link]') &&
           hasSeparateOwner(field, other) && hasSeparateOwner(other, field));
       });
       if (conflict) found.push(`${label} (label matches ${field.localName} and ${conflict.localName}[aria-label])`);
     }
-    // A second copy of a named item, or of a named region inside one container: a widget repeating its host page's
-    // cart rows (each with its own Unit price) failed REQ-4.1 on full prestashop a6f40fcfa311 while this suite passed.
+    // Compare repeated records within a collection.
     const items = '[role=row][aria-label],[role=listitem][aria-label],[role=article][aria-label],article[aria-label],' +
       'tr[aria-label],li[aria-label]';
     const role = element => element.getAttribute('role') || ({TR: 'row', LI: 'listitem'})[element.tagName] || 'article';
@@ -115,8 +118,7 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
         found.push(clean(element.getAttribute('aria-label')) + ' (twice in one container)');
       names.set(key, element);
     }
-    // A control directly in a named area and one with its name in a named part of it: graders scoping to the area
-    // find both (full stackoverflow 3bf65834ce89: Profile navigation held Activity navigation, each with Reputation).
+    // Controls repeated within nested named areas may require independent scopes.
     const areas = 'nav[aria-label],[role=navigation][aria-label],section[aria-label],[role=region][aria-label],' +
       '[role=dialog][aria-label],form[aria-label]';
     // Independently identifiable records can offer the same action as their parent.
@@ -550,5 +552,17 @@ const test = base.extend({
     }, info, page[VERIFIED], BEFORE_ACTION);
   }, {auto: true, timeout: 10000}]
 });
-module.exports = {test, expect: fixtureExpect, sharedNames, expectExactText, expectTextToken, expectRecordSet,
+// Supply external input through Chromium's clipboard. The application still handles
+// the real keyboard shortcut or the click on its own visible paste command.
+async function pasteExternalText(page, text, menuItem) {
+  const origin = new URL(process.env.ARC_TEST_URL).origin;
+  if (new URL(page.url()).origin !== origin || typeof text !== 'string')
+    throw new Error('Paste requires a text payload and an open application page.');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
+  await page.evaluate(value => navigator.clipboard.writeText(value), text);
+  if (menuItem) await menuItem.click();
+  else await page.keyboard.press('ControlOrMeta+v');
+}
+
+module.exports = {test, expect: fixtureExpect, pasteExternalText, sharedNames, expectExactText, expectTextToken, expectRecordSet,
   expectNamedRecordSet, expectAcrossReload, captureNamedCount};

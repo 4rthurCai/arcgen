@@ -24,6 +24,9 @@ Click through Given paths using the specified controls and return links. Hover w
 After setup submissions, proceed directly unless this scenario requires intermediate feedback.
 Use literal source values. Fill the whole textbox value with its separators. Press Enter between values
 only for specified keyboard confirmation.
+Assert the observable stated at that step. A stored value can persist while a derived display changes.
+Check relative order among the visible records when order is specified. Bind absolute positions only
+when the source identifies those positions. Do not carry a Given assertion past a change to its inputs.
 Existing Given data is seeded. Create mutable prerequisites through the UI in each test on the shared database.
 When available, use page.bySource("ID"), or locator.bySource("ID") on a locator you hold, for a declared
 role and name (there is no container fixture or import). The compiler needs a quoted literal at each
@@ -43,8 +46,7 @@ for a specified sequence. Wait for the stated ready or empty state when results 
 When a protected or unselected record must remain after deletion, locate its independently identifiable
 name inside the collection by exact text. The same name in an account header cannot establish survival.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
-as "Name"(role=x) is located with exactly getByRole(x, {name, exact:true}), as graders do (a "Password"(role=textbox)
-field too), never by label, placeholder or text. Without a declared role, an entry in a navigation landmark, menu
+as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Without a declared role, an entry in a navigation landmark, menu
 or dropdown that opens a page is a link, every other control (Add item, View details, a record's actions) is a
 button even if it opens a page, and a field is getByLabel. Use role menuitem only where the source calls the
 entry a menu item. For a picker use the control type described by its source. A custom choice that
@@ -345,6 +347,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         ids = assigned if assigned is not None else [s['id'] for n in nodes for s in n.scenarios]
         if not ids:
             return {'scenarios': 0, 'listed': 0}
+        if getattr(installed, 'done', lambda: False)() and not installed.result().get('ok'):
+            return {'scenarios': len(ids), 'listed': 0, 'dropped': 'Playwright unavailable'}
         local = [s for n in nodes for s in n.scenarios if s['id'] in ids]
         multiline = acceptance_drafts.multiline_sources(local)
         limits = acceptance_drafts.collection_limits(local)
@@ -353,6 +357,14 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         reloads = {sid: scope for node in nodes for sid, scope in acceptance_drafts.reload_scopes(node).items()
             if sid in ids}
         sequential = acceptance_drafts.sequential_steps(local)
+        file_inputs = {}
+        for scenario in local:
+            values = [value for step in scenario.get('steps') or [] for k, clause in step.items()
+                      if k.lower() == 'given' for _, _, value in requirements.file_literals(str(clause))]
+            if len(values) == 1:
+                file_inputs[scenario['id'] + ':file'] = values[0]
+        pastes = {sid: action for node in nodes for sid, action in acceptance_drafts.external_pastes(node).items()
+                  if sid in ids}
         direct_first = bool(draft_steps) and assigned is None
         basename = re.sub(r'[^\w.-]', '_', group)
         if part_number is not None:
@@ -362,7 +374,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         removed, attempt = [], [0]
 
         def compile_source(body):
-            return source_locators.compile_test(body, entries, scenarios, outcomes, image_names)
+            return source_locators.compile_test(body, entries, scenarios, outcomes, image_names, file_inputs)
 
         @lru_cache(maxsize=2)
         def typed_draft(text):
@@ -421,11 +433,19 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 text = reference + text
             text += '\n'
             if not installed.result().get('ok'):
-                raise ValueError('Playwright unavailable')
+                # Retrying the model cannot make a failed browser install executable.
+                raise RuntimeError('Playwright unavailable')
             if app_install is not None:
                 app_install.result()  # test bodies need the app's TypeScript installation
             text = acceptance_drafts.normalize_multiline(output, text, multiline)
             text = acceptance_drafts.normalize_records(output, text, limits, keyboard, named_counts, reloads)
+            wanted_pastes = pastes.keys() & (set(completed or ids) - set(removed))
+            if wanted_pastes:
+                performed = acceptance_drafts.paste_actions(output, text, test_parts(text))
+                missing = sorted(sid for sid in wanted_pastes if not performed.get(sid)
+                                 or pastes[sid] == 'menu' and 'menu' not in performed[sid])
+                if missing:
+                    raise acceptance_drafts.InvalidScenarios(acceptance_drafts.paste_instructions(pastes, missing), missing)
             if sequential and '.or(' in text:
                 actions = (test_parts(text) or {}).get('unionActions', {})
                 mixed = [sid for sid, steps in sequential.items() if steps.intersection(actions.get(sid, []))]
@@ -435,6 +455,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                         'separately and check its result before the next selection.', mixed)
             if re.search(r'\.toHaveCount\(\s*0\s*\)', text):
                 parts = test_parts(text)
+                if padded := (parts or {}).get('paddedConflicts'):
+                    raise acceptance_drafts.InvalidScenarios(f'{padded[0]}: getByRole normalizes surrounding spaces '
+                        'even with exact: true. Check trimming with the actual field value, and use a single '
+                        'visibility assertion for the accessible name.', padded)
                 conflicts = (parts or {}).get('conflicts', [])
                 if conflicts:
                     raise acceptance_drafts.InvalidScenarios(
@@ -581,9 +605,13 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 'split_after': str(reason)[:300], 'parts': parts}
 
         def assignment(selected):
+            files = [sid + ':file' for sid in selected if sid + ':file' in file_inputs]
             return (f'Assigned group {group}; scenario IDs: {selected}\nContracts from the source ID index:\n'
                 + '\n'.join(item for rid in node_ids for item in _contract_lines(pairs_by_owner.get(rid, ())))
                 + acceptance_drafts.reference_context(nodes, selected, tree)
+                + acceptance_drafts.paste_instructions(pastes, selected)
+                + ('\nExact uploaded file contents: ' + ', '.join(files) +
+                   '. Use Buffer.from(sourceText("ID"), "utf8") as the file buffer for setInputFiles.' if files else '')
                 + scenario_checks.instructions({sid: outcomes[sid] for sid in selected if sid in outcomes})
                 + ('\nIn each test body await test.step with its source step ID in the title and await an '
                     'assertion of its Then outcome.' if draft_steps else '')
@@ -602,22 +630,28 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             # cacheable and leave source steps and assertions entirely to the test author.
             log.info(f'tests {group}: empty singleton declaration, retrying its callback')
             report = {'scenarios': 1, 'listed': 0, 'callback_retry': ids[0]}
+            imports = acceptance_drafts.CALLBACK_IMPORTS + (', pasteExternalText' if pastes else '')
             def check_callback(text):
                 if app_install is not None:
                     app_install.result()
-                module = acceptance_drafts.callback_module(local[0], text)
+                module = acceptance_drafts.callback_module(local[0], text, imports)
                 if ids[0] not in (test_parts(module) or {}).get('checked', []):
                     raise ValueError('No executable assertion of a scenario outcome in the replacement callback.')
                 return validate(module, completed=ids, in_place=True)
             try:
                 report['listed'] = llm.ask_text(system + '\nFor this callback assignment the compiler supplies the '
                     'fixture import and outer test declaration. Return only executable TypeScript inside that callback.',
-                    acceptance_drafts.callback_assignment(local[0], tree), f'acceptance:{group}.callback',
+                    acceptance_drafts.callback_assignment(local[0], tree, imports) + acceptance_drafts.paste_instructions(pastes, ids),
+                    f'acceptance:{group}.callback',
                     check_callback, attempts=1)
             except Exception as error:
                 report['dropped'] = str(error)
             return report
         except acceptance_drafts.ScopedRetry as retry:
+            if pastes.keys() & set(retry.pending) and not re.search(r'\bpasteExternalText\b', retry.original['header']):
+                retry.original['header'] = ("import {pasteExternalText} from '../harness/acceptance_fixture.cjs';\n"
+                                            + retry.original['header'])
+                retry.original['imports'].append(['pasteExternalText', 'pasteExternalText'])
             details = {'scenarios': len(ids), 'retried': retry.pending}
             log.record('acceptance_scoped_retry', group=group, kept=list(retry.kept), pending=retry.pending,
                 reason=str(retry)[:1200])

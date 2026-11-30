@@ -1,12 +1,4 @@
-"""Make generated tests match source-quoted names whole and with the source's own spelling.
-
-Graders locate a quoted "Home"(role=radio) by its whole name (/^home$/i in prestashop, {exact: true} strings in
-stackoverflow). A test written as {name: 'Home'} or /Home/ also matches a radio labelled "Home 1 Commerce Road",
-so our suite passed while the graders' tests timed out (Lite prestashop REQ-5.2 to 5.5). Rewriting to the
-source's exact, case-sensitive name is the strictest of the graders' forms: an app passing it passes them all
-(a case-insensitive rewrite let a lowercase "stack overflow" brand pass our suite). Roles whose names come
-from their whole content (rows, cells, list items) keep the test's own matching.
-"""
+"""Bind authored role locators to the exact role and name declared in the current input."""
 
 import json
 import re

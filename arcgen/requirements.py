@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+import json
 import re
 from urllib.parse import unquote, urlsplit
 
@@ -53,6 +54,28 @@ def source_texts(node) -> list[str]:
         for step in scenario.get("steps") or []:
             texts.extend(str(value) for key, value in step.items() if key.lower() in {"given", "when", "then"})
     return texts
+
+
+_FILE_CONTENT = re.compile(r'\b(?:(?:input |uploaded? )?file(?:\x27s)? (?:exact )?contents?|'
+                           r'its (?:exact )?contents?) in JSON string notation (?:is|are)\s+(?=")', re.I)
+
+
+def file_literals(text):
+    """Explicit input file contents. Decode exactly one JSON string, including its escape sequences."""
+    for marker in _FILE_CONTENT.finditer(text):
+        if marker[0].lower().startswith('its ') and not re.search(r'\bfile\b', text[:marker.start()].split('\n')[-1], re.I):
+            continue
+        try:
+            value, end = json.JSONDecoder().raw_decode(text, marker.end())
+        except ValueError:
+            continue
+        yield marker.end(), end, value
+
+
+def ui_passage(text):
+    for start, end, _ in reversed(list(file_literals(text))):
+        text = text[:start] + ' ' + text[end:]
+    return text
 
 
 EXCERPT = re.compile(r'\b(?:excerpt|snippet)s?\b', re.I)

@@ -1,4 +1,4 @@
-"""The app session's shell: bash in the app root, without credentials, hidden tests or stray processes."""
+"""Run model-requested commands in the app directory under the host's sandbox."""
 
 import os
 import re
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from arcgen import log
 
-# Held while a command runs and while hidden tests exist on disk, so no command can ever read them.
+# Serialize shell calls with the temporary materialization of the locally authored acceptance suite.
 LOCK = threading.Lock()
 DEFAULT_SECONDS, MAX_SECONDS = 120, 600
 OUTPUT_CHARS = 6000

@@ -253,6 +253,46 @@ def empty_declaration(text, sid):
 CALLBACK_IMPORTS = 'test, expect, expectExactText, expectTextToken, expectRecordSet, expectNamedRecordSet, expectAcrossReload'
 
 
+def external_pastes(node):
+    """Only a positive external paste action. Internal copy/cut carries its own clipboard state."""
+    if not re.search(r'\b(?:external|system|OS) clipboard\b', node.text.split('Seed prerequisites')[0], re.I):
+        return {}
+    actions = {}
+    for scenario in node.scenarios:
+        steps = scenario.get('steps') or []
+        if len(steps) != 1:
+            continue
+        step = {k.lower(): str(v) for k, v in steps[0].items()}
+        when = step.get('when', '')
+        if (re.match(r'^(?:the user pastes|paste)\s+', when, re.I)
+                and not re.search(r'\b(?:cop(?:y|ied|ies)|cut|cuts|either|optionally)\b', when + ' ' + step.get('given', ''), re.I)):
+            menu = re.search(r'\b(?:via|using|from) (?:the |a )?(?:(?:[\w-]+ )?context )?menu\b', when, re.I)
+            actions[scenario['id']] = 'menu' if menu else 'either'
+    return actions
+
+
+def paste_instructions(actions, selected):
+    wanted = [sid for sid in selected if sid in actions]
+    if not wanted:
+        return ''
+    return ('\nExternal clipboard scenarios ' + ', '.join(wanted) + ': import pasteExternalText from the fixture. '
+            'Select the destination and await pasteExternalText(page, text) once with the whole payload, '
+            'preserving tabs, newlines and empty fields. For a context-menu step open the menu and pass '
+            'its paste command locator as the third argument. Then check the actual result.')
+
+
+def paste_actions(output, text, parts):
+    if parts:
+        return parts['externalPastes']
+    # A complete module may contain shared functions after a test. It cannot
+    # be sliced for recovery, but its actions can still be resolved in place.
+    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()), '--actions'],
+                              output, timeout=15, input_text=text)
+    if code:
+        raise ValueError('Could not check the external clipboard action in this test module.')
+    return json.loads(result)
+
+
 def referenced_requirements(step, tree):
     refs = [m[1] for ref in step.get('references') or []
         if (m := re.fullmatch(r'\\ref\[requirement\]\(([^)]+)\)', str(ref))) and m[1] in tree.nodes]
@@ -291,10 +331,10 @@ def reference_context(nodes, selected, tree):
         f"{', '.join(labels)} -> {', '.join(refs)}" for refs, labels in owners.items())
 
 
-def callback_assignment(scenario, tree):
+def callback_assignment(scenario, tree, imports=CALLBACK_IMPORTS):
     step = {k.lower(): v for k, v in scenario['steps'][0].items()}
     lines = [f"Write the executable body for {scenario['id']} ({scenario.get('name') or scenario['id']}).",
-        f"In scope: page, {CALLBACK_IMPORTS}. Use await test.step with source ID {step['id']}.",
+        f"In scope: page, {imports}. Use await test.step with source ID {step['id']}.",
         "Perform the setup and actions, then assert the observable results. Define needed helpers inside the body."]
     for clause in ('given', 'when', 'then'):
         value = step[clause].strip()
@@ -308,13 +348,13 @@ def callback_assignment(scenario, tree):
     return '\n'.join(lines)
 
 
-def callback_module(scenario, text):
+def callback_module(scenario, text, imports=CALLBACK_IMPORTS):
     body = module_text(text)
     if re.match(r'import\b', body):
         return body  # A complete standalone replacement still receives the same checks.
     sid = scenario['id']
     title = json.dumps(sid + ' ' + (scenario.get('name') or 'scenario'), ensure_ascii=False)
-    return (f"import {{{CALLBACK_IMPORTS}}} from '../harness/acceptance_fixture.cjs';\n"
+    return (f"import {{{imports}}} from '../harness/acceptance_fixture.cjs';\n"
         f"test({title}, async ({{page}}) => {{\n{body}\n}});\n// end-test {sid}")
 
 

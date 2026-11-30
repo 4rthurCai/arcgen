@@ -8,7 +8,7 @@ Declared "Name"(role=x) pairs are checked with their roles by contract.evaluate_
 from pathlib import Path
 import re
 
-from arcgen import contract, source_copy
+from arcgen import contract, requirements, source_copy
 
 NAME = r"[A-Z][\w'’-]*(?: [A-Z][\w'’-]*)*"
 # A capitalised name right after a verb of navigating or activating is a name in the interface, not test data.
@@ -26,7 +26,7 @@ def names(tree) -> dict[str, set[str]]:
     found: dict[str, set[str]] = {}
     for node in tree.nodes.values():
         for text in contract._texts(node):
-            rest = contract.PAIR.sub(" ", text.split("Seed prerequisites")[0])
+            rest = contract.PAIR.sub(" ", requirements.ui_passage(text.split("Seed prerequisites")[0]))
             for name in QUOTED.findall(rest):
                 # Text between a closing and the next opening quote starts or ends with a space; a name does not.
                 if name == name.strip() and not re.search(r"[{<]", name):

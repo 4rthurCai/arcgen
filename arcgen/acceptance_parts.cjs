@@ -114,6 +114,47 @@ function callback(node) {
     }
     if (node && (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node))) return node.body;
 }
+
+// getByRole normalizes surrounding whitespace even for exact names. Two
+// consecutive assertions on the same page cannot distinguish only that padding.
+function paddedRoleConflict(block) {
+    if (!block || !ts.isBlock(block)) return false;
+    let previous;
+    for (const stmt of block.statements) {
+        const prior = previous;
+        previous = undefined;
+        if (!ts.isExpressionStatement(stmt) || !ts.isAwaitExpression(stmt.expression)) continue;
+        const call = stmt.expression.expression;
+        if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression)) continue;
+        const matcher = call.expression;
+        const present = matcher.name.text === 'toBeVisible' && !call.arguments.length;
+        const absent = matcher.name.text === 'toHaveCount' && call.arguments.length === 1
+            && ts.isNumericLiteral(call.arguments[0]) && call.arguments[0].text === '0';
+        const assertion = matcher.expression;
+        if ((!present && !absent) || !ts.isCallExpression(assertion) || fixtureName(assertion.expression) !== 'expect') continue;
+        const loc = assertion.arguments[0];
+        if (!loc || !ts.isCallExpression(loc) || !ts.isPropertyAccessExpression(loc.expression)
+                || loc.expression.name.text !== 'getByRole' || !ts.isIdentifier(loc.expression.expression)) continue;
+        const [role, opts] = loc.arguments;
+        if (!role || !ts.isStringLiteralLike(role) || !opts || !ts.isObjectLiteralExpression(opts)
+                || opts.properties.length !== 2 || !opts.properties.every(ts.isPropertyAssignment)) continue;
+        const fields = new Map(opts.properties.map(p => [p.name.getText(file), p.initializer]));
+        let name = fields.get('name');
+        if (!name || fields.get('exact')?.kind !== ts.SyntaxKind.TrueKeyword) continue;
+        let padded = false;
+        if (ts.isTemplateExpression(name) && name.templateSpans.length === 1) {
+            const suffix = name.templateSpans[0].literal.text;
+            if (name.head.text.trim() || suffix.trim()) continue;
+            padded = Boolean(name.head.text || suffix);
+            name = name.templateSpans[0].expression;
+        }
+        if (!ts.isIdentifier(name)) continue;
+        const key = JSON.stringify([loc.expression.expression.text, role.text, name.text]);
+        if (prior?.key === key && prior.present !== present && prior.padded !== padded) return true;
+        previous = {key, present, padded};
+    }
+    return false;
+}
 if (draft) {
     const normalize = require(normalizer);
     const normalized = normalize(ts, file, draft.sources, {fixtureName, declaration});
@@ -206,8 +247,9 @@ function constantValue(node) {
 }
 function evidence(body) {
     const titles = [], visited = new Set();
-    let checked = false, conflict = false, stepId;
+    let checked = false, conflict = false, paddedConflict = false, stepId;
     const unionActions = new Set();
+    const pasteActions = new Set();
     function follow(node) {
         if (!node || visited.has(node)) return;
         visited.add(node);
@@ -219,6 +261,12 @@ function evidence(body) {
             node = node.expression;
         if (!node || !ts.isCallExpression(node)) return;
         const fn = node.expression;
+        if (fixtureName(fn) === 'pasteExternalText' && [2, 3].includes(node.arguments.length)) {
+            const command = node.arguments[2];
+            const omitted = !command || command.kind === ts.SyntaxKind.NullKeyword
+                || (ts.isIdentifier(command) && command.text === 'undefined');
+            pasteActions.add(omitted ? 'shortcut' : 'menu');
+        }
         if (fixtureChecks.has(fixtureName(fn))) checked = true;
         if (ts.isPropertyAccessExpression(fn)) {
             const target = fn.expression;
@@ -234,6 +282,9 @@ function evidence(body) {
                 const [title, run] = node.arguments;
                 if (title && ts.isStringLiteralLike(title)) titles.push(title.text);
                 const block = callback(run);
+                if (title && ts.isStringLiteralLike(title) && /\b(?:trim(?:med|ming)?|(?:leading|trailing) (?:spaces?|whitespace))\b/i.test(title.text)
+                        && !/\b(?:temporar\w*|disappears?|eventually|until)\b/i.test(title.text)
+                        && paddedRoleConflict(block)) paddedConflict = true;
                 if (title && ts.isStringLiteralLike(title) && /\bThen\b/i.test(title.text)
                         && /\b(?:remains?|stays?|is) (?:absent|excluded|missing) (?:from|in)\b/i.test(title.text)
                         && !/\b(?:eventually|disappears?|vanishes?|until)\b/i.test(title.text)
@@ -286,7 +337,7 @@ function evidence(body) {
         ts.forEachChild(node, walk);
     }
     follow(body);
-    return {checked, titles, conflict, unionActions: [...unionActions]};
+    return {checked, titles, conflict, paddedConflict, unionActions: [...unionActions], pasteActions: [...pasteActions]};
 }
 for (const statement of file.statements) {
     const call = ts.isExpressionStatement(statement) && statement.expression;
@@ -298,7 +349,7 @@ for (const statement of file.statements) {
         names.add(id);
         tests.push({id, start: statement.getStart(file), end: statement.end,
             ...evidence(callback(call.arguments[call.arguments.length - 1]))});
-    } else if (tests.length) {
+    } else if (tests.length && process.argv[2] !== '--actions') {
         // Shared code between tests has no unambiguous owner.
         process.exit(1);
     } else if (ts.isImportDeclaration(statement)
@@ -313,6 +364,11 @@ for (const statement of file.statements) {
     }
 }
 if (!tests.length) process.exit(1);
+const externalPastes = Object.fromEntries(tests.filter(t => t.pasteActions.length).map(t => [t.id, t.pasteActions]));
+if (process.argv[2] === '--actions') {
+    process.stdout.write(JSON.stringify(externalPastes));
+    return;
+}
 const header = text.slice(0, tests[0].start);
 const bodies = tests.map(({id, start}, i) => [id, text.slice(start, tests[i + 1]?.start ?? text.length)]);
 function point(offset) {
@@ -323,5 +379,6 @@ const ranges = tests.map(({id, start, end}) => [id, point(start), point(end)]);
 const checked = tests.filter(test => test.checked).map(test => test.id);
 const steps = Object.fromEntries(tests.map(({id, titles}) => [id, titles]));
 const conflicts = tests.filter(test => test.conflict).map(test => test.id);
+const paddedConflicts = tests.filter(test => test.paddedConflict).map(test => test.id);
 const unionActions = Object.fromEntries(tests.filter(t => t.unionActions.length).map(t => [t.id, t.unionActions]));
-process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, unionActions}));
+process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes}));

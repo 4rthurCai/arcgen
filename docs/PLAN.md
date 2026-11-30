@@ -12,10 +12,12 @@ baseline. The submission 78 history panel confirms agent-e739dbf.zip.
 Defer additional regular-task submissions. The longer-term targets are railway
 138/142, Ctrip 148/152, PrestaShop 84/86 and Stack Overflow 65/67.
 Track passes, total tokens, uncached input, output and CNY per task.
-Prefer the cheaper release at equal coverage. Paid submissions remain with the user.
+Prefer the cheaper release at equal coverage. The user authorized submitting a well-validated Sheet
+candidate through the signed-in site. GitHub is already running. Check the task selection and submit
+Sheet once after the offline comparison and independent package audit.
 
 Use the recorded GitHub and Sheet results in docs/LOG.md to prioritize general improvements.
-Notify the user and wait for confirmation before starting either evaluation.
+Use offline controls first. Do not repeat either evaluation without a new reason.
 At most two tasks can run at once. Prefer existing run artifacts and
 use a slot only when the result would decide the next change.
 Once confirmed, local runs may use the

@@ -469,6 +469,27 @@ class PerModelTest(unittest.TestCase):
         self.assertNotIn('reasoning_effort', first)
         self.assertEqual((second['extra_body'], second['reasoning_effort']), ({'thinking': {'type': 'enabled'}}, 'low'))
 
+    def test_vision_cache_tracks_image_bytes_and_skips_external_references(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from PIL import Image
+        with TemporaryDirectory() as directory, patch.object(llm, 'ask_json', side_effect=[{'page': 1}, {'page': 2}]) as model:
+            root = Path(directory)
+            inputs = root / 'input'
+            inputs.mkdir()
+            cache = root / 'vision.json'
+            shot = inputs / 'ref.png'
+            outside = root / 'other.png'
+            Image.new('RGB', (3, 3)).save(outside)
+            (inputs / 'alias.png').symlink_to(outside)
+            Image.new('RGB', (4, 4)).save(shot)
+            refs = ['ref.png', 'alias.png', '../other.png', str(outside)]
+            for _ in range(2):
+                self.assertEqual(vision.describe(inputs, refs, cache), {'ref.png': {'page': 1}})
+            Image.new('RGB', (4, 4), 'red').save(shot)
+            self.assertEqual(vision.describe(inputs, refs, cache), {'ref.png': {'page': 2}})
+            self.assertEqual(model.call_count, 2)
+
 
 class RateLimitResponseTest(unittest.TestCase):
     def test_429_waits_until_the_quota_window_resets(self):

@@ -88,6 +88,31 @@ def prose_pairs(text: str) -> list[tuple[str, str, str]]:
     return found
 
 
+_NAMING = re.compile(
+    r'\b(?P<role>text\s*box(?:es)?|combo\s*box(?:es)?|menu\s*items?|gridcells?|grids?|buttons?|'
+    r'dialogs?|links?|tabs?|regions?|toolbars?|headings?|checkbox(?:es)?)(?:\s+role)?'
+    r'(?:,?\s+(?:with|has|have)\s+(?:the |an? )?accessible names?|\s+(?:(?:is|are)\s+)?(?:named|labelled|labeled))'
+    r'\s+["“]([^"”\n]+)["”]', re.I)
+_NEXT_NAME = re.compile(r'(?:\s*,\s*(?:and\s+)?|\s+and\s+)["“]([^"”\n]+)["”]', re.I)
+
+
+def quoted_controls(text):
+    """Positive declarations with an explicit role and quoted accessible name."""
+    for match in _NAMING.finditer(text):
+        clause = re.split(r'[.;!?\n]', text[:match.start()])[-1]
+        if (re.search(r"\b(?:no|never|not|without|neither|instead of)\b|n't\b", clause, re.I)
+                or re.search(r'\bor\s+(?:(?:a|an|the)\s+)?$', clause, re.I)):
+            continue
+        role = re.sub(r'\s+', '', match['role'].lower())
+        plural = role.endswith('s')
+        role = role.removesuffix('es') if role.endswith('boxes') else role.removesuffix('s')
+        yield match[2], role
+        end = match.end()
+        while plural and (item := _NEXT_NAME.match(text, end)):
+            yield item[1], role
+            end = item.end()
+
+
 def extract(tree) -> list[dict]:
     pairs = []
     for rid, node in tree.nodes.items():
@@ -103,6 +128,12 @@ def extract(tree) -> list[dict]:
                 if (name, role) not in declared:
                     declared.add((name, role))
                     pairs.append({"requirement": rid, "name": name, "role": role, "note": note})
+    # Append after older spellings to preserve all existing source IDs.
+    for rid, node in tree.nodes.items():
+        for name, role in quoted_controls(node.text.split('Seed prerequisites')[0]):
+            if (name, role) not in declared:
+                declared.add((name, role))
+                pairs.append({"requirement": rid, "name": name, "role": role, "prose_control": True})
     return pairs
 
 
@@ -271,7 +302,9 @@ def binding_problems(spec, tree) -> list[str]:
                     and w.get("module") == owner]
                 if not any(cid in equivalent_ids(tree, w) for w in widgets):
                     problems.append(f"{page['component']}: {cid} needs a widget owned by {owner} on this page")
-    missing = sorted(set(pairs) - bound)
+    # Earlier saved specs predate the additional prose vocabulary. Validate an
+    # explicit binding when supplied, but do not invalidate their original pages.
+    missing = sorted(cid for cid, p in pairs.items() if cid not in bound and not p.get('prose_control'))
     if missing:
         problems.append("UI contracts not bound to any page: " + ", ".join(missing))
     return problems

@@ -5652,3 +5652,44 @@ de62e32efe42 displayed "Not found", so neither individual grader failures
 nor the self-test score could be verified. This submission predates the
 module import fix in 23a33b8. Its score does not isolate the effect of that
 change. No task was launched.
+
+## 2026-11-30 - Verify external inputs and correct misleading self-tests
+
+The retained Sheet app had five tests for external paste that filled cells
+one at a time. A real Chromium clipboard exposed an error those tests missed:
+after an internal copy, a subsequent paste could use stale application data.
+The archived app passed five of six real clipboard checks. A temporary
+app-side control fixed the failing sixth check. Only the test capability and
+source-based draft validation ship with the agent. Five actual file uploads
+also exercised the archived app with the exact source-defined file bytes.
+
+A frozen replay of 92 unchanged self-tests on the same archived app improved
+from 88 to 89 passes with no losses. It removed a false ambiguity between
+ordinary row data and a filter checkbox. The remaining three tests assumed
+an impossible whitespace distinction, an unchanged computed value after its
+inputs changed, or absolute row positions when only displayed order was
+specified. Independent assertions from the requirements passed in all three
+cases on the unchanged app. These comparisons measure self-test reliability.
+The last verified platform Sheet baseline remains 54/100.
+
+Prose-declared controls now enter the contract index, while older saved
+specs retain their valid bindings. The old Sheet source yields 35 named
+controls and its archived JSX supplies static evidence for 26. A renamed
+grid was detected. The small-task indexes kept their previous IDs.
+Screenshot cache entries now check the image bytes, model and prompt.
+The frontend HTTP helper preserves native request bodies and supplied
+headers. Test authoring stops when the browser install has definitively
+failed. The general build guidance was reduced from 19,090 to 1,142
+characters. Actual token savings remain unmeasured.
+
+The Node/Chromium-enabled offline suite passed all 359 tests in 577 seconds.
+Nine focused regression tests passed separately. No paid model calls were
+made. A separate Sol audit of the frozen candidate against the local
+competition anti-cheat rubric found zero confirmed violations and six
+warnings. They concern clipboard test scaffolding, the runtime model
+endpoint, host isolation, residual evaluator references and provenance,
+and the test harness dependency lock. The old build prompt's claims about
+grader execution were removed. Independent logic review also reproduced
+an outstanding fallback issue: when no browser tests can run, a failed
+app build can skip repair. No new package was evaluated on the platform
+during these offline checks.

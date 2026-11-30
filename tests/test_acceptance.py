@@ -1,9 +1,11 @@
 """Acceptance coverage and real browser evidence, independent of any paid model."""
 import json
 import os
+import re
 import shutil
 import time
 from contextlib import ExitStack
+from concurrent.futures import Future
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,6 +19,27 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_failed_browser_install_does_not_spend_model_calls(self):
+        failed = Future()
+        failed.set_result({'ok': False})
+        tree = Tree('R', {'R': Requirement('R', 'Editor', '', None, scenarios=[{'id': 'FLOW'}])})
+        with TemporaryDirectory() as directory, patch.object(llm, 'ask_text') as model:
+            report = acceptance.generate(tree, Path(directory), failed)
+            model.assert_not_called()
+            self.assertEqual(report['unlisted'], ['FLOW'])
+
+    def test_external_paste_requires_source_and_a_positive_action(self):
+        node = Requirement('R', '', 'The editor pastes text from the external clipboard.', None,
+            scenarios=[{'id': sid, 'steps': [{'When': when, 'Given': given}]} for sid, when, given in [
+                ('K', 'Paste two lines.', ''), ('M', 'The user pastes text using the cell context menu.', ''),
+                ('C', 'The user pastes it.', 'The user copied an existing record.'),
+                ('N', 'The user cancels the paste.', '')]])
+        sources = acceptance_drafts.external_pastes(node)
+        self.assertEqual(sources, {'K': 'either', 'M': 'menu'})
+        self.assertEqual(acceptance_drafts.paste_instructions(sources, ['C']), '')
+        node.text = 'Copy records inside this editor.'
+        self.assertEqual(acceptance_drafts.external_pastes(node), {})
+
     def test_anonymous_scenario_and_worker_failures_preserve_verified_coverage(self):
         # The explicit ID on the later node occupies the usual fallback for the first.
         source = {'id': 'Root', 'children': [
@@ -397,6 +420,46 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_external_paste_drafts_require_a_reachable_action_and_support_scoped_retry(self):
+        scenarios = [{'id': sid, 'steps': [{'When': action}]} for sid, action in [
+            ('A', 'Inspect the editor.'), ('B', 'Paste multiple lines using the context menu.')]]
+        tree = Tree('R', {'R': Requirement('R', 'Editor', 'Accept text from the external clipboard.', None,
+                                             scenarios=scenarios)})
+        fixture = "import {test, expect} from '../harness/acceptance_fixture.cjs';\n"
+        def body(sid, action):
+            return f"test('{sid} editor', async ({{page}}) => {{ {action} await expect(page.getByRole('textbox')).toBeVisible(); }});"
+        individual = "await page.getByRole('textbox').fill('example');"
+        menu = "page.getByRole('menuitem', {name:'Paste'})"
+        fixed = body('B', f"await pasteExternalText(page, 'one\\ntwo', {menu});")
+        def author(system, assignment, label, validate, **options):
+            if label.endswith('.repair'):
+                self.assertIn('pasteExternalText', assignment)
+                return validate(fixed)
+            return validate(fixture + body('A', '') + '\n' + body('B', individual))
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, msg = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, msg)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            with patch.object(llm, 'ask_text', side_effect=author):
+                report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}), workers=1)
+            self.assertEqual(report['listed'], 2, report)
+            self.assertEqual(report['groups']['R']['reused'], ['A'])
+            text, = acceptance.suite(out).values()
+            self.assertEqual(acceptance_drafts.split(out, text)['externalPastes'], {'B': ['menu']})
+            unused = text.replace("await pasteExternalText", "const unused = async () => await pasteExternalText")
+            self.assertEqual(acceptance_drafts.split(out, unused)['externalPastes'], {})
+            tail = "function last() { return 1; }"
+            shortcut = text.replace(", page.getByRole('menuitem', {name:'Paste'})", ', undefined')
+            # The exact layout of the generated code is otherwise immaterial.
+            shortcut = re.sub(r",\s*page\.getByRole\('menuitem', \{name:'Paste'\}\)", ', undefined', shortcut)
+            self.assertEqual(acceptance_drafts.paste_actions(out, shortcut + '\n' + tail, None), {'B': ['shortcut']})
+
     def test_module_paths_distinguish_ui_text_from_real_dependencies(self):
         fixture = '../harness/acceptance_fixture.cjs'
         header = f"import {{test, expect}} from '{fixture}';\n"
@@ -1586,6 +1649,11 @@ test('SEPARATE named choices', async ({page}) => {
 test('SAME field and action', async ({page}) => {
   await page.setContent('<div role="dialog" aria-label="Chooser">' + action + field + '</div>');
 });
+test('DATA rendered value and option', async ({page}) => {
+  await page.setContent('<table><tr><th aria-label="Public">Public</th></tr></table>'
+    + '<section hidden aria-label="Public"></section><dialog open>' + field + '</dialog>');
+  await page.getByRole('checkbox', {name:'Public'}).check();
+});
 test('CLOSED earlier collision', async ({page}) => {
   await page.setContent('<main>' + action + field + '</main>');
   await page.getByRole('checkbox', {name:'Public'}).check();
@@ -1598,6 +1666,7 @@ test('CLOSED earlier collision', async ({page}) => {
                 self.assertFalse(scoped['tests']['THREE extra copy']['passed'])
                 self.assertIn('continue (header and page)', str(scoped['errors']))
                 self.assertTrue(scoped['tests']['SEPARATE named choices']['passed'], scoped)
+                self.assertTrue(scoped['tests']['DATA rendered value and option']['passed'], scoped)
                 self.assertFalse(scoped['tests']['SAME field and action']['passed'])
                 self.assertIn('Public', scoped['errors'][scoped['tests']['SAME field and action']['error']])
                 closed = scoped['tests']['CLOSED earlier collision']

@@ -3,7 +3,7 @@
 import json
 import re
 
-from arcgen import contract
+from arcgen import contract, requirements
 
 QUOTED = re.compile(r'["“]([^"”\n]{2,80})["”]')
 APP_PATH = 'frontend/src/lib/source-copy.ts'
@@ -55,7 +55,7 @@ def catalog(tree):
     passages = []
     for rid, node in tree.nodes.items():
         for passage in contract._texts(node):
-            passage = passage.split('Seed prerequisites')[0]
+            passage = requirements.ui_passage(passage.split('Seed prerequisites')[0])
             passages.append(passage)
             previous, owner = None, None
             for match in contract.PAIR.finditer(passage):

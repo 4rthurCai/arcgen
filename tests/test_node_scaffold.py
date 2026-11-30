@@ -18,6 +18,27 @@ class NodeScaffoldTest(unittest.TestCase):
                 cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=600)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             app = Path(temporary) / 'app'
+            subprocess.run(['node', '--input-type=module', '-e', """
+import assert from 'node:assert/strict';
+import {api} from './frontend/src/lib/api.ts';
+const requests = [];
+globalThis.fetch = async (path, options) => {
+  requests.push(new Request(new URL(path, 'http://localhost'), options));
+  return new Response('{}');
+};
+const upload = new FormData();
+upload.append('file', new Blob(['AB']), 'input.txt');
+await api('/upload', {method:'POST', body:upload});
+assert.match(requests[0].headers.get('content-type'), /^multipart\\/form-data; boundary=/);
+assert.equal(await (await requests[0].formData()).get('file').text(), 'AB');
+await api('/text', {method:'POST', body:'a,b', headers:{'content-type':'text/csv', Accept:'text/plain'}});
+assert.equal(requests[1].headers.get('Content-Type'), 'text/csv');
+assert.equal(requests[1].headers.get('Accept'), 'text/plain');
+assert.equal(await requests[1].text(), 'a,b');
+await api('POST', '/record', {id: 42});
+assert.equal(requests[2].headers.get('Content-Type'), 'application/json');
+assert.deepEqual(await requests[2].json(), {id:42});
+"""], cwd=app, check=True, timeout=30)
             fixture = app / 'frontend/src/pages/RoleProbePage.tsx'
             fixture.write_text('''
 import { Link } from "../lib/router";

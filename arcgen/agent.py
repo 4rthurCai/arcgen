@@ -16,8 +16,7 @@ def cost(usage):
     return 2 * (usage['prompt_tokens'] - discount * usage['cached_prompt_tokens'] + 4 * usage['completion_tokens']) / 1_000_000
 
 
-REPAIR_RULES = """Repair the whole app using tools. Compiler-owned files are immutable. The UI tests are hidden from you, as the
-graders' tests are: you get each failure's error, the failing source step and the page at failure. Make the app
+REPAIR_RULES = """Repair the whole app using tools. Compiler-owned files are immutable. Use the local acceptance report: it includes each failure's error, source step and page state. Make the app
 match the source requirements, not a guess about a test's code. Prefer edit_file over
 write_file. Start with the shared prerequisite of the largest failure group. Request independent reads together.
 After a narrow edit, use grep for a representative failing scenario when its outcome determines your next edit.
@@ -29,8 +28,7 @@ when the source explicitly separates those views.
 Replaying a creation can invalidate its original Given. Check that precondition before editing the app.
 Run a full checkpoint after a related group of fixes.
 Use run_tests without grep for a full-suite checkpoint; subset runs do not establish a new best version.
-Never add a second control with the same name beside an existing one to satisfy a test (graders use strict
-locators): change the existing control's role or name instead.
+Preserve controls in each source-defined region. Resolve a duplicate by inspecting its actual owner.
 Static checker warnings can be false positives; prioritize actual business-flow failures. Never use hidden
 test data or invent cross-module DOM/events. Dispute only when quoting a clear contradiction in the source.
 Original screenshot facts are readable in .arcgen/vision.json. Check them before changing a control's type
@@ -66,11 +64,13 @@ SHELL_RULES = """Shell (the shell tool): a fresh bash in the app root on every c
   Removing the database first gives fresh seed data. Never run watchers or dev servers (npm run dev, vite, --watch).
 - Create and change source files with write_file or edit_file, not redirection, heredocs or sed: they normalise forms
   and imports and report parse errors at once. A file a command changes gets the same checks afterwards.
-- 1 CPU and 2 GB: one heavy command at a time. Commands cannot read .arcgen, add npm packages or change
-  compiler-owned files (such a change is restored)."""
+- Run one heavy command at a time. Work within the generated app. Use only the installed dependencies,
+  local app server and supplied inputs. Keep shell commands out of .arcgen and of platform or evaluator
+  files. Compiler-owned files are restored if changed."""
 SOLO_FREE = ('You are the only engineer on this full-stack TypeScript web application: you design its data, write '
     'every file and run it yourself.\n\n' + codegen.FREE_COMPILER + '\n\n' + SHELL_RULES + '\n\n' + codegen.FREE_RULES)
-FREE_BUILD_RULES = """Build the complete application with tools; do not stop until every scenario works.
+FREE_BUILD_RULES = """Build the complete application from the supplied requirements. Use file tools only on this application's files.
+Use the shell for local build and smoke checks. Use only the assigned requirements and references as task data.
 1. Read only the compiler files whose exact signatures you need; the scaffold is described above.
 2. Design schema.sql and seed startup records in seed.json. Create UI prerequisites through the stated actions.
    Apply each uniqueness rule at its specified scope. An account-owned list can reference a shared entity.

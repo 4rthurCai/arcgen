@@ -217,7 +217,7 @@ def check_runtime_names_at_stop(ctx, kind):
 
 
 def kept_names(ctx):
-    """A declared name an edit removed: full 12306 973b255a7582 renamed "My Passengers" to its own test's spelling."""
+    """Compare the app before and after the edit against the active source requirements."""
     state = ctx.state
     if not state.free or 'present_names' not in ctx.memory or ctx.memory.get('names_at') == state.revision:
         return None
@@ -230,8 +230,7 @@ def kept_names(ctx):
     lines = [f'- {json.dumps(pairs[cid]["name"], ensure_ascii=False)} (role={pairs[cid]["role"]}), '
         f'{pairs[cid]["requirement"]}: "...{contract.declared_in(state.tree, pairs[cid])}..."'
         for cid in lost[:PAIR_LINES] if cid in pairs]
-    return Effect(note='Your last edits removed names the source declares. The hidden tests locate each by its exact '
-        'role and name, so every test passing through it fails:\n' + '\n'.join(lines) + '\nPut each back where the '
+    return Effect(note='Your last edits removed names the source declares. Check the affected roles, names and owners:\n' + '\n'.join(lines) + '\nPut each back where the '
         'source places it. A source may spell one name two ways in two places, and both must exist. When your own test '
         'wants another spelling at that place, the test is wrong: dispute it instead of renaming.')
 

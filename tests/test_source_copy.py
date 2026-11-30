@@ -8,7 +8,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from arcgen import acceptance, browser_check, free_scaffold, scenario_checks, source_copy, source_locators, wording
+from arcgen import acceptance, browser_check, free_scaffold, requirements, scenario_checks, source_copy, source_locators, wording
 from arcgen.agent_tools import Tools
 from arcgen.requirements import Requirement, Tree
 
@@ -48,6 +48,22 @@ def outcome_source():
 
 
 class SourceCopyTest(unittest.TestCase):
+    def test_upload_payload_keeps_exact_bytes_out_of_ui_constants(self):
+        payload = 'É,0001\r\n"two, fields","Multi\nline"\r\n'
+        given = 'The input file uses UTF-8. Its exact content in JSON string notation is ' + json.dumps(payload) + '.'
+        node = Requirement('R', 'Documents', '', None, scenarios=[
+            {'id': 'UPLOAD', 'steps': [{'Given': given + ' The page shows "Ready!".'}]}])
+        tree = Tree('R', {'R': node})
+        values = [value for _, _, value in requirements.file_literals(given)]
+        self.assertEqual(values, [payload])
+        self.assertEqual(list(requirements.file_literals('The alert shows its exact content in JSON string notation is "OK".')), [])
+        self.assertIn(given, requirements.prompt(tree))
+        self.assertEqual(set(wording.names(tree)), {'Ready!'})
+        entries = source_copy.catalog(tree)
+        self.assertEqual([p['name'] for p in entries.values()], ['Ready!'])
+        compiled = source_locators.compile_test('sourceText("UPLOAD:file")', entries, {}, file_inputs={'UPLOAD:file': values[0]})
+        self.assertEqual(json.loads(compiled).encode(), payload.encode())
+
     def test_author_index_groups_only_identical_role_spelling_and_parent(self):
         name = 'Open | "稿"'
         button = {'role':'button', 'name':name}

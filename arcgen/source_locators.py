@@ -64,7 +64,7 @@ def named_images(tree):
     return result
 
 
-def compile_test(text, entries, scenarios, outcomes=None, image_names=None):
+def compile_test(text, entries, scenarios, outcomes=None, image_names=None, file_inputs=None):
     """Resolve ambiguous legacy calls from a named owner or source scenario. Shared helpers must bind explicitly."""
     ordinary = {}
     for cid, p in entries.items():
@@ -199,7 +199,8 @@ def compile_test(text, entries, scenarios, outcomes=None, image_names=None):
     starts = [m.start() for m in spans]
     edits = []
     for pattern, expand in ((locators.CALL, replace_call), (ROLE, replace_id),
-            (TEXT, lambda m: json.dumps(entry(m[2])['name'])), (LITERAL_TEXT, literal_text)):
+            (TEXT, lambda m: json.dumps(file_inputs[m[2]] if file_inputs and m[2] in file_inputs else entry(m[2])['name'])),
+            (LITERAL_TEXT, literal_text)):
         for match in pattern.finditer(text):
             i = bisect_right(starts, match.start()) - 1
             if i >= 0 and spans[i].end() > match.start():

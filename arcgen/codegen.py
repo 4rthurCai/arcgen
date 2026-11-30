@@ -36,218 +36,25 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
   and renders pages/<Component>.tsx (`export default function <Component>()`) for its route.
   Pages render only their main content; the shell (header, navigation, footer) belongs to Layout.
 
-Accessibility contract: hidden end-to-end tests use Playwright getByRole / getByLabel / getByText with exact names.
-- Use the exact visible text from the requirements and screenshots for headings, links, buttons, labels and
-  placeholders, keeping capitalization and punctuation. When the requirement quotes a name, use it verbatim.
-  Display a saved multiline field as one text value with white-space: pre-wrap to preserve its line breaks.
-  Where requirement text and a screenshot spell a name differently (a lowercase or stylized logo), show the
-  requirement's spelling and case as text. Use the full source name for a named logo image's alt text.
-- Every input, select and textarea has a <label htmlFor> with the exact label text (or aria-label when nothing
-  is visible). Text inputs, search boxes and textareas ALSO set placeholder to that exact name: reference
-  UIs often show a field name only as a placeholder, so tests may use getByPlaceholder. The only exception
-  is a format hint: date fields are <input type="text" placeholder="YYYY-MM-DD"> unless a picker is required.
-  Field names listed in requirement prose are exact accessible names too. A <label> contains exactly the
-  field name and nothing else: put required-field asterisks and colons from screenshots in a sibling
-  element OUTSIDE the <label> (not inside it, not even aria-hidden), because getByLabel matches the
-  label's full text. Do not append punctuation to the accessible name. getByLabel also matches aria-label,
-  so no region, section or nav shown with a form (Layout's side widgets included) has a field's name.
-  Password fields are type="password" with role="textbox" (sources declare them textboxes; a bare password
-  input has no role). A field declared (role=textbox) is never type="number" (spinbutton) or type="search"
-  (searchbox); a (role=searchbox) field, or one the source calls a search box, is type="search". Dropdowns
-  are native <select>. Radio groups are
-  <div role="radiogroup" aria-label="..."> containing labelled radio inputs. A radio's or checkbox's
-  <label> holds only its option name (an address alias, a method name, "Terms and conditions"); its address,
-  price, description or link goes in a sibling outside the <label>, because tests match the whole name.
-- An entry in a navigation landmark, menu or dropdown that opens a page is a <Link to> (an anchor with
-  href). Every other control is a <button type=...>, even one that opens a page, form or dialog (Add item,
-  View details, Edit): <button onClick={() => navigate("/items/new")}>. Tests click page actions as buttons
-  and menu entries as links. role="menuitem" only where the source calls the entry a menu item or declares it;
-  on a link it removes the link role tests look for. Options in a picker, calendar or dialog (a city, a date,
-  a seat) use the option role and accessible name that the source assigns to that picker.
-- Text the requirements say is visibly displayed (the signed-in user's name, an item title, a count) is
-  the whole text of its own element, e.g. <span>{user.name}</span>. Put avatar initials, icons and badges
-  in SIBLING elements, never inside that element: tests match the exact text of one element.
-- A message the source describes without quoting it ("an empty-list message", "a missing-title alert") uses
-  the description's own words in its text ("The list is empty", "Missing title"), not wording of your own.
-- Preserve the destination's spelling and the visible state the scenario describes after navigation.
-  Use a heading when the source specifies one. A named list, tab or dialog keeps its own role.
-- State attributes use the exact value the source names: current=true means aria-current="true" (not
-  "page"); current=page means aria-current="page". Toggles expose aria-pressed and disclosures
-  aria-expanded as "true"/"false".
-- A list entry that opens an item (`"{item name}"(role=button)` or a link) has exactly the item's name as its
-  accessible name: put only the name inside the control (or aria-label={item.name}); descriptions, dates,
-  counts and badges go outside the control.
-- Explicit requirement roles take priority: a navigation action annotated role=button MUST be a native
-  <button onClick={() => navigate(...)}>, not a Link. Requirement text wins over spec/screenshot prose
-  for exact visible names and roles. Do not invent alternate labels or change capitalization.
-  Repeat a specified action with its declared role and name pattern on every applicable record.
-- Implement your assigned widgets as default exports with no props. Read useParams/useSession/the API
-  inside them. Import and render EVERY widget hosted on your pages, at the location its purpose names.
-  Render hosted widgets for every visitor: never inside your own signed-in/signed-out branches or early
-  returns, because the widget's requirement may apply to anonymous visitors. Each widget decides its own
-  visibility from its own requirement (a widget for signed-in users returns null when signed out).
-  The widget owner implements those controls/lists/effects; do not duplicate that UI in the host page.
-  A checklist can mention UI provided by another declared widget on the same host. Respect its owner;
-  keep that widget mounted instead of recreating its controls in your module.
-  A repeated card/row and its complete action menu are implemented together by their single owner.
-  Do not implement item actions in a separate list or use global click listeners to infer item identity.
-  Put per-item controls inside the item's named region, so scoped role queries can reach them.
-  Menu/dialog openers expose aria-haspopup="menu"/"dialog" and aria-expanded where appropriate;
-  give the open popup its corresponding role and put its actions inside. Toggle buttons expose
-  aria-pressed. Keep the menu trigger inside its owning item's region.
-- Errors and validation messages render in an element with role="alert"; success notices use role="status".
-  Playwright never names status, alert, region, dialog, group, navigation or menu elements from their
-  text: when the requirement names one ("Note deleted"(role=status)), set aria-label to that exact name
-  and show the stated outcome. A confirmation reports what succeeded. Render offered actions (Undo, Dismiss, Confirm)
-  INSIDE that element, so getByRole(status, {name}).getByRole(button, ...) reaches them.
-- Validate in the submit handler and render the exact source message. Every <form> gets noValidate, so
-  never rely on native required/type="email" bubbles; empty and malformed input reach your handler.
-- A page area the source names without a role marker ("Order list appears", "Follow Help in Site
-  navigation") is still a named container: role="region" (a <nav> for navigation) with aria-label set to
-  exactly that name, wrapping the area's heading and content. Tests scope their queries inside it.
-- Use the source's display format for a metric, including range text and units. A plain count, score, votes,
-  reputation or total with no stated format holds just the current number. Keep its visible caption outside
-  the value and match the reference detail or summary.
-- Do not duplicate a control. When two features need it, its owner renders it once.
-  Page-specific UI bindings override the original requirement module for duplicated name/role pairs.
-  A shared non-navigation action belongs to the feature that implements its behavior, not Layout.
-  Layout owns navigation/header/top-right/footer controls regardless of requirement ownership. Render
-  them on every route, subject only to the required session state. Pages and widgets never repeat
-  Layout controls. Graders often locate by role and name without a scope, case-insensitively, so two
-  visible elements never share a role and name on one page, except per-item controls inside their own
-  named item or where the source places an action in each of two distinct scopes. Keep the action operable
-  in both specified scopes. When an optional header control opens a page whose own control has the
-  same name (a header "Sign in" button and the sign-in form's "Sign in" submit), the header control is
-  not rendered on that page; a flow page (checkout) links to the header's action instead of adding a copy.
-- Render one of the allowed alternatives. A shared record title uses each view's specified role, including a link where the source calls it a link.
-- An image the source names uses that name as alt on exactly one image per page area; thumbnails and
-  decorations get other alt text (e.g. "NAME thumbnail 2") or alt="". The same picture enlarged in a zoom or
-  lightbox dialog is still that image: its alt stays exactly NAME, not "NAME enlarged" or a generic label,
-  because tests look the image up by name inside the dialog.
-  Fix duplicate controls in the owning source component. Never use querySelector, MutationObserver,
-  page-wide CSS or document event listeners to hide/rewrite another module's DOM to satisfy checks.
-- Cross-module state uses ONLY the declared url_state query parameters. The writer uses navigate();
-  readers use useSearchParams() and react to changes, back/forward and reload. useSearchParams returns
-  URLSearchParams, NOT a [params, setParams] tuple. Preserve unrelated query parameters when updating one.
-  Never use new CustomEvent, dispatchEvent, MutationObserver or document.querySelector/querySelectorAll
-  in your frontend code. Compiler-owned router internals are already implemented. Outside-click,
-  Escape and popstate listeners are allowed for their local behavior, never to guess another module's clicks.
-- While useSession().status is "loading", render neither signed-in nor signed-out controls.
-- Update the session before navigation on login or logout. Account creation preserves the current session
-  unless the source asks it to sign in or switch users. When it does, finish that transition before
-  the next page can offer actions for the old identity.
-- Data must persist in SQLite through the API; never keep business state only in the browser.
-- Edit forms render their fields only after the saved record has loaded (show a loading text until then),
-  so tests cannot type into empty fields that a late prefill then overwrites with the old values.
-  Follow the next action from the save result. If the scenario reopens the editor there, expose its
-  entry and load the persisted record again. If it selects a saved item after returning elsewhere,
-  render that user's collection on the named destination, including after a refresh.
+"""
+FREE_RULES = """Use the supplied requirements and reference images to decide what to implement. For each scenario,
+identify its starting state, user actions and observable result. Implement those actions in the real UI and backend.
+Keep the source spelling, punctuation and visible formatting. Use the requested role, accessible name, owner and
+state on the actual interactive element. Choose native HTML semantics where the source leaves the markup open.
+Keep permanent navigation and per-record actions in their specified scopes. Give inputs associated labels.
+Distinguish input examples, seed records and interface text. Accept caller-supplied values, including values
+outside the examples. Apply the source's identity and uniqueness rules to real stored records.
+Handle validation, loading and failure at the action that triggered them. Persist related changes atomically
+and refresh affected views. Exercise operations with different input values and after changes of context.
+Match the required results in each state, including after navigation, reload or a rejected operation where requested.
+Keep the code complete and use the installed dependencies."""
+CONVENTIONS += FREE_RULES + """
 
-How the graders run (these rules hold in every module)
-- All hidden tests run one after another against one server and one database that is never reset, and
-  tests repeat their set-up steps (the same account may create the same record again). Never assume a
-  table is empty. Scope data to its specified owner and keep seeded accounts reusable.
-  Use the source's record identity, uniqueness scope and operation to decide whether to create, update
-  or reject. Match the database uniqueness constraint to that same scope. When repeated setup establishes
-  an already matching association, return the saved result if allowed. Preserve required duplicate errors
-  and independent creations, including records that share a display name.
-  Derive displayed availability and submission validation from the same item, variant, quantity and
-  source-defined reservation state. A prior transaction alone proves neither exhaustion nor a duplicate.
-  Apply any stated limit at its declared scope, including when the same owner repeats the flow.
-- Each test has 10 seconds for all its steps, and a missing element only shows as that timeout. No polling
-  timers, artificial delays, long animations or slow debounces. A control a scenario uses is reachable at
-  that step without opening anything the scenario does not open. When one scenario opens an entry directly
-  ("Open Help and follow Contact") and another reaches it through a parent menu ("open Tools, then Help"),
-  the entry is top-level and always visible, and opening the parent does not hide it.
-- In multi-step flows, derive the active step from the scenario's starting state and saved progress.
-  Give each named step a visible heading with its source name, including when validation keeps it open.
-  Persist action-driven transitions in the action handler. Opening or refreshing the page must leave
-  its entry action usable and preserve saved progress unless the source specifies an automatic transition.
-- Until a list's first fetch finishes, render neither its region, its count nor its empty message (a test
-  may read 0). An empty named region keeps a minimum height, because an element with no size is hidden.
-  If a flow reads existing records immediately on navigation, prepare the list for the active owner
-  while the navigation opens. Reuse that result on entry and invalidate it on writes or account changes.
-- Whatever opens on hover also opens on keyboard focus and stays reachable with Tab. Keyboard steps are
-  literal: when Enter on a menu trigger reveals its submenu, Enter reveals it and stays on the page, even
-  if clicking the same trigger navigates: onKeyDown={e => { if (e.key === "Enter") { e.preventDefault();
-  setOpen(true); } }} on that link, and keep the submenu open while focus is inside it (do not close it on
-  a route change caused by the same trigger). Popups close when focus leaves them as well as on outside clicks.
-- A value a scenario's Then names (a code, number, status, short phrase) is the whole text of its own
-  element; labels, units and separators sit in sibling elements: <span>Status</span> <span>Open</span>,
-  never "Status: Open", unless the source writes label and value as one phrase ("Seats: 2"), which is then
-  one element's whole text. Words a Then attaches to a value ("including tax") are shown next to it. Keep the
-  source's case for state words. Named regions and amounts keep their own rule above.
-- A phrase a requirement says is shown, displayed, listed or visible, quoted or not ("displays Late fees and
-  Refund rules notices", "with Keep receipts"), is the whole text of one element, letter for letter: no added
-  period, never expanded into a sentence ("Late fees: charged after ..."); explanations go in a sibling
-  element. A control a step activates by its text ("activate Paris - Rome within Recent searches") has exactly
-  that text as its name, separators included.
-- A naming pattern the source gives records of a kind ("Record <name>", "Item <title>") applies to every list
-  showing those records, including selections, search results and summaries on other pages. Give the record
-  element itself that accessible name, even when only one item or a single line of text is shown. A control the
-  source describes once behaves that way in every instance (each slide of a carousel, each card).
-- A named region or amount is rendered everywhere its name applies: detail pages, dialogs, every card and
-  row. Everything the source lists for a page goes inside that page's region, not beside it. A control the
-  source says a region exposes or offers, or that a step uses in it ("Click Oldest in Item list"), sits
-  inside that region's element on every page that shows the region; mount a widget providing it inside too.
-- For descriptive messages keep the source's words in order and case, with numbers beside their units
-  ("exceeds the limit", "at least 8 characters"). Use the supplied record description when available.
-  Otherwise write about the current record and name it. Reference copy belongs to the record shown.
-- A page or area the source names has a heading with exactly that name and case, even where a screenshot or the
-  real product titles it otherwise; capitals in a screenshot come from CSS uppercase, never from the markup.
-  Render stated values in each view's spelling even when the stored value or filter label differs.
-  Give a status its own visible value (Created, Updated).
-- A record's image has alt equal to the record's name. Without a page size in the source, a list shows all
-  its records on one page (tests add records and still expect the seeded ones there); a pagination control
-  the source names stays, disabled. Keep same-named actions unique within their specified scopes.
-  Preserve actions the source assigns to individual named records.
-- "Hidden" or "not shown" means not rendered, never CSS-hidden. Leave out optional extra dialogs ("if a
-  confirmation is offered") unless a scenario needs one; a confirmation appears before its action applies.
-- A rejected action changes nothing and creates no session. Every route works when opened directly and
-  after a reload; a successful flow ends on the page the scenario names.
-- Render only what the source names: no extra copy of a control just in case, and navigation that only a
-  screenshot shows is plain text unless the source gives it behaviour. Never give one element another
-  element's name through aria-label. Preserve each option's visible label and any stored value the source gives.
-- Provide each navigation path the source describes. Direct entry and reload must restore the specified view
-  when the scenario uses a URL. When a flow starts at home, expose its entry through the intended navigation.
-- Show what the source asks for and little more. Tests often look for a word anywhere on the page (/merged/i)
-  and fail when it appears in two elements: no summaries, history lines, helper sentences or extra labels that
-  repeat a status or key word already shown. This removes text only; it never turns a link or button into text.
-- Give each value the interaction specified in its view. A record can display a value as text, navigation can
-  filter by it, and an editor can show it in a named field. Make every specified filter, destination and
-  selectable record title actionable. All options of one sort or filter group use the same kind of control.
-- A control a scenario clicks in some sign-in state is shown in that state. Navigation that belongs to a
-  section (a sidebar, tabs) stays on every page of that section, and clicking a group's heading never hides
-  the group's links while one of them is the current page.
-- A control that displays a second value contains that visible value inside the control. Preserve any
-  separately specified accessible name with aria-label. A public entry action stays visible to visitors
-  when only completing the action requires signing in.
-- When the source allows starting at either of two steps, choose a stable entry. If deciding whether to
-  skip the first step needs async data, keep the explicit first-step action available once loaded.
-- Give each control one role and keep that role wherever it performs the same action.
-  Open at most one suggestion list. Close it on focus exit or selection. Keep navigation needed after
-  clearing the input clickable while the field still has focus.
-  When a compact selector and its expanded picker offer the same choices, show those choices in the active
-  view once. Restore the compact choices when the picker closes.
-- "A list headed X" means real elements: a heading X and a list. A color the source names is obvious in the
-  element's computed style (that channel clearly the largest, from the reference image if there is one).
-- Never correct a source spelling. Words such as list, page, section or dialog after a name are not part
-  of the name unless the source quotes the whole phrase. Screenshots show layout; stated text wins. A name the
-  source spells two ways in two places (case, spacing) keeps each spelling in its own place.
-  A named list region and its page heading can differ. Match the heading on the destination screenshot.
-  If the reference depicts a record detail and the source leaves the list title open, use the destination's
-  established navigation name for an existing page title. Keep the specified region name.
-Keep code compact and complete: no stub logic, no tests, no new npm dependencies.
-
+Respect the module ownership in the spec. Import and mount hosted widgets in the specified owner and region.
+Widgets are default exports with no props and determine their visibility from the source. Keep repeated records
+and their actions together. Use the declared URL parameters for shared navigation state. Read useDataVersion()
+when a successful mutation affects another view. Mount shared navigation once in Layout.
 """ + files.FORMAT
-
-
-def _edited(text: str, *edits: tuple[str, str]) -> str:
-    for old, new in edits:
-        if text.count(old) != 1:
-            raise ValueError(f'CONVENTIONS no longer contains {old[:60]!r}')
-        text = text.replace(old, new)
-    return text
 
 
 # Without a spec (ARC_SPEC=0) one session designs and owns every file: no widgets, owners or declared url_state.
@@ -282,23 +89,6 @@ components/Layout.tsx and SessionProvider), frontend/src/components/**, frontend
 Use db.prepare(sql).get/all/run with ? parameters. Validate input and answer {"error": message} with
 400/401/403/404/409. Never return passwords. Pages render only their main content; the shell (header,
 navigation, footer) belongs to Layout."""
-_RULES = '\n\n'.join(CONVENTIONS.split('\n\n')[2:4])
-FREE_RULES = _edited(_RULES,
-    ('''- Implement your assigned widgets as default exports with no props. Read useParams/useSession/the API
-  inside them. Import and render EVERY widget hosted on your pages, at the location its purpose names.
-  Render hosted widgets for every visitor: never inside your own signed-in/signed-out branches or early
-  returns, because the widget's requirement may apply to anonymous visitors. Each widget decides its own
-  visibility from its own requirement (a widget for signed-in users returns null when signed out).
-  The widget owner implements those controls/lists/effects; do not duplicate that UI in the host page.
-  A checklist can mention UI provided by another declared widget on the same host. Respect its owner;
-  keep that widget mounted instead of recreating its controls in your module.
-  A repeated card''', '- A repeated card'),
-    ('  Page-specific UI bindings override the original requirement module for duplicated name/role pairs.\n', ''),
-    ('- Cross-module state uses ONLY the declared url_state query parameters. The writer uses navigate();',
-        '- State shared between pages and components lives in router query parameters. The writer uses navigate();'),
-    ("never to guess another module's clicks", "never to guess another component's clicks"),
-    ('How the graders run (these rules hold in every module)', 'How the graders run'),
-    ('mount a widget providing it inside too', 'render the component providing it inside too'))
 
 
 def _prefix(spec: dict) -> str:

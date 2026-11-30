@@ -1,6 +1,7 @@
 """Describe reference images once, concurrently, as exact visible UI evidence."""
 
 import base64
+import hashlib
 import io
 import json
 import re
@@ -39,25 +40,55 @@ def encode(path: Path) -> str:
 
 def describe(directory: Path, references: list[str], cache: Path) -> dict:
     """Return {reference: description}; failures degrade to an empty description."""
-    known = json.loads(cache.read_text(encoding="utf-8")) if cache.is_file() else {}
-    pending = [reference for reference in references if reference not in known]
+    manifest = cache.with_suffix('.fingerprints.json')
+    try:
+        previous = json.loads(manifest.read_text(encoding='utf-8'))
+        known = json.loads(cache.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        previous, known = {}, {}
+    if not isinstance(previous, dict) or not isinstance(known, dict):
+        previous, known = {}, {}
+    root = directory.resolve()
+    fingerprints, paths, result = {}, {}, {}
+    prefix = (VISION_MODEL + '\0' + PROMPT + '\0').encode()
+    for reference in dict.fromkeys(references):
+        try:
+            path = (root / reference).resolve()
+            if Path(reference).is_absolute() or not path.is_relative_to(root):
+                raise ValueError("reference image must be inside the supplied requirements directory")
+            digest = hashlib.sha256(prefix)
+            with path.open('rb') as stream:
+                for block in iter(lambda: stream.read(65536), b''):
+                    digest.update(block)
+        except (OSError, ValueError, RuntimeError) as error:
+            log.info(f'vision skipped reference {reference}: {error}')
+            continue
+        fingerprints[reference] = digest.hexdigest()
+        paths[reference] = path
+        if reference in known and previous.get(reference) == fingerprints[reference]:
+            result[reference] = known[reference]
+    pending = [reference for reference in paths if reference not in result]
 
     def one(reference):
         content = [{"type": "text", "text": PROMPT},
-            {"type": "image_url", "image_url": {"url": encode(directory / reference), "detail": "high"}}]
+            {"type": "image_url", "image_url": {"url": encode(paths[reference]), "detail": "high"}}]
         # Transcription needs no reasoning: in Keep b8bcf90a41bf, 33K of the 42K output tokens of 20 vision
         # calls were thinking (0.34 of 2.14 CNY).
         return llm.ask_json("You extract exact visible UI evidence from screenshots.", content, f"vision {reference}",
             model=VISION_MODEL, thinking=False)
 
-    for reference, result in zip(pending, parallel_map(one, pending)):
-        if isinstance(result, Exception):
-            log.info(f"vision {reference} failed: {result}")
+    for reference, description in zip(pending, parallel_map(one, pending)):
+        if isinstance(description, Exception):
+            log.info(f"vision {reference} failed: {description}")
             continue
-        known[reference] = result
+        result[reference] = description
     cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps(known, ensure_ascii=False, indent=2), encoding="utf-8")
-    return known
+    # Invalidate old fingerprints before replacing descriptions so a stopped
+    # process cannot pair a new description with a former image's digest.
+    manifest.unlink(missing_ok=True)
+    cache.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    manifest.write_text(json.dumps(fingerprints), encoding="utf-8")
+    return result
 
 
 def caption_groups(item):

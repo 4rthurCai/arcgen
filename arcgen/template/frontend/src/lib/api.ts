@@ -31,11 +31,16 @@ export async function api<T = any>(first: string, second?: string | ApiOptions, 
   const method = (fetchStyle ? options.method ?? "GET" : first).toUpperCase();
   const path = fetchStyle ? first : (second as string);
   const body = fetchStyle ? options.body : third;
+  const headers = new Headers(options.headers);
+  const isNativeBody = body instanceof FormData || body instanceof Blob || body instanceof URLSearchParams
+    || body instanceof ArrayBuffer || ArrayBuffer.isView(body);
+  if (body !== undefined && !isNativeBody && !headers.has("Content-Type"))
+    headers.set("Content-Type", "application/json");
   const response = await fetch(path, {
     method,
     credentials: "same-origin",
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+    headers,
+    body: isNativeBody ? body as BodyInit : typeof body === "string" ? body : JSON.stringify(body),
   });
   const text = await response.text();
   let data: any = null;
