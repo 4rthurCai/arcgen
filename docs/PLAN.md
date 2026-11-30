@@ -2,16 +2,18 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
-Highest priority, 2026-11-25. Target BookStack 35/35 and Keep 33/33 on
-the same release. Aim for at least 97% on the other regular tasks: railway
+Current priority, 2026-11-30. Research GitHub and Sheet using the existing
+requirements and run artifacts. The user reported 35/35 BookStack and
+33/33 Keep on the same platform submission. Keep this as the small-task
+baseline. The screenshot does not identify the uploaded commit.
+Defer additional regular-task submissions. The longer-term targets are railway
 138/142, Ctrip 148/152, PrestaShop 84/86 and Stack Overflow 65/67.
 Track passes, total tokens, uncached input, output and CNY per task.
-Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
-until after the regular tasks. Paid submissions remain with the user.
+Prefer the cheaper release at equal coverage. Paid submissions remain with the user.
 
-Once the regular-task optimization goal is complete, notify the user
-that GitHub and Sheet are ready to evaluate and wait for confirmation
-before starting either test. Once confirmed, local runs may use the
+Use the recorded GitHub and Sheet results in docs/LOG.md to prioritize general improvements.
+Notify the user and wait for confirmation before starting either evaluation.
+Once confirmed, local runs may use the
 credentials in .env, one generation at a time. Record each initial score and cost
 before adapting the agent. The user also authorizes moderate optimization
 on those tasks after that baseline. Subsequent scores measure adaptation.

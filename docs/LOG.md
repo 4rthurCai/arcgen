@@ -5576,3 +5576,38 @@ platform evidence on the same submission.
 Verified candidate SHA-256:
 `eea5d63e19f669a04fd22c21d59ba5b0ce6468a529602b24976b7a1fbb0d09b6`.
 This round keeps the e739dbf package for the next paired platform check.
+
+## 2026-11-30 - Start GitHub and Sheet research with existing evidence
+
+The user's next platform screenshot shows BookStack 35/35, 100% features,
+124.48 score, 5.146M tokens and 1.5675 CNY, and Keep 33/33, 100% features,
+125.72 score, 5.818M tokens and 1.3386 CNY. The uploaded revision is
+unconfirmed. The user prioritized research on the two competition tasks
+ahead of another regular-task run.
+
+Read the pinned upstream requirements (4ea079a) using the loader and
+acceptance unit planner from e739dbf. GitHub yielded 100 distinct scenario
+IDs and 326 ordered clauses (100 Given, 100 When and 126 Then). All 24
+screenshot paths resolved, and the planner assigned 18 units. Submission
+76 on cf8e2d7 had lost the clauses and screenshots and stopped before
+self-testing or repair, scoring 15/100. Static input coverage now meets
+the expected counts. The competition score on this revision is unknown.
+
+Sheet yielded 100 distinct scenarios, 300 clauses, eight resolved images
+and 16 writer units. Its requirements.yaml exactly matches the frozen
+input used for the 60/100 local result on 0a300e1. The first self-test
+run failed all 92 listed cases on the worksheet grid. The trace shows two
+edits to the workbook creation endpoint to accept a blank name and assign
+a default. The next full run passed 55/92. The final self-suite passed
+88/92. The official result retained only aggregates, so its 40 failures
+cannot be assigned to features from this archive.
+
+All eight unlisted Sheet scenarios belonged to one CSV unit. Two archived
+responses were rejected at the test import check. On the current packaged
+regex, changing only a button label from 'Confirm transfer' to 'Confirm
+import' makes part of the locator look like a second module path. This
+establishes a general test-writer defect that can be addressed before
+buying another Sheet generation. The historical replies are truncated,
+so their complete executability after that fix remains unknown.
+This round inspected existing artifacts without invoking either suite,
+generating an application or consuming paid model tokens.
