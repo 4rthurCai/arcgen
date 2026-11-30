@@ -69,6 +69,22 @@ class EngineTest(unittest.TestCase):
 
 
 class RuleTest(unittest.TestCase):
+    def test_previously_confirmed_wrapper_gets_one_runtime_verification_note(self):
+        tree = Tree('R', {'R': Requirement('R', 'Entry', 'Follow the “Queue” link.', None)})
+        ctx = Context(state(tree=tree), 'repair')
+        with patch.object(contract, 'check', side_effect=[
+                {'statuses': {'R:1': 'present'}}, {'statuses': {'R:1': 'unverified'}},
+                {'statuses': {'R:1': 'unverified'}}, {'statuses': {'R:1': 'wrong_role'}}]):
+            hook_rules.names_baseline(ctx)
+            ctx.state.revision += 1
+            note = hook_rules.kept_names(ctx).note
+            self.assertIn('unverified: "Queue" (role=link)', note)
+            self.assertIn('Follow the “Queue” link', note)
+            ctx.state.revision += 1
+            self.assertIsNone(hook_rules.kept_names(ctx))
+            ctx.state.revision += 1
+            self.assertIn('wrong_role: "Queue"', hook_rules.kept_names(ctx).note)
+
     def hooks(self, phase='build', **fields):
         self.state = state(**fields)
         self.context = Context(self.state, phase, budget=1.0)

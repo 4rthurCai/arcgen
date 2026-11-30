@@ -86,6 +86,11 @@ function inspect(filename) {
   function children(node) {
     return (node.children || []).reduce((a, b) => combine(a, values(b)), ['']);
   }
+  function isTextChild(node) {
+    if (!node || ts.isJsxText(node) || ts.isStringLiteralLike(node)) return true;
+    if (ts.isJsxExpression(node) || ts.isParenthesizedExpression(node)) return isTextChild(node.expression);
+    return ts.isConditionalExpression(node) && isTextChild(node.whenTrue) && isTextChild(node.whenFalse);
+  }
   function visit(node) {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer)
       variables.set(node.name.text, node.initializer);
@@ -111,7 +116,7 @@ function inspect(filename) {
     if (explicit && explicit !== UNKNOWN) return explicit;
     const tag = tagName(node), type = attribute(node, 'type')[0] || 'text';
     if (tag === 'button') return 'button';
-    if (tag === 'Link' || (tag === 'a' && attribute(node, 'href').length)) return 'link';
+    if (routerLinks.has(tag) || (tag === 'a' && attribute(node, 'href').length)) return 'link';
     // As browsers do: a password input has no role (sources say textbox, so it needs role="textbox").
     if (tag === 'input') return ({checkbox:'checkbox',radio:'radio',number:'spinbutton',range:'slider',
       search:'searchbox',submit:'button',button:'button',reset:'button',hidden:null,password:null})[type]
@@ -153,6 +158,7 @@ function inspect(filename) {
     return children(node);
   }
   const alerts = [];
+  let menuButtonLine;
   for (const node of elements) {
     let parent = node, hidden = false;
     while (parent) {
@@ -173,6 +179,18 @@ function inspect(filename) {
       }
     }
     if (review && actualRole === 'alert' && ts.isJsxElement(node)) alerts.push(node);
+    if (review && !menuButtonLine && tagName(node) === 'button'
+        && !tagOf(node).attributes.properties.some(ts.isJsxSpreadAttribute)) {
+      const attr = tagOf(node).attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.text === 'role');
+      const expr = attr?.initializer?.expression;
+      const implicit = branch => branch.kind === ts.SyntaxKind.NullKeyword || ts.isIdentifier(branch) && branch.text === 'undefined';
+      const native = !attr || attribute(node, 'role').includes('button') || (expr && ts.isConditionalExpression(expr) &&
+        (implicit(expr.whenTrue) || implicit(expr.whenFalse)));
+      let owner = node.parent;
+      while (owner && !ts.isJsxElement(owner)) owner = owner.parent;
+      if (native && owner && attribute(owner, 'role').includes('menu'))
+        menuButtonLine = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+    }
     // A caption can start a wrapper or be a plain inline sibling of its value.
     let readout;
     if (review && actualRole === 'status' && ts.isJsxElement(node.parent)) {
@@ -190,6 +208,23 @@ function inspect(filename) {
     }
     const props = tagOf(node).attributes.properties.filter(ts.isJsxAttribute)
       .flatMap(p => values(p.initializer)).filter(s => s && !s.includes(UNKNOWN));
+    // A wrapper's label prop can name its rendered control, but only the DOM proves the role.
+    const wrapperLabels = [];
+    if (!actualRole && /^[A-Z]/.test(tagName(node))) {
+      const labels = [...attribute(node, 'label'), ...attribute(node, 'aria-label')];
+      if (node.children?.every(isTextChild)) labels.push(...children(node));
+      wrapperLabels.push(...labels.map(normalize).filter(s => s && !s.includes(UNKNOWN)));
+    }
+    const optionLabels = [];
+    const options = tagOf(node).attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.text === 'options');
+    const optionsExpr = options?.initializer?.expression;
+    if (!actualRole && /^[A-Z]/.test(tagName(node)) && optionsExpr && ts.isArrayLiteralExpression(optionsExpr)) {
+      for (const item of optionsExpr.elements) {
+        const label = ts.isObjectLiteralExpression(item) ? item.properties.find(p =>
+          ts.isPropertyAssignment(p) && p.name.text === 'label')?.initializer : item;
+        if (label && ts.isStringLiteralLike(label)) optionLabels.push(normalize(label.text));
+      }
+    }
     const regionNames = [];
     if (tagName(node) === 'h1') {
       for (let ancestor = node.parent; ancestor && !ts.isFunctionLike(ancestor); ancestor = ancestor.parent) {
@@ -207,6 +242,8 @@ function inspect(filename) {
       line:sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, tag:tagName(node), role:actualRole,
       names:[...new Set(candidates.filter(s => s && !s.includes(UNKNOWN)))],
       dynamic:candidates.some(s => s.includes(UNKNOWN)), prop_names:props,
+      ...(wrapperLabels.length ? {wrapper_labels:wrapperLabels} : {}),
+      ...(optionLabels.length ? {option_labels:optionLabels} : {}),
       ...(templates.length ? {name_templates:templates} : {}),
       ...(state && ts.isJsxAttribute(state) ? {aria_current:currentValues(state.initializer)} : {}),
       ...(readout ? {readout} : {}),
@@ -215,6 +252,9 @@ function inspect(filename) {
       import_path:imports.get(tagName(node)) || null});
   }
   // Review messages are separate from role/name evidence consumed by the binding checks.
+  if (menuButtonLine) feedbackReview.push(path.relative(root, filename) + ':' + menuButtonLine +
+    ' can render a plain button directly inside an ARIA menu. Check the rendered command role. Use a menu item ' +
+    'for a menu command, preserving any explicit role in the source.');
   for (const {field, page, dialog} of feedbackCopies(ts, alerts, role, tagName, sf)) {
     feedbackReview.push(path.relative(root, filename) + ':' + page[0] + ' and :' + dialog[0] +
       ' render {' + field + '} in a page alert and a dialog alert. Check both after a rejected submission. ' +

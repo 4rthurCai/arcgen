@@ -13,6 +13,25 @@ def tree_with(text):
 
 
 class RoleContractTest(unittest.TestCase):
+    def test_quoted_name_before_role_preserves_older_ids_and_skips_alternatives(self):
+        tree = tree_with('The overview offers a visible “Work queue” link. '
+                         'The `Open` tab returns to the queue. A "Send" button saves the item. '
+                         'A dialog named "Review" appears. Do not add a "Ghost" link. '
+                         'The "Old" button must not appear. Provide the "Choice" link or button. '
+                         'The "Archived" link must be hidden. The "Later" tab should be absent. '
+                         'Omit the "Cancel" tab. When there is no selection, show the "Choose" button. '
+                         'Do not offer a placeholder, but do show the "Save" button. '
+                         'Choose the "Duplicate" menu item. Read the "Limit" text box. '
+                         'An input file content in JSON string notation is "the \\"Test\\" link".')
+        self.assertEqual([(cid, p['name'], p['role']) for cid, p in contract.index(tree).items()], [
+            ('FEATURE:1', 'Review', 'dialog'), ('FEATURE:2', 'Work queue', 'link'),
+            ('FEATURE:3', 'Open', 'tab'), ('FEATURE:4', 'Send', 'button'),
+            ('FEATURE:5', 'Choose', 'button'), ('FEATURE:6', 'Save', 'button'),
+            ('FEATURE:7', 'Duplicate', 'menuitem'), ('FEATURE:8', 'Limit', 'textbox'),
+        ])
+        for cid, fragment in [('FEATURE:2', '“Work queue” link'), ('FEATURE:3', '`Open` tab')]:
+            self.assertIn(fragment, contract.declared_in(tree, contract.index(tree)[cid]))
+
     def test_quoted_role_declarations_preserve_old_ids_and_literal_names(self):
         tree = tree_with('A dialog named "Options", with combo boxes labeled "From" and "To". '
                          'The ARIA grid role, has the accessible name "Daily Grid". '
@@ -144,6 +163,24 @@ class RoleContractTest(unittest.TestCase):
         result = contract.evaluate({'modules': [module]}, tree, [
             {'file': 'frontend/src/components/Layout.tsx', 'role': 'link', 'names': ['Sign in']}])
         self.assertEqual(result['counts']['present'], 1)
+
+    def test_wrapper_text_and_labels_need_runtime_evidence(self):
+        tree = tree_with('A “Review” button. The “Account” textbox. A “Leave” link.')
+        evidence = [{'tag': 'Action', 'names': ['Review'], 'wrapper_labels': ['Review'], 'role': None},
+                    {'tag': 'Field', 'names': [], 'wrapper_labels': ['Account'], 'role': None},
+                    {'file': 'page.tsx', 'tag': 'button', 'names': ['Leave'], 'role': 'button'}]
+        self.assertEqual(list(contract.evaluate_free(tree, evidence)['statuses'].values()),
+                         ['unverified', 'unverified', 'wrong_role'])
+        evidence.append({'tag': 'input', 'names': ['Account'], 'role': 'textbox'})
+        self.assertEqual(list(contract.evaluate_free(tree, evidence)['statuses'].values()),
+                         ['unverified', 'present', 'wrong_role'])
+
+    def test_literal_options_need_evidence_of_a_rendered_option(self):
+        tree = tree_with('The "Local delivery" option selects local service.')
+        evidence = [{'tag': 'Chooser', 'names': [], 'option_labels': ['Local delivery']}]
+        self.assertEqual(contract.evaluate_free(tree, evidence)['counts']['missing'], 1)
+        evidence.append({'tag': 'option', 'role': 'option', 'names': [], 'dynamic': True})
+        self.assertEqual(contract.evaluate_free(tree, evidence)['counts']['unverified'], 1)
 
     def test_rendered_widget_and_helper_count_only_on_their_host_page(self):
         tree = tree_with('"Group list"(role=region)')

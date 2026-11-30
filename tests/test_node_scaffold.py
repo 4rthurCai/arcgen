@@ -41,11 +41,19 @@ assert.deepEqual(await requests[2].json(), {id:42});
 """], cwd=app, check=True, timeout=30)
             fixture = app / 'frontend/src/pages/RoleProbePage.tsx'
             fixture.write_text('''
-import { Link } from "../lib/router";
+import { Link as NavLink } from "../lib/router";
 const example = "Comment-only name";
+function LabeledField({label, options}) { return <label>{label}<select>
+  {options.map(item => <option key={item.value}>{item.label}</option>)}</select></label>; }
+function Link({children}) { return <span>{children}</span>; }
 export default function Probe({marked}) { return <>
   {/* <button>Comment-only name</button> */}
-  <Link to="/">Create Group</Link>
+  <NavLink to="/">Create Group</NavLink>
+  <Link>Read-only title</Link>
+  <Link><button>Nested action</button></Link>
+  <Link>{marked ? "Marked title" : "Default title"}</Link>
+  <div role="menu"><button role={marked ? "menuitem" : undefined}>Move</button></div>
+  <LabeledField label="Reference code" options={[{label: "Local delivery", value: "local"}]} />
   <button>{marked ? "Remove mark" : "Mark item"}</button>
   <section aria-label={"Entry list"} />
   <label htmlFor="entry"><span>Entry </span>title</label><input id="entry" />
@@ -68,6 +76,13 @@ export default function Probe({marked}) { return <>
                 return {e['role'] for e in evidence if name in e['names']}
             self.assertIn('link', roles('Create Group'))
             self.assertNotIn('button', roles('Create Group'))
+            self.assertNotIn('link', roles('Read-only title'))
+            self.assertEqual([e.get('wrapper_labels', []) for e in evidence if e['tag'] == 'Link'],
+                             [['Read-only title'], [], ['Marked title', 'Default title']])
+            self.assertEqual(next(e['wrapper_labels'] for e in evidence if e['tag'] == 'LabeledField'),
+                             ['Reference code'])
+            self.assertEqual(next(e['option_labels'] for e in evidence if e['tag'] == 'LabeledField'),
+                             ['Local delivery'])
             self.assertIn('button', roles('Mark item'))
             self.assertIn('button', roles('Remove mark'))
             self.assertIn('region', roles('Entry list'))
@@ -79,6 +94,14 @@ export default function Probe({marked}) { return <>
             self.assertFalse(roles('Text-only notice'))
             self.assertIn('status', roles('Named notice'))
             review = subprocess.check_output(['node', str(scanner), str(app), '--review'], text=True)
+            def menu_findings(report):
+                return [line for line in json.loads(report)['feedback']
+                        if 'RoleProbePage.tsx' in line and 'ARIA menu' in line]
+            self.assertEqual(len(menu_findings(review)), 1)
+            fixture.write_text(fixture.read_text().replace('marked ? "menuitem" : undefined',
+                                                           'marked ? "menuitem" : "menuitemcheckbox"'))
+            self.assertEqual(menu_findings(subprocess.check_output(
+                ['node', str(scanner), str(app), '--review'], text=True)), [])
             captions = {e['names'][0]: e['readout'] for e in json.loads(review)['elements']
                         if e['file'].endswith('RoleProbePage.tsx') and e.get('readout')}
             self.assertEqual({key: v['caption'] for key, v in captions.items()}, {'Pending':'Ready','Dispatched':'Shipped'})

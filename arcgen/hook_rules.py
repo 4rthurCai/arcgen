@@ -166,8 +166,8 @@ def edited_routes(ctx, name, args, result):
         return Effect(note='Review the affected flow while implementing its UI:\n' + '\n'.join(new[:4]))
 
 
-def _names_state(ctx) -> set | None:
-    """IDs of declared pairs now present and IDs now missing or with another role; None when unchecked."""
+def _names_state(ctx) -> dict | None:
+    """Remember confirmed role/name pairs and return the current source evidence."""
     if 'record_scopes' not in ctx.memory:
         ctx.memory['record_scopes'] = contract.named_record_scopes(ctx.state.tree)
     report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree,
@@ -178,8 +178,10 @@ def _names_state(ctx) -> set | None:
     if statuses is None:
         return None
     ctx.memory['names_at'] = ctx.state.revision
+    tracked = ctx.memory.get('present_names', set()) | ctx.memory.get('uncertain_names', set())
+    ctx.memory['uncertain_names'] = {cid for cid in tracked if statuses.get(cid) == 'unverified'}
     ctx.memory['present_names'] = {cid for cid, status in statuses.items() if status == 'present'}
-    return {cid for cid, status in statuses.items() if status in {'missing', 'wrong_role'}}
+    return statuses
 
 
 def names_baseline(ctx):
@@ -222,17 +224,21 @@ def kept_names(ctx):
     if not state.free or 'present_names' not in ctx.memory or ctx.memory.get('names_at') == state.revision:
         return None
     before = ctx.memory['present_names']
-    gone = _names_state(ctx)
-    lost = sorted(before & gone) if gone is not None else []
+    uncertain = ctx.memory.get('uncertain_names', set())
+    statuses = _names_state(ctx) or {}
+    changed = {cid for cid in before | uncertain if statuses.get(cid) in {'missing', 'wrong_role'}}
+    changed.update(cid for cid in before if statuses.get(cid) == 'unverified')
+    lost = sorted(changed,
+                  key=lambda cid: (statuses[cid] == 'unverified', cid))
     if not lost:
         return None
     pairs = contract.index(state.tree)
-    lines = [f'- {json.dumps(pairs[cid]["name"], ensure_ascii=False)} (role={pairs[cid]["role"]}), '
+    lines = [f'- {statuses[cid]}: {json.dumps(pairs[cid]["name"], ensure_ascii=False)} (role={pairs[cid]["role"]}), '
         f'{pairs[cid]["requirement"]}: "...{contract.declared_in(state.tree, pairs[cid])}..."'
         for cid in lost[:PAIR_LINES] if cid in pairs]
-    return Effect(note='Your last edits removed names the source declares. Check the affected roles, names and owners:\n' + '\n'.join(lines) + '\nPut each back where the '
-        'source places it. A source may spell one name two ways in two places, and both must exist. When your own test '
-        'wants another spelling at that place, the test is wrong: dispute it instead of renaming.')
+    return Effect(note='Previously confirmed controls changed after your edits:\n' + '\n'.join(lines)
+        + '\nRestore missing controls and incorrect roles in their required scope. For unverified controls, '
+        'check the rendered role and name. If your test uses a conflicting spelling, dispute it instead of renaming the control.')
 
 
 def source_coverage(ctx, kind):

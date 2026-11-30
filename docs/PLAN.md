@@ -13,9 +13,15 @@ Defer additional regular-task submissions. The longer-term targets are railway
 138/142, Ctrip 148/152, PrestaShop 84/86 and Stack Overflow 65/67.
 Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. The user authorized submitting a well-validated Sheet
-candidate through the signed-in site. The user uploaded 87dd7d7 and launched Sheet in
-submission82 (run 52b0f459b57f). GitHub is running in submission80 on 23a33b8
-(run b07b990bbcd9). Collect those results before choosing another submission.
+candidate through the signed-in site. Sheet submission82 (87dd7d7,
+52b0f459b57f) finished at 59/100 and GitHub submission80 (23a33b8,
+b07b990bbcd9) at 36/100. Keep the generated apps and replay the failing
+user journeys against the original requirements before spending another slot.
+For Sheet, compare picker and filter journeys on Linux using the same generated app.
+Check the owning field, displayed options, selected value and persisted result.
+Separate failures of the application from an unscoped locator or a contradictory
+example before changing the compiler. For GitHub, compare the first failed
+transition against the specified starting page, signed-in identity and menu owner.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

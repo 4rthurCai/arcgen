@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from arcgen import checks, lint, vision
-from arcgen.requirements import EXCERPT, source_texts as _texts
+from arcgen.requirements import EXCERPT, source_texts as _texts, ui_passage
 
 PAIR = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]\s*[\(\uff08]\s*role\s*=\s*([a-z][a-z0-9-]*)\s*[\)\uff09]', re.I)
 EXAMPLES = {
@@ -94,13 +94,21 @@ _NAMING = re.compile(
     r'(?:,?\s+(?:with|has|have)\s+(?:the |an? )?accessible names?|\s+(?:(?:is|are)\s+)?(?:named|labelled|labeled))'
     r'\s+["“]([^"”\n]+)["”]', re.I)
 _NEXT_NAME = re.compile(r'(?:\s*,\s*(?:and\s+)?|\s+and\s+)["“]([^"”\n]+)["”]', re.I)
+_QUOTED_NOUN = re.compile(
+    r'\b(?:a|an|the|one)\s+(?:(?:visible|unique|exact)\s+)*'
+    r'(?:"([^"\n]+)"|“([^”\n]+)”|`([^`\n]+)`)\s+'
+    r'(button|link|tab|check[ ]?box|text[ ]?box|combo[ ]?box|dialog|region|toolbar|heading|menu[ ]?item|option)\b', re.I)
+_NEGATIVE = re.compile(r"\b(?:no|never|not|without|neither|instead of)\b|n't\b", re.I)
+_NEGATIVE_AFTER = re.compile(
+    r"\s+(?:or\b|(?:(?:is|must|should|does|shall)\s+)?(?:not|never)\b"
+    r"|(?:isn't|mustn't|shouldn't|doesn't)\b|(?:(?:must be|should be|shall be|is)\s+)?(?:absent|hidden)\b)", re.I)
 
 
 def quoted_controls(text):
     """Positive declarations with an explicit role and quoted accessible name."""
     for match in _NAMING.finditer(text):
         clause = re.split(r'[.;!?\n]', text[:match.start()])[-1]
-        if (re.search(r"\b(?:no|never|not|without|neither|instead of)\b|n't\b", clause, re.I)
+        if (_NEGATIVE.search(clause)
                 or re.search(r'\bor\s+(?:(?:a|an|the)\s+)?$', clause, re.I)):
             continue
         role = re.sub(r'\s+', '', match['role'].lower())
@@ -111,6 +119,21 @@ def quoted_controls(text):
         while plural and (item := _NEXT_NAME.match(text, end)):
             yield item[1], role
             end = item.end()
+
+
+def quoted_before_role(text):
+    """Read a quoted label modifying a singular control, e.g. the "Tools" link."""
+    for match in _QUOTED_NOUN.finditer(text):
+        before = re.split(r'[.;!?\n]|\bbut\b', text[:match.start()], flags=re.I)[-1]
+        # A negated precondition can still require a visible control in its consequent.
+        before = re.sub(r'^\s*(?:when|if|unless|while)\b[^,]*,', '', before, flags=re.I)
+        after = text[match.end():]
+        if (_NEGATIVE.search(before) or re.search(r'\bor\s*$', before, re.I)
+                or re.search(r'\b(?:omit|exclude|hide|remove)s?\s*$', before, re.I)):
+            continue
+        if _NEGATIVE_AFTER.match(after):
+            continue
+        yield next(name for name in match.groups()[:3] if name is not None), match[4].lower().replace(' ', '')
 
 
 def extract(tree) -> list[dict]:
@@ -129,11 +152,12 @@ def extract(tree) -> list[dict]:
                     declared.add((name, role))
                     pairs.append({"requirement": rid, "name": name, "role": role, "note": note})
     # Append after older spellings to preserve all existing source IDs.
-    for rid, node in tree.nodes.items():
-        for name, role in quoted_controls(node.text.split('Seed prerequisites')[0]):
-            if (name, role) not in declared:
-                declared.add((name, role))
-                pairs.append({"requirement": rid, "name": name, "role": role, "prose_control": True})
+    for parse in (quoted_controls, quoted_before_role):
+        for rid, node in tree.nodes.items():
+            for name, role in parse(ui_passage(node.text.split('Seed prerequisites')[0])):
+                if (name, role) not in declared:
+                    declared.add((name, role))
+                    pairs.append({"requirement": rid, "name": name, "role": role, "prose_control": True})
     return pairs
 
 
@@ -331,8 +355,12 @@ def _status(pair, scope):
     matching = [item for item in scope if pair["name"] in item.get("names", [])]
     if any(item.get("role") == pair["role"] for item in matching):
         return "present", matching
+    # Custom components can forward children or label props to semantic DOM controls.
+    if any(pair['name'] in item.get('wrapper_labels', ()) for item in scope):
+        return "unverified", matching
     dynamic = any(item.get("role") == pair["role"] and item.get("dynamic") for item in scope)
-    supplied = any(pair["name"] in item.get("prop_names", []) for item in scope)
+    supplied = any(pair["name"] in item.get("prop_names", [])
+                   or (pair["role"] == "option" and pair["name"] in item.get("option_labels", ())) for item in scope)
     if dynamic and ("{" in pair["name"] or supplied):
         return "unverified", matching
     return ("wrong_role" if matching else "missing"), matching
@@ -422,8 +450,10 @@ def evaluate_free(tree, evidence: list[dict]) -> dict:
 
 def declared_in(tree, pair: dict, width: int = 120) -> str:
     """The source passage around the pair's declaration, which says where the name belongs."""
+    name = pair['name']
+    quoted = (json.dumps(name, ensure_ascii=False), f'“{name}”', f'`{name}`')
     for text in _texts(tree.nodes[pair["requirement"]]):
-        start = text.find(json.dumps(pair["name"], ensure_ascii=False))
+        start = min((offset for literal in quoted if (offset := text.find(literal)) >= 0), default=-1)
         if start >= 0:
             return " ".join(text[max(0, start - width):start + len(pair["name"]) + width].split())
     return ""

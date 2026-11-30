@@ -5717,3 +5717,81 @@ and the same three known failures. The archive also records eight unlisted
 scenarios. Its earlier measured model generation took 5,247 seconds and
 its independent grade took 438.8 seconds. These checks made no model calls,
 launched no platform tasks and introduced no submission payload changes.
+
+## 2026-11-30 - Reproduce completed competition runs and correct menu-role guidance
+
+| Task | Run and package | Platform tests | Features | Score | Runtime | Tokens | CNY |
+|---|---|---:|---:|---:|---:|---:|---:|
+| GitHub | b07b990bbcd9, 23a33b8 | 36/100 | 11/47 | 40.10 | 63m14s | 28,890,496 | 4.9016 |
+| Sheet | 52b0f459b57f, 87dd7d7 | 59/100 | 9/24 | 69.05 | 45m22s | 19,884,880 | 4.8958 |
+
+Earlier platform results were 15/100 and 54/100 respectively. The archived
+compiler reports record 3,788 and 2,716 seconds. GitHub used 27,970,944 cached
+input, 595,611 other input and 323,941 output tokens. Sheet used 19,048,832
+cached input, 425,760 other input and 410,288 output tokens. Both generated
+100 self-tests and ended repair at its cost limit. GitHub self-tests improved
+from 17 to 81 and Sheet from 64 to 85.
+
+The independent public comparator at 4ea079a ran only after generation, with
+its pinned lockfile, unchanged tests and a fresh database for each replay.
+GitHub reproduced 36/100 in 177 seconds. Of 64 failures, 53 final snapshots
+showed Home and 49 reported a missing visible navigation target. The sets
+overlap. Chromium separately completed the requirement-defined repository to
+pull-request flow, including reload, and the authenticated account menu to
+organization and team creation form. Reaching Home on failure alone does not
+establish that the intended destination or page content was missing.
+
+The same Sheet archive scored 40/100 in 691 seconds on macOS and 54/100 in
+546 seconds in the matching Playwright 1.57.0 Linux image. All 40 macOS
+passes also passed on Linux. A separate clipboard probe confirmed Control+V
+produced a native paste on Linux and none on macOS. The platform reported
+59/100. Public and submitted Sheet requirements differ in six scenarios'
+clauses after normalizing requirement IDs and whitespace. The platform's
+per-test results were unavailable, so their differences from Linux remain
+unattributed. Matching the 100 scenarios by source titles showed 34 Linux
+failures among the 85 passing self-tests and three Linux passes among the
+15 failing self-tests.
+
+On Linux, 17 failures stopped clicking a menu item and 17 stopped clicking
+an option. Four text assertions sought a lowercase first word while the
+rendered alert used the source's initial capital. The previous author prompt
+defaulted menu commands to buttons unless the prose literally said menu item.
+A generated helper and the app's mixed-role menu reproduced this assumption.
+The author now permits either role within the opened surface for commands
+with unspecified roles. The builder gets ARIA menu semantics and the existing
+source scan reports a native or conditionally native button directly inside
+an ARIA menu. Explicit source roles retain priority.
+
+A temporary app control changed only the shared menu's rendered command role.
+The new review flagged the original and cleared for the control. A scoped
+browser action opened the dialog on both versions, and still rejected a
+synthetic duplicate. Across all nine scenarios of the source pivot feature,
+the frozen public comparator scored 0/9 on both versions. All nine moved past
+the menu. Eight then stopped on options and one on a filter control. In a
+representative failure three different named native select fields each
+exposed an option with the same label. An independent journey selected the
+requested field values on their respective controls and exercised the actual
+calculation before and after reload. The first pivot example gives inputs
+summing to 4,200 but asks for 4,300. The unchanged app calculated East 2,400,
+North 800, South 1,000 and total 4,200 on both reads. Neither the manual
+control nor any comparator or case data is part of the agent.
+
+The source index now recognizes quoted labels before their role, with negative
+and alternative clauses excluded. Existing source IDs survived on both tasks
+and all six Lite indices remained identical. GitHub increased from 17 to 46
+declared pairs and Sheet from 35 to 44. Static evidence confirmed 24 and 33
+respectively. Possible wrapper labels and option values remain unverified.
+Six temporary source mutations changed distinct names across the two apps.
+All six were absent from the old index and went from present to missing with
+the new one. Repair reports lost evidence once and follows up when an
+unverified control later becomes definitively missing or has the wrong role.
+
+Independent logic review reproduced errors in handling negated conditions,
+nested semantic children and consecutive revisions. Those cases now have
+regression coverage. Independent static anti-cheat review of the production
+diff found no new issues. The round launched no new platform submissions or
+paid model generations. The retained packages in dist are unchanged.
+
+All 365 offline regression tests passed in 323 seconds with Node and Chromium
+enabled. Platform pass-rate and cost effects of these compiler changes have
+not been measured.

@@ -46,10 +46,10 @@ for a specified sequence. Wait for the stated ready or empty state when results 
 When a protected or unselected record must remain after deletion, locate its independently identifiable
 name inside the collection by exact text. The same name in an account header cannot establish survival.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
-as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Without a declared role, an entry in a navigation landmark, menu
-or dropdown that opens a page is a link, every other control (Add item, View details, a record's actions) is a
-button even if it opens a page, and a field is getByLabel. Use role menuitem only where the source calls the
-entry a menu item. For a picker use the control type described by its source. A custom choice that
+as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Preserve an explicit role. For a menu
+command with unspecified role, locate the exact-name menuitem.or(button) in the opened surface. A named
+navigation destination is a link, an ordinary action is a button, and a field is getByLabel.
+For a picker use the control type described by its source. A custom choice that
 updates the current field in place defaults to a button. Select native options by visible label unless
 the scenario specifies a stored value. Records the source names by a pattern ("Record
 <identity>") are located by that name, never by their text alone. A phrase a Then says is shown, quoted or not,
