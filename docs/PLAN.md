@@ -13,8 +13,13 @@ Defer additional regular-task submissions. The longer-term targets are railway
 138/142, Ctrip 148/152, PrestaShop 84/86 and Stack Overflow 65/67.
 Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. The user authorized submitting a well-validated Sheet
-candidate through the signed-in site. GitHub is already running. Check the task selection and submit
-Sheet once after the offline comparison and independent package audit.
+candidate through the signed-in site. The user uploaded 87dd7d7 and launched Sheet in
+submission82 (run 52b0f459b57f). GitHub is running in submission80 on 23a33b8
+(run b07b990bbcd9). Collect those results before choosing another submission.
+Use the run IDs directly in the signed-in browser to read the status summary
+even if the run details page shows "Not found". During the wait, replay
+finished apps with scripts/replay_acceptance.py for fixture or self-test
+changes. Changes to the generation prompt need separate generation evidence.
 
 Use the recorded GitHub and Sheet results in docs/LOG.md to prioritize general improvements.
 Use offline controls first. Do not repeat either evaluation without a new reason.

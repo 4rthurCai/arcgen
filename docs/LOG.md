@@ -5693,3 +5693,27 @@ grader execution were removed. Independent logic review also reproduced
 an outstanding fallback issue: when no browser tests can run, a failed
 app build can skip repair. No new package was evaluated on the platform
 during these offline checks.
+
+## 2026-11-30 - Shorten feedback while competition runs are active
+
+Sheet submission82 uses 87dd7d7 (52b0f459b57f) and GitHub submission80
+uses 23a33b8 (b07b990bbcd9). The signed-in run summary confirmed that
+both were RUNNING. The Sheet details page showed "Not found" at the same
+time. The same read-only summary returned PASSED and 54/100 for the older
+Sheet evaluation. Anonymous access to an active run returned HTTP 401.
+
+A dedicated Chrome popup is polling the two existing run summaries once
+every five minutes. scripts/watch_runs.js records only status and metrics,
+retries transient failures, then requests one combined JSON download and
+closes the popup. A local Chromium control verified a 503, recovery, a
+terminal score, the downloaded JSON and popup closure. Chrome must stay
+open and signed in to poll. The platform keeps the results independently.
+
+scripts/replay_acceptance.py uses a temporary app copy, the locked offline
+npm dependencies, and the current test harness with frozen agent-authored
+tests. A single historical Sheet scenario passed in 10 seconds overall.
+All 92 listed self-tests took 124 seconds overall, reproducing 89 passes
+and the same three known failures. The archive also records eight unlisted
+scenarios. Its earlier measured model generation took 5,247 seconds and
+its independent grade took 438.8 seconds. These checks made no model calls,
+launched no platform tasks and introduced no submission payload changes.
