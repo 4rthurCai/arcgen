@@ -1,4 +1,4 @@
-"""Browser regressions for the router shipped in both application scaffolds."""
+"""Production browser regressions for shared router and session state."""
 
 import os
 import shutil
@@ -28,6 +28,7 @@ class RouterTest(unittest.TestCase):
                     (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
-            acceptance.suite(out)['navigation.spec.ts'] = (fixtures / 'navigation.spec.ts').read_text()
+            for name in ('navigation.spec.ts', 'session.spec.ts'):
+                acceptance.suite(out)[name] = (fixtures / name).read_text()
             result = acceptance.run(out, tree, 'router', timeout=120)
-            self.assertEqual((result.get('total'), result['passed']), (5, 5), result)
+            self.assertEqual((result.get('total'), result['passed']), (9, 9), result)

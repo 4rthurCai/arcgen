@@ -18,6 +18,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Check the shared session provider when reads overlap sign-in or sign-out.
+Compare delayed real responses on an archived BookStack app. Verify the
+two small independent regular suites without generating another app.
+
 Compare the two source formats on the six archived regular tasks.
 Replay both small tasks with anonymous scenarios and check whether a
 missing cross-reference drops an independently grounded collection order.

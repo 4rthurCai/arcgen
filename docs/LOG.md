@@ -5267,3 +5267,26 @@ The independent suites passed 35/35 and 33/33 with zero retries, skips
 or flaky tests. Build-pipeline times were 455 s and 466 s in concurrent
 offline replays. All 21 source-copy regressions and 31 contract, prompt,
 format and cross-module regressions passed. No paid evaluation ran.
+
+## 2026-11-30 - Preserve the current session when responses arrive out of order
+
+Reproduced a visible sign-out regression on the archived BookStack app
+from the previous clean replay. Its login page sets the authenticated
+user, navigates home and starts a session refresh. Chromium held the
+real signed-in GET response, clicked Logout, confirmed the server saw
+a guest, then delivered the GET. The previous navbar displayed Logout
+again. Changing only the shared session provider kept Login visible.
+
+The provider now applies a refresh only while it is current. Explicit
+identity changes invalidate pending reads, and a logout that returns
+after a newer sign-in preserves that sign-in. Free and spec builds share
+the implementation. No prompt or model budget changed.
+
+On the production-build browser fixture the previous provider failed all
+four ordering cases. The candidate passed all four plus the five existing
+navigation cases. Fresh reads and ordinary logouts still updated the UI.
+Nine spec/scaffold unit tests passed. Rebuilt the two archived small apps
+and ran each independent suite on a fresh database. BookStack passed
+35/35 in 44 s and Keep 33/33 in 52 s, each with zero skips, retries or
+flaky tests. Model calls and billed tokens for these checks were zero.
+They do not measure fresh-generation pass rates or platform cost.

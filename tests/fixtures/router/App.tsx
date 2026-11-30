@@ -1,5 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, navigate, Router, useLocation, useParams } from "./lib/router";
+import { SessionProvider, useSession } from "./lib/session";
+
+function SessionProbe() {
+  const { user, status, refresh, setUser, logout } = useSession();
+  const [reads, setReads] = useState(0);
+  const [writes, setWrites] = useState(0);
+  return <main>
+    <output aria-label="Identity">{status === "loading" ? "Loading" : user?.id ?? "Guest"}</output>
+    <output aria-label="Reads">{reads}</output><output aria-label="Logouts">{writes}</output>
+    <button onClick={() => setUser({ id: 2 })}>Sign in</button>
+    <button onClick={async () => { await refresh(); setReads(n => n + 1); }}>Refresh</button>
+    <button onClick={async () => { await logout(); setWrites(n => n + 1); }}>Sign out</button>
+  </main>;
+}
 
 function Redirect() {
   useEffect(() => { navigate("/items/b", { replace: true }); }, []);
@@ -25,6 +39,7 @@ function Editor({ completed }: { completed: () => void }) {
 
 export function App() {
   const [done, setDone] = useState(false);
+  if (location.pathname === "/session") return <SessionProvider><SessionProbe /></SessionProvider>;
   const editor = () => <Editor completed={() => setDone(true)} />;
   return <>
     <nav>

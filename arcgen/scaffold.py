@@ -191,13 +191,12 @@ export function registerSessionRoutes(app: Express, db: Database.Database): void
 }
 '''
 
-SESSION_FRONTEND = '''import { createContext, useCallback, useContext, useEffect, useState } from "react";
+SESSION_FRONTEND = '''import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "./api";
 import type { User } from "./types";
 
-// Compiler-owned session state. status is "loading" until GET /api/session answers; render no
-// signed-in or signed-out UI while loading, so a stale identity is never shown.
+// Render signed-in or signed-out UI once the session identity is known.
 export interface SessionValue {
   user: User | null;
   status: "loading" | "ready";
@@ -211,25 +210,42 @@ const SessionContext = createContext<SessionValue>({
 });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, renderUser] = useState<User | null>(null);
   const [status, setStatus] = useState<"loading" | "ready">("loading");
+  // Identity changes supersede pending reads. A read cannot supersede a pending logout.
+  const session = useRef({ read: 0, change: 0, user: null as User | null });
+  const publish = useCallback((next: User | null) => {
+    session.current.user = next;
+    renderUser(next);
+    setStatus("ready");
+  }, []);
+  const setUser = useCallback((next: User | null) => {
+    session.current.change++;
+    session.current.read++;
+    publish(next);
+  }, [publish]);
   const refresh = useCallback(async () => {
+    const read = ++session.current.read;
+    let next: User | null;
     try {
       const result = await api<{ user: User | null }>("GET", "/api/session");
-      const next = result.ok ? result.data?.user ?? null : null;
-      setUser(next);
-      return next;
+      next = result.ok ? result.data?.user ?? null : null;
     } catch {
-      setUser(null);
-      return null;
-    } finally {
-      setStatus("ready");
+      next = null;
     }
-  }, []);
+    if (read === session.current.read) publish(next);
+    return session.current.user;
+  }, [publish]);
   useEffect(() => { void refresh(); }, [refresh]);
   const logout = useCallback(async () => {
-    try { await api("POST", "/api/logout"); } finally { setUser(null); }
-  }, []);
+    const change = ++session.current.change;
+    session.current.read++;
+    try {
+      await api("POST", "/api/logout");
+    } finally {
+      if (change === session.current.change) setUser(null);
+    }
+  }, [setUser]);
   return <SessionContext.Provider value={{ user, status, refresh, setUser, logout }}>{children}</SessionContext.Provider>;
 }
 
