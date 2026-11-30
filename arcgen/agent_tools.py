@@ -72,6 +72,25 @@ def _error_preview(error):
     return '\n'.join((context, wanted, actual)).lstrip('\n')
 
 
+def _spill_preview(page, start):
+    """Show both ends of a long saved range and point to the first complete chunk in between."""
+    def fitting_lines(lines, budget):
+        count = 0
+        for line in lines:
+            budget -= len(line) + 1
+            if budget < 0:
+                break
+            count += 1
+        return count
+
+    head = fitting_lines(page, 1750)
+    tail = len(page) - fitting_lines(reversed(page), 1750)
+    chunk = fitting_lines(page[head:tail], DIGEST_CHARS)
+    notice = (f'Omitted lines {start + head + 1}-{start + tail}. '
+              f'Read the same path with offset={start + head}, limit={chunk}.')
+    return '\n'.join([*page[:head], notice, *page[tail:]])
+
+
 def _scenario_evidence(content, scenario):
     try:
         report = json.loads(content)
@@ -272,19 +291,22 @@ class Tools:
         content = _text(target.read_bytes())
         if content is None:
             return f'{path}: binary file'
+        saved = target.is_relative_to(self.output / SPILL_DIR)
         if scenario is not None:
-            if not target.is_relative_to(self.output / SPILL_DIR):
+            if not saved:
                 raise ValueError('Use scenario with a saved test evidence path.')
             content = _scenario_evidence(content, scenario)
         lines = content.splitlines()
-        if target.is_relative_to(self.output / SPILL_DIR):
+        if saved:
             lines = [line[i:i+SPILL_LINE] for line in lines for i in range(0,max(1,len(line)),SPILL_LINE)]
         start = max(0, offset)
         stop = min(len(lines), start + min(800, limit))
         page = [f'{i+1}: {lines[i]}' for i in range(start, stop)]
         text = '\n'.join(page)
-        if scenario is None or len(text) <= DIGEST_CHARS:
+        if not saved or len(text) <= DIGEST_CHARS:
             return text
+        if scenario is None:
+            return _spill_preview(page, start)
         # Continue on the same immutable case instead of spilling this page to another file.
         size = 0
         for index, line in enumerate(page):

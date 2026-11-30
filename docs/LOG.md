@@ -5511,3 +5511,32 @@ Default discovery ran 352 tests with 28 skips. All 46 tests in the
 acceptance module passed with Chromium integration enabled. The final
 focused run also passed the explicit page-close and per-scenario digest
 checks.
+
+## 2026-11-30 - Read oversized evidence ranges on their original line numbers
+
+PrestaShop read lines 861-1060 of a saved report. The old dispatch saved
+that numbered response to another file and showed excerpts. The next
+request used the new path and offset 1000 and returned an empty string.
+Railway requested a preview of a preview, receiving another file with
+an additional set of line numbers.
+
+For oversized unfiltered reads of saved files, the reader now returns
+complete lines from both ends, the exact omitted interval and a next
+offset and limit that fit in one inline tool response. All offsets
+refer to the original saved file, including wrapped long lines.
+
+Replayed 184 recorded saved-file reads from ten archives covering all
+six regular tasks. Of them, 168 returned exactly the same text as
+55d4ab1. The other 16 had created new copies on the previous reader.
+Across those requests the immediate responses shrank from 19,659 to
+16,550 model tokens. Following the supplied ranges on the original
+file recovered all 4,427 requested lines with their original text and
+numbers, without repeats. The published token figures count only the
+initial responses to the recorded requests. Further reads depend on
+what evidence the model needs.
+
+Competition history showed 74 submissions with submission76 listed
+first. The candidate has no fresh platform score in that history.
+No paid model calls or platform submissions were made in this round.
+Default regression discovery completed in 71 seconds with 326 passes
+and 28 opt-in tests skipped.

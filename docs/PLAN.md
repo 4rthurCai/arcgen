@@ -18,6 +18,12 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Check oversized reads of saved reports against the recorded requests for
+all six regular tasks. Preserve original line numbers and measure the
+size of the immediate response and the completeness of follow-up reads.
+For the next platform comparison, use one candidate throughout and match
+the submitted package revision to each score and usage report.
+
 Verify that a detected label collision reaches repair with the page and
 controls that caused it. Measure its repair digest and replay the two
 small-task archives plus the affected account workflows.
@@ -30,7 +36,7 @@ Use submission 44 (baeca6a) as the verified same-package small-task
 baseline. Transfer one frozen suite per task to independently generated
 apps with identical requirements, compare both browser suites by scenario,
 and verify how many independent failures each actionable root cause explains.
-Keep 66c0e9b available for fresh small-task platform validation.
+Use the matching Git revision for reproducing each archived comparison.
 
 Audit the explicit source links in multi-scenario test-writing requests,
 including retries. Verify the regular-task assignments, preserve every

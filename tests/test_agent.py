@@ -329,6 +329,19 @@ class ToolsTest(unittest.TestCase):
         self.state.spill('a'*5000+'b'*5000)
         self.assertEqual(self.state.read_file('.arcgen/agent/spill/002.txt',5,1),'6: '+'b'*1000)
 
+    def test_large_spill_read_keeps_original_offsets_and_returns_a_readable_next_range(self):
+        chunks = [str(i).zfill(1000) for i in range(60)]
+        path = self.state.write_spill(''.join(chunks))
+        text = self.state.dispatch('read_file', {'path': path, 'offset': 4, 'limit': 45})
+        self.assertEqual(text.splitlines(), [
+            '5: ' + chunks[4], 'Omitted lines 6-48. Read the same path with offset=5, limit=19.',
+            '49: ' + chunks[48]])
+        resumed = Tools(self.out, self.spec, self.tree, {}, lambda: 1000)
+        page = resumed.dispatch('read_file', {'path': path, 'offset': 5, 'limit': 19})
+        self.assertEqual(page.splitlines(), [f'{i+1}: {chunks[i]}' for i in range(5,24)])
+        self.assertEqual(self.state.spills, 1)
+        self.assertEqual(resumed.spills, 0)
+
     def test_spill_references_survive_overlapping_tool_instances_and_restart(self):
         other = Tools(self.out, self.spec, self.tree, result(), lambda: 1000)
         saved = {}
