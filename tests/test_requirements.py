@@ -9,6 +9,22 @@ from arcgen import requirements
 
 
 class RequirementsFormatTest(unittest.TestCase):
+    def test_repeated_image_ids_keep_their_owner_and_an_in_scope_definition(self):
+        image = {'id': 'Shot', 'reference': 'one.png', 'page': 'Board'}
+        other = {'id': 'Panel', 'reference': 'panel.png', 'page': 'First'}
+        root = requirements.Requirement('Root', 'Root', '', None)
+        first = requirements.Requirement('A', 'A', '', 'Root', images=[image, other])
+        second = requirements.Requirement('B', 'B', '', 'Root',
+            images=[image, dict(other, page='Second'), other, {'reference': 'two screens.png'}])
+        tree = requirements.Tree('Root', {n.id: n for n in (root, first, second)})
+        full = requirements.prompt(tree)
+        self.assertEqual(full.count('Reference image Shot: one.png (page: Board)'), 1)
+        self.assertIn('### B: B\nReference image Shot\n', full)
+        self.assertEqual(full.count('Reference image Panel: panel.png (page: First)'), 2)
+        self.assertIn('Reference image Panel: panel.png (page: Second)', full)
+        self.assertIn('Reference image: two screens.png', full)
+        self.assertIn('### B: B\nReference image Shot: one.png (page: Board)', requirements.prompt(tree, ['B']))
+
     def test_markdown_screenshots_join_declared_references_once(self):
         with TemporaryDirectory() as folder:
             parent = Path(folder)

@@ -53,7 +53,8 @@ class BuildContextTest(unittest.TestCase):
 
     def test_all_source_and_scenarios_survive_once_with_shared_ancestors(self):
         prompt = build_context.render(self.spec, self.tree, self.descriptions)
-        self.assertIn(requirements.render(self.tree), prompt)
+        expanded = prompt.replace('Reference image: shared.png\n', 'Reference image : shared.png (page: )\n')
+        self.assertIn(requirements.render(self.tree), expanded)
         for text in ['Shared ancestor instructions.', 'Scenario SCN-LOGIN:',
                 'The original account is seeded.', 'Enter the original password.',
                 'The account page is displayed.']:

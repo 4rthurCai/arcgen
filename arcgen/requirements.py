@@ -202,9 +202,19 @@ def scenario_counts(tree):
     return {'scenarios': len(counts), 'clauses': sum(counts), 'scenarios_without_clauses': counts.count(0)}
 
 
-def render(tree: Tree, ids=None, scenarios: bool = True) -> str:
+def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False) -> str:
     """Render the selected requirements (default: all) with their ancestors for context."""
     selected = set(tree.nodes) if ids is None else {ancestor for rid in ids for ancestor in tree.lineage(rid)}
+    image_definitions = {}
+    seen_images = set()
+    if compact_images:
+        # Some packs reuse an image ID for different pages. Only a unique
+        # definition inside this particular work order can stand for the full line.
+        for rid in selected:
+            for image in tree.nodes[rid].images:
+                key = image.get('id')
+                if isinstance(key, str) and re.fullmatch(r'[\w.-]+', key):
+                    image_definitions.setdefault(key, set()).add((image['reference'], str(image.get('page', ''))))
     lines = []
     for rid, node in tree.nodes.items():
         if rid not in selected:
@@ -216,7 +226,15 @@ def render(tree: Tree, ids=None, scenarios: bool = True) -> str:
         if node.text:
             lines.append(node.text)
         for image in node.images:
-            lines.append(f"Reference image {image.get('id', '')}: {image['reference']} (page: {image.get('page', '')})")
+            key = image.get('id', '')
+            if compact_images and image.keys() == {'reference'}:
+                lines.append(f"Reference image: {image['reference']}")
+            elif compact_images and isinstance(key, str) and key in seen_images:
+                lines.append(f"Reference image {key}")
+            else:
+                lines.append(f"Reference image {key}: {image['reference']} (page: {image.get('page', '')})")
+                if compact_images and isinstance(key, str) and len(image_definitions.get(key, ())) == 1:
+                    seen_images.add(key)
         if scenarios:
             for scenario in node.scenarios:
                 lines.append(f"Scenario {scenario.get('id', '')}: {scenario.get('name', '')}")
@@ -259,4 +277,4 @@ def _share_prose(source: str) -> str:
 
 def prompt(tree: Tree, ids=None, *, seed_refs=None) -> str:
     """Self-contained model view. Extractors and validation continue to use the original tree."""
-    return _share_prose(seeds.share_repeated(render(tree, ids), seed_refs))
+    return _share_prose(seeds.share_repeated(render(tree, ids, compact_images=True), seed_refs))

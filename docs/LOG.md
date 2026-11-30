@@ -5290,3 +5290,43 @@ and ran each independent suite on a fresh database. BookStack passed
 35/35 in 44 s and Keep 33/33 in 52 s, each with zero skips, retries or
 flaky tests. Model calls and billed tokens for these checks were zero.
 They do not measure fresh-generation pass rates or platform cost.
+
+## 2026-11-30 - Reduce repeated screenshot and setup inputs
+
+The default builder and every acceptance writer receive the source.
+For structured screenshots, the first occurrence keeps the complete
+ID, path and page. Later owners can refer to that ID when it is
+unambiguous within their work order. Reused IDs with different pages or
+paths keep every full declaration. A path-only attachment keeps its
+path in every owner. Small seed JSON values of at least 32 characters
+can use the existing exact-value definition when present at least three
+times. Each occurrence keeps its dataset name, scenario and position.
+Raw requirement trees, application seed values and screenshots are unchanged.
+
+Compared the actual initial builder input and common writer prefix on
+six archived regular tasks, using the local model tokenizer, against
+fa442af. Each of the 95 writer assignments stayed byte-identical per
+format. Expanded all 12 complete model source views and another 830
+single-requirement views with their ancestors back to the original
+render byte for byte. Both formats contained the same number of cases.
+
+| Regular task | Writer units | Tokens saved per builder input or writer prefix, structured | Markdown |
+|---|---:|---:|---:|
+| BookStack | 10 | 567 | 362 |
+| Keep | 7 | 74 | 102 |
+| Railway | 27 | 1,946 | 1,003 |
+| Ctrip | 25 | 2,725 | 1,927 |
+| PrestaShop | 15 | 565 | 243 |
+| Stack Overflow | 11 | 789 | 377 |
+
+Counting each initial build and each writer's first prefix once, the
+input reduction was 150,675 of 6,051,339 tokens for structured packs
+and 91,396 of 6,090,339 for Markdown. These are deterministic prompt
+sizes. They exclude tool history, model output and retries. They do not
+predict the provider's cache discount, bill or fresh-generation scores.
+The six archives contained 148 distinct screenshot files across the
+six within-task sets, with no duplicate bytes within any task.
+
+The complete offline suite passed 350/350 with Node 24 and Chromium in
+416 s. This round incurred zero provider tokens and zero CNY. No new
+platform submission or holdout evaluation ran.

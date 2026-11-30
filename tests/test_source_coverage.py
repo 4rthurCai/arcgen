@@ -61,6 +61,18 @@ class SeedsTest(unittest.TestCase):
         for unchanged in (block, source + 'Literal [[seed:1]]', source.replace(original, '{' + 'x' * 180 + '}')):
             self.assertEqual(seeds.share_repeated(unchanged), unchanged)
 
+    def test_small_frequent_seed_preserves_each_scenario_binding(self):
+        value = '{"label": "Open (+1)", "enabled": false}'
+        block = 'Seed prerequisites:\n- filter: ' + value + '\n'
+        variant = block.replace('false', 'true')
+        original = block + variant + block * 5
+        compact = seeds.share_repeated(original)
+        legend, body = compact.split('\n\n', 1)
+        self.assertIn('[[seed:1]] = ' + value, legend)
+        self.assertEqual(body.count('- filter: [[seed:1]]'), 6)
+        self.assertEqual(body.replace('[[seed:1]]', value), original)
+        self.assertEqual(seeds.share_repeated(block * 2), block * 2)
+
     def test_datasets_merge_by_record_identity_and_disagreements_are_listed(self):
         merged, conflicts = seeds.extract(tree())
         accounts = merged['account directory']['accounts']

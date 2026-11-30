@@ -50,10 +50,11 @@ def share_repeated(text: str, seed_refs=None) -> str:
         seed_refs.clear()
     if '[[seed:' in text:
         return text  # Source literals must never be mistaken for our references.
-    entries = [(offset + match.start(2), match[2]) for offset, match in _entries(text) if len(match[2]) >= 100]
+    entries = [(offset + match.start(2), match[2]) for offset, match in _entries(text) if len(match[2]) >= 32]
     refs = {}
     for value, count in Counter(value for _, value in entries).items():
-        if count > 1:
+        # Keep small fixtures near their scenario unless multiple repeats pay for the definition.
+        if count >= (2 if len(value) >= 100 else 3):
             try:
                 json.loads(value)
             except ValueError:
