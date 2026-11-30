@@ -182,6 +182,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         browser_install = background.submit(_guarded, browser_check.install, output)
         tree = requirements.load(requirements_dir)
         references = tree.image_references()
+        report.stage("requirements", **requirements.scenario_counts(tree), referenced_images=len(references))
         descriptions = vision.describe(requirements_dir, references, output / ".arcgen" / "vision.json")
         report.stage("vision", images=len(references), described=len(descriptions))
         if SPEC_STAGE:

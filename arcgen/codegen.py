@@ -80,8 +80,7 @@ Accessibility contract: hidden end-to-end tests use Playwright getByRole / getBy
 - Explicit requirement roles take priority: a navigation action annotated role=button MUST be a native
   <button onClick={() => navigate(...)}>, not a Link. Requirement text wins over spec/screenshot prose
   for exact visible names and roles. Do not invent alternate labels or change capitalization.
-  A role the source gives one instance of a kind of element holds for every instance: when one label chip is
-  `"urgent"(role=button)`, every label chip on cards, detail pages and side lists is a button named by its label.
+  Repeat a specified action with its declared role and name pattern on every applicable record.
 - Implement your assigned widgets as default exports with no props. Read useParams/useSession/the API
   inside them. Import and render EVERY widget hosted on your pages, at the location its purpose names.
   Render hosted widgets for every visitor: never inside your own signed-in/signed-out branches or early
@@ -214,9 +213,9 @@ How the graders run (these rules hold in every module)
 - Show what the source asks for and little more. Tests often look for a word anywhere on the page (/merged/i)
   and fail when it appears in two elements: no summaries, history lines, helper sentences or extra labels that
   repeat a status or key word already shown. This removes text only; it never turns a link or button into text.
-- A label shown on a record that also works as a filter or a destination (a tag, a category) is a link or a
-  button named exactly that label wherever it appears, in every summary, card and row too; so is a record's
-  title in a list or in search suggestions. All options of one sort or filter group use the same kind of control.
+- Give each value the interaction specified in its view. A record can display a value as text, navigation can
+  filter by it, and an editor can show it in a named field. Make every specified filter, destination and
+  selectable record title actionable. All options of one sort or filter group use the same kind of control.
 - A control a scenario clicks in some sign-in state is shown in that state. Navigation that belongs to a
   section (a sidebar, tabs) stays on every page of that section, and clicking a group's heading never hides
   the group's links while one of them is the current page.
@@ -225,7 +224,7 @@ How the graders run (these rules hold in every module)
   when only completing the action requires signing in.
 - When the source allows starting at either of two steps, choose a stable entry. If deciding whether to
   skip the first step needs async data, keep the explicit first-step action available once loaded.
-- Never render one element in two roles, and never switch its role by sign-in state, search text or page.
+- Give each control one role and keep that role wherever it performs the same action.
   Open at most one suggestion list. Close it on focus exit or selection. Keep navigation needed after
   clearing the input clickable while the field still has focus.
   When a compact selector and its expanded picker offer the same choices, show those choices in the active

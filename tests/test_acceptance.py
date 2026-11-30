@@ -12,11 +12,51 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from arcgen import acceptance, acceptance_drafts, browser_check, checks, contract, free_scaffold, llm
+from arcgen import acceptance, acceptance_drafts, browser_check, checks, contract, free_scaffold, llm, requirements
 from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_anonymous_scenario_and_worker_failures_preserve_verified_coverage(self):
+        # The explicit ID on the later node occupies the usual fallback for the first.
+        source = {'id': 'Root', 'children': [
+            {'id': 'Queue', 'scenarios': [{'name': 'Open queue', 'steps': [{'keyword': 'THEN', 'content': 'Queue is visible.'}]}]},
+            {'id': 'Board', 'scenarios': [{'id': 'SCN-Queue-1', 'steps': [{'Then': 'Board is visible.'}]}]}]}
+        fixture = "import {test, expect} from '../harness/acceptance_fixture.cjs';"
+        ids = {'Queue': 'SCN-Queue-1-2', 'Board': 'SCN-Queue-1'}
+        def author(system, assignment, label, validate, **options):
+            group = label.split(':')[1]
+            sid = ids[group]
+            self.assertIn(f'Scenario {sid}:', system)
+            self.assertIn(str([sid]), assignment)
+            return validate(f"{fixture}\ntest('{sid} opens', async ({{page}}) => {{"
+                f"await expect(page.getByText('{group}')).toBeVisible(); }});")
+        def listing(out, extra, target, **options):
+            test_file, = (out / '.arcgen/e2e').glob('*.spec.ts')
+            sid = acceptance.TEST.search(test_file.read_text())[1]
+            target.write_text(json.dumps({'suites': [{'specs': [{'title': sid + ' opens'}]}]}))
+            return 0, ''
+        with TemporaryDirectory() as folder:
+            out = Path(folder)
+            (out / 'requirements.yaml').write_text(json.dumps(source))
+            tree = requirements.load(out)
+            self.assertIn('  Then: Queue is visible.', requirements.prompt(tree))
+            self.assertEqual(requirements.load(out), tree)
+            for failed in (set(), {'Board'}, {'Board', 'Queue'}):
+                def prepare(scenarios):
+                    if scenarios[0]['id'] in {ids[group] for group in failed}:
+                        raise KeyError('synthetic missing field')
+                    return {}
+                with self.subTest(failed=failed), patch.object(acceptance_drafts, 'collection_limits', side_effect=prepare), \
+                        patch.object(llm, 'ask_text', side_effect=author), patch.object(acceptance, 'command', side_effect=listing):
+                    report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}), workers=2)
+                    self.assertEqual(report, json.loads((out / '.arcgen/acceptance-generation.json').read_text()))
+                    self.assertEqual((report['scenarios'], report['listed']), (2, 2 - len(failed)))
+                    self.assertEqual(set(report.get('unlisted', [])), {ids[group] for group in failed})
+                    self.assertEqual(set(acceptance.suite(out)), {g + '.spec.ts' for g in ids if g not in failed})
+                    for group in failed:
+                        self.assertIn("KeyError: 'synthetic missing field'", report['groups'][group]['worker_error'])
+
     def test_single_fenced_module_preserves_code_and_declines_ambiguous_wrappers(self):
         code = "test('X test', async () => {\n  // keep spacing and `template`\n});"
         wrapped = '```typescript\n' + code + '\n```'

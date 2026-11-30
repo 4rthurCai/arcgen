@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import time
+import traceback
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -70,10 +71,9 @@ If literal line breaks must survive, use expectExactText on that visible field w
 Use an actionable locator for a record that the source makes selectable.
 After saving, reopen through the specified action. If the source returns to another page and reloads,
 select the saved record there before leaving the page, using the identity created in this test.
-Explicit requirement role/name markers take priority over screenshot decoration. A role the source gives one
-instance of a kind of element (a label chip "urgent"(role=button)) locates every instance of that kind; a tag or category label on records is a button or link with exactly that
-name in every record showing it. Do not copy decorative
-asterisks/colons into labels or impose a control type unsupported by either source.
+Explicit requirement role/name markers take priority over screenshot decoration. Locate repeated actions by
+their role in the specified view. Check an editable value on its named field with toHaveValue.
+Do not copy decorative asterisks/colons into labels or impose a control type unsupported by either source.
 Do not invent requirements beyond the source; do not weaken source assertions to accommodate an app.
 For a rejected change, assert the stated error in the relevant form before leaving it, then check the
 original state after any required reload or sign-in. Preserve all inputs in a duplicate-field scenario,
@@ -681,11 +681,24 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     log.info(f"writing acceptance tests: {len(groups)} units, {scenario_count} "
         f"scenarios, {workers or 'all'} at a time")
     outcomes = scenario_checks.from_tree(tree)
-    result = dict(zip([name for name, _ in groups], parallel_map(logged, groups, workers)))
+    written = parallel_map(logged, groups, workers)
+    listed_ids = {sid for titles in listed_by_file.values() for sid in titles}
+    result = {}
+    for (name, node_ids), outcome in zip(groups, written):
+        if isinstance(outcome, Exception):
+            assigned = [s.get('id') for rid in node_ids for s in tree.nodes[rid].scenarios]
+            error = log.one_line(log.scrub(f'{type(outcome).__name__}: {outcome}'), 500)
+            frames = traceback.extract_tb(outcome.__traceback__)
+            if frames:
+                frame = frames[-1]
+                error += f' ({Path(frame.filename).name}:{frame.lineno} in {frame.name})'
+            outcome = {'scenarios': len(assigned), 'listed': sum(sid in listed_ids for sid in assigned),
+                'worker_error': error}
+            log.info(f"tests writer failed for {name}: {outcome['listed']} of {len(assigned)} retained; {error}")
+        result[name] = outcome
     report = {'groups': result, 'scenarios': sum(v['scenarios'] for v in result.values()),
         'listed': sum(v['listed'] for v in result.values()), 'seconds': round(time.monotonic() - started, 1)}
     if report['listed'] < report['scenarios']:
-        listed_ids = {sid for titles in listed_by_file.values() for sid in titles}
         report['unlisted'] = sorted(scenarios.keys() - listed_ids)
     log.info(f"acceptance tests ready: {report['listed']} of {report['scenarios']} scenarios in {report['seconds']:.0f}s")
     (output / '.arcgen/acceptance-generation.json').write_text(json.dumps(report, indent=2))

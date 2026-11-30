@@ -5171,3 +5171,50 @@ including cached input. The replay establishes no monetary saving.
 The fixture compilation regression and 21 related offline tests passed.
 Keep the two current submission packages while the BookStack comparison
 is pending. The source change can ship with the next release.
+
+## 2026-11-30 - Restore scenario and screenshot inputs from a competition export
+
+The user's existing [GitHub submission 76](https://arc-bench.com/runs/79b9be5f1c90)
+on cf8e2d7 passed 15/100 tests and 4/47 features. Score 16.19, time
+47m03s, 25,758,704 tokens, 2.8037 CNY. Its archived requirements have
+100 named scenarios without IDs and 326 keyword/content clauses, including
+126 Then clauses. The archive also contains Markdown references to 24 distinct
+screenshots. The prior reader supplied none of these clauses in the work
+order and the vision stage reported zero images. Build and smoke succeeded.
+The test writers failed before logging a completed unit. Summarizing a
+worker's KeyError as a result dictionary raised TypeError and ended the
+compilation before the initial suite and repair. Individual platform
+failures were unavailable in the run details.
+A synthetic input reproduced both exceptions with the original cf8e2d7
+loader and writer, before their first model call. The missing key was id.
+
+The reader now preserves ordered keyword/content clauses and repeated outcomes,
+assigns missing IDs after reserving explicit ones, and resolves local Markdown
+screenshots for the existing vision cache. The requirements stage reports its
+renderable clause count before generation. An unexpected test-writer failure
+now records the original error, counts already listed scenarios and retains
+other units. Synthetic worker controls covered all, partial and zero coverage.
+A real Chromium control listed a two-outcome scenario, failed on its second
+Then with an incorrect count, and passed after changing just the application.
+An offline compilation with fixed build and repair responses injected a
+writer failure into one of two groups. The other group's real Chromium
+failure reached repair, which corrected it and passed the final smoke check.
+
+For the six regular Lite packs the loaded trees matched cf8e2d7 structurally
+and their rendered prompts matched byte for byte in the original format.
+Re-encoding those 181 scenarios as anonymous keyword/content steps retained
+all 543 ordered clauses and produced 181 distinct IDs within their tasks.
+The previous reader extracted zero clauses from that alternate encoding.
+No model calls or new GitHub or Sheet evaluations were used.
+
+In a separate archived Keep control, using the stated textbox value in the
+management dialog and showing a passive record label as text raised the
+pre-repair self-test replay from 18/33 to 33/33. Changing just the dialog
+assertion gave 18/33 and changing just the card gave 28/33. The independent
+suite also passed 33/33 on the combined control. The builder and test writer
+now use each value's specified interaction in its view. Future generation
+cost and platform accuracy remain unmeasured.
+
+The full offline suite passed all 347 tests with Node 24 and Chromium in
+491 seconds. Keep cf8e2d7 in dist for the pending same-version BookStack
+comparison alongside this release.

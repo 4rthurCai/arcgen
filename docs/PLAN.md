@@ -18,6 +18,11 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Audit the supplied submission 76 GitHub result using its existing input
+and stdout. Use synthetic scenarios and the six regular Lite inputs to
+verify source ingestion, screenshot discovery and partial test-writer
+failure handling. Preserve the paired BookStack release in dist.
+
 Compare submission 76's pre-repair and final Keep applications on the same
 independent suite. Reproduce the nine final self-test failures. Verify
 the scope of per-record assertions and normalize invalid Playwright

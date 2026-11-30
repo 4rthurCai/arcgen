@@ -4,6 +4,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
+from urllib.parse import unquote, urlsplit
 
 import yaml
 
@@ -84,6 +85,74 @@ def excerpt_examples(tree: Tree) -> list[dict]:
     return examples
 
 
+def _keyword_steps(scenario):
+    """Group successive keyword/content clauses in source order for the existing step readers."""
+    steps = scenario.get('steps') or []
+    if not any('keyword' in step and 'content' in step for step in steps):
+        return steps
+    groups = []
+    current = {}
+    roles = ('Given', 'When', 'Then')
+    previous = ''
+    for step in steps:
+        keyword = str(step.get('keyword', '')).strip().title()
+        role = previous if keyword in ('And', 'But') else keyword
+        if role not in roles or 'content' not in step:
+            current = {}
+            previous = ''
+            groups.append(step)
+            continue
+        # A repeated Then remains a distinct outcome. Start a new group on an
+        # explicit source boundary too, so its ID and references keep their scope.
+        metadata = {k: v for k, v in step.items() if k not in ('keyword', 'content')}
+        if not current or metadata or roles.index(role) <= roles.index(previous):
+            current = {**metadata}
+            groups.append(current)
+        current[role] = step['content']
+        previous = role
+    reserved = {s['id'] for s in groups if s.get('id')}
+    for index, group in enumerate(groups, 1):
+        if group.get('id') or not any(k in group for k in roles):
+            continue
+        group['id'] = _unused_id(f"{scenario['id']}-step-{index}", reserved)
+    return groups
+
+
+def _unused_id(base, reserved):
+    sid = base
+    suffix = 1
+    while sid in reserved:
+        suffix += 1
+        sid = f'{base}-{suffix}'
+    reserved.add(sid)
+    return sid
+
+
+_IMAGE_LINK = re.compile(r"""!\[[^\]\n]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))(?:\s+["'][^\n]*?["'])?\s*\)""")
+
+
+def _markdown_images(directory, text, declared):
+    """Add local screenshot files named in the prose, once per owner."""
+    seen = {image['reference'] for image in declared}
+    root = directory.resolve()
+    for match in _IMAGE_LINK.finditer(text):
+        target = match[1] or match[2]
+        if not target or target.startswith(('/', '#')) or re.match(r'^[\w+.-]+:', target):
+            continue
+        path = Path(unquote(urlsplit(target).path))
+        if path.is_absolute() or path.suffix.lower() not in {'.png', '.jpg', '.jpeg', '.webp', '.gif'}:
+            continue
+        try:
+            path = (root / path).resolve()
+            ref = path.relative_to(root).as_posix()
+        except (OSError, RuntimeError, ValueError):
+            continue
+        if ref not in seen and path.is_file():
+            declared.append({'reference': ref})
+            seen.add(ref)
+    return declared
+
+
 def load(directory: Path) -> Tree:
     root = yaml.safe_load((directory / "requirements.yaml").read_text(encoding="utf-8-sig"))
     if not isinstance(root, dict):
@@ -95,8 +164,9 @@ def load(directory: Path) -> Tree:
         description = node.get("description") or {}
         text = description.get("text", "") if isinstance(description, dict) else str(description)
         images = description.get("image") or [] if isinstance(description, dict) else []
+        declared = [image for image in images if isinstance(image, dict) and image.get("reference")]
         requirement = Requirement(rid, str(node.get("name", "")), str(text).strip(), parent,
-            [image for image in images if isinstance(image, dict) and image.get("reference")],
+            _markdown_images(directory, str(text), declared),
             [scenario for scenario in node.get("scenarios") or [] if isinstance(scenario, dict)])
         nodes[rid] = requirement
         dependencies = node.get("dependencies")
@@ -105,7 +175,31 @@ def load(directory: Path) -> Tree:
         requirement.children = [visit(child, rid) for child in node.get("children") or [] if isinstance(child, dict)]
         return rid
 
-    return Tree(visit(root, None), nodes)
+    tree = Tree(visit(root, None), nodes)
+    # The suite uses the first word of each test title as its scenario identity.
+    # Reserve explicit IDs across the whole tree before naming anonymous scenarios.
+    used = {s['id'] for node in nodes.values() for s in node.scenarios if s.get('id')}
+    for node in nodes.values():
+        for position, scenario in enumerate(node.scenarios, 1):
+            if not scenario.get('id'):
+                base = re.sub(r'[^\w.-]', '_', f'SCN-{node.id}-{position}')
+                scenario['id'] = _unused_id(base, used)
+            if scenario.get('steps'):
+                scenario['steps'] = _keyword_steps(scenario)
+    return tree
+
+
+def _clauses(step):
+    for key in ("Given", "When", "Then"):
+        value = step.get(key, step.get(key.lower()))
+        if value:
+            yield key, value
+
+
+def scenario_counts(tree):
+    counts = [sum(1 for step in s.get('steps') or [] for _ in _clauses(step))
+              for node in tree.nodes.values() for s in node.scenarios]
+    return {'scenarios': len(counts), 'clauses': sum(counts), 'scenarios_without_clauses': counts.count(0)}
 
 
 def render(tree: Tree, ids=None, scenarios: bool = True) -> str:
@@ -129,10 +223,8 @@ def render(tree: Tree, ids=None, scenarios: bool = True) -> str:
                 for step in scenario.get("steps") or []:
                     if step.get("id"):
                         lines.append(f"  Step {step['id']}")
-                    for key in ("Given", "When", "Then"):
-                        value = step.get(key, step.get(key.lower()))
-                        if value:
-                            lines.append(f"  {key}: {value}")
+                    for key, value in _clauses(step):
+                        lines.append(f"  {key}: {value}")
         lines.append("")
     return "\n".join(lines).strip() + "\n"
 

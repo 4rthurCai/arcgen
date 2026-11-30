@@ -1,0 +1,71 @@
+"""Compatibility of the two source requirement formats."""
+
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from arcgen import requirements
+
+
+class RequirementsFormatTest(unittest.TestCase):
+    def test_markdown_screenshots_join_declared_references_once(self):
+        with TemporaryDirectory() as folder:
+            parent = Path(folder)
+            root = parent / 'requirements'
+            images = root / 'reference'
+            images.mkdir(parents=True)
+            for file in [parent / 'other.png', images / 'one.png', images / 'two screens.png']:
+                file.touch()
+            (images / 'outside.png').symlink_to(parent / 'other.png')
+            text = ('![one](reference/one.png) ![two](reference/two%20screens.png) '
+                '![twice](<reference/two screens.png> "caption") ![missing](missing.jpg) '
+                '![external](https://example.org/external.png) ![escaped](../other.png) '
+                '![symlink](reference/outside.png) [ordinary](reference/one.png)')
+            metadata = {'id': 'I', 'page': 'Board', 'reference': 'reference/one.png'}
+            data = {'id': 'Board', 'description': text, 'children': [
+                {'id': 'Editor', 'description': {'text': text, 'image': [metadata]}}]}
+            (root / 'requirements.yaml').write_text(json.dumps(data))
+            tree = requirements.load(root)
+            self.assertEqual(tree.image_references(), ['reference/one.png', 'reference/two screens.png'])
+            self.assertEqual(tree.nodes['Board'].text, text)
+            self.assertEqual(tree.nodes['Editor'].images, [metadata, {'reference': 'reference/two screens.png'}])
+
+    def test_keyword_content_source_matches_grouped_steps_at_writer_and_builder_inputs(self):
+        source_steps = [
+            {'keyword': 'GIVEN', 'content': 'The queue contains two items.'},
+            {'keyword': 'WHEN', 'content': 'Open the queue.'},
+            {'keyword': 'THEN', 'content': 'Both items appear.'},
+            {'keyword': 'THEN', 'content': 'The total is two.'},
+            {'keyword': 'WHEN', 'content': 'Empty the queue.'},
+            {'keyword': 'then', 'content': 'The queue is empty.'},
+            {'keyword': 'And', 'content': 'The total is zero.'}]
+        clauses = [
+            {'Given': 'The queue contains two items.', 'When': 'Open the queue.', 'Then': 'Both items appear.'},
+            {'Then': 'The total is two.'},
+            {'When': 'Empty the queue.', 'Then': 'The queue is empty.'},
+            {'Then': 'The total is zero.'}]
+        sid = 'SCN-Queue-1'
+        legacy = {'id': sid, 'name': 'Queue totals', 'steps': [
+            dict(step, id=f'{sid}-step-{index}') for index, step in enumerate(clauses, 1)]}
+        def load(folder, scenario):
+            (folder / 'requirements.yaml').write_text(json.dumps(
+                {'id': 'Queue', 'description': 'Work queue', 'scenarios': [scenario]}))
+            return requirements.load(folder)
+        with TemporaryDirectory() as folder:
+            folder = Path(folder)
+            expected = load(folder, legacy)
+            actual = load(folder, {'name': legacy['name'], 'steps': source_steps})
+            self.assertEqual(actual, expected)
+            self.assertEqual(requirements.scenario_counts(actual),
+                {'scenarios': 1, 'clauses': 7, 'scenarios_without_clauses': 0})
+            self.assertEqual(requirements.prompt(actual), requirements.prompt(expected))
+            for step in source_steps:
+                self.assertIn(step['content'], requirements.prompt(actual))
+            explicit = {'id': 'retained', 'references': ['Queue'], 'keyword': 'When', 'content': 'Save.'}
+            mixed = load(folder, {'id': 'EX', 'steps': [explicit, source_steps[2],
+                {'id': 'EX-step-3', 'Then': 'First legacy check.'}, source_steps[3]]})
+            self.assertEqual(mixed.nodes['Queue'].scenarios[0]['steps'], [
+                {'id': 'retained', 'references': ['Queue'], 'When': 'Save.', 'Then': 'Both items appear.'},
+                {'id': 'EX-step-3', 'Then': 'First legacy check.'},
+                {'id': 'EX-step-3-2', 'Then': 'The total is two.'}])
