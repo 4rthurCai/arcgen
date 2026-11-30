@@ -234,9 +234,10 @@ def for_module(tree, module) -> list[dict]:
     return result
 
 
-def checklist(tree, module, pairs=None) -> str:
+def checklist(tree, module, pairs=None, *, compact=False) -> str:
     pairs = for_module(tree, module) if pairs is None else pairs
-    lines = [f"- {p['id']}: {json.dumps(p['name'], ensure_ascii=False)} (role={p['role']})"
+    row = '{id} {role} {name}' if compact else '- {id}: {name} (role={role})'
+    lines = [row.format(id=p['id'], role=p['role'], name=json.dumps(p['name'], ensure_ascii=False))
         + (f" - {p['note']}" if p.get('note') else "") for p in pairs]
     roles = sorted({p["role"] for p in pairs})
     lines += [f"  {role}: {EXAMPLES.get(role, 'explicit role with accessible name NAME')}" for role in roles]

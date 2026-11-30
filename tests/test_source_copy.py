@@ -213,6 +213,40 @@ class SourceCopyTest(unittest.TestCase):
             step['Then'] = text
             self.assertIsNone(outcome())
 
+    def test_order_without_reference_needs_matching_collection_and_complete_membership(self):
+        tree = outcome_source()
+        node = tree.nodes['O']
+        node.text = 'The priority control orders "Dispatch"(role=region).'
+        description = ('The dashboard shows "Dispatch"(role=region); the queue contains exactly A2 and B9. '
+            'Queue entries are listitems named "Parcel {id}".')
+        sibling = Requirement('Queue', 'Queue', description, node.parent)
+        tree.nodes[sibling.id] = sibling
+        tree.nodes[node.parent].children.append(sibling.id)
+        def order():
+            return scenario_checks.from_tree(tree).get('O')
+        self.assertEqual(order(), [{'scope':['region','Dispatch'], 'recordRole':'listitem',
+            'nameParts':['Parcel ', ''], 'orderedIds':['B9','A2']}])
+        node.text = node.text.replace('role=region', 'role=listbox')
+        sibling.text = description.replace('role=region', 'role=listbox').replace('listitems named', 'options named')
+        self.assertEqual(order()[0]['recordRole'], 'option')
+        node.text = node.text.replace('role=listbox', 'role=region')
+        for wrong in [description.replace('Dispatch', 'Backlog'), description.replace('B9.', 'B90.'),
+                description.replace('A2 and B9.', 'A2, B9 and C7.'), description.replace('A2 and B9.', 'A2 and b9.'),
+                description.replace('; the queue', '. A separate queue'),
+                description.replace('; the queue', '; if the queue'),
+                description.replace('queue contains', 'queue never contains'),
+                description + ' The page also shows "Backlog"(role=list).',
+                description + ' Other rows named "Crate {id}" follow.']:
+            with self.subTest(wrong=wrong):
+                sibling.text = wrong
+                self.assertIsNone(order())
+        sibling.text = description
+        tree.nodes['Q'].text = description.replace('Parcel {id}', 'Crate {id}')
+        self.assertIsNone(order())
+        tree.nodes['Q'].text = ''
+        sibling.parent = 'Q'
+        self.assertIsNone(order())
+
     def test_only_explicit_landmark_actions_become_checks(self):
         node = Requirement('N', 'Workspace', 'Clicking "Work list"(role=link) in navigation opens a list. '
             'The "Tools"(role=button) opens a menu.', None)

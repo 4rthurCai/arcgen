@@ -18,6 +18,12 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Compare the two source formats on the six archived regular tasks.
+Replay both small tasks with anonymous scenarios and check whether a
+missing cross-reference drops an independently grounded collection order.
+Measure the build role/name index with the model tokenizer and retain
+every ID, note, spelling and role in source order.
+
 Audit the supplied submission 76 GitHub result using its existing input
 and stdout. Use synthetic scenarios and the six regular Lite inputs to
 verify source ingestion, screenshot discovery and partial test-writer

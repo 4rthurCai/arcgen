@@ -65,6 +65,34 @@ def _result_rows(then, description):
     return [{'columns': columns, 'rowIds': ids}]
 
 
+_RECORD_TEMPLATE = re.compile(r'\b(listitem|row|option)s? (?:uniquely )?named ["“]([^"”\n]*?(?:<[^<>\n]+>|\{[^{}\n]+\})[^"”\n]*)["”]', re.I)
+_ORDER_SCOPES = {'table', 'list', 'listbox', 'grid', 'region', 'group'}
+
+
+def _same_collection_records(node, tree, scope, ids):
+    """A sibling can identify the same collection through an exact, local enumeration of its members."""
+    member = '(?:' + '|'.join(map(re.escape, ids)) + ')'
+    separator = r'(?:,\s*(?:and\s+)?|\s+and\s+)'
+    exact = re.compile(r'\b(?:contains|shows|lists|displays|has) exactly ('
+        + member + '(?:' + separator + member + r')+)(?=\s+with\b|[.;]|$)', re.I)
+    for sibling in tree.nodes.values():
+        if sibling.parent != node.parent or sibling.id == node.id or not _RECORD_TEMPLATE.search(sibling.text):
+            continue
+        containers = {(m[2].lower(), m[1]) for m in contract.PAIR.finditer(sibling.text)
+            if m[2].lower() in _ORDER_SCOPES}
+        if containers != {scope}:
+            continue
+        for match in contract.PAIR.finditer(sibling.text):
+            if (match[2].lower(), match[1]) != scope:
+                continue
+            clause = re.split(r'[.!?](?:\s|$)|\n', sibling.text[match.end():], 1)[0]
+            if re.search(r'\b(?:if|unless|might|may|optionally|instead|except|not|never)\b', clause, re.I):
+                continue
+            if (found := exact.search(clause)) and sorted(re.split(separator, found[1], flags=re.I)) == sorted(ids):
+                yield sibling.text
+                break
+
+
 def _ordered_records(then, refs, node, tree):
     """Bind a complete final order to the collection and record names specified by the source."""
     order = re.fullmatch(r'(?:The|The [\w -]+ remain and their) (?:visible|displayed|accessible) order is '
@@ -75,25 +103,27 @@ def _ordered_records(then, refs, node, tree):
     if len(set(ids)) != len(ids):
         return []
     scopes = {(m[2].lower(), m[1]) for m in contract.PAIR.finditer(node.text)
-        if m[2].lower() in {'region', 'list', 'table', 'grid', 'group'}
+        if m[2].lower() in _ORDER_SCOPES
         and re.search(r'\b(?:sorts?|orders?)\s+(?:the\s+)?$', node.text[:m.start()], re.I)}
     if len(scopes) != 1:
         return []
+    scope = scopes.pop()
     descriptions = [node.text]
     for ref in refs:
         match = re.fullmatch(r'\\ref\[requirement\]\(([^)]+)\)', str(ref))
         if match and match[1] in tree.nodes:
             descriptions.append(tree.nodes[match[1]].text)
+    if not refs and not _RECORD_TEMPLATE.search(node.text):
+        descriptions.extend(_same_collection_records(node, tree, scope, ids))
     # Without a declared record role and name template the app may legally present the sequence differently.
-    templates = {(m[1].lower(), m[2]) for text in descriptions for m in re.finditer(
-        r'\b(listitem|row|option)s? (?:uniquely )?named ["“]([^"”\n]*?(?:<[^<>\n]+>|\{[^{}\n]+\})[^"”\n]*)["”]', text, re.I)}
+    templates = {(m[1].lower(), m[2]) for text in descriptions for m in _RECORD_TEMPLATE.finditer(text)}
     if len(templates) != 1:
         return []
     role, template = templates.pop()
     parts = re.split(r'<[^<>]+>|\{[^{}]+\}', template)
     if len(parts) != 2 or not any(p.strip() for p in parts):
         return []
-    return [{'scope': list(scopes.pop()), 'recordRole': role, 'nameParts': parts, 'orderedIds': ids}]
+    return [{'scope': list(scope), 'recordRole': role, 'nameParts': parts, 'orderedIds': ids}]
 
 
 def _remaining_row(then, description, steps):

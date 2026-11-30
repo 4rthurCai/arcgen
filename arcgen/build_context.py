@@ -40,8 +40,8 @@ def render_free(tree, descriptions):
     source = requirements.prompt(tree, seed_refs=seed_refs)
     return ('Build the application this source describes. Requirements are complete, including every scenario.\n'
         + source
-        + '\nExact role/name index (declared pairs the UI must expose):\n'
-        + contract.checklist(tree, {}, list(contract.index(tree).values()))
+        + '\nRequired UI by source ID, role and exact name:\n'
+        + contract.checklist(tree, {}, list(contract.index(tree).values()), compact=True)
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
         + '\n' + source_copy.instructions(source_copy.catalog(tree))
         + entry.instructions(tree) + scenario_checks.instructions(scenario_checks.from_tree(tree))

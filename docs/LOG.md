@@ -5218,3 +5218,52 @@ cost and platform accuracy remain unmeasured.
 The full offline suite passed all 347 tests with Node 24 and Chromium in
 491 seconds. Keep cf8e2d7 in dist for the pending same-version BookStack
 comparison alongside this release.
+
+## 2026-11-30 - Compare the two requirement formats on regular tasks
+
+Submission 76 still lists Keep 33/33 on cf8e2d7 and no BookStack run.
+Converted the two archived small-task requirement packs to anonymous
+keyword/content steps and Markdown screenshot references. For the local
+comparison, translated only the scenario and step IDs in the controlled
+writer responses. The 4ddb1a8 package listed the complete self-test suites.
+On the reconstructed applications BookStack passed 35/35 and Keep 33/33
+on both the self-tests and the independent browser suites. Neither needed
+a repair turn. Discarding a saved tag and disabling login each failed the
+corresponding BookStack self-test.
+
+Across the six regular archives, the alternate format dropped three Ctrip
+collection-order checks when the step's explicit requirement references
+were absent. A sibling requirement still declared the identical named
+collection, the same exact set of IDs and the record naming pattern.
+The checker can now use that evidence for an explicit final order. It
+declines conflicting record templates, competing collections, conditional
+membership, other parents and other sets of records.
+
+On the archived Ctrip application, a diagnostic writer checked all three
+identities and omitted the ordering assertion. The candidate passed 3/3
+with the real sorting functions. Reversing each sort passed 3/3 with
+the previous checker and failed 3/3 with the candidate. The archived
+writer's original tests explicitly checked order too. This experiment
+measures detection when a writer omits that assertion. In the original
+structured packs all previously derived postconditions stayed identical.
+
+The default builder now lists each UI binding as its complete ID, role
+and JSON-quoted exact name. All 1,412 original rows, their order, notes
+and role examples were checked against the previous format. Using the
+local DeepSeek tokenizer on the six complete initial work orders reduced
+their combined size from 311,074 to 302,603 tokens. Reductions were
+586 for BookStack, 490 for Keep, 1,835 for railway, 2,510 for Ctrip,
+1,570 for PrestaShop and 1,480 for Stack Overflow. These are prompt
+measurements. Fresh model decisions, cache hits and billing require
+provider measurements.
+
+Replayed the builder and vision responses and controlled test-author
+responses into two empty output directories with the compact work order.
+BookStack took 85 build steps and passed its first suite 35/35. Keep took
+80 and passed 33/33. Both ended repair at zero model turns, passed final
+smoke and reproduced the previous clean replay's app source byte for
+byte (44 and 36 files). Each deploy.sh then ran on a fresh database.
+The independent suites passed 35/35 and 33/33 with zero retries, skips
+or flaky tests. Build-pipeline times were 455 s and 466 s in concurrent
+offline replays. All 21 source-copy regressions and 31 contract, prompt,
+format and cross-module regressions passed. No paid evaluation ran.

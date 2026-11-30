@@ -75,11 +75,15 @@ class BuildContextTest(unittest.TestCase):
 
     def test_exact_contract_ids_roles_notes_and_shared_states_survive(self):
         self.tree.nodes['HOME'].text += (' Each "{title}"(role=region) has current=true. '
-            '"Cancel"(role=button) returns to Recipez.')
+            '"Cancel"(role=button) returns to Recipez. "Saved"(role=status) confirmation appears.')
         prompt = build_context.render(self.spec, self.tree, self.descriptions)
+        free_lines = build_context.render_free(self.tree, self.descriptions).splitlines()
         for pair in contract.index(self.tree).values():
-            line = f"- {pair['id']}: {json.dumps(pair['name'], ensure_ascii=False)} (role={pair['role']})"
+            name = json.dumps(pair['name'], ensure_ascii=False)
+            line = f"- {pair['id']}: {name} (role={pair['role']})"
             self.assertEqual(prompt.count(line), 1)
+            free_line = f"{pair['id']} {pair['role']} {name}"
+            self.assertEqual(free_lines.count(free_line + (' - ' + pair['note'] if pair.get('note') else '')), 1)
             if pair.get('note'):
                 self.assertIn(pair['note'], prompt)
         self.assertEqual(prompt.count('aria-current: use exactly "true"'), 1)
