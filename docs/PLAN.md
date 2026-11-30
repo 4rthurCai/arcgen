@@ -18,6 +18,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Audit the explicit source links in multi-scenario test-writing requests,
+including retries. Verify the regular-task assignments, preserve every
+local locator hint and compare the two small suites on archived apps.
+
 Measure repeated screenshot references and short setup datasets in the
 builder and acceptance-writer inputs. Check that each complete and
 scoped prompt expands to the original requirements in both formats.

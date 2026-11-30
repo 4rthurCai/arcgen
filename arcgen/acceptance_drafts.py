@@ -238,6 +238,38 @@ def referenced_requirements(step, tree):
     return list(dict.fromkeys(refs))
 
 
+def reference_context(nodes, selected, tree):
+    """Keep explicit cross-references attached to the steps assigned to this writer."""
+    scopes = []
+    for node in nodes:
+        rows = []
+        for scenario in node.scenarios:
+            if scenario['id'] not in selected:
+                continue
+            steps = scenario.get('steps') or []
+            if not steps:
+                rows.append((scenario['id'], ()))
+            for number, step in enumerate(steps, 1):
+                refs = tuple(rid for rid in referenced_requirements(step, tree) if rid != node.id)
+                scope = scenario['id'] if len(steps) == 1 else f"{scenario['id']} step {number}"
+                rows.append((scope, refs))
+        distinct = {refs for _, refs in rows}
+        if len(distinct) == 1:
+            scopes.append((node.id, rows[0][1]))
+        else:
+            scopes.extend(rows)
+    if not any(refs for _, refs in scopes):
+        return ''
+    if len({refs for _, refs in scopes}) == 1:
+        return '\nReferenced requirements: ' + ', '.join(scopes[0][1])
+    owners = {}
+    for scope, refs in scopes:
+        if refs:
+            owners.setdefault(refs, []).append(scope)
+    return '\nReferenced requirements by source ID:\n' + '\n'.join(
+        f"{', '.join(labels)} -> {', '.join(refs)}" for refs, labels in owners.items())
+
+
 def callback_assignment(scenario, tree):
     step = {k.lower(): v for k, v in scenario['steps'][0].items()}
     lines = [f"Write the executable body for {scenario['id']} ({scenario.get('name') or scenario['id']}).",

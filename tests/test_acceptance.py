@@ -397,6 +397,25 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_references_follow_the_selected_steps_in_a_group_or_retry(self):
+        first = Requirement('A', 'First', '', None, scenarios=[{'id': 'flow', 'steps': [
+            {'references': [r'\ref[requirement](B)', r'\ref[image](Shot)', r'\ref[requirement](B)']},
+            {'references': [r'\ref[requirement](C)', r'\ref[requirement](missing)']}]},
+            {'id': 'independent', 'steps': [{}]}])
+        second = Requirement('B', 'Second', '', None, scenarios=[{'id': 'later', 'steps': [
+            {'references': [r'\ref[requirement](A)']}]}])
+        tree = Tree('A', {n.id: n for n in (first, second, Requirement('C', 'Third', '', None))})
+        nodes = [first, second]
+        self.assertEqual(acceptance_drafts.reference_context(nodes, ['flow', 'independent', 'later'], tree),
+            '\nReferenced requirements by source ID:\nflow step 1 -> B\nflow step 2 -> C\nB -> A')
+        self.assertEqual(acceptance_drafts.reference_context(nodes, ['independent'], tree), '')
+        self.assertEqual(acceptance_drafts.reference_context(nodes, ['later'], tree), '\nReferenced requirements: A')
+
+    def test_contract_ranges_end_before_notes_or_dynamic_names(self):
+        items = ['R:1', 'R:2', 'R:3', 'R:4 - confirmation', 'R:5', 'Dynamic status "{count}"', 'R:7', 'R:8']
+        self.assertEqual(list(acceptance._contract_lines([(f'R:{i}', item) for i, item in enumerate(items, 1)])),
+            ['R:1 through R:3', *items[3:]])
+
     def test_playwright_type_annotations_survive_listing_and_checked_prefix_recovery(self):
         tree = Tree('R', {'R': Requirement('R', 'Board', '', None, scenarios=[{'id': 'FLOW'}])})
         module = """import type {Locator as Target} from '@playwright/test';

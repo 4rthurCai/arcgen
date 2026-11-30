@@ -8,6 +8,7 @@ import time
 import traceback
 from contextlib import contextmanager
 from functools import lru_cache
+from itertools import groupby
 from pathlib import Path
 
 from arcgen import acceptance_drafts, checks, clock, config, contract, entry, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
@@ -292,6 +293,16 @@ def _weak_drafts(text, steps, parts):
         or not any(re.search(r'(?<![\w.-])' + re.escape(step) + r'(?![\w.-])', title) for title in titles[sid])]
 
 
+def _contract_lines(pairs):
+    """Numbered bindings are consecutive per owner. Keep dynamic names and notes in place."""
+    for plain, group in groupby(pairs, key=lambda pair: pair[0] == pair[1]):
+        items = [item for _, item in group]
+        if plain and len(items) >= 3:
+            yield f'{items[0]} through {items[-1]}'
+        else:
+            yield from items
+
+
 def generate(tree, output, installed, descriptions=None, workers=None, app_install=None):
     started = time.monotonic()
     setup(output)
@@ -317,7 +328,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         item = cid if cid in entries else f'Dynamic {pair["role"]} {json.dumps(pair["name"], ensure_ascii=False)} (bind the scenario value)'
         if pair.get('note'):
             item += ' - ' + pair['note']
-        pairs_by_owner.setdefault(pair['requirement'], []).append(item)
+        pairs_by_owner.setdefault(pair['requirement'], []).append((cid, item))
     scenarios = source_locators.scenario_spellings(tree)
     image_names = source_locators.named_images(tree)
     listed_by_file = {}
@@ -569,14 +580,9 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 'split_after': str(reason)[:300], 'parts': parts}
 
         def assignment(selected):
-            related = {}
-            if len(selected) == 1:
-                scenario = next(s for s in local if s['id'] == selected[0])
-                related = dict.fromkeys(rid for step in scenario.get('steps') or []
-                    for rid in acceptance_drafts.referenced_requirements(step, tree) if rid not in node_ids)
             return (f'Assigned group {group}; scenario IDs: {selected}\nContracts from the source ID index:\n'
-                + '\n'.join(item for rid in node_ids for item in pairs_by_owner.get(rid, ()))
-                + ('\nReferenced requirements: ' + ', '.join(related) if related else '')
+                + '\n'.join(item for rid in node_ids for item in _contract_lines(pairs_by_owner.get(rid, ())))
+                + acceptance_drafts.reference_context(nodes, selected, tree)
                 + scenario_checks.instructions({sid: outcomes[sid] for sid in selected if sid in outcomes})
                 + ('\nIn each test body await test.step with its source step ID in the title and await an '
                     'assertion of its Then outcome.' if draft_steps else '')

@@ -5330,3 +5330,62 @@ six within-task sets, with no duplicate bytes within any task.
 The complete offline suite passed 350/350 with Node 24 and Chromium in
 416 s. This round incurred zero provider tokens and zero CNY. No new
 platform submission or holdout evaluation ran.
+
+## 2026-11-30 - Carry explicit step references into grouped test assignments
+
+The source packs link individual Given/When/Then steps to other
+requirements. The test author previously got these links for a single
+assigned scenario, excluding all links within the same unit. A grouped
+initial request got none. In the archived railway refund unit, the
+refund points to the upcoming-order table, and that table points to
+payment and the trip filter. The table and refund fall in one unit.
+
+Assignments now retain each selected step's explicit links, including
+intra-unit targets. Identical bindings can be shown once per requirement
+or group. Distinct bindings retain their scenario or numbered step. A
+partial retry uses the remaining scenarios. Existing referenced IDs are
+looked up in the source tree. Sources without explicit links receive no
+inferred ones. Consecutive static locator IDs from a single owner can
+be listed as an inclusive range. Notes and dynamic names keep their
+positions and spelling, and the shared system prefix is identical.
+
+Captured all 95 initial assignments for both formats across the six
+regular tasks. Decoded the new contexts against the original steps and
+expanded every locator range against the previous assignment. All 647
+explicit non-self step-to-requirement links on 491 steps were represented,
+including 641 links in multi-scenario requests. No links appeared in the
+converted inputs without reference metadata.
+
+| First-batch assignment tokens | Previous | Current |
+|---|---:|---:|
+| Structured BookStack | 2,074 | 2,082 |
+| Structured Keep | 2,085 | 2,158 |
+| Structured railway | 9,074 | 9,175 |
+| Structured Ctrip | 7,867 | 7,201 |
+| Structured PrestaShop | 4,246 | 3,726 |
+| Structured Stack Overflow | 4,034 | 3,751 |
+| Structured total | 29,380 | 28,093 |
+| Markdown total | 29,318 | 22,621 |
+
+These model-tokenizer measurements cover only the local messages for the
+first writer batch. Fresh writer decisions, output costs and platform
+scores are unmeasured. No provider calls were made.
+
+On the archived railway unit, the recorded writer body compiled and
+listed 8/8 cases on one call. After the actual UI booking and refund
+actions its refund case passed with the corrected status. Reintroducing
+only the archived capitalization made the same case fail on the refunded
+order row. This confirms the existing assertion still distinguishes the
+two applications, independently of how a future author uses the links.
+
+Replayed the BookStack and Keep authors with archived and controlled
+responses against clean copies of the two archived app builds, including
+the current shared session provider. Both had complete first suites
+(35/35 and 33/33), passed the same counts on independent fresh databases,
+and ended repair at zero model turns. The BookStack checks still rejected
+both a lost tag and a disabled sign-in that prevents a later page workflow.
+
+All 46 acceptance-module tests passed with Node 24 and Chromium in
+301 s. An additional 37 requirement, contract and source-copy tests
+passed, with one opt-in browser control skipped in that separate run.
+No paid generation or holdout evaluation ran.
