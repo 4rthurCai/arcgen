@@ -18,6 +18,10 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Transfer a frozen account-workflow suite to two archived Ctrip apps.
+Compare failures by source ID before and after changing only the setup
+locators. Preserve source-specified roles and scope in outcome checks.
+
 Use submission 44 (baeca6a) as the verified same-package small-task
 baseline. Transfer one frozen suite per task to independently generated
 apps with identical requirements, compare both browser suites by scenario,

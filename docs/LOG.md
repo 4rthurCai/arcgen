@@ -5440,3 +5440,42 @@ generation and actual provider cost still require platform results.
 All six independent suite runs including the two temporary edits used
 zero retries, skips or flaky cases. No paid model tokens were used.
 No compiler, prompt, budget or package changed in this verification round.
+
+## 2026-11-30 - Separate setup navigation failures from account workflow failures
+
+Recompiled two recorded writer responses for all nine Ctrip account and
+profile scenarios with the current acceptance writer. The original input
+files matched byte for byte across both target archives. Ran the same nine
+tests on each unmodified application and scored the same scenario IDs with
+the independent suite on a separate fresh database.
+
+| Target | Recorded self-tests | Revised setup only | Independent |
+|---|---:|---:|---:|
+| Submission 66 (cd353c15b23e) | 2/9 | 7/9 | 7/9 |
+| Submission 68 (a65be049ea25) | 8/9 | 8/9 | 9/9 |
+
+Both versions had the named destination. The shared helper selected only
+a link, and the other writer hovered a menu whose source specifies a click.
+Changing the test setup let the weaker application reach both real phone
+workflow failures. The self-test fixture and independent suite identified
+the same ambiguity between a field label and the name of a section.
+
+On submission 68 the remaining self-test required masked email inside the
+previous region after navigating away. Removing that extra assertion in
+a second control still failed: the standalone verification view showed the
+required button outside the region named by REQ-6.9. The independent case
+accepted the page. We kept the explicit source scope. The additional
+control kept the menu entry strictly a link and retained the 7/9 and 8/9.
+
+Updated the general writer instructions for Given paths. A destination
+with no role established by prose, menu context or screenshot can use an
+exact-name link or button in the specified scope. Declared roles, menu
+semantics and outcome assertions still apply. A synthetic Chromium
+control accepted either role alone, ignored a control outside the scope,
+and rejected two matches. The fixed writer prompt went from 1,768 to
+1,765 model tokens. All runs used recorded drafts or local browser
+checks and consumed zero paid model tokens. The revised locator choices
+were applied by hand in the diagnostic suites. Fresh authoring behavior,
+total provider usage and platform results remain unmeasured.
+Default regression discovery completed in 66.4 seconds with 324 passes
+and 28 skips. The archived browser comparisons above ran separately.
