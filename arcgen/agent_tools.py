@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, log, scaffold, seeds, shell, wording
 from arcgen import spec as specs
+from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 
 PARAMS = {
     'read_file': ('0-based offset, default 400 lines. Spills wrap at 1000 chars. Report scenario: exact ID/title.', {'path':'string', 'offset':'integer', 'limit':'integer', 'scenario':'string'}, ['path']),
@@ -28,7 +29,7 @@ PARAMS = {
         {'steps':'string'}, ['steps']),
     'remember': ('Replace working notes: cross-file decisions, failed approaches and next steps. Notes survive context compaction. Maximum 8000 characters; file/test state is tracked automatically.', {'notes':'string'}, ['notes']),
     'dispute_test': ('Exclude a test only with a precise quoted source contradiction. Maximum 10% of tests.', {'name':'string','reason':'string'}, ['name','reason']),
-    'finish': ('Finish after full tests pass, or explain the remaining blocker.', {'summary':'string'}, ['summary']),
+    'finish': ('Finish the current phase after its checks, or explain the remaining blocker.', {'summary':'string'}, ['summary']),
 }
 def _braces(glob):
     """fnmatch has no {a,b}; expand it (`frontend/**/*.{ts,tsx}`)."""
@@ -101,9 +102,13 @@ SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description
 FREE_ONLY = ('shell', 'browse')
 
 
-def schema(spec):
-    """The shell and browse exist only without a spec: module ownership cannot be enforced on shell writes."""
-    return SCHEMA if spec.get('free') else [tool for tool in SCHEMA if tool['function']['name'] not in FREE_ONLY]
+def schema(spec, *, building=False):
+    """Keep common tools in the same order. Repair adds the three test tools at the end."""
+    common = [tool for tool in SCHEMA if tool['function']['name'] not in REPAIR_ONLY_TOOLS
+        and (spec.get('free') or tool['function']['name'] not in FREE_ONLY)]
+    if building:
+        return common
+    return common + [tool for tool in SCHEMA if tool['function']['name'] in REPAIR_ONLY_TOOLS]
 
 
 # A full run more than this many tests below the best tested version is reverted at once.

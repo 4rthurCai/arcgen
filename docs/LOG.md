@@ -5087,3 +5087,38 @@ byte. Generation through final smoke took 157.7 s and 172.1 s
 respectively. Both reports recorded zero paid model calls or tokens.
 The offline regression suite with Node 24 and Chromium passed 343/343
 in 872 s.
+
+## 2026-11-30 - Offer the test tools when the agent can use them
+
+[Submission 76](https://arc-bench.com/runs/a57fc51c25d2) used cf8e2d7.
+Keep passed 33/33 tests and all 16 features. Score 120.90, 34m03s,
+1.9777 CNY. Submission 74 passed 32/33 for 1.7465 CNY. The uncached
+and output counts below come from the provider-reported phase totals
+in the platform stdout and the prior archived report.
+
+| Submission | Build turns | Repair turns | Cached input | Uncached input | Output | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| 74 | 81 | 14 | 7,322,240 | 241,772 | 121,264 | 7,685,276 |
+| 76 | 103 | 22 | 10,182,656 | 253,736 | 132,866 | 10,569,258 |
+
+The build stopped at its existing 1.18 CNY budget. In 16 separate
+build turns, the only requested action was a test tool rejected by
+the build hook. Submission 74 triggered that hook once. The 16 turns
+accounted for approximately 1.596M prompt tokens, including 1.584M
+cache hits, based on rounded per-call logs. The internal suite improved
+from 12/33 to 24/33 during repair. The deployed app passed all platform
+tests. This comparison cannot identify the cost or score of a shorter
+fresh run.
+
+The schema for a build request now omits the three repair-only test
+tools. Common tools have the same order in both phases. Repair appends
+the full test, ordered replay and dispute tools. Both phases advertise
+a phase-neutral finish operation. A reasoning fallback sends the same
+phase schema again. The dispatch hook still checks unexpected calls.
+A request-level regression covers both spec modes, both phases and the
+fallback. No model budget changed. The effect on cross-phase provider
+caching, fresh token usage and pass rate is unmeasured.
+
+All 344 offline regression tests passed with Node 24 and Chromium in
+451 seconds. This round made no paid model calls. The user requested
+notification and confirmation before starting either GitHub or Sheet.

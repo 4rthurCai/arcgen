@@ -9,13 +9,18 @@ Track passes, total tokens, uncached input, output and CNY per task.
 Prefer the cheaper release at equal coverage. Reserve GitHub and Sheet
 until after the regular tasks. Paid submissions remain with the user.
 
-Once the regular-task optimization goal is complete, start a separate
-GitHub and Sheet evaluation round. Local runs may use the credentials
-in .env, one generation at a time. Record each initial score and cost
+Once the regular-task optimization goal is complete, notify the user
+that GitHub and Sheet are ready to evaluate and wait for confirmation
+before starting either test. Once confirmed, local runs may use the
+credentials in .env, one generation at a time. Record each initial score and cost
 before adapting the agent. The user also authorizes moderate optimization
 on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
+
+Submission 76 verified Keep 33/33 on cf8e2d7. Use its phase and tool
+logs to reduce wasted build requests. Keep the same accuracy baseline
+for BookStack and keep the build and repair allowances fixed.
 
 Measure the repeated screenshot element descriptions in the six regular
 tasks using the model tokenizer. Preserve each reference, its UI types,

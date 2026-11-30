@@ -6,6 +6,7 @@ import re
 from arcgen import checks, contract, seeds, shell, wording
 from arcgen.hooks import Effect, Hook
 
+REPAIR_ONLY_TOOLS = ('run_tests', 'dispute_test', 'replay_tests')
 AUTO_TEST_STEPS = 10
 REPEAT_NOTICES = (3, 5, 8)
 FILE_LINES = 400
@@ -288,7 +289,7 @@ def default_hooks() -> list[Hook]:
         Hook('before_model', 'dialog_feedback', dialog_feedback, limit=2),
         Hook('before_model', 'inherited_runtime_names', inherited_runtime_names, phases=repair),
         Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
-        Hook('before_tool', 'tests_after_build', tests_after_build, tools=('run_tests', 'dispute_test', 'replay_tests'), phases=build),
+        Hook('before_tool', 'tests_after_build', tests_after_build, tools=REPAIR_ONLY_TOOLS, phases=build),
         Hook('after_tool', 'track_build', track_build, tools=('shell',)),
         Hook('after_tool', 'track_full_run', track_full_run, tools=('run_tests',), phases=repair),
         Hook('after_tool', 'repeated_call', repeated_call),

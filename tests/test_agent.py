@@ -24,6 +24,25 @@ def turn(name, **args):
 
 
 class ToolsTest(unittest.TestCase):
+    def test_requests_advertise_only_available_tools_even_after_reasoning_retry(self):
+        for free in (False, True):
+            offered = {}
+            for building in (True, False):
+                messages = [{'role': 'assistant', 'reasoning_content': 'previous reply'}]
+                with patch.object(llm, '_complete', side_effect=[llm.ReasoningRejected('unsupported'), turn('finish')]) as model:
+                    agent._agent_choice(messages, 'phase', {'free': free}, 500, lambda: 60,
+                        SimpleNamespace(building=building, cut_offs=0), True)
+                first, retry = model.call_args_list
+                self.assertEqual(first.args[4], retry.args[4])
+                offered[building] = [tool['function']['name'] for tool in first.args[4]]
+            build, repair = offered[True], offered[False]
+            self.assertEqual(repair[:len(build)], build)
+            self.assertEqual(set(repair[len(build):]), {'run_tests', 'dispute_test', 'replay_tests'})
+            self.assertTrue(set(build).isdisjoint(repair[len(build):]))
+            self.assertIn('finish', build)
+            for name in ('shell', 'browse'):
+                self.assertEqual(name in build, free)
+
     def test_placeholder_navigation_feedback_for_app_writes(self):
         path = 'frontend/src/pages/A.tsx'
         anchor = '''<a onClick={e => { e.preventDefault(); update(); }}

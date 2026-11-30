@@ -176,14 +176,15 @@ def _note(messages, notes):
 def _agent_choice(messages, label, spec, cap, remaining, turns, keep_reasoning):
     # After repeated broken streams spend the next reply on the requested small tool call.
     options = dict(slow_retries=0, effort=config.AGENT_REASONING, thinking=turns.cut_offs < 2)
+    tools = schema(spec, building=turns.building)
     try:
-        choice = llm._complete(messages, label, False, cap, schema(spec),
+        choice = llm._complete(messages, label, False, cap, tools,
             timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), **options)
     except llm.ReasoningRejected:
         keep_reasoning = False
         for message in messages:
             message.pop('reasoning_content', None)
-        choice = llm._complete(messages, label + ':without-reasoning', False, cap, schema(spec),
+        choice = llm._complete(messages, label + ':without-reasoning', False, cap, tools,
             timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), **options)
     return choice, keep_reasoning
 
