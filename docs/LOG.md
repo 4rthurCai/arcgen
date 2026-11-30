@@ -5389,3 +5389,54 @@ All 46 acceptance-module tests passed with Node 24 and Chromium in
 301 s. An additional 37 requirement, contract and source-copy tests
 passed, with one opt-in browser control skipped in that separate run.
 No paid generation or holdout evaluation ran.
+
+## 2026-11-30 - Transfer the small-task self-tests across independent generations
+
+Rechecked 74 visible submissions and the underlying run records. Submission
+44 remains the historical same-package platform baseline on baeca6a.
+[BookStack](https://arc-bench.com/runs/7f7241e6d712) passed 35/35 at
+9,287,712 tokens and 2.6700 CNY. [Keep](https://arc-bench.com/runs/c16c8ed1c365)
+passed 33/33 at 15,334,254 tokens and 3.4177 CNY. The two runs were
+from the same uploaded submission, not just two similarly named packages.
+Submission 76 verified Keep 33/33 on cf8e2d7. There is no platform
+result for candidate 66c0e9b in that history.
+
+Regenerated the previous round's controlled BookStack and Keep self-tests
+with the 66c0e9b package code and frozen author responses. The suites
+were fixed before running any of the target apps. The BookStack suite
+was derived from the submission 70 archive; the Keep suite was derived
+from submission 74. No generated application source was copied from
+the authoring runs to these targets. The target requirements.yaml was
+byte-identical to the author's input for every transfer. Both the
+transferred and independent Playwright suites ran on separate fresh
+databases using each target's own frontend, backend and bundled session
+library. The full independent runs reproduced all four platform counts.
+
+| Unmodified target archive | Transferred self-tests | Independent tests | Independent cases missed by self-tests |
+|---|---:|---:|---:|
+| BookStack 44, 7f7241e6d712 | 35/35 | 35/35 | 0 |
+| Keep 76, a57fc51c25d2 | 33/33 | 33/33 | 0 |
+| Keep 70, 9ad7e45e7682 | 29/33 | 29/33 | 0 |
+| Keep 72, c1bd40d04514 | 31/33 | 26/33 | 5 |
+
+The four failing Keep 70 scenarios matched by source ID. On Keep 72 the
+transferred suite caught the joined multiline body and a deleted note
+still present on the active page. On a temporary app copy, a single
+source edit through edit_file restricted the deleted section to the
+Trash view. The independent suite improved from 26 to 32 and the
+transferred suite from 31 to 32. Both then failed only autosave of the
+multiline body. Rendering the stored text with its line breaks kept
+visible fixed that case in both suites, reaching 33/33. All prior passes
+were retained. These were diagnostic app edits made using the two
+self-test failures. The agent did not autonomously propose them.
+
+BookStack 44's own historical report recorded 9/35 at both the start
+and end of 74 repair steps. The transferred suite accepted all 35 on
+that same deployed source. Across the four target archives it rejected
+none of the independently passing scenarios. This is evidence about
+the usefulness of these particular frozen drafts and assertions. Fresh
+generation and actual provider cost still require platform results.
+
+All six independent suite runs including the two temporary edits used
+zero retries, skips or flaky cases. No paid model tokens were used.
+No compiler, prompt, budget or package changed in this verification round.

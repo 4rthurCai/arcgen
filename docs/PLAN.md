@@ -18,6 +18,12 @@ on those tasks after that baseline. Subsequent scores measure adaptation.
 Aim for at least 90% on each. During the nine-hour keep-awake window,
 the timer may be stopped early once both phases meet their goals.
 
+Use submission 44 (baeca6a) as the verified same-package small-task
+baseline. Transfer one frozen suite per task to independently generated
+apps with identical requirements, compare both browser suites by scenario,
+and verify how many independent failures each actionable root cause explains.
+Keep 66c0e9b available for fresh small-task platform validation.
+
 Audit the explicit source links in multi-scenario test-writing requests,
 including retries. Verify the regular-task assignments, preserve every
 local locator hint and compare the two small suites on archived apps.
