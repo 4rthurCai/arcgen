@@ -376,6 +376,25 @@ test('FLOW shows title', async ({page}) => { await expect(heading(page)).toBeVis
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
             installed = SimpleNamespace(result=lambda: {'ok': True})
+            typo = module.replace('async ({page})', 'async ({page: view})').replace(
+                'expect(heading(page))', 'expect(view.byRole("heading"))')
+            with patch.object(llm, '_complete', return_value=SimpleNamespace(
+                    finish_reason='stop', message=SimpleNamespace(content=typo))) as writer:
+                self.assertEqual(acceptance.generate(tree, out, installed, workers=1)['listed'], 1)
+                writer.assert_called_once()
+            self.assertIn('view.getByRole("heading")', next(iter(acceptance.suite(out).values())))
+            controls = """import {test as run} from '../harness/acceptance_fixture.cjs';
+run('preserve', async ({page}) => {
+  page.byRole = () => 'custom';
+  page.byRole();
+});
+run('shadow', async ({page}) => {
+  const note = 'page.byRole("button")';
+  function helper(page) { return page.byRole('button'); }
+  await page.byRole('button').click();
+});"""
+            self.assertEqual(acceptance_drafts.fixture_role_calls(out, controls, installed),
+                controls.replace("await page.byRole", "await page.getByRole"))
             for finish in ['stop', 'length']:
                 answer = SimpleNamespace(finish_reason=finish, message=SimpleNamespace(content=module))
                 with patch.object(llm, '_complete', return_value=answer) as writer:

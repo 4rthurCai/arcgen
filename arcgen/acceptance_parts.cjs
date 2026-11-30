@@ -5,7 +5,8 @@ const input = fs.readFileSync(0, 'utf8');
 const normalizers = {'--multiline': './multiline_draft.cjs', '--record': './record_draft.cjs'};
 const normalizer = normalizers[process.argv[2]];
 const browserTypes = process.argv[2] === '--browser-types';
-const draft = normalizer || browserTypes ? JSON.parse(input) : null;
+const fixtureRoles = process.argv[2] === '--fixture-roles';
+const draft = normalizer || browserTypes || fixtureRoles ? JSON.parse(input) : null;
 const text = draft ? draft.text : input;
 const file = ts.createSourceFile('draft.ts', text, ts.ScriptTarget.Latest, true);
 const tests = [];
@@ -58,6 +59,38 @@ function fixtureName(node) {
     if (decl && ts.isImportSpecifier(decl)
             && decl.parent.parent.parent.moduleSpecifier.text === '../harness/acceptance_fixture.cjs')
         return (decl.propertyName ?? decl.name).text;
+}
+if (fixtureRoles) {
+    const edits = [];
+    const custom = new Set();
+    function pageBinding(receiver) {
+        const binding = declaration(receiver);
+        if (!binding || !ts.isBindingElement(binding) || binding.dotDotDotToken || binding.initializer
+                || (binding.propertyName || binding.name).text !== 'page'
+                || !ts.isObjectBindingPattern(binding.parent)) return false;
+        const param = binding.parent.parent;
+        if (!ts.isParameter(param)) return false;
+        const cb = param.parent, call = cb.parent;
+        if (cb.parameters[0] === param && ts.isCallExpression(call) && call.arguments.length >= 2
+                && call.arguments.at(-1) === cb && fixtureName(call.expression) === 'test') return binding;
+    }
+    function visit(node) {
+        if (ts.isPropertyAccessExpression(node) && node.name.text === 'byRole') {
+            const binding = pageBinding(node.expression);
+            if (binding) {
+                if (ts.isCallExpression(node.parent) && node.parent.expression === node) edits.push([binding, node.name]);
+                else custom.add(binding);
+            }
+        }
+        ts.forEachChild(node, visit);
+    }
+    visit(file);
+    let result = text;
+    for (const [binding, name] of edits.reverse()) {
+        if (!custom.has(binding)) result = result.slice(0, name.getStart(file)) + 'getByRole' + result.slice(name.end);
+    }
+    process.stdout.write(JSON.stringify(result));
+    return;
 }
 function callback(node) {
     if (!node) return;

@@ -32,12 +32,12 @@ import expectExactText from the same fixture and use await expectExactText(theVi
 When the source requires an identifier independently readable in a table cell or record, import expectTextToken
 and use await expectTextToken(theContainingCellOrRecord, expectedIdentifier) with the scenario data. Check the
 containing cell, even when a nested span holds the identifier.
-For a complete collection, import the fixture helper matching how the source identifies its members.
-For visible text in a record field use await expectRecordSet(collection, scope => <record locator in scope>,
-record => <identity field in record>, expectedValues). For accessible names use
-await expectNamedRecordSet(collection, recordRole, expectedNames). A named card can contain other text and buttons.
-Both helpers check multiplicity. Pass {ordered:true} as the last argument when the source specifies the sequence.
-Wait for the specified ready or empty state if results load asynchronously. For partial examples, assert just those records.
+For each named record required once, await expect(collection.getByRole(role,{name,exact:true})).toHaveCount(1).
+Check content inside the record. A label specified only as visible here uses getByText, even if clickable elsewhere.
+For complete membership only, import expectNamedRecordSet(collection,
+recordRole, expectedNames) for accessible names, or expectRecordSet(collection, scope => <records in scope>,
+record => <visible identity field>, expectedValues) for field text. Both check multiplicity. Pass {ordered:true}
+for a specified sequence. Wait for the stated ready or empty state when results load asynchronously.
 When a protected or unselected record must remain after deletion, locate its independently identifiable
 name inside the collection by exact text. The same name in an account header cannot establish survival.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
@@ -354,7 +354,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         @lru_cache(maxsize=2)
         def typed_draft(text):
-            return acceptance_drafts.browser_types(output, text, app_install)
+            text = acceptance_drafts.browser_types(output, text, app_install)
+            return acceptance_drafts.fixture_role_calls(output, text, app_install)
 
         def validate(text, completed=None, direct=False, in_place=False):
             if completed is None:

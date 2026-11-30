@@ -5122,3 +5122,52 @@ caching, fresh token usage and pass rate is unmeasured.
 All 344 offline regression tests passed with Node 24 and Chromium in
 451 seconds. This round made no paid model calls. The user requested
 notification and confirmation before starting either GitHub or Sheet.
+
+## 2026-11-30 - Separate record membership from whole-collection assertions
+
+The Keep application from [submission 76](https://arc-bench.com/runs/a57fc51c25d2)
+reproduced the nine final self-test failures, 24/33, on a fresh database.
+Six tests passed a whole record locator as its own identity field. Its
+visible text included both title and body. They also compared the entire
+list with the current scenario's records on a database shared with
+prior scenarios. The source requires each identified record to occur
+once, specifies its content, and names particular exclusions. Its
+explicit whole-list emptiness check after clearing Trash remains valid.
+
+Changing those nine calls across the six tests to count each exact named
+record in the original collection raised the full suite to 30/33. The
+body, deletion and reload assertions remained in place. Two more tests
+required a button inside the record for a label the source only says
+is visible. Their actual sidebar filtering actions still use buttons.
+The last test called page.byRole four times. Checking the visible labels
+in each record and spelling the Playwright method correctly raised the
+full suite to 33/33 on the same application. The revised assertions
+failed with a missing expected title, a duplicate same-name record, or
+a mismatching body in three separate Chromium controls.
+
+Repair had modified two component files. Replaying their recorded build
+writes and edits reconstructed the pre-repair source. Its compiled JS
+differed from the final bundle. Its original self-tests reproduced 12/33;
+the source-grounded control tests passed 18/33. The independent 33-test
+Keep suite passed 33/33 against **each** build on fresh databases with
+zero retries, skips or flaky tests. This confirms no independent pass
+gain from repair in this local replay. Some pre-repair self-tests still
+found actual ambiguous controls. It does not establish that future builds
+can skip repair. The platform measured only the final application.
+
+The test writer now distinguishes one required occurrence from complete
+collection membership and uses the role stated for the current scope.
+The draft compiler fixes the observed method typo only on the fixture
+page binding in an imported test callback, including a renamed binding.
+Local helpers, shadowed identifiers, quoted text and a fixture with a
+custom byRole assignment remain controls. Scanning 137 archived self-test
+modules across the six regular tasks changed only the four method calls
+from this submission. New test-author behavior, fresh end-to-end token
+usage and platform score are unmeasured. The input was the archived
+regular-task workspace. No paid generation was used.
+
+The original repair made 22 model calls and used 1,307,424 tokens
+including cached input. The replay establishes no monetary saving.
+The fixture compilation regression and 21 related offline tests passed.
+Keep the two current submission packages while the BookStack comparison
+is pending. The source change can ship with the next release.

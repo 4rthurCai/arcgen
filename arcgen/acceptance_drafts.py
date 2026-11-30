@@ -156,6 +156,16 @@ def normalize_multiline(output, text, sources):
     return _normalize(output, text, sources, '--multiline')
 
 
+def fixture_role_calls(output, text, app_install):
+    if '.byRole' not in text:
+        return text
+    if app_install is not None:
+        app_install.result()
+    if not (output / 'node_modules/typescript').is_dir():
+        return text
+    return _normalize(output, text, {}, '--fixture-roles')
+
+
 def browser_types(output, text, app_install):
     if '@playwright/test' not in text or not re.search(r'\bimport\s*(?:\(|\btype\b)', text):
         return text
