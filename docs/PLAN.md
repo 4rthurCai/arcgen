@@ -8,7 +8,7 @@ Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and
 33/33 Keep on the same platform submission. Keep this as the small-task
-baseline. The screenshot does not identify the uploaded commit.
+baseline. The submission 78 history panel confirms agent-e739dbf.zip.
 Defer additional regular-task submissions. The longer-term targets are railway
 138/142, Ctrip 148/152, PrestaShop 84/86 and Stack Overflow 65/67.
 Track passes, total tokens, uncached input, output and CNY per task.
@@ -16,6 +16,8 @@ Prefer the cheaper release at equal coverage. Paid submissions remain with the u
 
 Use the recorded GitHub and Sheet results in docs/LOG.md to prioritize general improvements.
 Notify the user and wait for confirmation before starting either evaluation.
+At most two tasks can run at once. Prefer existing run artifacts and
+use a slot only when the result would decide the next change.
 Once confirmed, local runs may use the
 credentials in .env, one generation at a time. Record each initial score and cost
 before adapting the agent. The user also authorizes moderate optimization

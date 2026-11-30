@@ -5641,3 +5641,14 @@ No holdout was generated or graded and there were no paid calls.
 Default discovery ran 355 tests with 29 opt-in skips. All 47 acceptance
 module tests passed with Chromium integration enabled, including capacity
 splits that validate a draft before the app's TypeScript install.
+
+## 2026-11-30 - Match the Sheet platform baseline to its archive
+
+Submission 78's history panel identifies agent-e739dbf.zip. It includes
+the previously reported BookStack and Keep pair at 100% each, PrestaShop
+at 93.0% (80/86, 16.195M tokens, 4.3348 CNY), and Sheet at 54/100
+(25.0% features, 22.877M tokens, 4.9011 CNY). The linked Sheet run
+de62e32efe42 displayed "Not found", so neither individual grader failures
+nor the self-test score could be verified. This submission predates the
+module import fix in 23a33b8. Its score does not isolate the effect of that
+change. No task was launched.
