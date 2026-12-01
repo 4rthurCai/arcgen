@@ -14,6 +14,7 @@ EXAMPLES = {
     "link": '<Link to="...">NAME</Link>',
     "region": '<section aria-label="NAME">',
     "textbox": '<input/textarea aria-label="NAME"> or an associated label',
+    "searchbox": '<input type="search" aria-label="NAME"> or an associated label on that input',
     "dialog": '<div role="dialog" aria-label="NAME">',
     "checkbox": '<input type="checkbox"> with associated label NAME',
     "combobox": '<select aria-label="NAME">',
@@ -89,9 +90,12 @@ def prose_pairs(text: str) -> list[tuple[str, str, str]]:
 _NAME_DECLARATION = (r'(?:\s+role)?'
     r'(?:,?\s+(?:with|has|have)\s+(?:the |an? )?accessible names?|\s+(?:(?:is|are)\s+)?(?:named|labelled|labeled))'
     r'\s+["“]([^"”\n]+)["”]')
-_NAMING = re.compile(
-    r'\b(?P<role>text\s*box(?:es)?|combo\s*box(?:es)?|menu\s*items?|gridcells?|grids?|buttons?|'
-    r'dialogs?|links?|tabs?|regions?|toolbars?|headings?|checkbox(?:es)?)' + _NAME_DECLARATION, re.I)
+_CONTROL_ROLES = (r'text\s*box(?:es)?|combo\s*box(?:es)?|menu\s*items?|gridcells?|grids?|buttons?|'
+                  r'dialogs?|links?|tabs?|regions?|toolbars?|headings?|checkbox(?:es)?')
+_NAMING = re.compile(r'\b(?P<role>' + _CONTROL_ROLES + ')' + _NAME_DECLARATION, re.I)
+_NAMED_SEARCH = re.compile(r'\b(?P<role>search\s*box(?:es)?)' + _NAME_DECLARATION, re.I)
+_ROLE_AND_NAME = re.compile(r'\b(?P<role>' + _CONTROL_ROLES + r'|search\s*box(?:es)?)\s+role\s+and\s+'
+                            r'(?:the |an? )?accessible name\s+["“]([^"”\n]+)["”]', re.I)
 _NAMED_TABLE = re.compile(r'\b(?P<role>tables?)' + _NAME_DECLARATION, re.I)
 _NEXT_NAME = re.compile(r'(?:\s*,\s*(?:and\s+)?|\s+and\s+)["“]([^"”\n]+)["”]', re.I)
 _QUOTED_NOUN = re.compile(
@@ -165,6 +169,11 @@ def named_tables(text):
             yield from quoted_controls(clause, _NAMED_TABLE)
 
 
+def additional_named_controls(text):
+    yield from quoted_controls(text, _NAMED_SEARCH)
+    yield from quoted_controls(text, _ROLE_AND_NAME)
+
+
 def extract(tree) -> list[dict]:
     pairs = []
     for rid, node in tree.nodes.items():
@@ -181,7 +190,7 @@ def extract(tree) -> list[dict]:
                     declared.add((name, role))
                     pairs.append({"requirement": rid, "name": name, "role": role, "note": note})
     # Append after older spellings to preserve all existing source IDs.
-    for parse in (quoted_controls, quoted_before_role, named_tables):
+    for parse in (quoted_controls, quoted_before_role, named_tables, additional_named_controls):
         for rid, node in tree.nodes.items():
             for name, role in parse(ui_passage(node.text.split('Seed prerequisites')[0])):
                 if (name, role) not in declared:

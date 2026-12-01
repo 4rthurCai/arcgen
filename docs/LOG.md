@@ -7292,3 +7292,25 @@ requirements prompt went from 38,035 to 36,456 tokens and Sheet from
 20,315 to 18,685. These are input sizes, not savings multiplied by model
 turns. All 37 requirements, build-context and acceptance coverage unit
 tests passed. No paid generation or change to the active local candidates.
+
+### 2026-12-01 - Check a source-declared search field before handing off the build
+
+The e64fd2f GitHub build succeeded and all 100 authored tests were listed.
+Its first run passed 21. Fifty-five scenarios first failed filling the
+same home search field, and five reached a missing issue-search role. Both
+names and roles are explicit in the supplied requirement descriptions.
+The build trace had exercised the controls as textboxes. In separate
+fresh databases, the previous and current built apps could both navigate
+to a public repository and filter its issues by label. Only the previous
+build exposed the required searchbox on each view. A reviewer picker
+legitimately uses the same label on a textbox.
+
+Read explicit searchbox names and the prose form "role and accessible
+name" into the existing role index, build checklist and static evidence
+check. Preserve all older IDs. On the six lite sources and Sheet, no pairs
+changed. GitHub gained the two missing searchbox declarations alongside
+the previously indexed textbox. A neutral regression covered wrong role,
+correction, a different control role, negative and alternative wording.
+56 focused tests passed. No generated product or grader was changed.
+These are first failures in authored tests and do not establish a gain
+of 60 independent passes.

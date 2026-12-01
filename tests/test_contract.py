@@ -13,6 +13,20 @@ def tree_with(text):
 
 
 class RoleContractTest(unittest.TestCase):
+    def test_explicit_search_roles_do_not_replace_same_name_text_fields(self):
+        tree = tree_with('The top field has searchbox role and accessible name “Find”. '
+                         'The text box named “Find” is in the picker. A search box named “Filter records” is local. '
+                         'The control has button role and the accessible name “Apply”. '
+                         'No searchbox named “Legacy” is shown. Use a textbox or searchbox named “Either”.')
+        pairs = contract.index(tree)
+        self.assertEqual([(p['role'], p['name']) for p in pairs.values()],
+                         [('textbox', 'Find'), ('searchbox', 'Filter records'),
+                          ('searchbox', 'Find'), ('button', 'Apply')])
+        evidence = [{'file': 'Picker.tsx', 'tag': 'input', 'names': ['Find'], 'role': 'textbox'}]
+        self.assertEqual(contract.evaluate_free(tree, evidence)['statuses']['FEATURE:3'], 'wrong_role')
+        evidence.append({'file': 'Layout.tsx', 'tag': 'input', 'names': ['Find'], 'role': 'searchbox'})
+        self.assertEqual(contract.evaluate_free(tree, evidence)['statuses']['FEATURE:3'], 'present')
+
     def test_quoted_name_before_role_preserves_older_ids_and_skips_alternatives(self):
         tree = tree_with('The overview offers a visible “Work queue” link. '
                          'The `Open` tab returns to the queue. A "Send" button saves the item. '
