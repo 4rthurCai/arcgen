@@ -110,7 +110,8 @@ record, and check the source's case-sensitive status in the same record after re
 When a value or absence must hold both before and after reload, import expectAcrossReload from the fixture.
 Call await expectAcrossReload(page, 'source outcome', async () => { ... }) at that step. Put the same scoped
 assertions in the callback, waiting for the ready view before checking absence. Perform edits outside it.
-If only the post-reload state is specified, reload and assert at that point. For an account switch,
+If the user completes an operation then reloads, wait for its specified visible effect before reloading.
+For an explicitly immediate reload, perform it directly. Assert the required post-reload state. For an account switch,
 verify the active identity before checking its records. When a named view displays the user, check the name inside that view.
 Assert the stated ownership and visibility of shared and private data.
 When a step names the page or list reached by navigation, verify the destination by a heading with

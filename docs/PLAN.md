@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Compare native clipboard events with an asynchronous clipboard read
+before reload. Check replacement external contents, rejected changes,
+and a destination outside the spreadsheet domain.
 Replay the repair digest when the same exception occurs on many distinct
 record URLs. Retain concrete reproduction paths and the measured number of
 affected scenarios without inferring a shared component from the message.

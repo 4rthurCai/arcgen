@@ -42,9 +42,11 @@ def clipboard_context(tree):
         text = requirements.ui_passage(node.text.split('Seed prerequisites')[0])
         if (re.search(r'\b(?:external|system|OS) clipboard\b', text, re.I)
                 and re.search(r'\bpaste\b', text, re.I)):
-            return ('\nFor clipboard workflows, check the stated paste entry points against the current clipboard '
-                    'even after an earlier internal copy. Keep the original owner and selection for deferred cuts. '
-                    'Apply the source\'s scope and validation rules before updating either endpoint.')
+            return ('\nFor custom keyboard paste, handle the native paste event and read its clipboardData during the event. '
+                    'Use current clipboard content at each required entry point, including after internal copies. '
+                    'Bind the original owner and selection to that copy for deferred cuts or reference translation. '
+                    'Identical external text has its own origin. Validate before '
+                    'updating either endpoint and commit the accepted change so it survives the required navigation.')
     return ''
 
 

@@ -7464,3 +7464,30 @@ report now yields one entry with 81 paths and 81 failures, the initial
 report yields a distinct clipboard permission exception on three paths,
 and the following suite has no qualifying exception. All 70 agent
 unit tests passed. This changes the repair evidence only.
+
+### 2026-12-01 - Carry a native paste into navigation and preserve its origin
+
+On frozen Sheet 196c, the copy, cut and single-item paste failures shared
+a timing issue. With the original author fixture and immediate reload,
+the destination was selected correctly but the page had sent no write
+containing the new value. The handler cancelled native paste on keydown,
+then awaited an asynchronous clipboard read. An internal fallback still
+worked when given time. On Linux all four tests passed if the visible
+result appeared before reload, and only one passed with immediate reload.
+A temporary source fix consumed the native paste event's data and kept
+the owner and coordinates of the actual internal transfer. All four
+then passed with immediate reload and the original assertions. Replacing
+the clipboard with external text identical to a copied formula exposed a
+second problem. The old app incorrectly translated the external formula
+in both trials, and the temporary fix preserved both external inputs.
+
+A neutral Linux reading-card application reproduced the navigation race:
+after immediate navigation and return, the asynchronous version retained
+one of four edits, the event version four of four. Both worked when the
+visible effect was awaited. The small samples demonstrate possibility.
+The agent's source-conditional clipboard guidance now distinguishes the
+native event and the transfer's origin. The writer waits for a specified
+visible completion when the user finishes an operation before reloading,
+preserving explicitly immediate reloads. The build hint fired on Sheet
+and stayed absent from GitHub and all six lite tasks. Seven build-context
+tests passed. These frozen-app results do not measure a new agent's score.
