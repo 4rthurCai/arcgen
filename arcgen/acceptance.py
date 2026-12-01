@@ -15,7 +15,8 @@ from arcgen import acceptance_drafts, checks, clock, config, contract, entry, ll
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
-Return only TypeScript. Import {test, expect} from '../harness/acceptance_fixture.cjs'; no other imports.
+Return only TypeScript. Import test, expect and any fixture helpers as named exports from '../harness/acceptance_fixture.cjs'.
+Use this module for all imports.
 Put imports, shared helpers and hooks before the tests. After each complete top-level test, write
 // end-test <its scenario ID> on a separate line. Each marked prefix must run on its own.
 One test per assigned scenario, title starting with its ID and a space. Execute every Given/When/Then via

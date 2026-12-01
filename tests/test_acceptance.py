@@ -1404,12 +1404,12 @@ test('select and associated popup', async ({page}) => {
     <ul role="listbox" id="choices:1" hidden><li role="option" onclick="document.querySelector('button').firstChild.textContent='North'">North</li></ul>
     <div role="listbox"><span role="option">North</span><span role="option">Unrelated</span></div><output></output>`);
   const native = page.getByLabel('Warehouse'), field = page.getByRole('combobox',{name:'Destination'});
-  await chooseOptionByLabel(native,'North');
+  await page.chooseOptionByLabel(native,'North');
   await expect(native).toHaveValue('2');
-  await expectSelectedLabel(native,'North');
+  await page.expectSelectedLabel(native,'North');
   await chooseOptionByLabel(field,'North');
   await expectSelectedLabel(field,'North');
-  await expect(expectSelectedLabel(field,'South')).rejects.toThrow();
+  await expect(page.expectSelectedLabel(field,'South')).rejects.toThrow();
   await page.locator('ul').evaluate(el => el.append(el.firstElementChild.cloneNode(true)));
   await expect(chooseOptionByLabel(field,'North')).rejects.toThrow(/strict mode violation/);
   await expect(chooseOptionByLabel(field,'Unrelated')).rejects.toThrow(/timeout/i);

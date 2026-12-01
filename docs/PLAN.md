@@ -65,6 +65,9 @@ and verify the bounded recovery path offline.
 Replay the local GitHub organization's menu navigation with a second,
 newly created record. Compare upstream and normal repository navigation
 from Home and check permissions and record identity across two repositories.
+Replay self-tests that call a selection helper on the fixture page. For
+record-owned search, compare the source's field scope with the generated
+locator and verify the destination on the frozen app.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

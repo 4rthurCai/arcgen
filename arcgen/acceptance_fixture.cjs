@@ -481,6 +481,9 @@ async function crashedDestination(page, origin) {
 
 const test = base.extend({
   evidence: [async ({page}, use, info) => {
+    // Both call forms operate on the supplied locator, including its original scope.
+    page.chooseOptionByLabel ??= chooseOptionByLabel;
+    page.expectSelectedLabel ??= expectSelectedLabel;
     const origin = process.env.ARC_TEST_URL && new URL(process.env.ARC_TEST_URL).origin;
     const pages = {primary:page, origin};
     testPages.set(info, pages);

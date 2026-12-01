@@ -6628,3 +6628,26 @@ record, authorized changes, and isolation in a second repository worked.
 Source review places these links in the repository navigation. Home snapshots
 alone are insufficient evidence that those features are missing. No new
 paid generation or platform submission was started for these controls.
+
+### 2026-12-01 - Preserve real actions in self-test diagnostics
+
+Two GitHub self-tests stopped on a nonexistent page helper and a Sheet
+self-test hit the same error in six archived suite executions. The test
+author now sees explicit named-import guidance, and the primary fixture
+page also exposes the existing choice helpers. They operate on the original
+locator. An AST rewrite was considered and dropped because custom page
+properties can change what a method means. With unchanged authored tests,
+the two GitHub cases reached their next assertions on the frozen app. One
+journey had opened personal settings and the other expected a table row
+although the member appeared in a list. Sequential complete self-suite
+replays on fresh databases passed the same 72/100 on both harnesses.
+
+Four repository search self-tests constrained a page-unique field to main.
+The public source declares the search belongs to the active record, with
+no narrower landmark for that control. Changing just the helper's locator
+on the frozen app took these diagnostics from 0/4 to 2/4. Manual navigation
+also found a real missing file link on the detail page after reload.
+The source-based search guidance now distinguishes the active record from
+a declared landmark. No locator is auto-widened. All 389 offline regressions
+passed with Node and Chromium. These are self-test results, independent of
+the local GitHub benchmark score of 39/100.

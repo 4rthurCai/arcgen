@@ -550,8 +550,8 @@ def instructions(checks):
         placement += (' A headerOwner identifies the table or grid whose individual headers provide these '
                       'actions. Use the actual header value between prefix and suffix and act within that collection.')
     if any(c.get('searchOwner') for group in checks.values() for c in group):
-        placement += (' A searchOwner identifies the current record whose search field the scenario uses. '
-                      'Open that record, enter the query in its own labeled field and choose the requested result '
-                      'view there. A same-name site-wide search or navigation destination has a different scope.')
+        placement += (' A searchOwner identifies the active record. Open it first. Use the exact field label '
+                      'on that page. Scope the locator to a landmark only when the source specifies one. '
+                      'Check that the requested results belong to the active record.')
     return ('\nAdditional browser checks derived from the listed scenarios. Apply each at the step and '
             'within the scope described by its source.' + placement + '\n' + json.dumps(checks, ensure_ascii=False))
