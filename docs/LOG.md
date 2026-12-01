@@ -7756,3 +7756,19 @@ In Chromium an empty file and the expected four binary bytes passed. A
 one-byte difference with the same filename failed the content assertion.
 All 29 coverage and authoring retry tests passed. The pinned generation
 and independent grader continue to use their original code.
+
+### 2026-12-01 - Check the stored spelling when whitespace matters
+
+An authored Sheet rename test required zero matches for a space-padded
+name using getByText with exact matching. Playwright matched the trimmed
+name. On frozen 196c the original assertion failed. Checking the link's
+raw text with the existing expectExactText helper passed, and the rest
+of the original scenario then verified the reopened editable field and
+retained data. On a separate browser page with a shipping location,
+getByText matched both raw spellings. The raw check accepted the trimmed
+value and rejected the padded one.
+
+The shared test writer guidance now identifies that normalization and
+uses raw displayed text or the reopened input for whitespace-sensitive
+outcomes. The multiline round-trip and sequential-choice regression
+passed. This only changes authored test instructions.

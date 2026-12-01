@@ -96,8 +96,8 @@ aria-label; assert the source's literal ARIA states. Do not guess selectors, lab
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).
 When a flow moves through several views, check each view's offered actions in their named container
 while that view is open. Check collection contents before leaving each view, including after reload.
-For displayed multiline input, locate the whole entered string within its record with getByText(value, {exact:true}).
-If literal line breaks must survive, use expectExactText on that visible field with the original value.
+getByText(value,{exact:true}) normalizes whitespace. For literal line breaks or trimmed names, check
+the visible value element with expectExactText(element, expected), or the reopened field with toHaveValue.
 Use an actionable locator for a record that the source makes selectable.
 To verify saved content, reopen its record through the specified UI if needed. When the source
 requires restoring the active record, assert its identity after reload or return, before clicking it.

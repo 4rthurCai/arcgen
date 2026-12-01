@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Replay a name-trimming check against both raw saved values in Chromium.
+Compare its exact text lookup with direct readback from the named record.
 Verify download observations against the bytes delivered by Chromium,
 including a wrong payload with the correct filename. Replay the affected
 authored checks on a frozen application before interpreting their failures.
