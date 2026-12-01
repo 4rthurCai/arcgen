@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Verify that the local grader reaches its own deployment on the assigned
+nonzero port. Replay the frozen local GitHub 9cebb25 archive once on
+Linux for a same-app comparison with its existing macOS result.
 Check the model transport at the first finish frame, after a malformed
 trailer, and on a non-streamed tool reply without a finish reason. Measure
 lost text, reasoning and argument character counts without recording partial tools.

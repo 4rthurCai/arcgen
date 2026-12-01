@@ -6955,3 +6955,24 @@ No such malformed fallback was seen in the two paid traces.
 Offline transport controls exercised a tool call arriving after finish,
 a malformed non-streaming tool call with usage and an unfinished stream
 containing all three types of output. All 47 model and turn tests passed.
+
+### 2026-12-01 - Verify the local scoring deployment and compare the same GitHub archive
+
+The independent runner reserves a numeric port and releases it before
+deploy.sh installs and builds the app. The two original frozen GitHub and
+Sheet deployments both returned HTTP 200, identical health JSON and the
+same HTML title. These responses cannot establish which app received a
+request. The local Mac runner now keeps the platform's assigned nonzero
+PORT and checks the service-side endpoint of an established IPv4 loopback
+connection using the deployment process group before starting tests.
+The final checker accepted both correct deployments and rejected both
+crossed assignments. The listening process was a descendant in each case.
+
+One Linux replay of the unchanged local GitHub 9cebb25 archive passed
+39/100 in 212.1 seconds. All 100 individual verdicts matched the earlier
+macOS grading of the same app hash and upstream revision. The raw report
+and all 61 failure traces were retained; the completed grader dependencies
+were removed from outputs and a second invocation returned the cached score.
+This replay made no model calls and used no platform slot. It establishes
+a comparable baseline for the queued GitHub candidate. The clean compiler
+revision aba56ca separately passed all 399 offline tests in 395 seconds.

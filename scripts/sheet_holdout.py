@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tarfile
@@ -164,6 +165,27 @@ def linux_grader(evidence, port):
             LINUX_IMAGE, 'node', '/run.cjs']
 
 
+def verify_deployment_socket(server, port):
+    """Verify the IPv4 loopback peer belongs to this Mac deployment's process group."""
+    host = '127.0.0.1'
+    with socket.create_connection((host, port), timeout=5) as client:
+        client_port = client.getsockname()[1]
+        peer = f'n{host}:{port}->{host}:{client_port}'
+        deadline = time.monotonic() + 2
+        while server.poll() is None:
+            result = subprocess.run(['/usr/sbin/lsof', '-nP', '-a', '-g', str(server.pid),
+                f'-iTCP@{host}:{client_port}', '-sTCP:ESTABLISHED', '-Fn'],
+                capture_output=True, text=True, timeout=5)
+            if result.returncode == 0 and peer in result.stdout.splitlines():
+                return
+            if result.stderr or result.returncode not in (0, 1):
+                raise RuntimeError('Could not inspect deployment socket: ' + result.stderr.strip())
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.1)  # Allow the server process to accept the connection.
+    raise RuntimeError(f'Could not verify that the deployment serves port {port}. No grade recorded.')
+
+
 def score(tests, expected, *, diagnostic=False, frozen_run=None):
     source = frozen_run or RUN
     frozen = json.loads((source / 'frozen.json').read_text())
@@ -184,6 +206,7 @@ def score(tests, expected, *, diagnostic=False, frozen_run=None):
                                       stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         try:
             wait_ready(server, url, 300)
+            verify_deployment_socket(server, port)
             probe = """const {chromium}=require('@playwright/test'); (async()=>{
               const b=await chromium.launch(); try {
                 const ctx=await b.newContext({recordVideo:{dir:process.argv[2]}});
