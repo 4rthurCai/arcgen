@@ -7724,3 +7724,18 @@ JSX subtree. It reports the line without changing app code. It identified
 the frozen 45e effect and stayed silent on both direct-render controls.
 The production scaffold and seven build-context tests passed, including
 the scanner check for renamed imports and a separately editable field.
+
+### 2026-12-01 - Keep setup and readback in one browser journey
+
+Across saved runs, all 20 calls rejected by the 30-step cap requested 31
+to 37 steps. Each new call starts with a fresh database and browser, so a
+second call cannot inspect a mutation from the first one. The browser now
+accepts up to 40 steps and advertises that limit in the tool schema. Longer
+calls report their size before launching Chromium. The timeout stays at
+180 seconds.
+
+Replaying the original actions against frozen applications reached the last
+assertion in both cases. BookStack reopened a shelf after navigating home
+(32 steps, 5.94 seconds). Sheet read the grouped row and its numeric total
+(33 steps, 5.08 seconds). A 41-step control was rejected. All five browser
+tool tests passed with Chromium enabled.

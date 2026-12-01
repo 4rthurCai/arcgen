@@ -21,7 +21,10 @@ class BrowseTest(unittest.TestCase):
             ('click', 'text', 'Sign in', None), ('press', None, None, 'Enter')])
         named = browse.parse('within region "Draft :: actions" :: fill label = review :: approve')[0]
         self.assertEqual((named['scope'], named['value']), ({'role':'region','name':'Draft :: actions'}, 'review :: approve'))
-        for bad in ('jump /', 'fill Email', '', '\n'.join(['press Tab'] * 31),
+        self.assertEqual(len(browse.parse('\n\n'.join(['press Tab'] * 40))), 40)
+        with self.assertRaisesRegex(ValueError, 'Received 41 steps'):
+            browse.parse('\n'.join(['press Tab'] * 41))
+        for bad in ('jump /', 'fill Email', '',
                     'within banner click button Open', 'within region Drafts :: goto /', 'within label A :: click Save'):
             with self.subTest(bad=bad[:20]), self.assertRaises(ValueError):
                 browse.parse(bad)

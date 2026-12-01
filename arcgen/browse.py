@@ -11,7 +11,7 @@ import shutil
 
 from arcgen import checks, clock, contract, requirements
 
-MAX_STEPS = 30
+MAX_STEPS = 40
 SNAPSHOT_CHARS = 6000
 TIMEOUT = 180
 # Playwright getByRole roles, including those used as locator scopes.
@@ -71,7 +71,10 @@ def _comparison(rest: str, default: str) -> tuple[str, str, str]:
 def parse(steps: str) -> list[dict]:
     parsed = []
     holding = False
-    for line in [line.strip() for line in str(steps).splitlines() if line.strip()]:
+    lines = [line.strip() for line in str(steps).splitlines() if line.strip()]
+    if not 1 <= len(lines) <= MAX_STEPS:
+        raise ValueError(f'Received {len(lines)} steps. Send 1-{MAX_STEPS} for one journey; each call starts fresh.')
+    for line in lines:
         op, _, rest = line.partition(" ")
         op = op.lower()
         scope = None
@@ -155,8 +158,6 @@ def parse(steps: str) -> list[dict]:
             raise ValueError(f"Cannot read step {line!r}; {SYNTAX}")
         if scope:
             parsed[-1]['scope'] = scope
-    if not parsed or len(parsed) > MAX_STEPS:
-        raise ValueError(f"Send 1-{MAX_STEPS} steps; {SYNTAX}")
     if holding:
         raise ValueError('Finish the held read with release-get and check the resulting view.')
     return parsed

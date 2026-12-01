@@ -23,7 +23,7 @@ PARAMS = {
         'server on a free port with DATABASE_URL under .scratch/ and curl its API. Processes it starts stop when it '
         'returns; timeout defaults to 120 s (max 600). The UI tests and .arcgen stay hidden; no new npm packages.',
         {'command':'string', 'timeout':'integer'}, ['command']),
-    'browse': ('Build and walk the app in Chromium on a fresh database. Actions use strict, exact locators. ' + browse.SYNTAX
+    'browse': (f'Walk one journey of up to {browse.MAX_STEPS} steps in Chromium on a fresh database. Actions use strict, exact locators. ' + browse.SYNTAX
         + '. Observe samples visibility now. Expect waits for visibility. Use expect-hidden after the intended view is ready. '
         'hold-get delays all matching fetch/XHR reads before dispatch. Trigger the read, wait-get, inspect the view, '
         'release-get to forward or simulate an HTTP error, then check the rendered outcome. Returns steps, the final '
