@@ -686,7 +686,8 @@ test('FLOW reads settings', async ({page}) => {
         module = """import type {Locator as Target} from '@playwright/test';
 import {test, expect} from '../harness/acceptance_fixture.cjs';
 function heading(p: import('@playwright/test').Page): Target { return p.getByRole('heading'); }
-test('FLOW shows title', async ({page}) => { await expect(heading(page)).toBeVisible(); });
+async function visible(target: ReturnType<typeof page.locator>) { await expect(target).toBeVisible(); }
+test('FLOW shows title', async ({page}) => { await visible(heading(page)); });
 // end-test FLOW
 """
         with TemporaryDirectory() as directory:
@@ -701,7 +702,7 @@ test('FLOW shows title', async ({page}) => { await expect(heading(page)).toBeVis
                 self.assertTrue(browser_check.install(out)['ok'])
             installed = SimpleNamespace(result=lambda: {'ok': True})
             typo = module.replace('async ({page})', 'async ({page: view})').replace(
-                'expect(heading(page))', 'expect(view.byRole("heading"))')
+                'visible(heading(page))', 'visible(view.byRole("heading"))').replace('ReturnType<typeof page.locator>', 'Target')
             with patch.object(llm, '_complete', return_value=SimpleNamespace(
                     finish_reason='stop', message=SimpleNamespace(content=typo))) as writer:
                 self.assertEqual(acceptance.generate(tree, out, installed, workers=1)['listed'], 1)
@@ -728,6 +729,7 @@ run('shadow', async ({page}) => {
                 emitted = next(iter(acceptance.suite(out).values()))
                 self.assertIn('type Target = ArcgenPlaywrightTypes.Locator;', emitted)
                 self.assertIn('p: ArcgenPlaywrightTypes.Page', emitted)
+                self.assertIn("ReturnType<ArcgenPlaywrightTypes.Page['locator']>", emitted)
             with acceptance.on_disk(out, {'flow.spec.ts': emitted.replace("p.getByRole('heading')", "p.missingMethod()")}):
                 code, msg = checks.run(['node','node_modules/typescript/bin/tsc','--noEmit','--skipLibCheck',
                     '--target','ES2022','--module','Node16','.arcgen/e2e/flow.spec.ts'], out)
@@ -740,7 +742,16 @@ run('shadow', async ({page}) => {
                 self.assertIn(extra, normalized)
             malformed = "type X = import('@playwright/test').Page["
             self.assertEqual(acceptance_drafts.browser_types(out, malformed, None), malformed)
-            unsafe = module.replace("await expect(heading(page))", "await import('@playwright/test'); await expect(heading(page))")
+            standalone = """import {test} from '../harness/acceptance_fixture.cjs';
+type Target = typeof page.locator;
+function local(page: {locator: string}) { type Value = typeof page.locator; }
+function missing() { return page.locator('main'); }
+test('flow', async ({page}) => { await page.goto('/'); });"""
+            self.assertEqual(acceptance_drafts.browser_types(out, standalone, None), standalone.replace(
+                'type Target = typeof page.locator', "type Target = ArcgenPlaywrightTypes.Page['locator']"))
+            unowned = standalone.replace('({page})', '({request})')
+            self.assertEqual(acceptance_drafts.browser_types(out, unowned, None), unowned)
+            unsafe = module.replace("await visible(heading(page))", "await import('@playwright/test'); await visible(heading(page))")
             answer = SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=unsafe))
             with patch.object(llm, '_complete', return_value=answer):
                 rejected = acceptance.generate(tree, out, installed, workers=1)

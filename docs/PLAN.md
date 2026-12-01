@@ -7,6 +7,10 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Replay a rejected test declaration with a free page-member type query.
+Compare the prerequisite's specified gesture with the author's substitute
+on the same frozen app. For repeated downloads, check which click supplies
+the observed bytes using distinct files and a missing second download.
 On frozen applications, replay the browser tool's rejected double-click
 and a source-defined context-menu operation, including a non-editor control.
 Queue one local Sheet evaluation after the ongoing GitHub generation

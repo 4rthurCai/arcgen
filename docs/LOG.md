@@ -6769,3 +6769,41 @@ passed 30/100 with the pinned local Linux grader in 281 seconds, compared
 with the platform's 29/100. No model call was needed. The df0fab9 GitHub
 worker was withdrawn before generation started. The ongoing older local
 Sheet worker was undisturbed.
+
+### 2026-12-01 - Recover typed self-tests and check how they perform the operation
+
+A rejected Sheet writer response contained a complete marked test with two
+helper parameters typed from a browser page outside the helper's scope.
+The runtime code referred to valid local values. Member type queries on an
+unbound page now use the installed Playwright Page type if the same module
+imports the fixture and binds its page. The real marked declaration passed
+the recovery path, TypeScript and Playwright listing in one offline replay.
+Transpiling the type normalization alone yielded identical JavaScript.
+Bound parameters, runtime references and unrelated unresolved names retain
+their original behavior.
+
+The recovered test used Shift+ArrowRight for a range its prerequisite
+selects by pointer drag. On the frozen app that selected B1 alone and pasted
+Right into D1. Changing that one operation to dragTo selected A1 and B1.
+The original assertions then passed through paste, undo, redo and reload.
+Two other archived helpers used Shift+click for similar prerequisite
+selections. Test authors now receive a short reminder to use the documented
+gesture in setup as well as in the scenario, including permitted alternatives.
+
+Two rejected export drafts read the browser's file path through fs. One
+subscribed to both download events before the first click. In a neutral
+browser control both subscribers returned the first file, even when the
+second click produced nothing. A separate wait and click for each operation
+returned distinct binary contents and detected a missing second download.
+Only work orders mentioning downloads receive the native Playwright stream
+and event guidance. A proposed download wrapper was discarded after a
+delayed first file was observed during a retry. The browser's existing
+download API suffices, with failures propagated to the current step.
+
+All four archived export scenarios preserved their outcomes using the
+native stream. They also passed on a deliberately broken importer because
+they entered formulas after upload. A separate import containing a formula
+passed on the frozen baseline and failed on the broken importer, using the
+same download method. These are compiler self-test controls. The local
+independent evaluations are on different revisions and have no new scores
+yet. No model calls were used for the comparisons.

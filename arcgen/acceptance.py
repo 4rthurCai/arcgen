@@ -25,7 +25,9 @@ Follow the specified Given paths and return links. Await required clicks directl
 load asynchronously. For optional steps or alternate paths, check the stated ready state before branching.
 Assert the destination's own controls
 after navigation. Require a setup link there only when the source places it there. When a Given states that a record
-can be opened, follow its documented discovery path. Require a direct home-page link only if specified. Hover when specified.
+can be opened, follow its documented discovery path. Require a direct home-page link only if specified.
+Use the gesture specified by the scenario or its prerequisite, including hover and pointer drag (start.dragTo(end)).
+When the source offers alternative gestures, either is valid.
 After setup submissions, proceed directly unless this scenario requires intermediate feedback.
 Use literal source values. Fill the whole textbox value with its separators. Press Enter between values
 only for specified keyboard confirmation.
@@ -373,6 +375,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     scenario_count = sum(len(n.scenarios) for n in tree.nodes.values())
     source = requirements.prompt(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
+    if re.search(r'\bdownload(?:s|ed|ing)?\b', source, re.I):
+        system += ("\nFor each required download, await Promise.all([page.waitForEvent('download'), control.click()]) "
+            "before the next action. Let a missing download fail the step. Read the Download's suggestedFilename() "
+            "and createReadStream(); collect chunks with for await, then Buffer.concat(chunks) for the exact bytes.")
     system += entry.instructions(tree)
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
     entries = source_copy.catalog(tree)

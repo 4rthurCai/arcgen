@@ -39,9 +39,40 @@ if (process.argv[2] === '--module-paths') {
     process.stdout.write(JSON.stringify(paths));
     return;
 }
+// Bind this source only. Local fixture aliases and helpers can be resolved without loading
+// an app or executing any code. A shadowed expect and an uncalled helper supply no evidence.
+const options = {noLib: true, noResolve: true};
+const host = ts.createCompilerHost(options);
+host.getSourceFile = name => name === file.fileName ? file : undefined;
+const checker = ts.createProgram([file.fileName], options, host).getTypeChecker();
+function declaration(node) {
+    return ts.isIdentifier(node) ? checker.getSymbolAtLocation(node)?.declarations?.[0] : undefined;
+}
+function fixtureName(node) {
+    const decl = declaration(node);
+    if (decl && ts.isImportSpecifier(decl)
+            && decl.parent.parent.parent.moduleSpecifier.text === '../harness/acceptance_fixture.cjs')
+        return (decl.propertyName ?? decl.name).text;
+}
+function fixturePage(binding) {
+    if (!binding || !ts.isBindingElement(binding) || binding.dotDotDotToken || binding.initializer
+            || (binding.propertyName || binding.name).text !== 'page'
+            || !ts.isObjectBindingPattern(binding.parent)) return false;
+    const param = binding.parent.parent;
+    if (!ts.isParameter(param)) return false;
+    const cb = param.parent, call = cb.parent;
+    if (cb.parameters[0] === param && ts.isCallExpression(call) && call.arguments.length >= 2
+            && call.arguments.at(-1) === cb && fixtureName(call.expression) === 'test') return binding;
+}
 if (browserTypes) {
     const types = new Set(['Page', 'Locator', 'BrowserContext', 'TestInfo']);
     const edits = [];
+    function hasFixturePage(node) {
+        if (ts.isBindingElement(node) && ts.isIdentifier(node.name)
+                && node.name.text === 'page' && fixturePage(node)) return true;
+        return ts.forEachChild(node, hasFixturePage);
+    }
+    const canBindPageType = /\btypeof\s+page\s*\./.test(text) && hasFixturePage(file);
     function collect(node) {
         if (ts.isImportDeclaration(node) && node.moduleSpecifier.text === '@playwright/test'
                 && node.importClause?.isTypeOnly && !node.importClause.name && !node.attributes) {
@@ -59,6 +90,13 @@ if (browserTypes) {
                 && node.argument.literal.text === '@playwright/test' && node.qualifier
                 && ts.isIdentifier(node.qualifier) && types.has(node.qualifier.text))
             edits.push([node.getStart(file), node.end, 'ArcgenPlaywrightTypes.' + node.qualifier.text]);
+        // Helpers may live outside the callback that owns the browser page.
+        // Repair only erased member type queries. A real value must still resolve.
+        if (canBindPageType && ts.isTypeQueryNode(node) && !node.typeArguments?.length
+                && ts.isQualifiedName(node.exprName) && ts.isIdentifier(node.exprName.left)
+                && node.exprName.left.text === 'page' && !declaration(node.exprName.left)) {
+            edits.push([node.getStart(file), node.end, "ArcgenPlaywrightTypes.Page['" + node.exprName.right.text + "']"]);
+        }
         ts.forEachChild(node, collect);
     }
     // A local declaration could shadow the generated namespace.
@@ -69,38 +107,12 @@ if (browserTypes) {
     process.stdout.write(JSON.stringify(result));
     return;
 }
-// Bind this source only. Local fixture aliases and helpers can be resolved without loading
-// an app or executing any code. A shadowed expect and an uncalled helper supply no evidence.
-const options = {noLib: true, noResolve: true};
-const host = ts.createCompilerHost(options);
-host.getSourceFile = name => name === file.fileName ? file : undefined;
-const checker = ts.createProgram([file.fileName], options, host).getTypeChecker();
-function declaration(node) {
-    return ts.isIdentifier(node) ? checker.getSymbolAtLocation(node)?.declarations?.[0] : undefined;
-}
-function fixtureName(node) {
-    const decl = declaration(node);
-    if (decl && ts.isImportSpecifier(decl)
-            && decl.parent.parent.parent.moduleSpecifier.text === '../harness/acceptance_fixture.cjs')
-        return (decl.propertyName ?? decl.name).text;
-}
 if (fixtureRoles) {
     const edits = [];
     const custom = new Set();
-    function pageBinding(receiver) {
-        const binding = declaration(receiver);
-        if (!binding || !ts.isBindingElement(binding) || binding.dotDotDotToken || binding.initializer
-                || (binding.propertyName || binding.name).text !== 'page'
-                || !ts.isObjectBindingPattern(binding.parent)) return false;
-        const param = binding.parent.parent;
-        if (!ts.isParameter(param)) return false;
-        const cb = param.parent, call = cb.parent;
-        if (cb.parameters[0] === param && ts.isCallExpression(call) && call.arguments.length >= 2
-                && call.arguments.at(-1) === cb && fixtureName(call.expression) === 'test') return binding;
-    }
     function visit(node) {
         if (ts.isPropertyAccessExpression(node) && node.name.text === 'byRole') {
-            const binding = pageBinding(node.expression);
+            const binding = fixturePage(declaration(node.expression));
             if (binding) {
                 if (ts.isCallExpression(node.parent) && node.parent.expression === node) edits.push([binding, node.name]);
                 else custom.add(binding);
