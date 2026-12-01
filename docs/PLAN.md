@@ -70,6 +70,9 @@ locator and verify the destination on the frozen app.
 Replay the complete scenario retained in a local writer rejection that
 passes a literal source ID through a shared file upload function. Check
 that its source bytes survive compilation and ambiguous calls still fail.
+Replay required navigation guarded by an immediate locator count against the
+archived web app. Compare with an optional control and a missing destination
+before changing the shared test-author instructions.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

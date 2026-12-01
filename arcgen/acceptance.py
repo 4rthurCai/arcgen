@@ -21,7 +21,9 @@ Put imports, shared helpers and hooks before the tests. After each complete top-
 // end-test <its scenario ID> on a separate line. Each marked prefix must run on its own.
 One test per assigned scenario, title starting with its ID and a space. Execute every Given/When/Then via
 test.step with its source step ID and text. Use goto for initial '/' or a source-specified direct URL.
-Click through Given paths using the specified controls and return links. Assert the destination's own controls
+Follow the specified Given paths and return links. Await required clicks directly, including results that
+load asynchronously. For optional steps or alternate paths, check the stated ready state before branching.
+Assert the destination's own controls
 after navigation. Require a setup link there only when the source places it there. When a Given states that a record
 can be opened, follow its documented discovery path. Require a direct home-page link only if specified. Hover when specified.
 After setup submissions, proceed directly unless this scenario requires intermediate feedback.

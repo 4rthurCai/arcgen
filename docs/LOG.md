@@ -6680,3 +6680,20 @@ respectively. The associated costs of 5.7627 and 4.6966 CNY were still
 marked incomplete. Neither score measures this compiler change.
 
 All 390 offline regressions passed with Node and Chromium (404 s).
+
+### 2026-12-01 - Wait for required navigation during acceptance setup
+
+On the frozen online GitHub app, a shared test helper submitted a search and
+clicked the required result only if an immediate count was positive. Two
+archived failure snapshots were still on the search page when the tests
+looked for controls on the destination. With fresh databases and the original
+fixture, 2/6 branch scenarios passed. Awaiting the required result click
+without that conditional brought the same six scenarios to 6/6. Only the
+test helper changed. This measures an error in our own tests.
+
+The shared test-author prompt now calls for awaiting required clicks and
+observing readiness before taking an optional or alternate path. Chromium
+controls verified a delayed required result, an optional dismiss control,
+and a missing required result that timed out at the click. All 24 acceptance
+coverage tests passed. Model adherence and independent pass rate for this
+revision remain to be measured.
