@@ -9,6 +9,15 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseValueTest(unittest.TestCase):
+    def test_paste_preserves_clipboard_text(self):
+        import json
+        value = '  Pacific\t2\n"Blue"\t3\n'
+        step, = browse.parse('paste ' + json.dumps(value))
+        self.assertEqual(step['value'], value)
+        for invalid in ('paste false', 'paste unquoted', 'paste "unclosed', 'within region Intake :: paste "Parcel"'):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                browse.parse(invalid)
+
     def test_drag_locates_each_endpoint_in_the_requested_region(self):
         step, = browse.parse('within region Dispatch :: drag button "Ready to move" to list "To ship"')
         self.assertEqual((step['by'], step['name']), ('button', 'Ready to move'))
@@ -94,6 +103,10 @@ http.createServer((req,res) => {
       <ul aria-label="Outbound" ondragover="event.preventDefault()"
       ondrop="event.preventDefault();this.textContent=event.dataTransfer.getData('text/plain')"></ul></section>
     <section aria-label="Returns"><ul aria-label="Outbound">Unchanged</ul></section>
+    <textarea aria-label="Intake" oninput="this.nextElementSibling.textContent=JSON.stringify(this.value).slice(1,-1)"></textarea>
+    <pre aria-label="Receipt" role="status"></pre><textarea aria-label="Locked note"
+      onpaste="event.preventDefault();document.querySelector('output').textContent=event.isTrusted?'Paste declined':'Untrusted'">Original</textarea>
+    <output></output>
     <style>ul {min-height:30px;min-width:50px}</style>
     <script>const input = document.querySelector('input'), cell = document.querySelector('[aria-label=Parcels] td');
     input.value = cell.textContent = localStorage.quantity || '0';
@@ -124,6 +137,11 @@ http.createServer((req,res) => {
             self.assertIn('ok   within region Returns :: expect-text list Outbound = Unchanged', moved)
             ambiguous = browse.run(out, tree, browse.parse('goto /\ndrag button Parcel to list Outbound'))
             self.assertIn('strict mode violation', ambiguous)
+            pasted = browse.run(out, tree, browse.parse(
+                'goto /\nclick textbox Intake\npaste "North\\t2\\nWest\\t3"\n'
+                'expect-text status Receipt = North\\t2\\nWest\\t3\n'
+                'click textbox Locked note\npaste "Replace"\nexpect-value Locked note = Original\nexpect text Paste declined'))
+            self.assertIn('ok   expect text Paste declined', pasted)
             boundary = browse.run(out, Tree('R', {'R':Requirement('R', '', '', None)}),
                 browse.parse('goto /\nclick link Other workspace\nreload\nexpect text Unrelated workspace'))
             self.assertIn('leaves the generated application', boundary)

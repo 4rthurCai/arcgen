@@ -130,6 +130,11 @@ Replay the archived browser request for a pointer drag between two named
 controls. Check a native drag-and-drop board and both saved editors, including
 duplicate names in another region, a reverse range and adjacent data outside
 the selected rectangle. Keep the action available for any generated app.
+Compare the frozen and corrected explicit-selection behavior for the affected
+upstream cases. Reproduce it through the compiler's own browser. A previous
+37-step data-entry journey exceeded the 30-step limit. Verify whether an
+ordinary multiline clipboard paste can set up distinct selected and adjacent
+records within that limit, including an unrelated form and a rejected paste.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

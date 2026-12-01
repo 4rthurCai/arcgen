@@ -28,7 +28,7 @@ treeitem
 LOCATORS = ROLES | {'placeholder', 'label', 'text'}
 SYNTAX = ("one step per line: goto /path | click <role> <name> | fill <label> = <value> | fill <role|placeholder> "
     "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | "
-    "drag <role> <name> to <role> <name> | reload | expect-value <field> = <value> | "
+    "drag <role> <name> to <role> <name> | paste <JSON string> | reload | expect-value <field> = <value> | "
     "expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "observe <role|text|label> <name> | expect <role|text|label> <name>. Prefix a locator step with "
     "within <role> [exact name] :: to use its source-defined container, e.g. within banner :: click link Home")
@@ -98,6 +98,14 @@ def parse(steps: str) -> list[dict]:
             parsed.append({'line': line, 'op': op, 'by': by, 'name': name, 'value': value})
         elif op in {"goto", "press"} and rest.strip():
             parsed.append({"line": line, "op": op, "value": rest.strip()})
+        elif op == 'paste':
+            try:
+                value = json.loads(rest)
+            except ValueError:
+                value = None
+            if not isinstance(value, str):
+                raise ValueError('Paste takes one JSON string; encode line breaks and tabs as \\n and \\t.')
+            parsed.append({'line': line, 'op': op, 'value': value})
         elif op in {"fill", "select"} and " = " in rest:
             left, value = rest.split(" = ", 1)
             by, name = _target(left, "label")

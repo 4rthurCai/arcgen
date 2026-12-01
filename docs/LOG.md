@@ -6174,3 +6174,30 @@ The user selected the two full local upstream suites for candidate
 evaluation. Record both independent results for the same compiler revision
 and attempt the next online submission after both reach at least 90/100.
 The earlier online pair remains available as a comparison.
+
+### 2026-12-01 - Verify a bounded operation with adjacent data
+
+Two frozen editors' 18 authored pivot cases all ended the input data at
+the selected rectangle. Ten authored filter cases also lacked an adjacent
+eligible record outside an explicit selection. In a separate browser control
+the later editor expanded an explicit range from its first cell, included an
+extra record in its total and hid an outside row when filtering. Preserving
+the two selected endpoints corrected both results, including after reload.
+The existing behavior after starting from a single cell was identical in
+both versions. All eight control journeys completed as expected.
+
+The browser tool now pastes an explicit JSON string into the focused control
+through the same origin-checked clipboard helper as the acceptance fixture.
+This makes multiline setup possible without individually filling every
+field. An earlier 37-step setup exceeded the 30-step limit. A new 19-step
+journey pasted a different 4-by-3 dataset, dragged a strict subset, made a
+summary and checked it after reload. The earlier editor and corrected copy
+returned the selected total of 23. The later frozen app included an
+unselected row with 80 units. A separate ordinary form verified actual
+multiline input and cancellation of a trusted paste event.
+
+The unchanged upstream filter and pivot subsets together scored 0/14 on
+the later frozen app and 0/14 on the corrected copy. All stopped earlier
+at a menu command. This is evidence about the ordering of failures, not
+a score for a fresh generation. The full offline regression suite passed
+379 tests in 619 seconds. No model calls were used for these comparisons.

@@ -3,8 +3,9 @@
 const fs = require('node:fs');
 const http = require('node:http');
 const {chromium, expect} = require('@playwright/test');
-const {sharedNames, chooseOptionByLabel} = require('./acceptance_fixture.cjs');
+const {sharedNames, chooseOptionByLabel, pasteExternalText} = require('./acceptance_fixture.cjs');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+process.env.ARC_TEST_URL = input.url;
 const STEP_MS = 3000;
 
 // Keep only navigation events. Field values and text typed by the user are never sampled.
@@ -62,6 +63,7 @@ async function act(page, step) {
   if (step.op === 'reload') return page.reload({waitUntil: 'domcontentloaded'});
   if (step.op === 'goto') return page.goto(step.value, {waitUntil: 'domcontentloaded'});
   if (step.op === 'press') return pressKey(page, step.value);
+  if (step.op === 'paste') return pasteExternalText(page, step.value);
   const target = locate(page, step);
   if (step.op === 'expect-text' || step.op === 'expect-value') {
     const visible = target.filter({visible:true});
