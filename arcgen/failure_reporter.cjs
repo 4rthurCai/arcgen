@@ -34,14 +34,23 @@ module.exports = class FailureReporter {
     // Assertions and fixture observations can separate a failed lookup from the
     // click or reload that put the browser there. Keep only completed interactions.
     const previous = [];
-    for (const {step} of calls) {
+    const point = describe(failed);
+    let setupLink;
+    for (const {step, group} of calls) {
       const ended = step.startTime.getTime() + step.duration;
       if (step.category !== 'pw:api' || step.error || step.duration < 0 || ended > failed.step.startTime.getTime()) continue;
       const action = /^(Click|Tap|Check|Uncheck|Select|Navigate|Reload|Go back|Go forward)\b/i.exec(step.title);
-      if (action) previous.push({ended, operation:action[1], target:String(step.params?.locator || '').slice(0, 240)});
+      if (!action) continue;
+      previous.push({ended, operation:action[1], target:String(step.params?.locator || '').slice(0, 240)});
+      if (point.operation === 'toBeVisible' && /^(Click|Tap)$/i.test(action[1])
+          && step.params?.locator === failed.step.params?.locator && /^getByRole\(['"]link['"],/.test(point.target)
+          && /^\S+\s+Given\b/i.test(group) && /^\S+\s+Then\b/i.test(point.group)) {
+        setupLink = group.split(/\s/, 1)[0];
+      }
     }
     const trail = previous.sort((a, b) => a.ended - b.ended).slice(-2).map(({operation, target}) => ({operation, target}));
     result.attachments.push({name: 'failure-point', contentType: 'application/json',
-      body: Buffer.from(JSON.stringify({failed_operation: describe(failed), previous_actions: trail}))});
+      body: Buffer.from(JSON.stringify({failed_operation: point, previous_actions: trail,
+        ...(setupLink ? {setup_link_step:setupLink} : {})}))});
   }
 };

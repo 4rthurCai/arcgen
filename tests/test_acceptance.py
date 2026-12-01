@@ -40,6 +40,20 @@ class CoverageTest(unittest.TestCase):
                 'Click the "Ochre" button or the "Ochre" option.', 'Click the "Ochre" option (role=button).'):
             self.assertFalse(sources(When=when))
 
+    def test_setup_navigation_and_destination_expectations_use_their_own_source_steps(self):
+        source = {'steps':[{'id':'G', 'Given':'Follow the "File a return" link.'},
+                           {'id':'V', 'Then':'The intake form retains the order number.'}]}
+        point = {'target':"getByRole('link', { name: 'File a return', exact: true })", 'group':'V Then'}
+        row = {'setup_link_step':'G', 'failed_operation':point}
+        note = acceptance.setup_link_note(source, row)
+        self.assertIn('during G Given', note)
+        self.assertIn('The intake form retains the order number.', note)
+        for other in ({}, {**row, 'setup_link_step':'V'},
+                      {**row, 'failed_operation':{**point, 'target':point['target'].replace('true', 'false')}}):
+            self.assertIsNone(acceptance.setup_link_note(source, other))
+        source['steps'][1]['Then'] = 'The "File a return" link remains visible on the form.'
+        self.assertIsNone(acceptance.setup_link_note(source, row))
+
     def test_failed_browser_install_does_not_spend_model_calls(self):
         failed = Future()
         failed.set_result({'ok': False})

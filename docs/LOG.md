@@ -6253,3 +6253,33 @@ matched the correct actor in both the merge timeline and the checks panel.
 On all three snapshots two different navigation paths actually merged the
 record and retained the correct actor after reload. Using that unscoped probe
 as a rollback trigger would discard valid behavior.
+
+### 2026-12-01 - Trace a failed navigation assertion to its original use
+
+Two archived GitHub signup tests required an entry link to remain visible
+on the form after a rejected submission. The source places that link on the
+previous page. The app added a second link with the same caption pointing
+back to sign-in. An actual click confirmed the wrong destination, even
+though this edit turned both self-tests green.
+
+When a visibility assertion fails, the reporter can now identify a completed
+click or tap on the exact same link during setup. The repair evidence cites
+the original destination-step requirement when the setup explicitly names
+the link and the outcome does not. This adds evidence to a failure. It does
+not change the test status or automatically dispute it. The author guidance
+also distinguishes the controls used to reach a form from the ones checked
+there, and asks for the field values explicitly retained or cleared after
+rejection. Registration, login and recovery on the frozen app illustrated
+that distinction. Only registration cleared both secret fields as specified.
+
+Both original assertions failed on the pre-repair app and both notes reached
+the model-visible digest. Both self-tests passed on the final app with its
+incorrect extra link. On a separate parcel-return form, all four controls
+had the expected outcomes: one warning, no warning for a required persistent
+link, no warning on a successful assertion and no warning without a prior
+activation. These comparisons used no model calls.
+All 381 offline tests passed with Chromium enabled in 376 seconds.
+
+The unstarted 446bed1 Sheet kit was retired before any paid Sheet call.
+The serial queue will evaluate the candidate with both finish and navigation
+changes, using the existing GitHub generation as its predecessor.

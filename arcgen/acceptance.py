@@ -20,7 +20,8 @@ Put imports, shared helpers and hooks before the tests. After each complete top-
 // end-test <its scenario ID> on a separate line. Each marked prefix must run on its own.
 One test per assigned scenario, title starting with its ID and a space. Execute every Given/When/Then via
 test.step with its source step ID and text. Use goto for initial '/' or a source-specified direct URL.
-Click through Given paths using the specified controls and return links. When a Given states that a record
+Click through Given paths using the specified controls and return links. Assert the destination's own controls
+after navigation. Require a setup link there only when the source places it there. When a Given states that a record
 can be opened, follow its documented discovery path. Require a direct home-page link only if specified. Hover when specified.
 After setup submissions, proceed directly unless this scenario requires intermediate feedback.
 Use literal source values. Fill the whole textbox value with its separators. Press Enter between values
@@ -83,9 +84,9 @@ Explicit requirement role/name markers take priority over screenshot decoration.
 their role in the specified view. Check an editable value on its named field with toHaveValue.
 Do not copy decorative asterisks/colons into labels or impose a control type unsupported by either source.
 Do not invent requirements beyond the source; do not weaken source assertions to accommodate an app.
-For a rejected change, assert the stated error in the relevant form before leaving it, then check the
-original state after any required reload or sign-in. Preserve all inputs in a duplicate-field scenario,
-including other fields that also collide. For a status change, create the specified record, act on that
+For a rejected change, check any specified error and each field the source says stays filled or clears before leaving.
+Check the original state after any required reload or sign-in. Submit all specified inputs in a duplicate-field
+scenario, including simultaneous collisions. For a status change, create the specified record, act on that
 record, and check the source's case-sensitive status in the same record after reload. Use the exact scenario date and identity.
 When a value or absence must hold both before and after reload, import expectAcrossReload from the fixture.
 Call await expectAcrossReload(page, 'source outcome', async () => { ... }) at that step. Put the same scoped
@@ -163,6 +164,28 @@ def observed_click_role(sources, title, row):
     if role in observed and call[2] not in observed:
         return (f'{group[1]} specifies clicking the {role} {name}. The page shows that role and name. '
                 f'The self-test tried {call[2]}. Verify the intended control and its effect before editing it.')
+
+
+def setup_link_note(scenario, row):
+    """Distinguish a link followed during setup from the source's expected result on the current page."""
+    setup = row.get('setup_link_step')
+    if not setup or not scenario:
+        return None
+    point = row['failed_operation']
+    call = locators.CALL.fullmatch(point['target'])
+    if not call or call[2] != 'link' or not call[3] or not re.search(r',\s*exact\s*:\s*true\s*}', call[0]):
+        return None
+    steps = {s.get('id'):s for s in scenario.get('steps', [])}
+    given = steps.get(setup, {}).get('Given', '')
+    step_id = point['group'].partition(' ')[0]
+    then = steps.get(step_id, {}).get('Then', '')
+    name = call[4]
+    if not then or name.casefold() in then.casefold() or not any(
+            quote + name + end in given for quote, end in [('"', '"'), ('“', '”'), ('`', '`')]):
+        return None
+    return (f'The self-test activated link {json.dumps(name, ensure_ascii=False)} during {setup} Given. '
+            f'{step_id} Then asks for: {log.one_line(then, 180)} '
+            'Check which controls the source places on the current page before changing its navigation.')
 
 
 UNIT_SCENARIOS = 8
@@ -856,7 +879,8 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
             return {'passed': 0, 'tests': {}, 'build_error': text}
     stated = clock.extract(tree)
     catalog = source_copy.catalog(tree)
-    clicks = contract.clicked_roles(s for node in tree.nodes.values() for s in node.scenarios)
+    scenarios = {s['id']:s for node in tree.nodes.values() for s in node.scenarios if s.get('id')}
+    clicks = contract.clicked_roles(scenarios.values())
     areas = sorted({(p['role'], p['name']) for p in catalog.values() if p.get('role') in source_copy.CONTAINERS})
     binding_file = output / '.arcgen/harness/source-bindings.json'
     binding_file.write_text(json.dumps({'scopes': source_copy.browser_bindings(catalog), 'areas': areas,
@@ -875,7 +899,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
                 # Playwright file filters are regexes. Constrain the location and title independently.
                 select = [r'(^|/)' + re.escape(file) + '$:' + str(line), '--grep', re.escape(title)]
                 label = f'{serial}-{index}'
-                result = _report(output, label, select, server, env, deadline, clicks)
+                result = _report(output, label, select, server, env, deadline, clicks, scenarios)
                 if not result.get('runner_error') and list(result['tests']) != [title]:
                     result['runner_error'] = f'Replay expected exactly {title!r}, found {list(result["tests"])}'
                 runs.append(result)
@@ -883,7 +907,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
                 if result.get('runner_error') or not result['passed']:
                     break
             return {'runs': runs}
-        result = _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline, clicks)
+        result = _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline, clicks, scenarios)
         if not grep and not result.get('runner_error'):
             result.update(entry.probe(output, server.url, tree, min(12, deadline - time.monotonic())))
         return result
@@ -895,7 +919,7 @@ def replay(output, tree, serial, order, rebuild, timeout):
         return _execute(output, tree, f'replay-{serial}', None, rebuild, time.monotonic() + timeout, order)
 
 
-def _report(output, serial, extra, server, env, deadline, clicks=None):
+def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios=None):
     target = output / '.arcgen' / f'acceptance-{serial}.json'
     started = time.monotonic()
     code, text = command(output, extra, target, env, max(1, deadline - started))
@@ -924,6 +948,8 @@ def _report(output, serial, extra, server, env, deadline, clicks=None):
                 if attachment['name'] in ('failure-evidence', 'failure-point'):
                     entry.update(json.loads(base64.b64decode(attachment['body'])))
             if clicks and (note := observed_click_role(clicks, spec['title'], entry)):
+                entry.setdefault('path_notes', []).insert(0, note)
+            if scenarios and (note := setup_link_note(scenarios.get(spec['title'].partition(' ')[0]), entry)):
                 entry.setdefault('path_notes', []).insert(0, note)
             key = groups.setdefault((error_key(message), operation(entry)), str(len(groups) + 1))
             errors.setdefault(key, message)
