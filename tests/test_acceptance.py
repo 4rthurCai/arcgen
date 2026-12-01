@@ -482,7 +482,10 @@ test.describe('Desk 🗂', () => {
                 (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
-            for draft, expected in [(source, ['A']), (source.replace("await page.goto('/')", 'await page.evaluate(() => 1)'), []),
+            assertion = "await expect(page.getByRole('heading', {name:label})).toBeVisible();"
+            for draft, expected in [(source, ['A']), (source.replace(assertion, "await page.goto('/');"), []),
+                    (source.replace(assertion, "if (false) { " + assertion + " }"), []),
+                    (source.replace("await page.goto('/')", 'await page.evaluate(() => 1)'), []),
                     (source.replace('name:label', 'name:missingBinding'), [])]:
                 delivery = SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=draft))
                 with self.subTest(expected=expected), patch.object(llm, '_complete', return_value=delivery) as model:

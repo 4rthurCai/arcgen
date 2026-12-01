@@ -418,7 +418,11 @@ class TestTypeError(InvalidScenarios):
             if any(start <= point < end for point in points)])
 
 
-def without_grouped_bypasses(output, text, expected, forbidden):
+def has_source_step(titles, step):
+    return any(re.search(r'(?<![\w.-])' + re.escape(step) + r'(?![\w.-])', title) for title in titles)
+
+
+def without_grouped_bypasses(output, text, expected, forbidden, draft_steps):
     """Remove only individually identified tests, leaving every group's setup intact."""
     if not (output / 'node_modules/typescript').is_dir():
         return None
@@ -427,13 +431,15 @@ def without_grouped_bypasses(output, text, expected, forbidden):
     if code:
         return None
     chunks = json.loads(result)
-    ids = [sid for sid, _ in chunks if sid is not None]
+    declarations = [chunk for chunk in chunks if chunk[0] is not None]
+    ids = [chunk[0] for chunk in declarations]
     if len(ids) != len(expected) or set(ids) != expected:
         return None
-    removed = [sid for sid, body in chunks if sid is not None and re.search(forbidden, body)]
+    removed = [sid for sid, body, checked, titles in declarations if re.search(forbidden, body)
+        or not checked or (draft_steps and not has_source_step(titles, draft_steps[sid]))]
     if not removed or len(removed) == len(ids):
         return None
-    clean = ''.join(body for sid, body in chunks if sid not in removed)
+    clean = ''.join(chunk[1] for chunk in chunks if chunk[0] not in removed)
     return None if re.search(forbidden, clean) else (clean, removed)
 
 

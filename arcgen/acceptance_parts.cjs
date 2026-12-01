@@ -352,8 +352,9 @@ if (process.argv[2] === '--grouped-declarations') {
             if (call.arguments.length !== 2 || !ts.isStringLiteralLike(title)
                     || !(ts.isArrowFunction(body) || ts.isFunctionExpression(body))) continue;
             if (fixtureName(fn) === 'test') {
+                const {checked, titles} = evidence(body.body);
                 chunks.push([null, text.slice(end, statement.getStart(file))],
-                    [title.text.split(/\s/, 1)[0], statement.getText(file)]);
+                    [title.text.split(/\s/, 1)[0], statement.getText(file), checked, titles]);
                 end = statement.end;
             } else if (ts.isPropertyAccessExpression(fn) && fixtureName(fn.expression) === 'test'
                     && fn.name.text === 'describe' && ts.isBlock(body.body)) {

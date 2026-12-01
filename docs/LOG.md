@@ -6458,3 +6458,13 @@ A forbidden shared hook and an unresolved sibling dependency each
 produced zero listed checks. The earlier short-writer round also passed
 all 89 acceptance and client regressions in 170.8 seconds. These checks
 do not count toward either independent submission threshold.
+
+The independent reviewer found a missing outcome check for a retained
+sibling in a long draft. A navigation-only callback can compile and list.
+Grouped recovery now requires the existing assertion evidence from the
+actual callback and any helper it calls, including its source step when
+assigned. A navigation-only body and an assertion inside a statically
+false branch both yielded zero listed tests. The untouched archived undo
+callback still passed in Chromium. The preceding full offline run passed
+384 tests in 392.5 seconds. The focused recovery and browser regressions
+passed after the correction (8 tests in 30.8 seconds).

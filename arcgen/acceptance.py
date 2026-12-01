@@ -338,8 +338,7 @@ def _weak_drafts(text, steps, parts):
     titles, checked = (parts['steps'], parts['checked']) if parts else _lexical_draft_evidence(text)
     if set(titles) != set(steps):
         raise ValueError('Use a literal test title starting with each assigned scenario ID.')
-    return [sid for sid, step in steps.items() if sid not in checked
-        or not any(re.search(r'(?<![\w.-])' + re.escape(step) + r'(?![\w.-])', title) for title in titles[sid])]
+    return [sid for sid, step in steps.items() if sid not in checked or not acceptance_drafts.has_source_step(titles[sid], step)]
 
 
 def _contract_lines(pairs):
@@ -453,7 +452,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 if not kept and re.search(r'\btest\s*\.\s*describe\s*\(', text):
                     if app_install is not None:
                         app_install.result()
-                    kept = acceptance_drafts.without_grouped_bypasses(output, text, set(ids) - set(removed), FORBIDDEN)
+                    kept = acceptance_drafts.without_grouped_bypasses(output, text, set(ids) - set(removed), FORBIDDEN, draft_steps)
                     grouped_subset = bool(kept)
                 if kept:
                     text, dropped = kept
