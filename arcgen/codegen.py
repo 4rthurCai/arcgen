@@ -33,7 +33,8 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
 
 """
 FREE_RULES = """Use the supplied requirements and reference images to decide what to implement. For each scenario,
-identify its starting state, user actions and observable result. Implement those actions in the real UI and backend.
+identify its starting state, user actions and observable result. Implement the promised ways to perform each
+action in the real UI and backend. Expose existing workflow entries in their stated scope and carry their inputs into the action.
 Keep the source spelling, punctuation and visible formatting. Use the requested role, accessible name, owner and
 state on the actual interactive element. Choose native HTML semantics where the source leaves the markup open.
 In an ARIA menu, expose its commands as menu items. Preserve explicit source roles on their owning controls.

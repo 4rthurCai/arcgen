@@ -27,14 +27,15 @@ Assert the destination's own controls
 after navigation. Require a setup link there only when the source places it there. When a Given states that a record
 can be opened, follow its documented discovery path. Require a direct home-page link only if specified.
 Use the gesture specified by the scenario or its prerequisite, including hover and pointer drag (start.dragTo(end)).
-When the source offers alternative gestures, either is valid.
+Use any allowed gesture for unspecified setup. Exercise each method the assigned scenario explicitly checks.
 After setup submissions, proceed directly unless this scenario requires intermediate feedback.
 Use literal source values. Fill the whole textbox value with its separators. Press Enter between values
 only for specified keyboard confirmation.
 Assert the observable stated at that step. A stored value can persist while a derived display changes.
 Check relative order among the visible records when order is specified. Bind absolute positions only
 when the source identifies those positions. Do not carry a Given assertion past a change to its inputs.
-Existing Given data is seeded. Create mutable prerequisites through the UI in each test on the shared database.
+Existing Given data is seeded. Open an existing workflow entry with its stated inputs and let the app compute derived results.
+Create new prerequisites through the UI when the scenario calls for them. The database is shared across tests.
 When a Given describes data already in an uploaded file, include it in the file before upload.
 When available, use page.bySource("ID"), or locator.bySource("ID") on a locator you hold, for a declared
 role and name (there is no container fixture or import). The compiler needs a quoted literal at each

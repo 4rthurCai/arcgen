@@ -6976,3 +6976,34 @@ were removed from outputs and a second invocation returned the cached score.
 This replay made no model calls and used no platform slot. It establishes
 a comparable baseline for the queued GitHub candidate. The clean compiler
 revision aba56ca separately passed all 399 offline tests in 395 seconds.
+
+### 2026-12-01 - Check whether the self-test exercised the promised entry
+
+Matching all 100 old GitHub scenarios by source ID gave 37 passes on both
+suites, 35 self-only passes, two upstream-only passes and 26 shared failures.
+Of the 35 self-only passes, 26 were Issues and PR scenarios. All 26 upstream
+traces ended on Home with the repository link visible and no repository
+detail API request. Ten made no clicks; the others only signed in. Ordinary
+navigation through the repository reached both lists and all 14 distinct
+tested record titles. These observations do not establish a need for
+immediate rendering or a flat list of records on Home.
+
+Two of the 26 scenarios explicitly start with an existing comparison entry.
+The generated self-tests opened the new form, selected both inputs and
+ran the comparison themselves. This passed while leaving the specified
+prepared entry untested. In the frozen app the starting form had two
+possible non-default branches. Selecting inputs alone produced no result.
+Requesting comparison produced the actual file difference or an empty
+result for identical inputs. A source-provided entry can carry inputs;
+the result still comes from the application's normal operation.
+
+Separately, the public GitHub source says either the number or the title
+opens an issue. A real click on its number left the list displayed; its
+title opened the correct record. On frozen Sheet, both committed edit
+methods (Enter and clicking another cell) preserved the values on reload.
+The shared build guidance now addresses promised methods and existing
+workflow entries. The test author follows the specified starting state
+and exercises the methods a scenario actually checks. All 56 build-context
+and test-writer regressions passed in 127 seconds. The independent audit
+found no test-derived implementation or scorer access in the production
+diff. New model adherence and independent score remain unmeasured.
