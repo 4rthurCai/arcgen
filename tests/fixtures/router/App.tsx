@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DialogExample } from "./DialogExample";
 import { Link, navigate, Router, useLocation, useParams } from "./lib/router";
 function Redirect() {
   useEffect(() => { navigate("/items/b", { replace: true }); }, []);
@@ -26,6 +27,7 @@ export function App() {
   const [done, setDone] = useState(false);
   const editor = () => <Editor completed={() => setDone(true)} />;
   return <>
+    <DialogExample />
     <nav>
       <Link to="/items/b">Other record</Link><Link to="/items/a?view=compact">Compact view</Link>
       <Link to="/items/%61/">Same record</Link>

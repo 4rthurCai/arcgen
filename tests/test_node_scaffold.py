@@ -99,6 +99,8 @@ assert.deepEqual(await requests[2].json(), {id:42});
             fixture = app / 'frontend/src/pages/RoleProbePage.tsx'
             fixture.write_text('''
 import { Link as NavLink } from "../lib/router";
+import { ModalDialog as Overlay } from "../lib/dialog";
+function Custom({Overlay}) { return <Overlay aria-label="Shadowed surface" />; }
 const example = "Comment-only name";
 function LabeledField({label, options}) { return <label>{label}<select>
   {options.map(item => <option key={item.value}>{item.label}</option>)}</select></label>; }
@@ -116,6 +118,8 @@ export default function Probe({marked}) { return <>
   <label htmlFor="entry"><span>Entry </span>title</label><input id="entry" />
   <h2 id="dialog-title">Confirm removal</h2>
   <div role="dialog" aria-labelledby="dialog-title" />
+  <Overlay aria-label="Review changes" />
+  <Overlay role="alertdialog" aria-label="Discard changes" />
   <div aria-hidden="true"><button>Invisible action</button></div>
   <div role="status">Text-only notice</div>
   <div role="status" aria-label="Named notice">Named notice</div>
@@ -132,6 +136,9 @@ export default function Probe({marked}) { return <>
             def roles(name):
                 return {e['role'] for e in evidence if name in e['names']}
             self.assertIn('link', roles('Create Group'))
+            self.assertEqual(roles('Review changes'), {'dialog'})
+            self.assertEqual(roles('Discard changes'), {'alertdialog'})
+            self.assertNotIn('dialog', roles('Shadowed surface'))
             self.assertNotIn('button', roles('Create Group'))
             self.assertNotIn('link', roles('Read-only title'))
             self.assertEqual([e.get('wrapper_labels', []) for e in evidence if e['tag'] == 'Link'],
@@ -212,6 +219,11 @@ export function Menu({route, props, external, flag, mode}: {route:string, props:
             findings = review()
             self.assertEqual(len(findings), 1)
             self.assertIn('PassengersPage.tsx:5 and :10', findings[0])
+            modal = original.replace('<div role="dialog"', '<Overlay').replace(
+                '</form>\n          </div>', '</form>\n          </Overlay>')
+            page.write_text('import {ModalDialog as Overlay} from "../lib/dialog";\n' + modal)
+            self.assertTrue(any('page alert and a dialog alert' in note for note in review()))
+            page.write_text(original)
             from arcgen import hook_rules
             from arcgen.agent_tools import Tools
             from arcgen.hooks import Context, Hooks

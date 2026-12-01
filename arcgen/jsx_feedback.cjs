@@ -1,5 +1,5 @@
 // Find one message expression rendered by both a page and its dialog in the same return.
-module.exports = function feedbackCopies(ts, elements, role, tagName, sf) {
+module.exports = function feedbackCopies(ts, elements, role, tagName, sf, isModalDialog) {
   const groups = new Map();
   for (const node of elements) {
     const parts = node.children.filter(child => !ts.isJsxText(child) || child.text.trim());
@@ -10,7 +10,7 @@ module.exports = function feedbackCopies(ts, elements, role, tagName, sf) {
     for (; parent && !ts.isReturnStatement(parent) && !ts.isFunctionLike(parent); parent = parent.parent) {
       if (ts.isJsxElement(parent)) {
         if (role(parent) === 'dialog' || role(parent) === 'alertdialog') dialog = true;
-        if (!wrapper && !/^[a-z]/.test(tagName(parent))) wrapper = parent;
+        if (!wrapper && !/^[a-z]/.test(tagName(parent)) && !isModalDialog(parent)) wrapper = parent;
       } else if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
           && ts.isIdentifier(parent.left) && parent.left.text === field) {
         continue;

@@ -1,5 +1,31 @@
 import { test, expect } from '../harness/acceptance_fixture.cjs';
 
+test('Dismiss only the topmost popup and preserve the dialog draft and focus', async ({page}) => {
+  await page.goto('/items/a');
+  const opener = page.getByRole('button', {name:'Edit stock filter'});
+  const dialog = page.getByRole('dialog', {name:'Stock filter'});
+  await opener.click();
+  await dialog.getByLabel('Threshold').fill('700');
+  await dialog.getByRole('button', {name:'Show hints'}).click();
+  await expect(dialog.getByText('Available quantities')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByText('Available quantities')).toBeHidden();
+  await expect(dialog.getByLabel('Threshold')).toHaveValue('700');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(dialog.getByLabel('Threshold')).toHaveValue('2');
+  const review = dialog.getByRole('button', {name:'Review changes'});
+  await review.click();
+  await page.getByRole('dialog', {name:'Confirmation'}).getByRole('button', {name:'Back to edits'}).click();
+  await expect(page.getByRole('dialog', {name:'Confirmation'})).toHaveCount(0);
+  await expect(review).toBeFocused();
+  await dialog.getByRole('button', {name:'Discard filter'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
 test('Controls remain reachable in a dialog taller than the viewport', async ({page}) => {
   await page.setViewportSize({width: 600, height: 320});
   await page.goto('/items/a');

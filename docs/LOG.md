@@ -7556,3 +7556,32 @@ missing reservations to count as zero. Across two thresholds the per-field
 interpretation passed four of four checks; applying either conversion
 globally failed one. The build guidance asks for operation-specific
 boundaries. Original controls and the independent grader remain intact.
+
+### 2026-12-01 - Preserve modal drafts and restore focus to the opener
+
+A local Linux Chromium A/B on frozen Sheet c621232 compared native select
+appearance and a fine-pointer CSS base-select experiment. Direct option
+clicks worked in four enhanced controls. The experimental appearance
+also let one Escape close the parent filter and discard an unsaved 700,
+while the original picker preserved it. A neutral select changed width
+and had different multi-character typeahead. Keep the default appearance.
+The original application's modal also returned focus to the document body
+on close. A neutral custom popup reproduced both layers consuming Escape.
+
+The scaffold now offers a mount-while-open native ModalDialog. The author
+supplies its accessible name, content and close state. The browser manages
+modality, layered dismissal and focus restoration to a surviving opener.
+Native cancel permits an application to keep a confirmation open. The JSX
+role scanner resolves named imports and aliases at their use sites, preserves
+explicit roles and recognizes this transparent wrapper for alert review.
+
+The unchanged frozen filter UI was adapted to the exact scaffold component
+on a temporary copy. In the expanded picker the first Escape preserved 700
+and returned focus to Condition; the second closed the dialog and returned
+focus to Filter Units. Explicit close and nested form submission worked with
+a single callback. In an isolated React development build the StrictMode
+cleanup did not close a reopened modal. The production scaffold passed its
+starter and all seven browser cases, including native popover and modal
+nesting. Node scaffold checks passed after a regression exposed a missing
+duplicate-alert diagnostic through the imported wrapper. No paid result or
+package was produced for this change.

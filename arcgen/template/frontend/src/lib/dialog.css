@@ -1,5 +1,11 @@
 /* A full-screen overlay must still reach its controls when the dialog grows. */
 @layer base {
+  :where(dialog[data-arc-modal]) {
+    margin: auto;
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+  }
   :where(.fixed.inset-0:has(> [role="dialog"], > dialog[open])) {
     overflow-y: auto;
   }

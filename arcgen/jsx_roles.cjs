@@ -29,13 +29,11 @@ function inspect(filename) {
   const source = fs.readFileSync(filename, 'utf8');
   const sf = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const variables = new Map(), copyImports = new Set(), routerLinks = new Set(), imports = new Map(), elements = [];
+  const modalBindings = new Map();
   const tagOf = node => node.openingElement || node;
   const tagName = node => tagOf(node).tagName.getText(sf);
   let stateChecker;
-  function currentValues(initializer) {
-    if (!initializer) return ['true'];
-    if (ts.isStringLiteral(initializer)) return [decode(initializer.text)];
-    if (!ts.isJsxExpression(initializer) || !initializer.expression) return [];
+  function checker() {
     if (!stateChecker) {
       // Bind this file only. Imported types and untyped props may be unknown.
       const options = {noResolve:true, noLib:true, strictNullChecks:true, jsx:ts.JsxEmit.Preserve};
@@ -43,7 +41,13 @@ function inspect(filename) {
       host.getSourceFile = name => name === filename ? sf : undefined;
       stateChecker = ts.createProgram([filename], options, host).getTypeChecker();
     }
-    const type = stateChecker.getTypeAtLocation(initializer.expression);
+    return stateChecker;
+  }
+  function currentValues(initializer) {
+    if (!initializer) return ['true'];
+    if (ts.isStringLiteral(initializer)) return [decode(initializer.text)];
+    if (!ts.isJsxExpression(initializer) || !initializer.expression) return [];
+    const type = checker().getTypeAtLocation(initializer.expression);
     const possible = type.isUnion() ? type.types : [type];
     return possible.flatMap(t => {
       if (t.isStringLiteral() || t.isNumberLiteral()) return [String(t.value)];
@@ -105,12 +109,19 @@ function inspect(filename) {
         if ((x.propertyName || x.name).text === 'Link'
             && sourcePath.replace(/\.tsx$/, '') === path.join(root, 'frontend/src/lib/router'))
           routerLinks.add(x.name.text);
+        if ((x.propertyName || x.name).text === 'ModalDialog' && !x.isTypeOnly && !node.importClause.isTypeOnly
+            && sourcePath.replace(/\.tsx$/, '') === path.join(root, 'frontend/src/lib/dialog'))
+          modalBindings.set(x.name.text, x);
       }
     }
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) elements.push(node);
     ts.forEachChild(node, visit);
   }
   visit(sf);
+  function isModalDialog(node) {
+    const binding = modalBindings.get(tagName(node));
+    return binding && checker().getSymbolAtLocation(tagOf(node).tagName)?.declarations?.includes(binding);
+  }
   function role(node) {
     const explicit = attribute(node, 'role')[0];
     if (explicit && explicit !== UNKNOWN) return explicit;
@@ -124,7 +135,7 @@ function inspect(filename) {
     if (tag === 'textarea') return 'textbox';
     if (tag === 'select') return attribute(node, 'multiple').length ? 'listbox' : 'combobox';
     if (tag === 'section' && (attribute(node, 'aria-label').length || attribute(node, 'aria-labelledby').length)) return 'region';
-    if (tag === 'dialog') return 'dialog';
+    if (tag === 'dialog' || isModalDialog(node)) return 'dialog';
     if (/^h[1-6]$/.test(tag)) return 'heading';
     return ({img:'img',option:'option',nav:'navigation',main:'main'})[tag] || null;
   }
@@ -255,7 +266,7 @@ function inspect(filename) {
   if (menuButtonLine) feedbackReview.push(path.relative(root, filename) + ':' + menuButtonLine +
     ' can render a plain button directly inside an ARIA menu. Check the rendered command role. Use a menu item ' +
     'for a menu command, preserving any explicit role in the source.');
-  for (const {field, page, dialog} of feedbackCopies(ts, alerts, role, tagName, sf)) {
+  for (const {field, page, dialog} of feedbackCopies(ts, alerts, role, tagName, sf, isModalDialog)) {
     feedbackReview.push(path.relative(root, filename) + ':' + page[0] + ' and :' + dialog[0] +
       ' render {' + field + '} in a page alert and a dialog alert. Check both after a rejected submission. ' +
       'Render feedback in its active surface unless the source explicitly requests both copies.');
