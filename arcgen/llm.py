@@ -532,16 +532,17 @@ def ask_json(system: str, user: str, label: str, validate=None, attempts: int = 
 
 
 def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_partial: bool = False, max_tokens=None,
-        slow_retries: int = 0, parse_direct=None, parse_capped=None):
+        slow_retries: int = 0, parse_direct=None, parse_capped=None, thinking: bool = True):
     """Ask for free text (e.g. file blocks); `parse` raises ValueError to request a repair."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     error = None
     for attempt in range(1, attempts + 1):
         direct = parse_direct is not None and attempt == 1 and attempts > 1
+        use_thinking = thinking and not direct
         try:
             choice = _complete(messages, f"{label} #{attempt}", json_mode=False,
-                max_tokens=min(max_tokens or MAX_OUTPUT_TOKENS, 8192) if direct else max_tokens,
-                slow_retries=slow_retries, thinking=not direct)
+                max_tokens=max_tokens if use_thinking else min(max_tokens or MAX_OUTPUT_TOKENS, 8192),
+                slow_retries=slow_retries, thinking=use_thinking)
         except CapacityError as capacity:
             capacity.direct_draft = direct
             # A broken 15-minute stream lost two whole modules on full prestashop c2dbad5266ca. Keep its

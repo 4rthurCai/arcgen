@@ -6398,3 +6398,37 @@ identical JS, CSS and HTML on archived BookStack, Keep, Sheet and
 collaboration apps, with zero notices. The offline regression passed
 383 tests in 401.6 seconds. The added incomplete-coverage and entry-check
 cases passed separately. No model calls or platform submissions.
+
+### 2026-12-01 - Bound short acceptance writers after an interrupted group
+
+The already-submitted 105bd58 Sheet run finished at 59/100, 8/24 feature
+groups, 4.6966 CNY and 383m27s platform runtime. The frozen compiler report
+recorded 23,001.6s, 19,923,822 input tokens (19,404,928 cached), 360,330
+output tokens and 20 failed attempts across 244 calls. The unchanged local
+Linux upstream grader also returned 59/100 on that downloaded app in
+433.7s. Compared on the same grader with the earlier app at 54/100, six
+tests improved and one regressed. The only regression stopped while waiting
+for a reference to an empty cell to become nonempty. On two new databases,
+both apps completed the public two-cell circular reference workflow,
+displayed both errors and preserved both original formulas across reload.
+
+The compiler's own tests progressed from 65 to 73 of 74 listed. Of the
+26 unlisted scenarios, 19 were in half groups that lost another stream.
+Four belonged to a rejected module with a forbidden evaluation and three
+to an unparsable module. All ten halves of the affected five groups meet
+the existing direct writer's source complexity threshold. Two successful
+three-scenario halves consumed 26,570 and 9,852 output tokens, respectively
+23,407 and 7,083 of them reasoning. Missing scenarios are unmeasured.
+
+After a single-owner group hits a capacity error, the writer now checks
+the actual half assignment. A qualifying short half gets its original
+single attempt with thinking disabled and up to 8,192 output tokens.
+The terminal validation and cap handling preserve only verified tests.
+Multi-step halves retain the usual reasoning setting. No extra retries.
+Three six-scenario transport replays used a simulated model delivery and
+the real TypeScript and Playwright listing checks. Each made exactly three
+calls. A capped or broken first half retained its one complete declaration,
+and all three declarations from the other half survived. A marked body
+without an executable outcome in the capped half was rejected. The other
+half still survived. Four focused regressions passed. Gains in coverage,
+tokens or independent pass rate for a fresh app remain to be measured.

@@ -1178,7 +1178,10 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
 
     def test_capacity_split_keeps_valid_half_with_multiple_fixture_imports(self):
         ids = ['A-1', 'A-2', 'A-3', 'A-4', 'A-5']
-        tree = Tree('R', {'R': Requirement('R', 'Items', '', None, scenarios=[{'id': sid} for sid in ids])})
+        steps = {'Given': 'The board is open.', 'When': 'Read the board.', 'Then': 'The board is visible.'}
+        scenarios = [{'id': sid, 'steps': [dict(steps, id='VIEW-' + sid)]} for sid in ids]
+        scenarios[-1]['steps'].append(dict(steps, id='REOPEN'))
+        tree = Tree('R', {'R': Requirement('R', 'Items', '', None, scenarios=scenarios)})
         with TemporaryDirectory() as directory:
             out = Path(directory)
             acceptance.setup(out)
@@ -1191,6 +1194,9 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
             def respond(messages, label, **options):
                 calls.append(label)
                 self.assertEqual(options['slow_retries'], 0)
+                short = '.part1' in label
+                self.assertEqual(options['thinking'], not short)
+                self.assertEqual(options['max_tokens'], 8192 if short else None)
                 if '.part' not in label:
                     raise llm.CapacityError('interrupted')
                 second = '.part2' in label
@@ -1199,7 +1205,8 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
                 if second:
                     code += "import 'node:fs';\nimport {join} from 'node:path';\n"
                 for sid in ids[3:] if second else ids[:3]:
-                    code += f"test('{sid} visit', async ({{page}}) => {{ await expect(page.getByRole('main')).toBeVisible(); }});\n"
+                    code += (f"test('{sid} visit', async ({{page}}) => {{ await test.step('VIEW-{sid}', async () => {{ "
+                             "await expect(page.getByRole('main')).toBeVisible(); }); });\n")
                 return SimpleNamespace(message=SimpleNamespace(content=code), finish_reason='stop')
             with patch.object(llm, '_complete', side_effect=respond):
                 report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}))

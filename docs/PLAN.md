@@ -10,8 +10,9 @@ preserve the small-task baseline.
 On frozen applications, replay the browser tool's rejected double-click
 and a source-defined context-menu operation, including a non-editor control.
 Queue one local Sheet evaluation after the ongoing GitHub generation
-freezes. Pin the reviewed compiler that also corrects the build finish
-and navigation diagnostics. Keep the two revisions' results separate.
+freezes. Use a reviewed candidate with the finish, navigation and
+interrupted-writer changes. Keep this older GitHub result separate
+from the paired scores required for online submission.
 Review whether a literal missing from source code is evidence of missing UI.
 Replay previous finish decisions and check a dynamic message, invalid input,
 a concrete casing error and a missing seed before changing the finish gate.
