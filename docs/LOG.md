@@ -7491,3 +7491,23 @@ visible completion when the user finishes an operation before reloading,
 preserving explicitly immediate reloads. The build hint fired on Sheet
 and stayed absent from GitHub and all six lite tasks. Seven build-context
 tests passed. These frozen-app results do not measure a new agent's score.
+
+### 2026-12-01 - Keep submitted previews bound to the current choices
+
+The contributor in the frozen e64 GitHub app could reach Compare from the
+repository. Holding delivery of the server's actual successful comparison
+then comparing the default branch with itself correctly disabled creation.
+Releasing the older response reset the branch input and re-enabled creation.
+In reverse order an older identical-branch result disabled a valid preview.
+A temporary fix published only the latest comparison and checked its inputs
+before enabling the action. Both orders then preserved the latest choice,
+diff and availability. Switching repositories with identical branch names
+already isolated the views. An unrelated account dialog opened and cancelled
+normally on both builds. No pull request was created.
+
+The build instruction for superseded reads now includes user inputs and a
+downstream action governed by a submitted preview. The earlier search and
+loading guidance still applies. The build-context, widgets, file checks
+and split-generation suites passed (27 tests). Separately, the clean
+0577b47 revision completed all 411 offline tests with Node and Chromium
+enabled in 438 seconds.

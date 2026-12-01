@@ -46,8 +46,9 @@ Honor an explicit selection wherever the workflow previews, submits or executes 
 Refresh a saved result using its specified scope, including any required reference updates after structural edits.
 For copies, carry the specified contents into the destination, translating or retaining references as required.
 Where the copy must evolve independently, destination edits must preserve the source.
-When a new query or selection supersedes a read in the same view, only the current read may update
-results, errors or loading state. Show an empty collection only after a successful read for that scope.
+Keep results, errors and loading state tied to the current query, selection or submitted preview.
+Preserve newer input choices. If a preview governs an action, enable it only for the current valid result.
+Show an empty collection only after a successful read for that scope.
 While refreshing, use still-authorized records for the current user and scope when available.
 Handle validation, loading and failure at the action that triggered them. Validate the whole edit before
 changing data or undo/redo stacks. Commit accepted edits and dependent state atomically, then refresh

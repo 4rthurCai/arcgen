@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Reverse the delivery of two real preview responses. Verify the selected
+inputs, the published result and whether the current operation can proceed
+in both orders, including an unrelated confirmation control.
 Compare native clipboard events with an asynchronous clipboard read
 before reload. Check replacement external contents, rejected changes,
 and a destination outside the spreadsheet domain.
