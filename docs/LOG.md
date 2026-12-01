@@ -7075,3 +7075,27 @@ The common build guidance now calls for whole-edit validation before
 mutating either data or undo/redo stacks. All 15 build-context and split
 generation regressions passed. The paid generations already underway or
 queued use earlier revisions.
+
+### 2026-12-01 - Check the destination content of a required copy
+
+On frozen GitHub 9cebb25, the fork self-test passed after checking the
+overview title and the source label. The public scenario also required
+the source's readable history and files in the destination. Through
+normal search and repository navigation, two distinct source commits
+were visible to the logged-in user and an anonymous visitor. The new
+fork exposed neither commit to either user. Its source link and README
+were correct. The source still showed both commits.
+
+On frozen Sheet 0a300e17, copying a two-row range preserved the literal
+values and translated both relative formula references. Editing the
+source and the copy independently kept the other side's literals intact.
+Editing their common absolute reference updated all four derived values,
+including after reload. This control distinguishes a required independent
+copy from a reference that must continue to point to shared data.
+
+The builder and test writer now distinguish those source-defined semantics
+and check destination content. The GitHub and Sheet values used in the
+probes are absent from the guidance. The preceding clean 64bdcf0 revision
+passed all 400 offline regressions in 376 seconds. Build-context, split
+generation and test-writer coverage checks passed on the edited guidance.
+Neither browser comparison measures adherence by a new generation.

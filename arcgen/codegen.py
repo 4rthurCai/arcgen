@@ -42,6 +42,8 @@ When a transient menu opens a destination, dismiss that menu after navigation su
 Keep permanent navigation and per-record actions in their specified scopes. Give inputs associated labels.
 Distinguish input examples, seed records and interface text. Accept caller-supplied values, including values
 outside the examples. Apply the source's identity and uniqueness rules to real stored records.
+For copies, carry the specified contents into the destination, translating or retaining references as required.
+Where the copy must evolve independently, destination edits must preserve the source.
 When a new query or selection supersedes a read in the same view, only the current read may update
 results, errors or loading state.
 Handle validation, loading and failure at the action that triggered them. Validate the whole edit before

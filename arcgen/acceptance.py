@@ -54,6 +54,8 @@ record => <visible identity field>, expectedValues) for field text. Both check m
 for a specified sequence. Wait for the stated ready or empty state when results load asynchronously.
 When an operation must leave an item or field unchanged, assert its original value in the stated scope
 alongside the changed result. After deletion, verify a surviving record by exact text inside its collection.
+For required copies, derive destination checks from the observed source contents and any specified transformations.
+If independence is required, make the specified edit and check the unaffected object through its own view.
 For scoped results, use existing data or permitted setup to distinguish an included record from an otherwise
 eligible record outside the scope. Check membership or its effect on the total, including after any required refresh.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
