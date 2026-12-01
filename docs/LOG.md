@@ -6894,3 +6894,21 @@ The action index stayed identical on the six Lite requirements and both
 upstream requirements. All 49 writer tests passed in 130 seconds. The
 preceding clean revision passed all 396 tests in 377 seconds. These are
 local harness checks. No paid run or independent score was added.
+
+### 2026-12-01 - Keep superseded reads from replacing current search results
+
+On the frozen 9cebb25 app, two anonymous searches on each of two pages
+were run through their normal UI. Delaying the first genuine HTTP response
+until after the second result appeared left the second query in the input
+while the first result replaced the list. A late failure also cleared
+the newer results. On the page with a loading indicator, either outcome
+from the old request removed the indicator while the new one was pending.
+
+In a disposable copy, each effect invalidated its own callbacks in cleanup.
+The unchanged app passed 4/10 browser controls and the copy passed 10/10,
+including a genuine error from the current request. The copy passed tsc
+and the production build. The stable shared builder instruction now gives
+results, errors and loading state to the current read when a new read
+supersedes it. Independent reads and writes keep their ordinary semantics.
+This exercise measured the product bug and its local fix. Adoption by a
+new model generation and the independent-score impact have not been measured.

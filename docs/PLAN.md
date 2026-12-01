@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+On two frozen search views, reverse two read responses while keeping the
+actual values and query unchanged. Compare stale success, stale rejection
+and loading state while the current request remains pending.
 Replay a saved-content check after navigating away and an active-record
 restore check with a lost selection. Verify that an own-test author can
 set up data through the source-supported clipboard on a separate assignment.

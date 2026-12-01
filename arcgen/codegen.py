@@ -41,6 +41,8 @@ When a transient menu opens a destination, dismiss that menu after navigation su
 Keep permanent navigation and per-record actions in their specified scopes. Give inputs associated labels.
 Distinguish input examples, seed records and interface text. Accept caller-supplied values, including values
 outside the examples. Apply the source's identity and uniqueness rules to real stored records.
+When a new query or selection supersedes a read in the same view, only the current read may update
+results, errors or loading state.
 Handle validation, loading and failure at the action that triggered them. Persist related changes atomically
 and refresh affected views. When an event updates and saves state, pass its owner and new value to the save.
 Exercise different inputs and verify the specified results after navigation, reload and rejection.
