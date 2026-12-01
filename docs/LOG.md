@@ -7534,3 +7534,25 @@ GitHub 45e17a4 began local generation once Sheet released the lock.
 Prepared and queued Sheet 77474c2 on the same generation lock. It includes
 the imported-test, group scheduling, crash reporting, paste and preview
 changes. The two jobs test different revisions. No platform submission.
+
+### 2026-12-01 - Check numeric boundaries through the working control
+
+All nine new independent failures first stopped on a non-visible native
+option. Six selected a validation rule during setup and three selected a
+filter condition. The previous app rendered these as expanded native
+lists. Through the field's ordinary selection both frozen applications
+could combine two filters, clear them, validate bounds, remove a rule
+and restore the edited state after reload. Those nine first failures do
+not measure the later operations.
+
+An additional filter boundary did distinguish the applications after
+selection: c621232 included a blank number when filtering above -1,
+alongside valid zero and two. The source specifies numeric and empty
+conditions, but does not explicitly give this particular threshold/blank
+example. Excluding missing values before the comparison on a temporary
+copy restored the expected two records, including after reload. A neutral
+inventory separately required missing measurements to be excluded and
+missing reservations to count as zero. Across two thresholds the per-field
+interpretation passed four of four checks; applying either conversion
+globally failed one. The build guidance asks for operation-specific
+boundaries. Original controls and the independent grader remain intact.

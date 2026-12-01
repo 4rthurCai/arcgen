@@ -10,6 +10,8 @@ and cost and preserve the BookStack and Keep full-pass baselines.
 Follow local GitHub 45e17a4 and queued Sheet 77474c2. Compare the two
 frozen Sheet applications through their ordinary user controls in the
 features that lost coverage. Check downstream state and persistence.
+Compare missing, invalid, zero and threshold-equal values under the rules
+of each numeric field and operation.
 Keep the same-revision qualification above for any online upload.
 Reverse the delivery of two real preview responses. Verify the selected
 inputs, the published result and whether the current operation can proceed

@@ -40,8 +40,9 @@ state on the actual interactive element. Choose native HTML semantics where the 
 In an ARIA menu, expose its commands as menu items. Preserve explicit source roles on their owning controls.
 When a transient menu opens a destination, dismiss that menu after navigation succeeds.
 Keep permanent navigation and per-record actions in their specified scopes. Give inputs associated labels.
-Distinguish input examples, seed records and interface text. Accept caller-supplied values, including values
-outside the examples. Apply the source's identity and uniqueness rules to real stored records.
+Distinguish input examples, seed records and interface text. Accept caller-supplied values. For numeric
+operations distinguish missing, invalid, zero and threshold-equal inputs using that operation's rules.
+Apply the source's identity and uniqueness rules to real stored records.
 Honor an explicit selection wherever the workflow previews, submits or executes the operation.
 Refresh a saved result using its specified scope, including any required reference updates after structural edits.
 For copies, carry the specified contents into the destination, translating or retaining references as required.
