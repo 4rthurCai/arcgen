@@ -125,6 +125,10 @@ file from an example regardless of current data, assess a narrow source
 review on unrelated document workflows. Preserve intentional template
 defaults. Verify any proposed finding on the frozen application as well as
 a working implementation before adding it to the compiler.
+Replay the archived browser request for a pointer drag between two named
+controls. Check a native drag-and-drop board and both saved editors, including
+duplicate names in another region, a reverse range and adjacent data outside
+the selected rectangle. Keep the action available for any generated app.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

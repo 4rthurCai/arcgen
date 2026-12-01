@@ -28,10 +28,13 @@ treeitem
 LOCATORS = ROLES | {'placeholder', 'label', 'text'}
 SYNTAX = ("one step per line: goto /path | click <role> <name> | fill <label> = <value> | fill <role|placeholder> "
     "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | "
-    "reload | expect-value <field> = <value> | expect-text <role> <name> = <whole visible text, normalized spaces> | "
+    "drag <role> <name> to <role> <name> | reload | expect-value <field> = <value> | "
+    "expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "observe <role|text|label> <name> | expect <role|text|label> <name>. Prefix a locator step with "
     "within <role> [exact name] :: to use its source-defined container, e.g. within banner :: click link Home")
 SCOPE_PREFIX = re.compile(r"""([a-z]+)(?:\s+("[^"]*"|'[^']*'|[^"'\s].*?))?\s+::\s+(.+)""")
+_DRAG_TARGET = '(' + '|'.join(sorted(LOCATORS)) + r')\s+("[^"]+"|[^"]+?)'
+_DRAG = re.compile(_DRAG_TARGET + r'\s+to\s+' + _DRAG_TARGET)
 
 
 def _name(text: str) -> str:
@@ -76,13 +79,19 @@ def parse(steps: str) -> list[dict]:
             op, _, rest = action.strip().partition(' ')
             op = op.lower()
             if role not in ROLES or op not in {'click', 'check', 'expect', 'observe', 'fill', 'select',
-                                               'expect-text', 'expect-value'}:
+                                               'drag', 'expect-text', 'expect-value'}:
                 raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
             scope = {'role': role}
             if name is not None:
                 scope['name'] = name[1:-1] if name.startswith("'") else _name(name)
         if op == 'reload' and not rest:
             parsed.append({'line': line, 'op': op})
+        elif op == 'drag':
+            pair = _DRAG.fullmatch(rest.strip())
+            if not pair:
+                raise ValueError(f"Cannot read drag endpoints in {line!r}; {SYNTAX}")
+            parsed.append({'line': line, 'op': op, 'by': pair[1], 'name': _name(pair[2]),
+                           'destination': {'by': pair[3], 'name': _name(pair[4])}})
         elif op in {'expect-text', 'expect-value'}:
             # A quoted field name can itself include the delimiter. Keep the whole expected value.
             by, name, value = _comparison(rest, 'label' if op == 'expect-value' else 'text')

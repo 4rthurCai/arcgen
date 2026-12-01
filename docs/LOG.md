@@ -6150,3 +6150,20 @@ application produced one finding, the control and seven other applications
 produced zero. The full offline suite passed 377 tests in 504 seconds. A
 separate scaffold build and regression after narrowing parent detection to
 plain INSERT INTO passed in 29 seconds. This round used no model calls.
+
+### 2026-12-01 - Let the builder exercise a real pointer drag
+
+The saved Sheet generation asked its browser to drag between two named
+cells. The parser rejected that action and the builder later used keyboard
+selection. The browser now accepts two exact locator endpoints and performs
+a Playwright drag. An optional named container applies to both endpoints.
+An ambiguous target fails in strict mode.
+
+On two independently generated editors both forward and reverse drags
+selected the same four cells. An adjacent cell containing independently
+entered text stayed outside the selection and retained its contents.
+A separate parcel board exercised native HTML drag-and-drop with a second
+identically named destination in another region. The scoped drop delivered
+the real drag payload to its owner, the other destination retained its
+contents and the unscoped drop failed. All four browser-value regressions
+passed in 22 seconds. These checks used the archived apps and no model calls.

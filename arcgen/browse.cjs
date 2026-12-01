@@ -69,6 +69,7 @@ async function act(page, step) {
     return expect(visible).toHaveText(step.value, {useInnerText:true, timeout:STEP_MS});
   }
   if (step.op === 'click') return target.click();
+  if (step.op === 'drag') return target.dragTo(locate(page, {...step.destination, scope:step.scope}));
   if (step.op === 'fill') return target.fill(step.value);
   if (step.op === 'select') return chooseOptionByLabel(target, step.value);
   if (step.op === 'check') return target.check();

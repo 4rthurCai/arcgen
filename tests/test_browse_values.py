@@ -9,6 +9,15 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseValueTest(unittest.TestCase):
+    def test_drag_locates_each_endpoint_in_the_requested_region(self):
+        step, = browse.parse('within region Dispatch :: drag button "Ready to move" to list "To ship"')
+        self.assertEqual((step['by'], step['name']), ('button', 'Ready to move'))
+        self.assertEqual(step['destination'], {'by':'list', 'name':'To ship'})
+        self.assertEqual(step['scope'], {'role':'region', 'name':'Dispatch'})
+        for invalid in ('drag button X', 'drag button X to CSS .target', 'drag button "Bad to list Y'):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                browse.parse(invalid)
+
     def test_large_page_retains_controls_after_a_collection_and_the_complete_middle(self):
         with TemporaryDirectory() as directory:
             tree = Tree('R', {'R':Requirement('R', 'Inventory', '', None)})
@@ -79,7 +88,13 @@ http.createServer((req,res) => {
     <table aria-label="Other"><tr><td role="gridcell" aria-label="On hand">2</td></tr></table><table aria-label="Parcels">
     <tr><td role="gridcell" aria-label="On hand"></td></tr></table>
     <div onkeydown="if(event.key==='Enter'){event.preventDefault();this.lastElementChild.focus()}">
-      <button role="option" aria-expanded="true">Pickup</button><input aria-label="Dock"></div>
+    <button role="option" aria-expanded="true">Pickup</button><input aria-label="Dock"></div>
+    <section aria-label="Dispatch"><button draggable="true"
+      ondragstart="event.dataTransfer.setData('text/plain',this.textContent)">Parcel</button>
+      <ul aria-label="Outbound" ondragover="event.preventDefault()"
+      ondrop="event.preventDefault();this.textContent=event.dataTransfer.getData('text/plain')"></ul></section>
+    <section aria-label="Returns"><ul aria-label="Outbound">Unchanged</ul></section>
+    <style>ul {min-height:30px;min-width:50px}</style>
     <script>const input = document.querySelector('input'), cell = document.querySelector('[aria-label=Parcels] td');
     input.value = cell.textContent = localStorage.quantity || '0';
     input.oninput = () => { localStorage.quantity = cell.textContent = input.value; };
@@ -102,6 +117,13 @@ http.createServer((req,res) => {
             self.assertIn('Key at step 3: button[role=option][expanded=true] -> focus input, default action canceled', key_report)
             self.assertIn('Key at step 4: input -> focus button[role=option][expanded=true], default action allowed', key_report)
             self.assertNotIn('Key at step', browse.run(out, tree, browse.parse(keys + '\nexpect option Pickup')))
+            move = 'goto /\nwithin region Dispatch :: drag button Parcel to list Outbound'
+            moved = browse.run(out, tree, browse.parse(move +
+                '\nwithin region Dispatch :: expect-text list Outbound = Parcel' +
+                '\nwithin region Returns :: expect-text list Outbound = Unchanged'))
+            self.assertIn('ok   within region Returns :: expect-text list Outbound = Unchanged', moved)
+            ambiguous = browse.run(out, tree, browse.parse('goto /\ndrag button Parcel to list Outbound'))
+            self.assertIn('strict mode violation', ambiguous)
             boundary = browse.run(out, Tree('R', {'R':Requirement('R', '', '', None)}),
                 browse.parse('goto /\nclick link Other workspace\nreload\nexpect text Unrelated workspace'))
             self.assertIn('leaves the generated application', boundary)
