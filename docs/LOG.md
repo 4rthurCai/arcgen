@@ -6017,3 +6017,58 @@ installed Chromium harness. A second audit independently repeated the 13
 checks. Seven archived editor workflows produced byte-identical lists of
 observed comparisons and first failures with and without the restriction.
 This round changed the diagnostic browser only and used no model tokens.
+
+### 2026-12-01 - Compare generated GitHub checkpoints with upstream tests
+
+Reconstructed the saved app before repair and after its first full suite
+from the build trace. Reapplying every reversed write and edit reproduced
+the archived deployed files. All 100 self-test verdicts matched their
+original reports at both reconstructed checkpoints. The original build
+scored 17/100 on its self-suite and 23/100 independently. The first repair
+scored 70/100 internally and 43/100 upstream (40/100 on repeat). The
+final app scored 81/100 internally and 36/100 upstream on both runs.
+
+One isolated continuation received only the source requirements, saved
+screenshot descriptions, app and original self-suite. It spent an estimated
+0.492 CNY in 19 calls and 2,662s, including 1,544,013 input tokens
+(1,391,744 cached) and 16,460 output tokens. Own passes rose from 81 to
+83. One independent replay after freezing the app passed 46/100, with ten
+gains and no losses against the 36-pass baseline. The final request crossed
+the experimental 0.45 CNY estimate. Three files changed together, so this
+experiment cannot assign individual gains to those edits.
+
+In a separate disposable control, sharing an already loaded collection
+between mounted views removed a duplicate GET and a 185ms blank interval.
+The control passed two browser journeys for identity isolation and mutation
+refresh. It gained two independent cases (36 to 38/100). On an unrelated
+dispatch workspace, a single-response author with an added sharing
+instruction still made the duplicate GET and showed the same blank state
+as the ordinary author (158 and 162ms respectively). Both passed the
+switch, update, reload and fresh-session checks after applying the same
+compatibility adapter to the fixture. The generated page code was
+unchanged. The two authors used 2,267 and 1,650 output tokens respectively.
+Neither the prompt change nor the experimental budget entered the compiler.
+
+### 2026-12-01 - Show the source role at a conflicting self-test click
+
+A saved repair replaced a listbox's options with buttons to satisfy an
+authored click. On the earlier app, Chromium saw one option and zero
+buttons with that name. The final app offered one button and zero options.
+A separate downstream defect kept the overview on the default data even
+after the selected record changed. Its dedicated detail view did update.
+
+Repair now receives a note only when the failed exact page click, original
+scenario and step, explicit role and name, and observed accessibility
+snapshot identify a discrepancy. If both roles are visible, the evidence
+is inconclusive. The note accompanies the individual case and the existing
+repair digest. It adds no model calls and leaves assertions and pass counts
+intact. A trial static locator rewrite broke a valid, unrelated color picker
+whose same-name button opened the actual option. That rewrite was dropped.
+
+Replayed the unchanged authored test on both frozen checkpoints. The earlier
+one reported the concrete role discrepancy. On the later one the original
+click succeeded, and the independent display error remained visible. Across
+eleven saved GitHub and Sheet full self-suite reports (100 scenarios each),
+only the expected checkpoint acquired a note. It appeared in the model's
+3,462-character repair digest. All 377 offline regressions passed with
+Chromium and Node enabled in 566s. Platform score impact remains unmeasured.

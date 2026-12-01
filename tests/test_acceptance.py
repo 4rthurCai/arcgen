@@ -19,6 +19,27 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_failed_click_compares_source_role_with_the_observed_page(self):
+        step = {'id': 'K', 'When': 'The operator opens the selector and clicks the exact "Ochre" option.'}
+        def sources(**extra):
+            return contract.clicked_roles([{'id': 'PICK', 'steps': [{**step, **extra}]}])
+        point = {'operation':'Click', 'group':'K', 'target':"getByRole('button', {name: 'Ochre', exact: true})"}
+        row = {'aria':'- listbox "Palette":\n  - option "Ochre" [selected]', 'failed_operation':point}
+        def note(scenario='PICK paint', **fields):
+            return acceptance.observed_click_role(sources(), scenario, {**row, **fields})
+        self.assertIn('The self-test tried button', note())
+        self.assertIn('option "Ochre"', note(failed_operation={**point, 'group':'K When: choose a shade'}))
+        self.assertIsNone(note('OTHER paint'))
+        self.assertIsNone(note(aria=row['aria']+'\n- button "Ochre"'))
+        self.assertIsNone(note(aria='- option "Ochre yellow"'))
+        for fields in ({'operation':'toBeVisible'}, {'group':'K Given'}, {'group':'Other'},
+                {'target':point['target'].replace('true', 'false')}, {'target':'container.'+point['target']}):
+            self.assertIsNone(note(failed_operation={**point, **fields}))
+        self.assertFalse(sources(Given='The toolbar has a button named "Ochre".'))
+        for when in ('Select "Ochre".', 'Never click the "Ochre" button.', 'You may click the "Ochre" button.',
+                'Click the "Ochre" button or the "Ochre" option.', 'Click the "Ochre" option (role=button).'):
+            self.assertFalse(sources(When=when))
+
     def test_failed_browser_install_does_not_spend_model_calls(self):
         failed = Future()
         failed.set_result({'ok': False})

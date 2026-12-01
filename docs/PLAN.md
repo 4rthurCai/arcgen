@@ -69,6 +69,47 @@ Verify the browser diagnostic on two unrelated local origins. Preserve app
 navigation, redirects, field comparisons and same-origin API requests.
 Keep observations and navigation scoped to the fresh deployment, including
 when a link or redirect would lead away from the application.
+The old GitHub repair reached its cost limit immediately after improving
+its self-suite. Test one bounded continuation on an isolated copy of that
+finished app, using only its requirements, saved screenshot descriptions and
+its own tests. Use a 0.45 CNY estimated repair allowance, one local model
+session and the normal best-version restore. Compare the independent public
+score before and after in a separate evaluator after the application is
+frozen. Record the run cost and regressions before considering a change
+to the general repair budget.
+In parallel on frozen apps, check whether a menu and its destination reload
+the same collection after it was already visible to this user. Compare a
+normal browser journey with a disposable control sharing the mounted
+collection. Verify requests, first visible content, and isolation across
+identity changes before proposing a general frontend change.
+If the control eliminates a duplicate request and improves the frozen
+independent score, use two sequential, single-response local authors on the
+same unrelated workspace. Compare the ordinary build guidance with a short
+instruction about shared collection ownership. Both start with the same
+backend and frontend contract. Measure the resulting UI before and after
+navigation, a selection change, a server mutation and a full reload. Do not
+overlap these authors with the bounded continuation.
+Reconstruct the old GitHub build and first repair checkpoint from the
+recorded writes where exact preimages are available. Verify the edits in
+both directions against the frozen deployed files. Compare the same
+independent evaluation on these checkpoints to determine how much of the
+historical self-test gain carried over before changing any budget.
+The user authorized local upstream evaluations as the primary iteration
+loop. Start one fresh GitHub generation from the pinned upstream
+requirements on the latest committed compiler. Keep the evaluator outside
+the generation sandbox. Freeze the application before scoring. Keep the
+source, generation log and external diagnostic report for scoped replays.
+Run only one local paid model job at a time. Continue monitoring the two
+platform jobs without spending another slot for this comparison.
+Replay an archived GitHub repair where a generated test clicked the same
+caption under a different role from the source. Compare the reported
+operation and actual accessibility tree on the original and repaired
+checkpoints. Prefer a diagnostic if a valid same-name trigger and picker
+could make a static rewrite ambiguous. Record checker and witness results.
+While the new GitHub compiler runs, grade the already frozen local Sheet
+application under Linux using the pinned upstream runner, a fresh database
+and its unchanged tests. Compare with the other archived Sheet build and
+check whether consecutive edits survive a delayed save and reload in both.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

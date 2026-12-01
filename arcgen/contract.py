@@ -123,12 +123,14 @@ def quoted_controls(text, pattern=_NAMING):
             end = item.end()
 
 
-def quoted_before_role(text):
+def quoted_before_role(text, *, clicked=False):
     """Read a quoted label modifying a singular control, e.g. the "Tools" link."""
     for match in _QUOTED_NOUN.finditer(text):
         before = re.split(r'[.;!?\n]|\bbut\b', text[:match.start()], flags=re.I)[-1]
         # A negated precondition can still require a visible control in its consequent.
         before = re.sub(r'^\s*(?:when|if|unless|while)\b[^,]*,', '', before, flags=re.I)
+        if clicked and not re.search(r'\bclicks?\s+$', before, re.I):
+            continue
         after = text[match.end():]
         if (_NEGATIVE.search(before) or re.search(r'\bor\s*$', before, re.I)
                 or re.search(r'\b(?:omit|exclude|hide|remove)s?\s*$', before, re.I)):
@@ -136,6 +138,27 @@ def quoted_before_role(text):
         if _NEGATIVE_AFTER.match(after):
             continue
         yield next(name for name in match.groups()[:3] if name is not None), match[4].lower().replace(' ', '')
+
+
+def clicked_roles(scenarios):
+    """A click on an explicitly named control in one source step."""
+    result = {}
+    for scenario in scenarios:
+        for raw in scenario.get('steps') or []:
+            step = {key.lower(): str(value).split('Seed prerequisites')[0] for key, value in raw.items()}
+            when = step.get('when', '')
+            if not step.get('id') or 'click' not in when.lower() or re.search(
+                    r'\b(?:if|unless|while|either|or|can|could|may|might|optional(?:ly)?)\b|\brole\s*=', when, re.I):
+                continue
+            clauses = [step.get(kind, '') for kind in ('given', 'when', 'then')]
+            pairs = {pair for clause in clauses for pair in quoted_before_role(clause)}
+            pairs.update(pair for clause in clauses for pair in quoted_controls(clause))
+            pairs.update((name, role.lower()) for clause in clauses for name, role in PAIR.findall(clause))
+            roles = {name: role for name, role in quoted_before_role(when, clicked=True)
+                     if sum(n == name for n, _ in pairs) == 1}
+            if roles:
+                result.setdefault(scenario['id'], {})[step['id']] = roles
+    return result
 
 
 def named_tables(text):

@@ -11,7 +11,7 @@ from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
 
-from arcgen import acceptance_drafts, checks, clock, config, contract, entry, llm, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import acceptance_drafts, checks, clock, config, contract, entry, llm, locators, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -144,6 +144,25 @@ def error_key(message):
 def operation(test):
     point = test.get('failed_operation', {})
     return ' '.join(value for value in (point.get('operation'), point.get('target')) if value)
+
+
+def observed_click_role(sources, title, row):
+    """Report the source/UI agreement when a self-test click tried a different role."""
+    point = row.get('failed_operation') or {}
+    if point.get('operation', '').lower() != 'click':
+        return None
+    group = re.fullmatch(r'(\S+)(?:\s+When\b[\s\S]*)?', point.get('group', ''), re.I)
+    call = locators.CALL.fullmatch(point.get('target', ''))
+    if not group or not call or not call[3] or not re.search(r',\s*exact\s*:\s*true\s*}', call[0]):
+        return None
+    role = sources.get(title.partition(' ')[0], {}).get(group[1], {}).get(call[4])
+    if not role or role == call[2]:
+        return None
+    name = json.dumps(call[4], ensure_ascii=False)
+    observed = set(re.findall(r'^ *- ([a-z]+) ' + re.escape(name) + r'(?= |:|$)', row.get('aria', ''), re.M))
+    if role in observed and call[2] not in observed:
+        return (f'{group[1]} specifies clicking the {role} {name}. The page shows that role and name. '
+                f'The self-test tried {call[2]}. Verify the intended control and its effect before editing it.')
 
 
 UNIT_SCENARIOS = 8
@@ -837,6 +856,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
             return {'passed': 0, 'tests': {}, 'build_error': text}
     stated = clock.extract(tree)
     catalog = source_copy.catalog(tree)
+    clicks = contract.clicked_roles(s for node in tree.nodes.values() for s in node.scenarios)
     areas = sorted({(p['role'], p['name']) for p in catalog.values() if p.get('role') in source_copy.CONTAINERS})
     binding_file = output / '.arcgen/harness/source-bindings.json'
     binding_file.write_text(json.dumps({'scopes': source_copy.browser_bindings(catalog), 'areas': areas,
@@ -855,7 +875,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
                 # Playwright file filters are regexes. Constrain the location and title independently.
                 select = [r'(^|/)' + re.escape(file) + '$:' + str(line), '--grep', re.escape(title)]
                 label = f'{serial}-{index}'
-                result = _report(output, label, select, server, env, deadline)
+                result = _report(output, label, select, server, env, deadline, clicks)
                 if not result.get('runner_error') and list(result['tests']) != [title]:
                     result['runner_error'] = f'Replay expected exactly {title!r}, found {list(result["tests"])}'
                 runs.append(result)
@@ -863,7 +883,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
                 if result.get('runner_error') or not result['passed']:
                     break
             return {'runs': runs}
-        result = _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline)
+        result = _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline, clicks)
         if not grep and not result.get('runner_error'):
             result.update(entry.probe(output, server.url, tree, min(12, deadline - time.monotonic())))
         return result
@@ -875,7 +895,7 @@ def replay(output, tree, serial, order, rebuild, timeout):
         return _execute(output, tree, f'replay-{serial}', None, rebuild, time.monotonic() + timeout, order)
 
 
-def _report(output, serial, extra, server, env, deadline):
+def _report(output, serial, extra, server, env, deadline, clicks=None):
     target = output / '.arcgen' / f'acceptance-{serial}.json'
     started = time.monotonic()
     code, text = command(output, extra, target, env, max(1, deadline - started))
@@ -903,6 +923,8 @@ def _report(output, serial, extra, server, env, deadline):
             for attachment in last.get('attachments', []):
                 if attachment['name'] in ('failure-evidence', 'failure-point'):
                     entry.update(json.loads(base64.b64decode(attachment['body'])))
+            if clicks and (note := observed_click_role(clicks, spec['title'], entry)):
+                entry.setdefault('path_notes', []).insert(0, note)
             key = groups.setdefault((error_key(message), operation(entry)), str(len(groups) + 1))
             errors.setdefault(key, message)
             entry.update(error=key, steps=last.get('steps', []))
