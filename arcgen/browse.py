@@ -32,6 +32,7 @@ SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <na
     "expect-aria-selected <role> <name> = true|false | expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "expect-selected-label combobox <name> = <displayed option label> | "
     "hold-get /exact/path?query | wait-get | release-get [HTTP error status] to inspect a pending app read | "
+    "hold-write METHOD [exact /path?query] | wait-write | release-write to delay delivery of one real save response | "
     "expect-contains <role|text> <case-sensitive fragment> when the source specifies partial text or a partial name | "
     "observe/expect/expect-hidden <role|text|label> <name>. Prefix a locator step with "
     "within <role> [exact name] :: to use its source-defined container, e.g. within banner :: click link Home")
@@ -96,18 +97,29 @@ def parse(steps: str) -> list[dict]:
             parsed.append({'line': line, 'op': op})
         elif op == 'hold-get' and re.fullmatch(r'/(?!/)[^\s\\#]*', rest):
             if holding:
-                raise ValueError('Release the previous GET before holding another.')
-            holding = True
+                raise ValueError('Release the previous request before holding another.')
+            holding = 'get'
             parsed.append({'line': line, 'op': op, 'path': rest})
         elif op == 'wait-get' and not rest:
-            if not holding:
+            if holding != 'get':
                 raise ValueError('wait-get needs an active hold-get.')
             parsed.append({'line': line, 'op': op})
         elif op == 'release-get' and (not rest or re.fullmatch(r'[45][0-9]{2}', rest)):
-            if not holding:
+            if holding != 'get':
                 raise ValueError('release-get needs an active hold-get.')
             holding = False
             parsed.append({'line': line, 'op': op, 'status': int(rest) if rest else None})
+        elif op == 'hold-write' and (target := re.fullmatch(r'(POST|PUT|PATCH|DELETE)(?: (/(?!/)[^\s\\#]*))?', rest)):
+            if holding:
+                raise ValueError('Release the previous request before holding another.')
+            holding = 'write'
+            parsed.append({'line': line, 'op': op, 'method': target[1], 'path': target[2]})
+        elif op in {'wait-write', 'release-write'} and not rest:
+            if holding != 'write':
+                raise ValueError(f'{op} needs an active hold-write.')
+            if op == 'release-write':
+                holding = False
+            parsed.append({'line': line, 'op': op})
         elif op == 'drag':
             pair = _DRAG.fullmatch(rest.strip())
             if not pair:
@@ -159,7 +171,7 @@ def parse(steps: str) -> list[dict]:
         if scope:
             parsed[-1]['scope'] = scope
     if holding:
-        raise ValueError('Finish the held read with release-get and check the resulting view.')
+        raise ValueError(f'Finish with release-{holding} and check the resulting view.')
     return parsed
 
 
@@ -176,7 +188,7 @@ def run(output: Path, tree, steps: list[dict], save_snapshot=None) -> str:
     code, text = checks.build(output, timeout=300)
     if code:
         return "npm run build failed, so there is nothing to browse:\n" + text[-2500:]
-    for name in ("browse.cjs", "acceptance_fixture.cjs", "scenario_fixture.cjs"):
+    for name in ("browse.cjs", "browse_write.cjs", "acceptance_fixture.cjs", "scenario_fixture.cjs"):
         shutil.copyfile(Path(__file__).with_name(name), harness / name)
     incoming, outgoing = harness / "browse-input.json", harness / "browse-result.json"
     stated = clock.extract(tree)

@@ -10,6 +10,16 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseValueTest(unittest.TestCase):
+    def test_held_write_requires_one_local_response(self):
+        for command, path in [('hold-write POST', None), ('hold-write PATCH /notes/2?q=x', '/notes/2?q=x')]:
+            steps = browse.parse(command + '\nwait-write\nrelease-write')
+            self.assertEqual(steps[0]['path'], path)
+        for bad in ('hold-write GET', 'hold-write POST //external', 'hold-write DELETE /x#fragment',
+                    'hold-write PUT /x\nrelease-get', 'hold-get /x\nrelease-write',
+                    'hold-write POST\nhold-write PATCH', 'wait-write', 'release-write 500'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                browse.parse(bad)
+
     def test_held_get_requires_a_local_path_and_a_complete_sequence(self):
         steps = browse.parse('hold-get /api/items?q=1\nwait-get\nrelease-get 503')
         self.assertEqual((steps[0]['path'], steps[-1]['status']), ('/api/items?q=1', 503))
@@ -166,6 +176,31 @@ class BrowseValueTest(unittest.TestCase):
         server = out / 'backend/dist/server.js'
         server.parent.mkdir(parents=True)
         return server
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
+    def test_real_write_can_finish_before_its_editor_receives_the_response(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            server = self.prepare_server(out)
+            server.write_text("""let count = 0;
+require('node:http').createServer((req,res) => {
+  if (req.url === '/api/health') return res.end('ok');
+  if (req.url === '/save' && req.method === 'POST') return res.end('Saved ' + ++count);
+  if (req.url === '/count') return res.end(String(count));
+  res.setHeader('Content-Type','text/html');
+  res.end(`<button onclick="fetch('/save',{method:'POST'}).then(r=>r.text()).then(v=>reply.textContent=v)">Save</button>
+    <button onclick="fetch('/count').then(r=>r.text()).then(v=>seen.textContent=v)">Next</button>
+    <output id="seen" aria-label="Store"></output><output id="reply" aria-label="Response">Pending</output>`);
+}).listen(process.env.PORT, '127.0.0.1', function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});""")
+            tree = Tree('R', {'R':Requirement('R', 'Receipts', '', None)})
+            journey = ('goto /\nhold-write POST /save\nclick button Save\nwait-write\nclick button Next\n'
+                       'expect-text status Store = 1\nexpect-text status Response = Pending\nrelease-write\n'
+                       'expect-text status Response = Saved 1\nclick button Next\nexpect-text status Store = 1')
+            result = browse.run(out, tree, browse.parse(journey))
+            self.assertEqual(result.count('ok   expect-text status Store = 1'), 2, result)
+            self.assertIn('ok   expect-text status Response = Saved 1', result)
 
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
     def test_held_reads_forward_or_receive_the_requested_error(self):

@@ -7795,3 +7795,41 @@ Shared implementation guidance asks persistent choice controls to expose
 state according to their actual widget. The 25 build-context, split-generation
 and free-mode regressions passed. The independent local score for this frozen
 application is still 42/100.
+
+### 2026-12-01 - Delay delivery of a real save and verify its owner
+
+In frozen 77474c2 a save in the first editor completed on the server.
+Before its response arrived, the user opened another editor and entered
+a draft. Delivery selected the original record but kept the second draft
+on screen. Reload showed the second record's saved value and the original
+record contained its one intended write. A neutral delivery-note editor
+reproduced the same mismatch. Checking the originating owner before
+publishing the response kept the second record and its draft together.
+Neither arm duplicated the write. These controls cover different owners.
+
+Browse can now hold one same-origin fetch or XHR write response by method
+and optional exact path. Chromium pauses at the response stage. Waiting
+establishes that the application server has replied. Release continues
+that response with its original status, headers and body. A separate
+read verified that the write was already committed while its editor
+still displayed Pending, and read the same count of one after release.
+The shared build guidance keeps late save replies with their record.
+All 15 browser-value and archived entry checks passed together. An earlier
+isolated GET-control run failed to start its temporary application and
+passed on the rerun. In the preceding clean c142709 full suite, one of
+414 cases had an unavailable browser entry probe. It passed separately
+on that same checkout.
+
+Sheet 77474c2 built and passed smoke in the local run. The authored suite
+improved from 79 to 90 of 100. The frozen independent Linux result was
+59/100 in 417.2 seconds, with exactly the same 59 outcomes as c621232.
+Of 41 failures, 22 resolved a native option that Chromium could not click
+and ten matched options in multiple fields. The remaining nine had other
+first failures. These figures do not establish downstream behavior.
+On the frozen 77474c2 app, awaiting the actual download stream also
+allowed all four original content checks to pass, versus zero before.
+
+Generation took 2,840.2 seconds. The provider reported 23,667,708 input
+tokens including 23,196,288 cached, and 375,002 output tokens. Estimated
+cost was 3.806 CNY before repair and 1.065 CNY in repair. GitHub e41785f
+started its local generation when Sheet released the shared lock.

@@ -187,7 +187,7 @@ async function run() {
   const refusal = http.createServer((req, res) => { res.writeHead(403); res.end(); });
   refusal.on('connect', (req, socket) => socket.destroy());
   await new Promise((ready, reject) => refusal.once('error', reject).listen(0, '127.0.0.1', ready));
-  let browser, reads;
+  let browser, reads, write;
   const results = [], errors = [];
   try {
     browser = await chromium.launch({headless:true, args:[
@@ -215,8 +215,19 @@ async function run() {
       stepNumber++;
       try {
         if (leftApp || (step.op === 'goto' && !belongsToApp(step.value))) throw new Error(boundary);
-        const value = ['hold-get', 'wait-get', 'release-get'].includes(step.op)
-          ? await reads.step(step) : await act(page, step);
+        let value;
+        if (step.op === 'hold-write') {
+          write = await require('./browse_write.cjs').holdWrite(page, origin, step, STEP_MS);
+        } else if (step.op === 'wait-write') {
+          await write.wait();
+        } else if (step.op === 'release-write') {
+          await write.release();
+          write = undefined;
+        } else if (['hold-get', 'wait-get', 'release-get'].includes(step.op)) {
+          await reads.step(step);
+        } else {
+          value = await act(page, step);
+        }
         if (leftApp) throw new Error(boundary);
         if (step.op === 'press' && value) {
           keyEvents.push({step:stepNumber, ...value});

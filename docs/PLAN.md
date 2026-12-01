@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Exercise a real save that completes on the server while its user switches
+records. Check the active record, its draft and both persisted values.
 Reach issue and change records through the public navigation path and
 check downstream operations, including the state of reopened selectors.
 Compare persistent choices with one-time commands in a neutral form.

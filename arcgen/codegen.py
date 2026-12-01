@@ -59,7 +59,8 @@ Show an empty collection only after a successful read for that scope.
 While refreshing, use still-authorized records for the current user and scope when available.
 Handle validation, loading and failure at the action that triggered them. Validate the whole edit before
 changing data or undo/redo stacks. Commit accepted edits and dependent state atomically, then refresh
-affected views. Pass the event's owner and new value to its save.
+affected views. Save the event's owner and value. Apply a late reply to that record;
+preserve the active record and its draft if the user switched meanwhile.
 Exercise different inputs and verify the specified results after navigation, reload and rejection.
 Implement any required shared application state and its endpoints from the supplied requirements.
 Keep the code complete and use the installed dependencies."""
