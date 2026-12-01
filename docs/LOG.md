@@ -7511,3 +7511,26 @@ loading guidance still applies. The build-context, widgets, file checks
 and split-generation suites passed (27 tests). Separately, the clean
 0577b47 revision completed all 411 offline tests with Node and Chromium
 enabled in 438 seconds.
+
+### 2026-12-01 - Score Sheet c621232 and queue the reviewed candidate
+
+The frozen c621232 Sheet app built and passed smoke. Local Linux scored
+59/100 in 413.7 seconds. Generation took 2,687.5 seconds. Reported usage
+was 21,191,014 input tokens (20,679,808 cached) and 347,275 output tokens
+over 220 successful calls. The agent's pre-repair and repair estimates
+sum to 4.63 CNY. No billed total was available. Its final self-report
+listed 85 scenarios, with 72 passes, ten executed failures and three
+skips. Incomplete suites caused the initial application to be restored.
+
+Against 196c on the same independent grader, all 59 passes were retained
+from the earlier 68: nine losses, zero gains. Three losses concerned
+filters, two validation, and one each sheet switching, external paste,
+range transfer and undo/redo. Of the 72 self-passes, 42 passed independently
+and 30 failed. Eleven of 15 unlisted cases passed independently. Neither
+newly listed self-tests nor corrected skip accounting predict a score gain.
+Native field selection and the downstream operation need separate checks.
+
+GitHub 45e17a4 began local generation once Sheet released the lock.
+Prepared and queued Sheet 77474c2 on the same generation lock. It includes
+the imported-test, group scheduling, crash reporting, paste and preview
+changes. The two jobs test different revisions. No platform submission.

@@ -7,6 +7,10 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Follow local GitHub 45e17a4 and queued Sheet 77474c2. Compare the two
+frozen Sheet applications through their ordinary user controls in the
+features that lost coverage. Check downstream state and persistence.
+Keep the same-revision qualification above for any online upload.
 Reverse the delivery of two real preview responses. Verify the selected
 inputs, the published result and whether the current operation can proceed
 in both orders, including an unrelated confirmation control.
