@@ -13,11 +13,7 @@ Write only the files assigned to you. Other engineers write the other modules at
 Compiler-owned code (already exists; import it, never rewrite it)
 backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js"):
 - src/lib/util.ts: hashPassword(pw), verifyPassword(pw, stored), newToken(), nowIso(), cookies(request)
-- src/lib/types.ts: one <Table>Row interface per spec table (e.g. users -> UsersRow) and User
-- src/lib/session.ts (only when spec.auth): currentUser(db, request): User | null;
-  verifyCredentials(db, login, password, fields?: string[]): User | null; createSession(db, response, userId);
-  destroySession(db, request, response); requireUser(db) middleware (sets response.locals.user).
-  Built in: GET /api/session -> {"user": User | null}; POST /api/logout.
+- src/lib/types.ts: one <Table>Row interface per spec table; User is available when spec.auth is set
 - src/routes/<module>.ts: `export function register(app: Express, db: Database.Database): void` that adds the
   module's endpoints. Imports: `import type { Express } from "express"; import type Database from "better-sqlite3";`
   Use db.prepare(sql).get/all/run with ? parameters; exact spec column names; the schema and seed rows exist
@@ -28,7 +24,6 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
   that shows data another module changes (a header count) to refetch it, instead of polling.
 - src/lib/router.tsx: Link({to, ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams();
   useSearchParams() returns URLSearchParams itself (not a [params, setParams] tuple); useLocation()
-- src/lib/session.tsx (only when spec.auth): useSession() -> {user, status: "loading" | "ready", refresh(), setUser(user), logout()}
 - Dates: server and browser Date already follow the requirement clock (src/lib/clock.ts). Use new Date()
   and Date.now() normally; never hardcode today's date or read the time any other way.
 - src/lib/types.ts: the same Row types (without the password column) and User
@@ -49,6 +44,7 @@ outside the examples. Apply the source's identity and uniqueness rules to real s
 Handle validation, loading and failure at the action that triggered them. Persist related changes atomically
 and refresh affected views. When an event updates and saves state, pass its owner and new value to the save.
 Exercise different inputs and verify the specified results after navigation, reload and rejection.
+Implement any required shared application state and its endpoints from the supplied requirements.
 Keep the code complete and use the installed dependencies."""
 CONVENTIONS += FREE_RULES + """
 
@@ -63,10 +59,8 @@ when a successful mutation affects another view. Mount shared navigation once in
 FREE_COMPILER = """Compiler-owned code (already exists; import it, never rewrite it)
 backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js"):
 - src/lib/util.ts: hashPassword(pw), verifyPassword(pw, stored), newToken(), nowIso(), cookies(request)
-- src/lib/session.ts: createSession(db, response, userId), sessionUserId(db, request): number | null,
-  destroySession(db, request, response). An HttpOnly "sid" cookie; the lib keeps its own sessions table.
 - src/db opens DATABASE_URL, runs src/db/tables/schema.sql at every start (use CREATE TABLE IF NOT EXISTS), then
-  inserts src/db/tables/seed.json: [{"table": "users", "rows": [{...}], "hash": ["password_hash"]}] with INSERT OR
+  inserts src/db/tables/seed.json: [{"table": "<table>", "rows": [{...}], "hash": []}] with INSERT OR
   IGNORE in list order (referenced tables first); the columns listed in "hash" are stored with hashPassword.
 - src/app.ts serves /api/health and the built frontend and calls registerRoutes(app, db) from src/api/register.ts.
 frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension):
@@ -78,8 +72,6 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
   URLSearchParams itself (not a [params, setParams] tuple); useLocation()
   Pages reset local state when path parameters change. For a multi-step route such as /items/:id/:step,
   set stateParams: ["id"] on the route to keep the item's draft across steps. Query changes preserve state.
-- src/lib/session.tsx: SessionProvider and useSession() -> {user, status: "loading" | "ready", refresh(), setUser(user),
-  logout()}. It calls GET /api/session, which your backend answers with {"user": User | null}, and POST /api/logout.
 - Dates: server and browser Date already follow the requirement clock (src/lib/clock.ts). Use new Date()
   and Date.now() normally; never hardcode today's date or read the time any other way.
 - src/main.tsx renders App from src/App.tsx.
@@ -87,7 +79,7 @@ Your files (starters exist; replace them): backend/src/db/tables/schema.sql and 
 record), backend/src/api/register.ts (imports and calls each route module), backend/src/routes/<feature>.ts
 (`export function register(app: Express, db: Database.Database): void`, with `import type { Express } from "express";
 import type Database from "better-sqlite3";`), frontend/src/App.tsx (one route per page, all inside
-components/Layout.tsx and SessionProvider), frontend/src/components/**, frontend/src/pages/** and style.css.
+components/Layout.tsx), frontend/src/components/**, frontend/src/pages/** and style.css.
 Use db.prepare(sql).get/all/run with ? parameters. Validate input and answer {"error": message} with
 400/401/403/404/409. Never return passwords. Pages render only their main content; the shell (header,
 navigation, footer) belongs to Layout."""

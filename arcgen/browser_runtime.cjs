@@ -57,7 +57,7 @@ async function run() {
   const add = (owner, message) => { if (owner) (problems[owner] ||= []).push(clean(message)); };
   try {
     if (input.spec.auth && !auth.ok && auth.owner) add(auth.owner,
-      `Browser seed-account login failed: ${auth.reason}. Verify your login API and compiler-owned /api/session.`);
+      `Browser seed-account login failed: ${auth.reason}.`);
     // Create only simple missing route fixtures through public application APIs, never SQL inserts.
     for (const page of input.pages) {
       for (const probe of page.probes) {

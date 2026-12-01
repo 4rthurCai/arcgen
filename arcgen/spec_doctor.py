@@ -10,7 +10,7 @@ import copy
 import re
 
 from arcgen import contract, module_budget
-from arcgen.spec import COMPONENT, IDENT, METHODS, RESERVED_PATHS, RESERVED_TABLES, TYPES, WIDGET
+from arcgen.spec import COMPONENT, IDENT, METHODS, RESERVED_PATHS, TYPES, WIDGET
 
 TYPE_ALIASES = {"BOOLEAN": "INTEGER", "BOOL": "INTEGER", "INT": "INTEGER", "BIGINT": "INTEGER",
     "FLOAT": "REAL", "DOUBLE": "REAL", "NUMERIC": "REAL", "DECIMAL": "REAL"}
@@ -49,7 +49,7 @@ def _tables(spec, tree, notes):
     kept, names = [], set()
     for table in spec.get("tables") or []:
         name = table.get("name") if isinstance(table, dict) else None
-        if not isinstance(name, str) or not IDENT.match(name) or name in RESERVED_TABLES or name in names:
+        if not isinstance(name, str) or not IDENT.match(name) or name in names:
             notes.append(f"dropped table {name!r}")
             continue
         names.add(name)

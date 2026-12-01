@@ -77,6 +77,11 @@ Reproduce the offscreen popover click through the compiler's browse tool.
 Compare its bounded error with the native click log at the failing step.
 Check the module wrapper on two archived writer rejections with a short
 caption. Verify the retained callback and imports before accepting a prefix.
+Remove prewritten account behavior in both compiler modes. Each application
+must implement its requirements with the task's own schema, endpoints and UI.
+Check an anonymous application for unsolicited requests and verify access
+with two independent clients on an application with generated or fixture-owned
+routes. Reaudit the actual exported compiler before scheduling a candidate.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

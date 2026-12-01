@@ -1,4 +1,4 @@
-"""Production browser regressions for shared router and session state."""
+"""Production browser regressions for the shared router and application-owned routes."""
 
 import os
 import shutil
@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 from arcgen import acceptance, browser_check, checks, free_scaffold, scaffold
 from arcgen.requirements import Requirement, Tree
+from scripts.dry_scaffold import FREE_FILES
 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for browser integration')
@@ -19,7 +20,6 @@ class RouterTest(unittest.TestCase):
             out = Path(directory)
             shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
             scaffold.write(out, free_scaffold.spec(tree))
-            shutil.copyfile(fixtures / 'App.tsx', out / 'frontend/src/App.tsx')
             code, message = checks.npm_install(out, waits=())
             self.assertEqual(code, 0, message)
             acceptance.setup(out)
@@ -28,7 +28,22 @@ class RouterTest(unittest.TestCase):
                     (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
+            suite = acceptance.suite(out)
+            suite['starter.spec.ts'] = """import {test,expect} from '../harness/acceptance_fixture.cjs';
+test('Public starter renders without identity requests', async ({page}) => {
+  const requests: string[] = [];
+  page.on('request', req => { if (['xhr','fetch'].includes(req.resourceType())) requests.push(req.url()); });
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name:'HomePage'})).toBeVisible();
+  expect(requests).toEqual([]);
+});"""
+            result = acceptance.run(out, tree, 'public-starter', timeout=120)
+            self.assertEqual((result.get('total'), result['passed']), (1, 1), result)
+            del suite['starter.spec.ts']
+            for name, source in FREE_FILES.items():
+                (out / name).write_text(source)
+            shutil.copyfile(fixtures / 'App.tsx', out / 'frontend/src/App.tsx')
             for name in ('navigation.spec.ts', 'session.spec.ts'):
-                acceptance.suite(out)[name] = (fixtures / name).read_text()
+                suite[name] = (fixtures / name).read_text()
             result = acceptance.run(out, tree, 'router', timeout=120)
-            self.assertEqual((result.get('total'), result['passed']), (9, 9), result)
+            self.assertEqual((result.get('total'), result['passed']), (6, 6), result)

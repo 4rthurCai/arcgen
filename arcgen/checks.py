@@ -203,7 +203,7 @@ class Server:
 
 
 def smoke(output: Path, spec: dict, tree=None) -> dict:
-    """Start the built app and probe health, the SPA shell, the session route and every page route."""
+    """Start the built app and probe health, the SPA shell, declared endpoints and page routes."""
     with Server(output, "smoke") as server:
         if not server.start():
             return {"ok": False, "problem": "server did not become healthy", "log": server.log_tail()}
@@ -211,10 +211,6 @@ def smoke(output: Path, spec: dict, tree=None) -> dict:
         status, body = _get(f"{server.url}/")
         if status != 200 or 'id="root"' not in body:
             problems.append(f"GET / -> {status}, SPA shell missing")
-        if spec.get("auth"):
-            status, body = _get(f"{server.url}/api/session")
-            if status != 200 or '"user"' not in body:
-                problems.append(f"GET /api/session -> {status} {body[:200]}")
         for module in spec["modules"]:
             for endpoint in module.get("endpoints") or []:
                 if endpoint["method"] == "GET" and ":" not in endpoint["path"]:

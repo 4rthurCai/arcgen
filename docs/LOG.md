@@ -6730,3 +6730,42 @@ when it ends with a completion marker. Extra code outside the module and
 multiple code blocks remain subject to validation. The actual retained
 prefix had zero parser diagnostics, passed tsc, and listed the expected
 one test. All 25 acceptance coverage regressions passed.
+
+### 2026-12-01 - Let each application own its account behavior
+
+The audit of df0fab9 against the supplied local competition rubric found
+a prepared account contract. The default starter mounted an identity
+provider and assumed two fixed account endpoints, including on anonymous
+tasks. The optional spec mode also compiled the endpoints themselves.
+In the running anonymous Sheet build, the model spent a tool turn writing
+two dummy routes to satisfy the starter. The free and spec compilers now
+leave account storage, operations, shared UI and names to the application.
+Seed metadata can still hash declared columns and omit secrets from client
+types. The shared HTTP client and low-level cookie and hashing functions
+remain available. Both module validation and ownership allow the generated
+application to declare its own storage and routes. The smoke check uses
+declared endpoints. The optional browser diagnostic checks access to a
+previously denied declared read after login, without following redirects.
+This proves access, not the exact identity of the signed-in account.
+
+The anonymous production starter made zero fetch/XHR requests. With an
+application-owned account fixture, a bad password was rejected, a good
+login survived reload, another browser stayed anonymous, and logout cleared
+the first browser's identity. The former provider's four race tests were
+replaced with tests of these new ownership boundaries. The free dry scaffold
+installed, typechecked, built and served both the starter and authored
+routes. A three-module spec sharing frontend and backend code typechecked.
+
+Recompiling into an old authenticated spec output exposed a TypeScript
+failure from the retired libraries. Recognized old scaffold bytes now move
+to content-addressed backups in .arcgen/retired during a new compilation.
+Fresh and reused spec/free outputs typechecked; a separately authored file
+using the same name survived. The full suite passed 391 tests during the
+migration, followed by 21 focused tests for the final access and migration
+checks. The previously verified small-task platform release stays in dist.
+
+The immutable old GitHub platform archive (11faf92ed988, release 105bd58)
+passed 30/100 with the pinned local Linux grader in 281 seconds, compared
+with the platform's 29/100. No model call was needed. The df0fab9 GitHub
+worker was withdrawn before generation started. The ongoing older local
+Sheet worker was undisturbed.

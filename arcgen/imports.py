@@ -42,7 +42,6 @@ LIB_SYMBOLS = {
     "react": ("useState", "useEffect", "useRef", "useMemo", "useCallback", "useId", "useReducer", "useContext"),
     "lib/router": ("Link", "navigate", "useParams", "useSearchParams", "useLocation"),
     "lib/api": ("api", "useDataVersion"),
-    "lib/session": ("useSession",),
     "lib/source-copy": ("uiText",),
 }
 IMPORT = re.compile(r"""^import\s+(type\s+)?([^'";]*?)\s*from\s*(['"])([^'"]+)\3;?[ \t]*$""", re.M)

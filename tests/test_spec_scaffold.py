@@ -29,14 +29,25 @@ class ContractTest(unittest.TestCase):
         self.spec['modules'][1]['pages'][0].update(route='/', component='HomePage')
         self.spec['tables'][1]['columns'][1]['references'] = 'missing.id'
         self.spec['seed'][1]['rows'][0].pop('email')
-        self.spec['modules'][1]['endpoints'][0]['path'] = '/api/session'
+        self.spec['modules'][1]['endpoints'][0]['path'] = '/api/health'
         self.spec['modules'][0]['layout'] = False
         with self.assertRaises(ValueError) as caught:
             spec.validate(self.spec, self.tree)
         for expected in ('REQ-3', "page route '/'", "component 'HomePage'", 'references missing missing.id',
-                         "missing ['email']", 'GET /api/session', 'exactly one module'):
+                         "missing ['email']", 'GET /api/health', 'exactly one module'):
             self.assertIn(expected, str(caught.exception))
         self.assertNotIn('_columns', self.spec)
+
+    def test_application_can_own_session_storage_and_routes(self):
+        self.spec['tables'].append({'name': 'sessions', 'columns': [
+            {'name': 'id', 'type': 'INTEGER', 'primaryKey': True},
+            {'name': 'token', 'type': 'TEXT', 'unique': True}]})
+        self.spec['modules'][1]['endpoints'] += [
+            {'method': 'GET', 'path': '/api/session'}, {'method': 'POST', 'path': '/api/logout'}]
+        spec.validate(self.spec, self.tree)
+        self.assertEqual(scaffold.schema_sql(self.spec).count('CREATE TABLE IF NOT EXISTS "sessions"'), 1)
+        self.assertNotIn('backend/src/lib/session.ts', scaffold.owned(self.spec))
+        self.assertNotIn('frontend/src/lib/session.tsx', scaffold.owned(self.spec))
 
     def test_zero_or_two_layouts_rejected(self):
         for count in (0, 2):
@@ -82,7 +93,7 @@ class ScaffoldTest(unittest.TestCase):
                 page['stateParams'] = value
                 self.assertIn(f'path: "/documents/:id/:step",{expected} render:', scaffold.app_tsx(self.spec))
 
-    def test_schema_executes_with_defaults_foreign_keys_and_sessions(self):
+    def test_schema_executes_with_declared_tables_defaults_and_foreign_keys(self):
         self.spec['tables'][1]['columns'] += [
             {'name': 'reviewer_id', 'type': 'INTEGER', 'references': 'users.id'},
             {'name': 'label', 'type': 'TEXT', 'default': "it's fine"},
@@ -100,7 +111,7 @@ class ScaffoldTest(unittest.TestCase):
             self.assertTrue(row[2])
             db.execute('INSERT INTO notes (owner_id,reviewer_id) VALUES (1,1)')
             self.assertEqual(db.execute('SELECT label FROM notes').fetchone()[0], "it's fine")
-            self.assertIsNotNone(db.execute("SELECT name FROM sqlite_master WHERE name='sessions'").fetchone())
+            self.assertIsNone(db.execute("SELECT name FROM sqlite_master WHERE name='sessions'").fetchone())
         self.spec['auth'] = None
         self.assertNotIn('"sessions"', scaffold.schema_sql(self.spec))
         self.assertNotIn('registerSessionRoutes', scaffold.register_ts(self.spec))
@@ -131,8 +142,8 @@ class ScaffoldTest(unittest.TestCase):
                     self.assertIn(f'import {page["component"]} from "./pages/{page["component"]}";', app)
                     self.assertIn(f'path: "{page["route"]}"', app)
                     self.assertTrue((root / f'frontend/src/pages/{page["component"]}.tsx').exists())
-            self.assertLess(register.index('registerSessionRoutes(app, db);'), register.index('register_home(app, db);'))
-            self.assertIn('<SessionProvider>{tree}</SessionProvider>', app)
+            self.assertNotIn('registerSessionRoutes', register)
+            self.assertNotIn('SessionProvider', app)
             self.assertIn('<Layout><Router', app)
             self.assertNotIn('password_hash', (root / 'frontend/src/lib/types.ts').read_text())
             self.assertIn('password_hash: string', (root / 'backend/src/lib/types.ts').read_text())

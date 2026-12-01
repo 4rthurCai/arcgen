@@ -1,56 +1,22 @@
-import { test, expect } from '../harness/acceptance_fixture.cjs';
-import type { Page, Route } from 'playwright';
+import {test, expect} from '../harness/acceptance_fixture.cjs';
 
-async function holdNext(page: Page, path: string, button: string): Promise<Route> {
-  let capture!: (route: Route) => void;
-  const intercepted = new Promise<Route>(resolve => { capture = resolve; });
-  await page.route('**' + path, capture);
-  await page.getByRole('button', {name: button, exact: true}).click();
-  return intercepted;
-}
-
-test.beforeEach(async ({page}) => {
-  await page.goto('/session');
-  await expect(page.getByLabel('Identity')).toHaveText('Guest');
-});
-
-test('A successful sign-in survives an older guest response', async ({page}) => {
-  const stale = await holdNext(page, '/api/session', 'Refresh');
-  await page.getByRole('button', {name: 'Sign in'}).click();
-  await stale.fulfill({json: {user: null}});
-  await expect(page.getByLabel('Reads')).toHaveText('1');
-  await expect(page.getByLabel('Identity')).toHaveText('2');
-});
-
-test('Signing out survives a session read started during logout', async ({page}) => {
-  await page.getByRole('button', {name: 'Sign in'}).click();
-  const logout = await holdNext(page, '/api/logout', 'Sign out');
-  const stale = await holdNext(page, '/api/session', 'Refresh');
-  await logout.fulfill({json: {}});
-  await expect(page.getByLabel('Logouts')).toHaveText('1');
-  await stale.fulfill({json: {user: {id: 2}}});
-  await expect(page.getByLabel('Reads')).toHaveText('1');
-  await expect(page.getByLabel('Identity')).toHaveText('Guest');
-});
-
-test('A delayed logout response preserves a newer sign-in', async ({page}) => {
-  const logout = await holdNext(page, '/api/logout', 'Sign out');
-  await page.getByRole('button', {name: 'Sign in'}).click();
-  await logout.fulfill({json: {}});
-  await expect(page.getByLabel('Logouts')).toHaveText('1');
-  await expect(page.getByLabel('Identity')).toHaveText('2');
-});
-
-test('An old read failure preserves a newer read and a fresh failure clears it', async ({page}) => {
-  const old = await holdNext(page, '/api/session', 'Refresh');
-  const latest = await holdNext(page, '/api/session', 'Refresh');
-  await latest.fulfill({json: {user: {id: 3}}});
-  await expect(page.getByLabel('Identity')).toHaveText('3');
-  await old.abort();
-  await expect(page.getByLabel('Reads')).toHaveText('2');
-  await expect(page.getByLabel('Identity')).toHaveText('3');
-  const failing = await holdNext(page, '/api/session', 'Refresh');
-  await failing.abort();
-  await expect(page.getByLabel('Reads')).toHaveText('3');
-  await expect(page.getByLabel('Identity')).toHaveText('Guest');
+test('The authored account routes isolate clients and clear a completed visit', async ({page, browser}) => {
+  await page.goto('/');
+  const url = new URL(page.url()).origin;
+  const guest = await browser.newContext({baseURL:url});
+  try {
+    const identity = async client => (await (await client.get(url + '/api/identity')).json()).user;
+    const data = {username:'taken_traveler', password:'TakenSmoke!2026'};
+    expect(await identity(page.request)).toBeNull();
+    const bad = await page.request.post('/api/start-visit', {data:{...data, password:'incorrect'}});
+    expect(bad.status()).toBe(401);
+    expect((await page.request.post('/api/start-visit', {data})).ok()).toBeTruthy();
+    await page.reload();
+    expect(await identity(page.request)).toEqual({id:1, username:data.username});
+    expect(await identity(guest.request)).toBeNull();
+    expect((await page.request.post('/api/end-visit')).ok()).toBeTruthy();
+    expect(await identity(page.request)).toBeNull();
+  } finally {
+    await guest.close();
+  }
 });

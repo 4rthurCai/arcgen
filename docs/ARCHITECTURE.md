@@ -174,10 +174,8 @@ flowchart LR
         SERVER["server.ts / app.ts<br/>监听 PORT、托管前端静态文件"]
         REGISTER["register.ts<br/>注册业务 API"]
         ROUTES["routes/*.ts<br/>各模块业务逻辑"]
-        SESSION["session.ts<br/>按需生成认证支持"]
         INIT["数据库初始化<br/>schema.sql + seed.json"]
         SERVER --> REGISTER --> ROUTES
-        ROUTES --> SESSION
         SERVER --> INIT
     end
 

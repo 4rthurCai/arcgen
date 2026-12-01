@@ -38,14 +38,14 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `browser_check.py` / `browser_data.py` / `browser_*.cjs` | optional Chromium harness, API login/fixtures, exact runtime names and item-region scope, bounded repair evidence |
 | `browse.py` / `browse.cjs` | the spec-free session's `browse` tool drives Chromium on a fresh database with the requirement clock and strict, exact locators. Steps include goto, click, check, fill, select, press, observe (visibility now) and expect (wait for visibility). Returns steps, duplicate names, console errors, the accessibility snapshot and bounded same-origin request statuses on failure. |
 | `seeds.py` / `wording.py` | Spec-free build source facts without a model. Startup datasets merge by record identity and list conflicts. A complete large dataset already in the work order can reference its seed definition or unique Given step. Coverage checks find missing seed identities, missing source names and text incorrectly written in capitals. |
-| `free_scaffold.py` | default (`ARC_SPEC=0`): no spec; the stand-in spec, a generic token session lib, the starters (Layout, HomePage, App.tsx, register.ts, schema.sql, seed.json) the session replaces, and the fixed files (template and compiler code) |
+| `free_scaffold.py` | default (`ARC_SPEC=0`): no spec; the stand-in spec, the starters (Layout, HomePage, App.tsx, register.ts, schema.sql, seed.json) the session replaces, and the fixed files (template and compiler code) |
 | `shell.py` | the `shell` tool of the spec-free session: bash in the app root without credentials or `ARC_*` settings; `.arcgen`, `/proc`, new npm packages and watchers/dev servers refused; the command's process group stopped when it returns; one lock shared with the hidden suite. After a command, `Tools.shell` restores changed fixed files and gives changed app files write_file's normalisation, interop rule (a violating change is undone) and parse check; `agent.SHELL_RULES` in the system prompt says how to use it |
 | `spec.py` | only with `ARC_SPEC=1`: global spec in two calls sharing one cached prefix (data model: tables, auth, seed; then url_state and modules on that model) + deterministic `validate` (tables, seed, auth, modules, routes, endpoints) |
 | `spec_doctor.py` / `bindings.py` | after one rejected model repair: mechanical fixes of structure (id keys, seed columns, reserved/duplicate endpoints, double owners, a second page owner becomes a widget, unassigned leaves, one layout), then UI autobind |
-| `scaffold.py` | compiler-owned code from the spec (free mode delegates to `free_scaffold`): schema.sql, seed.json, register.ts, App.tsx, row types, sessions, stubs |
+| `scaffold.py` | compiler-owned code from the spec (free mode delegates to `free_scaffold`): schema.sql, seed.json, register.ts, App.tsx, row types and stubs |
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
 | `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
-| `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files and adds missing imports of React hooks and lib symbols (Link, navigate, api, useSession...) when model files are written |
+| `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files and adds missing imports of React hooks and lib symbols (Link, navigate, api...) when model files are written |
 | `forms.py` | adds `noValidate` to collected JSX forms so the app's own validation messages render, and `role="textbox"` to password inputs (sources declare them textboxes; HTML gives them no role) |
 | `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `locators.py` | rewrites generated getByRole calls for source-quoted role/name pairs to the source's exact name (`exact: true`), the strictest form graders use |
@@ -65,6 +65,7 @@ path parameters identify the record, as in a form whose other parameter selects 
 Without a spec (default) the session owns files under `frontend/src`, `frontend/public` and `backend/src` except the template
 libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules
 below on modules, widgets and `url_state` apply only with `ARC_SPEC=1`.
+Applications implement their own account behavior when the requirements call for it. In spec mode the plan declares the schema, endpoints and owners. The scaffold does not install a session API or provider.
 Ownership rules: compiler-owned files (`scaffold.owned`) are never written by the model. A module may write
 only `backend/src/routes/<id>.ts`, its `frontend/src/pages/<Component>.tsx`, `frontend/src/components/<id>/**`
 and, for the layout module, `frontend/src/components/Layout.tsx` (`spec.owns`). New cross-module
@@ -165,7 +166,7 @@ remaining writers. The generation report records recovered IDs separately from e
   build better-sqlite3 12.2.0.
 - The shell may set `all_proxy=socks5://...`; run with `env -u all_proxy -u ALL_PROXY` (httpx fails on socks).
 - No-cost integration check of compiler-owned code: `uv run python scripts/dry_scaffold.py /tmp/<dir>` (spec mode)
-  or `... /tmp/<dir> --free` (starters, the generic session lib, a sign-in through the shell).
+  or `... /tmp/<dir> --free` (starters and an application-owned sign-in through the shell).
 - `.env` holds the model credentials. Never print, copy or commit it. Load it only inside the command
   that runs the agent: `set -a; . ./.env; set +a; uv run python main.py input --output-dir outputs/<run>`.
 - Local runs use the school gateway (since 2026-11-06), not the platform proxy: `.env` sets

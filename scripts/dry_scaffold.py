@@ -1,7 +1,7 @@
 """No-model check of compiler-owned code: hand-written sample spec -> scaffold -> install, tsc, build, smoke.
 
 Usage: python scripts/dry_scaffold.py <scratch-output-dir> [--free]   (needs Node 22/24 on PATH; no API calls)
---free checks the spec-free scaffold (ARC_SPEC=0): starters, the generic session lib, a login route over it.
+--free checks the spec-free scaffold (ARC_SPEC=0): starters, app-owned storage, login and logout routes.
 """
 
 import json
@@ -76,22 +76,24 @@ FREE_FILES = {
         "password_hash": "TakenSmoke!2026"}], "hash": ["password_hash"]}]),
     "backend/src/routes/auth.ts": '''import type { Express } from "express";
 import type Database from "better-sqlite3";
-import { createSession, destroySession, sessionUserId } from "../lib/session.js";
-import { verifyPassword } from "../lib/util.js";
+import { cookies, newToken, verifyPassword } from "../lib/util.js";
 
 export function register(app: Express, db: Database.Database): void {
+  const clients = new Map<string, number>();
   const user = (id: number | null) => id === null ? null : db.prepare("SELECT id, username FROM users WHERE id = ?").get(id) ?? null;
-  app.get("/api/session", (request, response) => { response.json({ user: user(sessionUserId(db, request)) }); });
-  app.post("/api/login", (request, response) => {
+  app.get("/api/identity", (request, response) => { response.json({ user: user(clients.get(cookies(request).ticket) ?? null) }); });
+  app.post("/api/start-visit", (request, response) => {
     const row = db.prepare("SELECT * FROM users WHERE username = ?").get(request.body?.username) as Record<string, any> | undefined;
     if (!row || !verifyPassword(String(request.body?.password ?? ""), row.password_hash)) {
       response.status(401).json({ error: "Invalid credentials" });
       return;
     }
-    createSession(db, response, row.id);
+    const ticket = newToken();
+    clients.set(ticket, row.id);
+    response.cookie("ticket", ticket, { httpOnly: true });
     response.json({ user: user(row.id) });
   });
-  app.post("/api/logout", (request, response) => { destroySession(db, request, response); response.json({ ok: true }); });
+  app.post("/api/end-visit", (request, response) => { clients.delete(cookies(request).ticket); response.clearCookie("ticket"); response.json({ ok: true }); });
 }
 ''',
     "backend/src/api/register.ts": '''import type { Express } from "express";
@@ -121,7 +123,7 @@ def main_free(out: Path) -> int:
     smoke = checks.smoke(out, spec); print("smoke", smoke)
     flow = shell.run(out, "PORT=4187 DATABASE_URL=.scratch/dry.db node backend/dist/server.js > .scratch/server.log 2>&1 & "
         "sleep 2; curl -s -c .scratch/jar -H 'Content-Type: application/json' -d '{\"username\":\"taken_traveler\","
-        "\"password\":\"TakenSmoke!2026\"}' localhost:4187/api/login; echo; curl -s -b .scratch/jar localhost:4187/api/session")
+        "\"password\":\"TakenSmoke!2026\"}' localhost:4187/api/start-visit; echo; curl -s -b .scratch/jar localhost:4187/api/identity")
     print("shell flow", flow)
     signed_in = flow.count('"username":"taken_traveler"') == 2
     return 0 if not errors and not more and code == 0 and smoke["ok"] and signed_in else 1

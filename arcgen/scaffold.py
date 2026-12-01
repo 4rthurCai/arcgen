@@ -1,5 +1,6 @@
 """Compiler-owned code derived deterministically from the validated spec (no model calls)."""
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -46,10 +47,6 @@ def schema_sql(spec: dict) -> str:
     for table in spec["tables"]:
         body = ",\n  ".join(_column_sql(column) for column in table["columns"])
         statements.append(f'CREATE TABLE IF NOT EXISTS "{table["name"]}" (\n  {body}\n);')
-    if spec.get("auth"):
-        statements.append(f'CREATE TABLE IF NOT EXISTS "sessions" (\n  "token" TEXT PRIMARY KEY,\n'
-            f'  "user_id" INTEGER NOT NULL REFERENCES "{spec["auth"]["userTable"]}"("id") ON DELETE CASCADE,\n'
-            '  "created_at" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n);')
     return "\n\n".join(statements) + "\n"
 
 
@@ -88,14 +85,10 @@ def types_ts(spec: dict, frontend: bool) -> str:
 
 def register_ts(spec: dict) -> str:
     lines = ['import type { Express } from "express";', 'import type Database from "better-sqlite3";']
-    if spec.get("auth"):
-        lines.append('import { registerSessionRoutes } from "../lib/session.js";')
     lines += [f'import {{ register as register_{module["id"]} }} from "../routes/{module["id"]}.js";'
         for module in spec["modules"]]
-    lines += ["", "// Compiler-owned: built-in session routes first, then every module in spec order.",
+    lines += ["", "// Compiler-owned: register each module once in spec order.",
         "export function registerRoutes(app: Express, db: Database.Database): void {"]
-    if spec.get("auth"):
-        lines.append("  registerSessionRoutes(app, db);")
     lines += [f"  register_{module['id']}(app, db);" for module in spec["modules"]]
     lines.append("}")
     return "\n".join(lines) + "\n"
@@ -104,8 +97,6 @@ def register_ts(spec: dict) -> str:
 def app_tsx(spec: dict) -> str:
     pages = [page for module in spec["modules"] for page in module.get("pages") or []]
     lines = ['import { Router } from "./lib/router";', 'import Layout from "./components/Layout";']
-    if spec.get("auth"):
-        lines.append('import { SessionProvider } from "./lib/session";')
     lines += [f'import {page["component"]} from "./pages/{page["component"]}";' for page in pages]
     lines += ["", "const routes = ["]
     for page in pages:
@@ -116,149 +107,9 @@ def app_tsx(spec: dict) -> str:
         lines.append(f'  {{ path: {json.dumps(page["route"])},{identity} render: () => <{page["component"]} /> }},')
     lines += ["];", "", "// Compiler-owned: every route renders inside the shared Layout.",
         "export function App() {",
-        '  const tree = <Layout><Router routes={routes} fallback={<main><h1>Page not found</h1></main>} /></Layout>;',
-        "  return " + ("<SessionProvider>{tree}</SessionProvider>;" if spec.get("auth") else "tree;"), "}"]
+        '  return <Layout><Router routes={routes} fallback={<main><h1>Page not found</h1></main>} /></Layout>;',
+        "}"]
     return "\n".join(lines) + "\n"
-
-
-SESSION_BACKEND = '''import type { NextFunction, Request, Response, Express } from "express";
-import type Database from "better-sqlite3";
-import { cookies, newToken, verifyPassword } from "./util.js";
-import type { User } from "./types.js";
-
-// Compiler-owned sessions: an opaque token in the HttpOnly "sid" cookie, stored in the sessions table.
-export const SESSION_COOKIE = "sid";
-const USER_TABLE = __USER_TABLE__;
-const LOGIN_FIELD = __LOGIN_FIELD__;
-const PASSWORD_COLUMN = __PASSWORD_COLUMN__;
-
-export function publicUser(row: Record<string, any> | undefined | null): User | null {
-  if (!row) return null;
-  const { [PASSWORD_COLUMN]: _secret, ...rest } = row;
-  return rest as User;
-}
-
-export function currentUser(db: Database.Database, request: Request): User | null {
-  const token = cookies(request)[SESSION_COOKIE];
-  if (!token) return null;
-  const row = db.prepare(`SELECT u.* FROM "${USER_TABLE}" u JOIN sessions s ON s.user_id = u.id WHERE s.token = ?`).get(token);
-  return publicUser(row as Record<string, any> | undefined);
-}
-
-/** Find the account whose login field (or any of `fields`) equals `login` and whose password matches. */
-export function verifyCredentials(db: Database.Database, login: string, password: string, fields: string[] = [LOGIN_FIELD]): User | null {
-  for (const field of fields) {
-    const row = db.prepare(`SELECT * FROM "${USER_TABLE}" WHERE "${field}" = ?`).get(login) as Record<string, any> | undefined;
-    if (row && verifyPassword(password, row[PASSWORD_COLUMN])) return publicUser(row);
-  }
-  return null;
-}
-
-export function createSession(db: Database.Database, response: Response, userId: number): string {
-  const token = newToken();
-  db.prepare("INSERT INTO sessions (token, user_id) VALUES (?, ?)").run(token, userId);
-  response.cookie(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/" });
-  return token;
-}
-
-export function destroySession(db: Database.Database, request: Request, response: Response): void {
-  const token = cookies(request)[SESSION_COOKIE];
-  if (token) db.prepare("DELETE FROM sessions WHERE token = ?").run(token);
-  response.clearCookie(SESSION_COOKIE, { path: "/" });
-}
-
-/** Middleware: 401 {error} when signed out, otherwise response.locals.user is the current user. */
-export function requireUser(db: Database.Database) {
-  return (request: Request, response: Response, next: NextFunction) => {
-    const user = currentUser(db, request);
-    if (!user) {
-      response.status(401).json({ error: "Please sign in first" });
-      return;
-    }
-    response.locals.user = user;
-    next();
-  };
-}
-
-export function registerSessionRoutes(app: Express, db: Database.Database): void {
-  app.get("/api/session", (request, response) => {
-    response.json({ user: currentUser(db, request) });
-  });
-  app.post("/api/logout", (request, response) => {
-    destroySession(db, request, response);
-    response.json({ ok: true });
-  });
-}
-'''
-
-SESSION_FRONTEND = '''import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
-import { api } from "./api";
-import type { User } from "./types";
-
-// Render signed-in or signed-out UI once the session identity is known.
-export interface SessionValue {
-  user: User | null;
-  status: "loading" | "ready";
-  refresh: () => Promise<User | null>;
-  setUser: (user: User | null) => void;
-  logout: () => Promise<void>;
-}
-
-const SessionContext = createContext<SessionValue>({
-  user: null, status: "loading", refresh: async () => null, setUser: () => undefined, logout: async () => undefined,
-});
-
-export function SessionProvider({ children }: { children: ReactNode }) {
-  const [user, renderUser] = useState<User | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready">("loading");
-  // Identity changes supersede pending reads. A read cannot supersede a pending logout.
-  const session = useRef({ read: 0, change: 0, user: null as User | null });
-  const publish = useCallback((next: User | null) => {
-    session.current.user = next;
-    renderUser(next);
-    setStatus("ready");
-  }, []);
-  const setUser = useCallback((next: User | null) => {
-    session.current.change++;
-    session.current.read++;
-    publish(next);
-  }, [publish]);
-  const refresh = useCallback(async () => {
-    const read = ++session.current.read;
-    let next: User | null;
-    try {
-      const result = await api<{ user: User | null }>("GET", "/api/session");
-      next = result.ok ? result.data?.user ?? null : null;
-    } catch {
-      next = null;
-    }
-    if (read === session.current.read) publish(next);
-    return session.current.user;
-  }, [publish]);
-  useEffect(() => { void refresh(); }, [refresh]);
-  const logout = useCallback(async () => {
-    const change = ++session.current.change;
-    session.current.read++;
-    try {
-      await api("POST", "/api/logout");
-    } finally {
-      if (change === session.current.change) setUser(null);
-    }
-  }, [setUser]);
-  return <SessionContext.Provider value={{ user, status, refresh, setUser, logout }}>{children}</SessionContext.Provider>;
-}
-
-export function useSession(): SessionValue {
-  return useContext(SessionContext);
-}
-'''
-
-
-def session_backend(auth: dict) -> str:
-    return (SESSION_BACKEND.replace("__USER_TABLE__", json.dumps(auth["userTable"]))
-        .replace("__LOGIN_FIELD__", json.dumps(auth["loginField"]))
-        .replace("__PASSWORD_COLUMN__", json.dumps(auth["passwordColumn"])))
 
 
 def stubs(spec: dict) -> dict[str, str]:
@@ -296,13 +147,39 @@ def owned(spec: dict) -> dict[str, str]:
         "frontend/src/App.tsx": app_tsx(spec),
         "backend/src/lib/clock-config.ts": clock.config_ts(spec.get("clock")),
     }
-    if spec.get("auth"):
-        generated["backend/src/lib/session.ts"] = session_backend(spec["auth"])
-        generated["frontend/src/lib/session.tsx"] = SESSION_FRONTEND
     return generated
 
 
+def _retire_session_libraries(output: Path) -> None:
+    """Move recognizable compiler outputs from older releases out of the TypeScript build."""
+    fingerprints = {
+        "frontend/src/lib/session.tsx": {
+            "9e3bf54752282f15a61836245058b30de0d0fa2ce237743749d4844d15c76230",
+            "adf1a22083defeae6e2bd30bcb7dca77a80cd31d0862bccb7f97957e32994f22",
+            "b124cbf74bf08fbeb7615ce46daa6bdb0afb876c8164099551f4d351cd346566",
+            "cade7cd376c782a19b34e05a127a47628567adb646723c687a1edd538ad0ddb6"},
+        "backend/src/lib/session.ts": {
+            "12859e49198a46ae31e0856e57b626f467ac73487982a92a610179331fe7357d",
+            "87270c289d8b533ac52efcb5efb1ef8d8f62a6121c6300e39bfab77f08209870"},
+    }
+    for relative, known in fingerprints.items():
+        path = output / relative
+        if not path.is_file() or path.resolve() != output.resolve() / relative:
+            continue
+        raw = path.read_bytes()
+        # The spec scaffold interpolated three validated identifiers into the backend file.
+        canonical = re.sub(rb'^const (USER_TABLE|LOGIN_FIELD|PASSWORD_COLUMN) = "[a-zA-Z_]\w*";$',
+            rb'const \1 = "__FIELD__";', raw, flags=re.M) if relative.startswith("backend/") else raw
+        if hashlib.sha256(canonical).hexdigest() in known:
+            retired = output / ".arcgen/retired"
+            if retired.resolve() != output.resolve() / ".arcgen/retired":
+                continue
+            retired.mkdir(parents=True, exist_ok=True)
+            path.replace(retired / (hashlib.sha256(raw).hexdigest() + "-" + path.name + ".bak"))
+
+
 def write(output: Path, spec: dict) -> None:
+    _retire_session_libraries(output)
     files.write(output, {**stubs(spec), **owned(spec)})
     if spec.get('free'):
         # git archive omits empty directories. Shell writes can create the first route directly.

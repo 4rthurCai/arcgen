@@ -45,8 +45,18 @@ function fixtures(input) {
     const password = account?.[auth.passwordColumn];
     if (!account || typeof password !== 'string' || password.startsWith('scrypt$'))
       return {ok: false, reason: 'no plaintext seed account'};
-    const endpoints = spec.modules.flatMap(m => (m.endpoints || []).map(e => ({...e, owner: m.id})))
-      .filter(e => e.method.toUpperCase() === 'POST' && /(?:login|sign[-_]?in|authenticate)(?:\/|$)/i.test(e.path));
+    const declaredEndpoints = spec.modules.flatMap(m => (m.endpoints || []).map(e => ({...e, owner: m.id})));
+    const endpoints = declaredEndpoints.filter(e => e.method.toUpperCase() === 'POST'
+      && /(?:login|sign[-_]?in|authenticate)(?:\/|$)/i.test(e.path));
+    if (!endpoints.length) return {ok: false, reason: 'no declared sign-in endpoint to probe'};
+    const protectedPaths = [];
+    const options = {timeout: 8000, maxRedirects: 0};
+    for (const e of declaredEndpoints.filter(e => e.method.toUpperCase() === 'GET' && e.auth === 'user'
+        && !e.path.includes(':')).slice(0, 3)) {
+      if ([401, 403].includes((await context.request.get(e.path, options)).status()))
+        protectedPaths.push(e.path);
+    }
+    if (!protectedPaths.length) return {ok: false, reason: 'no declared read with verifiable guest and signed-in access'};
     for (const e of endpoints) {
       const login = account[auth.loginField];
       const body = {...Object.fromEntries(Object.entries(account).filter(([k]) => !/password|hash/i.test(k))),
@@ -59,13 +69,17 @@ function fixtures(input) {
         if (/password|passwd|pwd/i.test(key)) body[key] = password;
         else if (/user|email|login|identifier|identity|account|credential/i.test(key)) body[key] = account[key] ?? login;
       }
-      const response = await context.request.post(e.path, {data: body, timeout: 8000});
-      const session = await context.request.get('/api/session', {timeout: 8000});
-      const data = await session.json().catch(() => ({}));
-      if (response.ok() && data.user) return {ok: true, owner: e.owner};
+      const response = await context.request.post(e.path, {...options, data: body});
+      if (response.ok() || [301, 302, 303, 307, 308].includes(response.status())) {
+        for (const path of protectedPaths)
+          if ((await context.request.get(path, options)).ok())
+            return {ok: true, owner: e.owner, verifiedAccess: path};
+      }
       notes.push({kind: 'login', endpoint: e.path, status: response.status(), owner: e.owner});
     }
-    return {ok: false, reason: 'seed login API did not establish a session', owner: endpoints[0]?.owner};
+    if (notes.length && notes.every(note => [401, 403].includes(note.status)))
+      return {ok: false, reason: 'seed sign-in rejected', owner: endpoints[0].owner};
+    return {ok: false, reason: 'no verified change in access after seed sign-in'};
   }
   async function create(table, context, chain = new Set()) {
     if (rows(table).length) return true;

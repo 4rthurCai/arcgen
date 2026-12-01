@@ -40,7 +40,7 @@ def broken():
             'initial_sort': 'votes'}], 'hash': ['password_hash', 'nope']}],
         'modules': [
             {'id': 'shell', 'layout': True, 'requirements': ['A1'],
-             'endpoints': [{'method': 'GET', 'path': '/api/session'}, {'method': 'POST', 'path': '/api/login'}],
+             'endpoints': [{'method': 'GET', 'path': '/api/health'}, {'method': 'POST', 'path': '/api/login'}],
              'pages': []},
             {'id': 'header_bar', 'layout': True, 'requirements': [], 'pages': []},
             {'id': 'questions', 'requirements': ['A1', 'A2'],

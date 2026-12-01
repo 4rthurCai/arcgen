@@ -42,10 +42,8 @@ class FreeModeTest(unittest.TestCase):
             scaffold.write(Path(clean), self.spec)
             self.assertTrue((Path(clean) / 'backend/src/routes').is_dir())
         owned = scaffold.owned(self.spec)
-        self.assertEqual(sorted(owned), ['backend/src/lib/clock-config.ts', 'backend/src/lib/session.ts',
-            'frontend/src/lib/session.tsx', 'frontend/src/lib/source-copy.ts'])
-        self.assertIn('export type User', owned['frontend/src/lib/session.tsx'])
-        self.assertNotIn('./types', owned['frontend/src/lib/session.tsx'])
+        self.assertEqual(sorted(owned), ['backend/src/lib/clock-config.ts', 'frontend/src/lib/source-copy.ts'])
+        self.assertNotIn('SessionProvider', free_scaffold.STARTERS['frontend/src/App.tsx'])
         self.assertEqual(list(scaffold.stubs(self.spec))[0], 'frontend/src/components/Layout.tsx')
         for path in ('frontend/src/App.tsx', 'backend/src/api/register.ts', 'backend/src/db/tables/seed.json'):
             self.assertEqual((self.out / path).read_text(), free_scaffold.STARTERS[path])
@@ -58,15 +56,22 @@ class FreeModeTest(unittest.TestCase):
     def test_the_session_writes_any_app_file_but_no_compiler_or_package_file(self):
         state = Tools(self.out, self.spec, self.tree, {'passed': 0, 'total': 0, 'tests': {}}, lambda: 1000)
         for path in ('frontend/src/App.tsx', 'backend/src/db/tables/schema.sql', 'backend/src/routes/items.ts',
-                'frontend/src/components/items/List.tsx', 'frontend/src/style.css'):
+                'frontend/src/components/items/List.tsx', 'backend/src/lib/session.ts', 'frontend/src/lib/session.tsx', 'frontend/src/style.css'):
             state.path(path, write=True)
-        for path in ('frontend/src/lib/api.ts', 'backend/src/lib/session.ts', 'backend/src/db/initialize.ts',
+        for path in ('frontend/src/lib/api.ts', 'backend/src/lib/util.ts', 'backend/src/db/initialize.ts',
                 'package.json', '.arcgen/e2e/a.spec.ts'):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 state.path(path, write=True)
         self.assertEqual(state.placeholders()[0], 'frontend/src/components/Layout.tsx')
         self.assertIn('shell', [tool['function']['name'] for tool in schema(self.spec)])
         self.assertNotIn('shell', [tool['function']['name'] for tool in schema(scaffold.EMPTY_SPEC)])
+
+    def test_reusing_an_output_preserves_authored_libraries_with_retired_filenames(self):
+        for relative in ('frontend/src/lib/session.tsx', 'backend/src/lib/session.ts'):
+            path = self.out / relative
+            path.write_text('export const readingRoom = "open";\n')
+            scaffold.write(self.out, self.spec)
+            self.assertEqual(path.read_text(), 'export const readingRoom = "open";\n')
 
     def test_full_checkpoint_restores_imported_and_public_assets_byte_for_byte(self):
         png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQTp8FAAGlARVLdOVpAAAAAElFTkSuQmCC')

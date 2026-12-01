@@ -53,6 +53,44 @@ class BrowserPlanningTest(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class BrowserFixtureTest(unittest.TestCase):
+    def test_authenticated_probe_requires_a_change_in_access_to_a_declared_read(self):
+        script = r'''
+const assert = require('node:assert/strict');
+const { fixtures } = require('./arcgen/browser_fixtures.cjs');
+async function probe(guestStatus, signInStatus, signedStatus, includeRead = true) {
+  const endpoints = [{method:'POST', path:'/api/sign-in'}];
+  if (includeRead) endpoints.push({method:'GET', path:'/api/desk', auth:'user'});
+  const data = fixtures({spec:{auth:{userTable:'people', loginField:'alias', passwordColumn:'secret'},
+    seed:[{table:'people', rows:[{alias:'visitor', secret:'fixture'}]}], modules:[{id:'desk', endpoints}]}});
+  const calls = [];
+  const response = status => ({ok:() => status >= 200 && status < 300, status:() => status});
+  const request = {
+    get:async (url, options) => {
+      assert.equal(options.maxRedirects, 0);
+      calls.push(url);
+      return response(calls.length === 1 ? guestStatus : signedStatus);
+    },
+    post:async (url, options) => {
+      assert.equal(options.maxRedirects, 0);
+      calls.push(url);
+      return response(signInStatus);
+    }
+  };
+  return [await data.authenticate({request}), calls];
+}
+(async () => {
+  for (const [guest, login, signed, read, ok, count] of [
+    [403,303,200,true,true,3], [401,200,403,true,false,3], [200,200,200,true,false,1],
+    [403,401,200,true,false,2], [401,200,200,false,false,0]]) {
+    const [observed, calls] = await probe(guest, login, signed, read);
+    assert.equal(observed.ok, ok);
+    assert.equal(calls.length, count);
+  }
+})().catch(error => {console.error(error); process.exitCode = 1;});
+'''
+        code, output = checks.run(['node', '-e', script], Path(__file__).resolve().parents[1])
+        self.assertEqual(code, 0, output)
+
     def test_api_fixture_has_name_even_when_column_defaults_empty(self):
         script = r'''
 const assert = require('node:assert/strict');
@@ -87,11 +125,11 @@ const context = {request: {post: async (url, {data}) => {
                 if ok:self.send_header('Set-Cookie','sid=fixture; Path=/; HttpOnly')
                 self.end_headers();self.wfile.write(b'{}')
             def do_GET(self):
-                self.send_response(200)
-                if self.path=='/api/session':
+                if self.path=='/api/private-items':
+                    self.send_response(200 if 'sid=fixture' in self.headers.get('Cookie','') else 401)
                     self.send_header('Content-Type','application/json');self.end_headers()
                     self.wfile.write(json.dumps({'user':{'id':1} if 'sid=fixture' in self.headers.get('Cookie','') else None}).encode());return
-                self.send_header('Content-Type','text/html');self.end_headers()
+                self.send_response(200);self.send_header('Content-Type','text/html');self.end_headers()
                 signed='sid=fixture' in self.headers.get('Cookie','')
                 nav='<a href="/login">Sign in</a>' if not signed and (fixed['value'] or self.path!='/') else ''
                 create='<button>Create Item</button>' if fixed['value'] else '<a href="/new">Create Item</a>'
@@ -121,7 +159,7 @@ const context = {request: {post: async (url, {data}) => {
                 spec={'auth':{'userTable':'users','loginField':'email','passwordColumn':'password'},
                     'seed':[{'table':'users','rows':[{'id':1,'email':'fixture@example.test','password':'FixturePassword','name':'Fixture User'}]}],
                     'tables':[{'name':'items','columns':[]},{'name':'users','columns':[]}],
-                    'modules':[{'id':'all','layout':True,'endpoints':[{'method':'POST','path':'/api/login'}]}]}
+                    'modules':[{'id':'all','layout':True,'endpoints':[{'method':'POST','path':'/api/login'},{'method':'GET','path':'/api/private-items','auth':'user'}]}]}
                 def probe(id,name,role='button',**extra):return {'id':id,'name':name,'role':role,'owner':'all',**extra}
                 probes=[probe('nav','Sign in','link',layout=True),probe('create','Create Item'),
                     probe('row','{item name}',table='items'),

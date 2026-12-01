@@ -29,9 +29,7 @@ NAME_SLOT = re.compile(r'<[\w -]+>|\{[\w -]+\}')
 ITEM_ROLES = {"region", "row", "listitem", "article"}
 
 
-# Regions and statuses the source declares in prose rather than as "Name"(role=x) (patterns from cirno's
-# vocabulary.py). Lite prestashop 35f4678f8736 passed 9/32 hidden tests: "named Sale price and Regular price
-# amounts", "checkout steps ... are named regions" and "Category description region" were never rendered.
+# Accessible names can be declared in prose as well as with an explicit role.
 NAMED_REGIONS = re.compile(r"([^.;:\n]*?)\b(?:is a|are) named regions?\b(?: ([A-Z][\w-]*(?: [A-Z][\w-]*)*))?")
 NAMED_STATUS = re.compile(r"([^.;:\n]*?)\bis a named status\b")
 NAMED_AMOUNTS = re.compile(r"\bnamed ([A-Z][^.;:\n]*?) amounts\b")
