@@ -6529,3 +6529,15 @@ browser step fails. Build failures still leave the previous revision in
 place. This is advisory bookkeeping and preserves fresh suites, stop checks
 and independent browser contexts. The 16 hook regressions passed. No
 estimated model savings have been attributed to these historical calls.
+
+### 2026-12-01 - Keep interrupted browser measurements out of repair rankings
+
+A local Chromium control showed that an app exiting with status 23 during
+a scenario produced a reusable 0/1 score. Repair now retains the failing
+action and server log and marks the measurement incomplete when the server
+has exited and Playwright reports losing its connection to that same origin.
+Malformed Playwright JSON also yields a runner diagnostic. Replaying the
+control excluded the crash from ranking while an ordinary assertion failure
+(0/1) and success (1/1) remained reusable. The 139 acceptance, agent and
+hook regressions passed. Inspection of 116 archived suite reports found no
+confirmed historical instance of that crash. These checks used no model calls.

@@ -19,6 +19,34 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_invalid_report_and_lost_app_connection_are_incomplete_measurements(self):
+        url = 'http://127.0.0.1:3456'
+        refused = 'Error: page.goto: net::ERR_CONNECTION_REFUSED at ' + url + '/next'
+        ordinary = 'Expected heading to be visible'
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            for message, status, interrupted in ((refused, 23, True), (refused, None, False),
+                    (refused.replace('3456/', '34567/'), 23, False), (ordinary, 23, False)):
+                raw = {'suites':[{'specs':[{'title':'S-1 next','tests':[{'results':[
+                    {'status':'failed','errors':[{'message':message}]}]}]}]}]}
+                def run_report(_, extra, target, *args):
+                    target.write_text(json.dumps(raw))
+                    return 1, ''
+                server = SimpleNamespace(url=url, process=SimpleNamespace(poll=lambda: status), log_tail=lambda:'app log')
+                with self.subTest(message=message,status=status), patch.object(acceptance, 'command', side_effect=run_report):
+                    result = acceptance._report(out, 'probe', [], server, {}, time.monotonic()+10)
+                    self.assertEqual('runner_error' in result, interrupted)
+                    self.assertEqual(list(result['errors'].values()), [message])
+                    self.assertEqual((result['passed'], result['total'],result['server_log']), (0,1,'app log'))
+            def cut(_, extra, target, *args):
+                target.write_text('{"suites":[')
+                return 124, ''
+            with patch.object(acceptance, 'command', side_effect=cut):
+                result = acceptance._report(out, 'partial', [], server, {}, time.monotonic()+10)
+            self.assertIn('Incomplete Playwright JSON report', str(result['runner_error']))
+            self.assertEqual(result['tests'], {})
+
     def test_failed_click_compares_source_role_with_the_observed_page(self):
         step = {'id': 'K', 'When': 'The operator opens the selector and clicks the exact "Ochre" option.'}
         def sources(**extra):

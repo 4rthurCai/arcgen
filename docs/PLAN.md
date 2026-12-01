@@ -2,10 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
-Current goal, 2026-12-01. Evaluate promising compiler revisions on the
-local upstream GitHub and Sheet benchmarks and follow both results.
-Attempt an online submission once the same revision scores at least
-90/100 on each full independent local suite. Track tokens and cost and
+Current goal, 2026-12-01. When a candidate is ready for submission,
+evaluate that revision against the full local upstream GitHub and Sheet
+benchmarks and follow both independent evaluations to completion.
+Attempt an online submission only after both pass at least 90/100 on
+that revision. Track tokens and cost and
 preserve the small-task baseline.
 On frozen applications, replay the browser tool's rejected double-click
 and a source-defined context-menu operation, including a non-editor control.
@@ -51,6 +52,8 @@ membership distinction on an ordinary file-scoped history view.
 Check build reminders against the actual production builds performed by
 browser probes. Compare long runs of probes with their resulting source
 changes before considering any earlier handoff.
+Check how the repair loop ranks a suite when the application exits during
+a browser action or the runner leaves an incomplete report.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

@@ -902,7 +902,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
                                         'recordRegions': contract.record_region_actions(tree), 'scenarios': scenario_checks.from_tree(tree)}))
     with checks.Server(output, f'acceptance-{serial}') as server:
         if not server.start(timeout=max(1,min(30,deadline-time.monotonic()))):
-            return {'passed': 0, 'tests': {}, 'server_error': server.log_tail()}
+            return {'passed': 0, 'tests': {}, 'server_error': server.log_tail() or 'The application server did not become ready.'}
         env = {'ARC_TEST_URL': server.url, 'ARC_TEST_CLOCK': stated['start'] if stated else '',
                'ARC_SOURCE_BINDINGS': str(binding_file)}
         if order:
@@ -940,7 +940,10 @@ def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios
     started = time.monotonic()
     code, text = command(output, extra, target, env, max(1, deadline - started))
     report = _take(target)
-    raw = json.loads(report) if report else {}
+    try:
+        raw = json.loads(report) if report else {}
+    except json.JSONDecodeError as error:
+        raw = {'errors': [f'Incomplete Playwright JSON report at character {error.pos}: {error.msg}']}
     result, errors, groups = {}, {}, {}
     incomplete = []
     for spec in specs(raw):
@@ -985,6 +988,12 @@ def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios
         summary['runner_error'] = 'Tests did not finish: ' + ', '.join(incomplete[:8])
     elif expected is not None and len(result) != expected:
         summary['runner_error'] = f'Full report contains {len(result)} of {expected} listed tests'
+    elif code and (process := getattr(server, 'process', None)) is not None and (status := process.poll()) is not None:
+        origin = re.escape(server.url)
+        lost = rf'net::ERR_(?:CONNECTION_(?:REFUSED|CLOSED|RESET)|EMPTY_RESPONSE) at {origin}(?:/|$)'
+        if any(re.search(lost, message) for message in errors.values()):
+            summary['runner_error'] = (f'The application server exited with status {status} during the browser suite. '
+                'The browser lost its connection to the app. Inspect the failing action and server log.')
     log.record('acceptance', serial=serial, grep=extra[-1] if '--grep' in extra else None,
         passed=summary['passed'], total=len(result))
     return summary
