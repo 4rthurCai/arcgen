@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Check whether a generated serial group skips otherwise runnable scenarios
+after its first failure. Compare both group syntaxes with default scheduling
+and check that shared setup and mixed configuration keep their semantics.
 Replay rejected test drafts that called the fixture's named test function
 through a default import. Check listing, source steps and assertion failures
 after repairing that binding. Compare destination titles with actual records

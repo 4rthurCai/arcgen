@@ -117,8 +117,8 @@ When a step names the page or list reached by navigation, verify the destination
 exactly the name the source gives that page or area (and its landmark when the source names one), preserving
 its spelling and case. Check each named form step's heading on entry, after advancing, and when a rejected
 submission keeps that step active.
-Each test has 10 seconds, one worker, zero retries, fresh browser context; the database is fresh per
-suite, not per test.
+Each test has 10 seconds, one worker, zero retries and a fresh browser context. The database is fresh per
+suite. Set up each scenario independently and use default grouping so every scenario runs after a failure.
 The fixture installs the source clock. No API requests, fetch, evaluate, app source reads, require,
 fixed sleeps, skip/fixme/only/fail, timeout overrides, or swallowed assertion failures.
 '''
@@ -467,6 +467,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         @lru_cache(maxsize=2)
         def typed_draft(text):
             text = acceptance_drafts.fixture_test_import(output, text, app_install)
+            text = acceptance_drafts.independent_groups(output, text, app_install)
             text = acceptance_drafts.browser_types(output, text, app_install)
             return acceptance_drafts.fixture_role_calls(output, text, app_install)
 

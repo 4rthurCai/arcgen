@@ -166,6 +166,16 @@ def fixture_test_import(output, text, app_install):
     return _normalize(output, text, {}, '--fixture-test-import')
 
 
+def independent_groups(output, text, app_install):
+    if 'serial' not in text or 'describe' not in text:
+        return text
+    if app_install is not None:
+        app_install.result()
+    if not (output / 'node_modules/typescript').is_dir():
+        return text
+    return _normalize(output, text, {}, '--independent-groups')
+
+
 def fixture_role_calls(output, text, app_install):
     if '.byRole' not in text:
         return text

@@ -7425,3 +7425,26 @@ what the destination must display. Future generated tests still need to
 demonstrate uptake. No independent score was assigned to these replays.
 The queued 45e17a4 candidate separately completed its clean offline run
 of 410 tests (36 skipped). Its GitHub worker waits for the Sheet writer.
+
+### 2026-12-01 - Execute independent scenarios after an earlier test fails
+
+In c621232 Sheet, a generated file used one Playwright serial group even
+though all four scenarios opened their own blank workbook. Its first
+assertion failed, the next three test bodies never executed, and the whole
+85-case measurement was marked incomplete on three consecutive suites.
+The first suite had 72 actual passes and ten executed failures.
+
+Use default scheduling for serial declarations in self-contained files
+of imports, helper functions and directly registered tests. The compiler
+recognizes the literal mode setting and inline named serial groups on
+its fixture; a shared hook, module-level variable or mixed configuration
+leaves the file alone. The harness still uses one worker and zero retries.
+
+Both serial forms on a neutral four-case fixture stopped after the first
+failure. The real normalization and fixture executed all four, with two
+passes and two failures, in order. On the previous frozen Sheet app,
+identical builds on separate fresh databases gave failed/skipped/skipped/
+skipped before and failed/failed/passed/failed after the one-line change.
+The first assertion failed identically, two newly executed tests found
+incorrect cells, and the rejected change preserved the original value.
+This is measurement coverage, with no independent score change claimed.

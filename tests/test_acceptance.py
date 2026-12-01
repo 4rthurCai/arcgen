@@ -569,6 +569,46 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_independent_scenarios_execute_after_an_earlier_failure(self):
+        header = "import {test as run, expect} from '../harness/acceptance_fixture.cjs';\n"
+        cases = "\n".join(f"run('case {i}', async () => {{ expect({i} % 2).toBe(0); }});"
+                          for i in range(1, 5))
+        configured = header + "run.describe.configure({mode:'serial'});\n" + cases
+        grouped = header + "run.describe.serial('Stock', () => {\n" + cases + "\n});"
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, message = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, message)
+            acceptance.setup(out)
+            if harness := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(harness).resolve() / name)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            normalize = lambda text: acceptance_drafts.independent_groups(out, text, None)
+            files = {}
+            for name, draft, expected in [('configured', configured, configured.replace("'serial'", "'default'")),
+                                          ('grouped', grouped, grouped.replace('describe.serial', 'describe'))]:
+                files[name + '.spec.ts'] = normalize(draft)
+                self.assertEqual(files[name + '.spec.ts'], expected)
+            for ambiguous in (configured + '\nlet shared = 0;',
+                              configured.replace("mode:'serial'", "mode:'serial', retries:1"),
+                              configured.replace("'serial'", "('serial')"),
+                              grouped.replace('() => {\n', '() => {\nrun.beforeAll(() => {});\n', 1),
+                              grouped.replace('../harness/acceptance_fixture.cjs', '@playwright/test')):
+                self.assertEqual(normalize(ambiguous), ambiguous)
+            with acceptance.on_disk(out, files):
+                target = out / 'independent.json'
+                code, evidence = acceptance.command(out, [], target)
+                self.assertEqual(code, 1, evidence)
+                report = json.loads(target.read_text())
+                self.assertEqual(len(report['suites']), 2)
+                for group in report['suites']:
+                    cases = acceptance.specs({'suites': [group]})
+                    self.assertEqual([s['tests'][0]['results'][0]['status'] for s in cases],
+                                     ['failed', 'passed', 'failed', 'passed'])
+
     def test_shared_helper_binds_each_literal_input_from_its_given(self):
         values = {'Incoming': 'café\r\nsourceText(x)', 'Outgoing': 'second\nline'}
         scenarios = [{'id': sid, 'steps': [{'Given': 'Input file content in JSON string notation is '
