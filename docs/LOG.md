@@ -7448,3 +7448,19 @@ skipped before and failed/failed/passed/failed after the one-line change.
 The first assertion failed identically, two newly executed tests found
 incorrect cells, and the rejected change preserved the original value.
 This is measurement coverage, with no independent score change claimed.
+
+### 2026-12-01 - Count the same page exception across record URLs
+
+An intermediate Sheet repair changed the authored suite from 72 to one
+pass. Chromium recorded the exact same uncaught TypeError on the final
+page of 81 failures. Every case opened a different record path, so the
+digest showed three one-case errors. The next suite recovered 70 passes.
+These suites were incomplete because of the serial group described above.
+
+Group identical exception messages across failing final pages. Count
+each test once and retain concrete route and scenario examples. A
+previous route's exception does not qualify. The saved intermediate
+report now yields one entry with 81 paths and 81 failures, the initial
+report yields a distinct clipboard permission exception on three paths,
+and the following suite has no qualifying exception. All 70 agent
+unit tests passed. This changes the repair evidence only.

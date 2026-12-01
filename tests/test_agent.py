@@ -370,6 +370,12 @@ class ToolsTest(unittest.TestCase):
         digest = self.state.digest({'tests':tests})
         self.assertEqual(digest.count('Uncaught page error on /profile in 2 failing test(s)'), 1)
         self.assertLess(digest.index('TypeError: item is undefined'), digest.index('Failures grouped by error'))
+        tests['record'] = {**failed, 'url':'http://local/record/11?view=private',
+            'pageErrors':[{**crash, 'route':'/record/11'}, {'route':'/record/11', 'message':'Other exception'}]}
+        digest = self.state.digest({'tests':tests})
+        self.assertIn('2 paths (e.g. /profile, /record/11) in 3 failing test(s)', digest)
+        self.assertEqual(digest.count('TypeError: item is undefined'), 1)
+        self.assertIn('Uncaught page error on /record/11 in 1 failing test(s): Other exception', digest)
 
     def test_src_relative_path_gets_an_app_root_hint(self):
         with self.assertRaisesRegex(ValueError, 'frontend/src/components/Layout.tsx'):

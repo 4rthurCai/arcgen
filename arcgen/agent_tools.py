@@ -786,11 +786,13 @@ class Tools:
             route = urlsplit(test.get('url', '')).path
             for error in test.get('pageErrors', []):
                 if route and error.get('route') == route and error.get('message'):
-                    crashes.setdefault((route, error['message']), set()).add(name)
-        for (route, message), names in sorted(crashes.items(), key=lambda item: -len(item[1]))[:3]:
-            lines.append(f'Uncaught page error on {route} in {len(names)} failing test(s): '
-                + ANSI.sub('', ' '.join(message.split()))[:360] + '. Reproduce on this route before editing downstream controls. '
-                + 'Examples: ' + ', '.join(sorted(names)[:3]))
+                    crashes.setdefault(error['message'], {})[name] = route
+        for message, cases in sorted(crashes.items(), key=lambda item: -len(item[1]))[:3]:
+            routes = list(dict.fromkeys(cases.values()))
+            where = routes[0] if len(routes) == 1 else f'{len(routes)} paths (e.g. {", ".join(routes[:3])})'
+            lines.append(f'Uncaught page error on {where} in {len(cases)} failing test(s): '
+                + ANSI.sub('', ' '.join(message.split()))[:360] + '. Reproduce before editing downstream controls. '
+                + 'Examples: ' + ', '.join(sorted(cases)[:3]))
         lines.extend(_visible_rejections(failing))
         groups = {}
         for name, test in failing:
