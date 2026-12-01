@@ -39,7 +39,10 @@ def track_build(ctx, name, args, result):
         # Its last browser assertion may fail even though the build succeeded.
         built = str(result).startswith('Fresh database; steps run until the first failure:')
     else:
-        built = str(result).startswith('exit 0') and re.search(r'\bnpm\s+run\s+build\b', str(args.get('command', '')))
+        # A workspace-only build or a later successful command cannot attest to the root build.
+        command = str(args.get('command', '')).strip()
+        built = str(result).partition('\n')[0] == 'exit 0' and re.fullmatch(
+            r'npm[ \t]+run[ \t]+build(?:[ \t]+2>&1)?(?:[ \t]*\|[ \t]*tail(?:[ \t]+(?:-\d+|-n[ \t]*\d+))?)?', command)
     if built:
         ctx.memory['built_at'] = ctx.state.revision
 

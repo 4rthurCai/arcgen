@@ -59,7 +59,7 @@ errors as you go; its unfinished_files list distinguishes unimplemented features
 Use remember to keep cross-file decisions, unsuccessful approaches and next steps current. These notes
 survive context compaction; file state and test evidence are tracked automatically."""
 # Without a spec (ARC_SPEC=0) the session designs the data, owns every app file and has a shell, as cirno's does.
-SHELL_RULES = """Shell (the shell tool): a fresh bash in the app root on every call.
+SHELL_RULES = """Shell (the shell tool): a fresh bash with pipefail in the app root on every call.
 - Read the exit code it reports and the error before moving on; never continue past a failed build.
 - `npm run build` builds both apps (the backend build tolerates type errors; check reports them). Query the API on a
   server started in the same command; its processes stop when the command returns:

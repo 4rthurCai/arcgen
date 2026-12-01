@@ -55,6 +55,11 @@ class ShellTest(unittest.TestCase):
         self.assertIn('timed out after 1 s', result)
         self.assertIn('start', result)
 
+    def test_pipeline_preserves_a_failed_producer_status(self):
+        pipeline = "(echo 'compiler diagnostic'; exit 7) 2>&1 | tail -1"
+        self.assertEqual(shell.run(self.out, pipeline).strip(), 'exit 7\ncompiler diagnostic')
+        self.assertEqual(shell.run(self.out, 'echo built | tail -1').strip(), 'exit 0\nbuilt')
+
     def test_long_output_keeps_its_head_and_tail(self):
         result = shell.run(self.out, 'seq 1 5000')
         self.assertIn('\n1\n', result)

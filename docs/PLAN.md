@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Replay failed builds piped through output filters. Check the shell exit
+status and distinguish a verified root build from a workspace build.
 Review the exported candidate for benchmark-specific hints. Keep any
 keyboard paste guidance at the level of the browser event API.
 Compare creating from a selected nonempty revision with creating a blank

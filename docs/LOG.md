@@ -7683,3 +7683,20 @@ repository had the requested README and neither inherited list. These
 three controls establish that those journeys work. The unexecuted steps
 of the other scenarios have no measured product verdict. Keep records in
 the appropriate user's scope when evaluating additional navigation changes.
+
+### 2026-12-01 - Preserve build failures through shell output filters
+
+Across five completed local generations, ten build or typecheck commands
+returned exit zero while their retained output contained compiler errors.
+The commands piped the build through a successful output filter. A small
+npm project reproduced it: a build exiting 7 appeared to succeed through
+tail. Bash now enables pipefail for agent shell calls; the same failing
+pipeline reports 7 and the successful control reports zero. Explicit shell
+error handling still applies.
+
+Only a direct successful root build, optionally piped through tail, or the
+existing successful browser build resets the build reminder. A workspace
+build and a failed build followed by an unconditional echo no longer reset
+it. The existing full build at phase completion remains authoritative.
+All 22 shell and hook tests passed. The two currently scheduled local
+benchmarks use earlier pinned compilers.

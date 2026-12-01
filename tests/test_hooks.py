@@ -161,16 +161,24 @@ class RuleTest(unittest.TestCase):
         self.assertIn('8 file writes since', hooks.turn_end()[0])
         self.assertEqual(hooks.turn_end(), [])  # once per eight writes
         hooks.after_tool('shell', {'command': 'npm run build'}, 'exit 0\nbuilt')
+        for command, result in [('npm run build -w frontend', 'exit 0'),
+                                ('npm run build; echo ok', 'exit 0'),
+                                ('npm run build 2>&1 | tail -20', 'exit 2')]:
+            self.state.revision = 9
+            hooks.after_tool('shell', {'command': command}, result)
+            self.assertEqual(hooks.context.memory['built_at'], 8)
+        hooks.after_tool('shell', {'command': 'npm run build 2>&1 | tail -20'}, 'exit 0\nbuilt')
+        self.assertEqual(hooks.context.memory['built_at'], 9)
         self.state.revision = 15
         self.assertEqual(hooks.turn_end(), [])
-        self.state.revision = 16
+        self.state.revision = 17
         self.assertIn('8 file writes since', hooks.turn_end()[0])
         probe = browse.report({'results': [{'line': 'expect text Done', 'ok': False, 'error': 'Timeout'}]})
         hooks.after_tool('browse', {}, probe)
         self.state.revision = 23
         hooks.after_tool('browse', {}, 'npm run build failed, so there is nothing to browse')
         self.assertEqual(hooks.turn_end(), [])
-        self.state.revision = 24
+        self.state.revision = 25
         self.assertIn('8 file writes since', hooks.turn_end()[0])
         self.assertEqual(self.hooks(free=False, revision=20).turn_end(), [])
 

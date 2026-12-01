@@ -64,7 +64,7 @@ def run(output: Path, command: str, timeout: int | None = None) -> str:
     started = time.monotonic()
     with LOCK, record.open("w") as sink:
         # A file, not a pipe: a background server keeps a pipe open and would block the read.
-        process = subprocess.Popen(["bash", "-c", command], cwd=output, env=environment(output), stdin=subprocess.DEVNULL,
+        process = subprocess.Popen(["bash", "-o", "pipefail", "-c", command], cwd=output, env=environment(output), stdin=subprocess.DEVNULL,
             stdout=sink, stderr=subprocess.STDOUT, start_new_session=True)
         try:
             code = process.wait(timeout=seconds)
