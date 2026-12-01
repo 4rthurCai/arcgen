@@ -5,7 +5,40 @@ const root = path.resolve(process.argv[2]);
 const ts = require(path.join(root, 'node_modules/typescript'));
 const routes = [];
 const issues = new Set();
-const examples = process.argv.includes('--excerpt-examples') ? JSON.parse(fs.readFileSync(0, 'utf8')) : [];
+const input = process.argv.includes('--source-examples') ? JSON.parse(fs.readFileSync(0, 'utf8')) : {};
+const examples = input.excerpts || [];
+const sourceRecords = new Map(Object.entries(input.records || {}));
+const fixedChildren = new Map();
+
+// Observe direct, unconditional inserts only. A new parent ID is the entire list
+// of bound parameters; the child contents must come entirely from SQL literals.
+function recordFixedChild(route, sql, execution, where, handler) {
+  if (!sourceRecords.size || route.method === 'get' || !ts.isExpressionStatement(execution.parent)
+      || execution.parent.parent !== handler.body || execution.arguments.length !== 1) return;
+  const id = execution.arguments[0];
+  if (!ts.isPropertyAccessExpression(id) || id.name.text !== 'lastInsertRowid' || !ts.isIdentifier(id.expression)) return;
+  if (!route.queries.some(q => q.newParent === id.expression.text)) return;
+  if (handler.body.statements.some(s => s.end <= execution.pos && (ts.isReturnStatement(s) || ts.isThrowStatement(s)))) return;
+  const insert = /^\s*insert\s+into\s+(\w+)\s*\([\w\s,]+\)\s*values\s*\((.*)\)\s*;?\s*$/is.exec(sql);
+  if (!insert) return;
+  // Require one flat value list. Skip expressions, multi-row inserts and placeholders in quoted text.
+  const scalar = /\s*('(?:''|[^'])*'|\?|null|[-+]?\d+(?:\.\d+)?)\s*(,|$)/iy;
+  const tokens = [];
+  let field;
+  do {
+    field = scalar.exec(insert[2]);
+    if (!field) return;
+    tokens.push(field[1]);
+  } while (field[2]);
+  if (tokens.filter(t => t === '?').length !== 1) return;
+  for (const token of tokens) {
+    if (!token.startsWith("'")) continue;
+    const value = token.slice(1, -1).replace(/''/g, "'");
+    if (!sourceRecords.has(value)) continue;
+    if (!fixedChildren.has(value)) fixedChildren.set(value, []);
+    fixedChildren.get(value).push({table: insert[1], url: route.url, where});
+  }
+}
 
 function reviewExcerpt(node, source, file) {
   if (!ts.isPropertyAssignment(node) || !['excerpt', 'snippet'].includes(node.name.text)) return;
@@ -70,9 +103,17 @@ function inspect(file) {
               const execution = child.parent.parent;
               if (ts.isPropertyAccessExpression(child.parent) && ts.isCallExpression(execution)
                   && execution.expression === child.parent) {
-                route.queries.push({sql: arg.text.toLowerCase().trim().replace(/\s+/g, ' '),
-                  op: child.parent.name.text, variable: assignedName(execution), pos: child.pos,
-                  where: path.relative(root, file) + ':' + line});
+                const where = path.relative(root, file) + ':' + line;
+                const sql = arg.text.toLowerCase().trim().replace(/\s+/g, ' ');
+                const declaration = execution.parent;
+                const newParent = ts.isVariableDeclaration(declaration) && ts.isIdentifier(declaration.name) &&
+                  declaration.initializer === execution && (declaration.parent.flags & ts.NodeFlags.Const) &&
+                  declaration.parent.parent.parent === handler.body && /^insert\s+into\b/.test(sql) &&
+                  child.parent.name.text === 'run' ? declaration.name.text : null;
+                route.queries.push({sql, op: child.parent.name.text, variable: assignedName(execution),
+                  newParent, pos: child.pos, where});
+                if (child.parent.name.text === 'run')
+                  recordFixedChild(route, arg.text, execution, where, handler);
               }
             }
           }
@@ -96,6 +137,18 @@ function walk(dir) {
   }
 }
 walk(path.join(root, 'backend/src'));
+
+for (const [value, writes] of fixedChildren) {
+  for (const first of writes) {
+    const other = writes.find(w => w.url !== first.url && w.table !== first.table);
+    if (!other) continue;
+    issues.add(first.where + ' and ' + other.where + ': new rows in ' + first.table + ' and ' +
+      other.table + ' both store the same literal from ' + sourceRecords.get(value) +
+      '. Each INSERT binds only a new row ID. Try a different input through creation, confirmation and reload. ' +
+      'If the result describes the current record, derive its contents from that record. Preserve specified defaults.');
+    break;
+  }
+}
 
 const owners = new Map();
 for (const route of routes.filter(r => r.method === 'get')) {

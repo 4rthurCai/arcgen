@@ -119,6 +119,12 @@ controls before considering any change to generated applications.
 Check whether failures after keyboard navigation reveal which control
 received the key and where focus moved. Exercise both frozen editors and an
 unrelated form. Keep observations bounded and successful tool output small.
+Follow a newly created record from preview through creation, confirmation
+and reload using a user-chosen file. If two creation handlers store the same
+file from an example regardless of current data, assess a narrow source
+review on unrelated document workflows. Preserve intentional template
+defaults. Verify any proposed finding on the frozen application as well as
+a working implementation before adding it to the compiler.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

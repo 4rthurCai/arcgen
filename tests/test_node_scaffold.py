@@ -300,6 +300,36 @@ router.post('/drafts/advance', (req, res) => {
             route.write_text(preview)
             example.nodes['R'].scenarios = [{'steps': [{'Then': 'The excerpt is limited to eight characters.'}]}]
             self.assertFalse(checks.route_review(app, example))
+            fixture = {'id': 'previous-dispatch', 'steps': [{'Given':
+                'An existing dispatch is titled "Quarry shipment". There is no existing file "absent.txt".'}]}
+            example = Tree('R', {'R': Requirement('R', 'Dispatch', '', None, scenarios=[fixture])})
+            from arcgen.requirements import existing_record_values
+            self.assertEqual(existing_record_values(example), {'Quarry shipment': 'previous-dispatch'})
+            routes = """router.post('/drafts', (req, res) => {
+  const created = db.prepare('INSERT INTO drafts (owner) VALUES (?)').run(req.user);
+  db.prepare("INSERT INTO lines (parent,title,amount) VALUES (?, 'Quarry shipment', 12)").run(created.lastInsertRowid);
+});
+router.post('/invoices', (req, res) => {
+  const created = db.prepare('INSERT INTO invoices (owner) VALUES (?)').run(req.user);
+  db.prepare("INSERT INTO entries (parent,title,amount) VALUES (?, 'Quarry shipment', 3)").run(created.lastInsertRowid);
+});"""
+            route.write_text(routes)
+            findings = checks.route_review(app, example)
+            self.assertEqual(len(findings), 1, findings)
+            self.assertIn('previous-dispatch', findings[0])
+            self.assertNotIn('Quarry shipment', findings[0])
+            second = 'db.prepare("INSERT INTO entries'
+            for control in (
+                routes.replace("?, 'Quarry shipment', 3)", "?, ?, 3)").replace(
+                    '3)").run(created.lastInsertRowid)', '3)").run(created.lastInsertRowid, req.body.title)'),
+                routes.replace(second, 'if (req.body.useTemplate) ' + second),
+                routes.replace(second, 'return;\n  ' + second),
+                routes.replace('const created = db.prepare(\'INSERT INTO invoices',
+                               'if (req.body.other) { const created = db.prepare(\'INSERT INTO invoices')
+                      .replace(second, '}\n  ' + second),
+            ):
+                route.write_text(control)
+                self.assertFalse(checks.route_review(app, example))
             # Replay minimal handlers from the two generated sites with the shipped scanner.
             archive = app.parent / 'archived-routes'
             samples = Path(__file__).parent / 'fixtures/submission-48-routes'

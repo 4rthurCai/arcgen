@@ -45,11 +45,15 @@ def route_review(output: Path, tree=None) -> list[str]:
     if not (output / 'backend/src').is_dir() or not (output / 'node_modules/typescript').is_dir():
         return []
     scanner = Path(__file__).with_name('route_review.cjs').resolve()
-    examples = requirements.excerpt_examples(tree) if tree else []
     args = ['node', str(scanner), str(output.resolve())]
-    if examples:
-        args.append('--excerpt-examples')
-    code, text = run(args, output, timeout=20, input_text=json.dumps(examples) if examples else None)
+    payload = None
+    if tree:
+        examples = {'excerpts': requirements.excerpt_examples(tree),
+                    'records': requirements.existing_record_values(tree)}
+        if any(examples.values()):
+            args.append('--source-examples')
+            payload = json.dumps(examples)
+    code, text = run(args, output, timeout=20, input_text=payload)
     if code:
         log.info('Route review unavailable: ' + log.one_line(text[-350:]))
         return []

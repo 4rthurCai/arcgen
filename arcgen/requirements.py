@@ -56,6 +56,33 @@ def source_texts(node) -> list[str]:
     return texts
 
 
+_EXISTING = re.compile(r'\b(?:pre[- ]?provision(?:s|ed)?|seeded|existing|already (?:has|contains))\b', re.I)
+_RECORD_VALUE = re.compile(
+    r'\b(?:titled|named|title|subject|description|filename|file(?: path)?)\s+(?:is\s+)?'
+    r'(?:`([^`\n]{1,160})`|"([^"\n]{1,160})"|“([^”\n]{1,160})”)',
+    re.I)
+
+
+def existing_record_values(tree: Tree) -> dict[str, str]:
+    """Explicit example data for existing records, retaining its source scenario."""
+    values = {}
+    for node in tree.nodes.values():
+        for scenario in node.scenarios:
+            for step in scenario.get('steps') or []:
+                given = str(step.get('Given', step.get('given')) or '')
+                origin = scenario.get('id') or node.id
+                for records in seeds.in_given(given).values():
+                    for value in seeds.identities(records):
+                        values.setdefault(value, origin)
+                for clause in re.split(r'(?<=[.!?])\s+|;\s*', given.split('Seed prerequisites')[0]):
+                    if not _EXISTING.search(clause) or re.search(r'\b(?:no|not|without|never|template|default)\b', clause, re.I):
+                        continue
+                    for match in _RECORD_VALUE.finditer(clause):
+                        value = next(v for v in match.groups() if v is not None)
+                        values.setdefault(value, origin)
+    return values
+
+
 _FILE_CONTENT = re.compile(r'\b(?:(?:input |uploaded? )?file(?:\x27s)? (?:exact )?contents?|'
                            r'its (?:exact )?contents?) in JSON string notation (?:is|are)\s+(?=")', re.I)
 

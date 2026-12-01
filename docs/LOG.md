@@ -6129,3 +6129,24 @@ replays showed Enter move from the option into an input. An unrelated
 form distinguished canceled Enter from ordinary Shift+Tab. All 13 browser
 tool regressions passed with Chromium in 28 seconds. No model calls were
 used and the impact on a new build remains unmeasured.
+
+### 2026-12-01 - Check whether created records retain their input
+
+In a frozen GitHub application, a normal branch comparison showed a newly
+created file with its user-supplied contents. The saved review displayed a
+different, seeded file after reload. Confirming the merge reported success,
+but the target still lacked the reviewed file. A disposable control derived
+the changed paths from the selected branches and stored the reviewed content.
+The same browser journey then preserved both the new file and an independent
+file on reload and left a third branch unchanged. The control covers an
+addition to a linear history. It does not establish an independent score gain.
+
+The route review now reports two distinct mutation handlers that insert
+the same literal from an existing source record into different child tables.
+Both inserts must bind only the result of a direct parent insert. The
+message points to both statements and the original scenario so the author
+can check another input and preserve intentional defaults. The frozen
+application produced one finding, the control and seven other applications
+produced zero. The full offline suite passed 377 tests in 504 seconds. A
+separate scaffold build and regression after narrowing parent detection to
+plain INSERT INTO passed in 29 seconds. This round used no model calls.
