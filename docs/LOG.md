@@ -7660,3 +7660,26 @@ independent copies and refreshable summaries keep their own source semantics.
 The 52 build-context, split-generation, free-mode and acceptance coverage
 tests passed. The earlier f209a00 clean checkout finished all 411 offline
 tests with Node and Chromium enabled in 453.4 seconds.
+
+### 2026-12-01 - Review the candidate export and frozen navigation
+
+The local static audit checked all 96 exported e41785f files against git
+and scanned for GitHub and Sheet corpus overlap. Its initial verdict passed
+with zero confirmed violations. It flagged the platform-injected endpoint,
+host shell isolation, and a paste hint combining payload provenance with
+selection and reference translation. The clipboard hint now describes only
+reading the native event payload. A neutral notes editor and Sheet receive
+the same 90 characters; a copy-only contact view and GitHub receive none.
+Seven build-context tests passed. GitHub e41785f is queued behind Sheet
+77474c2. The queued revision already omitted the paste hint for GitHub.
+
+Of 58 independent GitHub 45e failures, 44 stopped looking for a navigation
+target. For 16 issue and 22 pull request scenarios the failing page was
+Home or Dashboard. In an independent browser spot check a visitor opened
+both lists through the repository and reached separately scoped issue and
+pull request details with the same title. A permitted title and description
+edit survived a reload and a second journey from home. A newly created
+repository had the requested README and neither inherited list. These
+three controls establish that those journeys work. The unexecuted steps
+of the other scenarios have no measured product verdict. Keep records in
+the appropriate user's scope when evaluating additional navigation changes.
