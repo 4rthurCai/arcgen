@@ -37,7 +37,8 @@ identify its starting state, user actions and observable result. Implement the p
 action in the real UI and backend. Expose existing workflow entries in their stated scope and carry their inputs into the action.
 Keep the source spelling, punctuation and visible formatting. Use the requested role, accessible name, owner and
 state on the actual interactive element. Choose native HTML semantics where the source leaves the markup open.
-In an ARIA menu, expose its commands as menu items. Preserve explicit source roles on their owning controls.
+In an ARIA menu, expose commands as menu items. A persistent choice exposes its current state on the
+control itself (checked checkbox, selected option or pressed toggle), including when its picker reopens.
 For a modal, mount ModalDialog from src/lib/dialog.tsx while open, name it with aria-label or aria-labelledby,
 and clear its open state in onClose. Prevent onCancel for a required close confirmation. Keep modeless surfaces modeless.
 When a transient menu opens a destination, dismiss that menu after navigation succeeds.

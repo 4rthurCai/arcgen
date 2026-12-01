@@ -7772,3 +7772,26 @@ The shared test writer guidance now identifies that normalization and
 uses raw displayed text or the reopened input for whitespace-sensitive
 outcomes. The multiline round-trip and sequential-choice regression
 passed. This only changes authored test instructions.
+
+### 2026-12-01 - Inspect downstream GitHub behavior through the public path
+
+Of 38 independent 45e failures that first stopped on Home or Dashboard,
+13 were probed through repository navigation using fresh data. All reached
+their intended list or record. Eleven passed the sampled downstream checks
+covering issue filters, mutation, read permission, PR lists and diff
+readback. The close/reopen probe checked status and persistence. It did
+not check the exact timeline text. The other 25 were not exercised.
+
+Two selectors persisted their changes after keyboard activation and reload.
+The applied member and label were visible in record metadata. Reopening
+the selector and focusing those choices exposed only a focused button in
+Chromium's accessibility tree. In a neutral shipping-preference panel,
+a plain button reproduced the missing selection state. An independently
+scoped native checkbox and a toggle button retained the correct checked
+and pressed states on refocus and reopening. Changing one same-name control
+left the others alone. A one-time save command had no selection state.
+
+Shared implementation guidance asks persistent choice controls to expose
+state according to their actual widget. The 25 build-context, split-generation
+and free-mode regressions passed. The independent local score for this frozen
+application is still 42/100.
