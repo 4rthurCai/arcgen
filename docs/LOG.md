@@ -6912,3 +6912,25 @@ results, errors and loading state to the current read when a new read
 supersedes it. Independent reads and writes keep their ordinary semantics.
 This exercise measured the product bug and its local fix. Adoption by a
 new model generation and the independent-score impact have not been measured.
+
+### 2026-12-01 - Exercise the Linux grader's browser before scoring
+
+The pinned Linux runner returned a complete 0/2 report when its Chromium
+installation was unavailable. Both synthetic tests failed before their
+first UI step. The old host HTTP probe and aggregate score checks accepted
+the result shape. The local Linux wrapper now starts the grading package's
+Chromium, creates a recording context, navigates to the deployed health
+endpoint and closes the context before launching the unchanged tests.
+The wrapper also logs proxy upstream errors when observed. The local report
+reader requires a terminal browser outcome for every counted test.
+
+On the same Docker image, hiding the browser now exited with status 2
+before producing a score. With the browser available, a genuine missing
+button assertion failed and its sibling passed under both wrappers (1/2).
+An upstream connection reset reproduced a second failure: Playwright
+finished, but its proxy held the container open beyond a 60-second timeout.
+Closing outstanding proxy connections after the runner exits preserved
+the 1/2 result, logged the transport error and let the container terminate.
+Two saved 100-case reports retained all their passed, failed and timed-out
+verdicts. A preflight checks initial readiness only. These changes affect
+the local evaluator, which is excluded from the submission package.

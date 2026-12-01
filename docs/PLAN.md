@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Check the local Linux grader against a missing browser and an actual
+failed assertion before relying on its completed-case count.
 On two frozen search views, reverse two read responses while keeping the
 actual values and query unchanged. Compare stale success, stale rejection
 and loading state while the current request remains pending.

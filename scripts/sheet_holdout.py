@@ -207,12 +207,17 @@ def score(tests, expected, *, diagnostic=False, frozen_run=None):
             print('Running the frozen control suite once.', flush=True)
             with (evidence / 'grading.log').open('w') as log:
                 code = run_command(cmd, KIT / 'grader', env, log, expected * 20 + 180)
+            if not raw.is_file():
+                if diagnostic:
+                    raise RuntimeError(f'Grader exited with status {code} before producing a report. See {log.name}')
+                raise RuntimeError(f'Grader exited with status {code} before producing a report.')
             report = json.loads(raw.read_text())
             stats = report['stats']
             passed, failed = stats['expected'], stats['unexpected']
             cases = test_results(report)
             if (code != int(bool(failed)) or report['errors'] or stats['flaky'] or stats['skipped']
                     or passed + failed != expected or len(cases) != expected
+                    or any(r['status'] not in {'passed', 'failed', 'timedOut'} for r in cases)
                     or len({(r['file'], r['project'], r['title']) for r in cases}) != expected
                     or passed != sum(r['passed'] for r in cases)):
                 raise RuntimeError('Incomplete or invalid grader run. No pass rate recorded.')
