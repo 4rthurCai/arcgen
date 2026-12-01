@@ -418,6 +418,25 @@ class TestTypeError(InvalidScenarios):
             if any(start <= point < end for point in points)])
 
 
+def without_grouped_bypasses(output, text, expected, forbidden):
+    """Remove only individually identified tests, leaving every group's setup intact."""
+    if not (output / 'node_modules/typescript').is_dir():
+        return None
+    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()),
+        '--grouped-declarations'], output, timeout=15, input_text=text)
+    if code:
+        return None
+    chunks = json.loads(result)
+    ids = [sid for sid, _ in chunks if sid is not None]
+    if len(ids) != len(expected) or set(ids) != expected:
+        return None
+    removed = [sid for sid, body in chunks if sid is not None and re.search(forbidden, body)]
+    if not removed or len(removed) == len(ids):
+        return None
+    clean = ''.join(body for sid, body in chunks if sid not in removed)
+    return None if re.search(forbidden, clean) else (clean, removed)
+
+
 def split(output, text):
     if not (output / 'node_modules/typescript').is_dir():
         return None

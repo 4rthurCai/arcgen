@@ -6432,3 +6432,29 @@ and all three declarations from the other half survived. A marked body
 without an executable outcome in the capped half was rejected. The other
 half still survived. Four focused regressions passed. Gains in coverage,
 tokens or independent pass rate for a fresh app remain to be measured.
+
+### 2026-12-01 - Keep valid tests inside a Playwright group
+
+The 105bd58 trace retained the entire first declaration from a rejected
+four-test group. Its undo, redo and reload actions were inside a plain
+Playwright describe callback. The rejected operation occurred later in
+the response. The line-based reader could not separate the sibling tests
+inside that callback. The archived response ends partway through the
+second test, so the exact remaining draft cannot be reconstructed.
+
+On the final attempt the compiler can now identify declarations inside
+fixture-owned describe groups using TypeScript, remove offending siblings
+and preserve the original setup, hooks and grouping. The retained module
+must cover the expected remaining titles, pass a complete typecheck and
+list in Playwright. A forbidden operation in shared code still rejects the
+group. The parser adds no model calls and runs only after ordinary recovery
+fails on a grouped draft.
+
+The archived first declaration and a constructed forbidden sibling gave
+one listed check in the new path. The original declaration then passed
+on the frozen application with a fresh database and Chromium. Nested
+groups with a non-ASCII title retained their setup in a second example.
+A forbidden shared hook and an unresolved sibling dependency each
+produced zero listed checks. The earlier short-writer round also passed
+all 89 acceptance and client regressions in 170.8 seconds. These checks
+do not count toward either independent submission threshold.

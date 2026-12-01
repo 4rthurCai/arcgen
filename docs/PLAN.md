@@ -39,6 +39,9 @@ on the previous small-task and large-task applications.
 For a writer interrupted by the gateway, check the size and source complexity
 of the remaining assignments. Verify that short final attempts respect the
 existing call count and only preserve independently validated declarations.
+For the archived group with a forbidden operation, replay its complete
+unaffected declaration on the frozen app. Verify grouped setup, shared
+violations and unresolved bindings before retaining a partial suite.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

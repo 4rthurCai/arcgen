@@ -447,11 +447,18 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 text, removed[:] = kept
             text = container_root(text)
             found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
-            if found and can_drop and (kept := without_bypasses(text)):
-                # A second bypass loses only the offending tests, not the whole group (Lite REQ-3: 8 scenarios).
-                text, dropped = kept
-                removed.extend(dropped)
-                found = []
+            grouped_subset = False
+            if found and can_drop:
+                kept = without_bypasses(text)
+                if not kept and re.search(r'\btest\s*\.\s*describe\s*\(', text):
+                    if app_install is not None:
+                        app_install.result()
+                    kept = acceptance_drafts.without_grouped_bypasses(output, text, set(ids) - set(removed), FORBIDDEN)
+                    grouped_subset = bool(kept)
+                if kept:
+                    text, dropped = kept
+                    removed.extend(dropped)
+                    found = []
             imports = acceptance_drafts.module_paths(output, text, app_install)
             invalid_imports = set(imports) != {'../harness/acceptance_fixture.cjs'}
             if found or invalid_imports:
@@ -523,7 +530,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             # Playwright file filters are regular expressions; unit names contain dots.
             only = '(^|/)' + re.escape(path.name).replace('\\-', '-') + '$'
             with on_disk(output, {path.name: text}):
-                if completed:
+                if completed or grouped_subset:
                     # Listing does not execute test bodies. Reject references to a helper in the lost tail.
                     if re.search(r'(?://|/\*)\s*@ts-(?:nocheck|ignore|expect-error)\b', text):
                         raise ValueError('Cannot verify a partial test module with suppressed type errors')

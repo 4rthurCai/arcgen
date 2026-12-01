@@ -461,6 +461,42 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_grouped_drafts_keep_setup_and_safe_siblings_on_the_last_attempt(self):
+        tree = Tree('R', {'R': Requirement('R', 'Requests', '', None, scenarios=[{'id':'A'}, {'id':'B'}])})
+        source = """import {test,expect} from '../harness/acceptance_fixture.cjs';
+test.describe('Desk 🗂', () => {
+  const label = 'Requests';
+  test.beforeEach(async ({page}) => { await page.goto('/'); });
+  test.describe('Incoming', () => {
+    test('A opens', async ({page}) => { await expect(page.getByRole('heading', {name:label})).toBeVisible(); });
+    test('B edits', async ({page}) => { await page.evaluate(() => 1); });
+  });
+});"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, message = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, message)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            for draft, expected in [(source, ['A']), (source.replace("await page.goto('/')", 'await page.evaluate(() => 1)'), []),
+                    (source.replace('name:label', 'name:missingBinding'), [])]:
+                delivery = SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=draft))
+                with self.subTest(expected=expected), patch.object(llm, '_complete', return_value=delivery) as model:
+                    report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok':True}))
+                    self.assertEqual(model.call_count, 2)
+                    self.assertEqual(report['listed'], len(expected), report)
+                    if expected:
+                        kept, = acceptance.suite(out).values()
+                        self.assertIn("test.describe('Incoming'", kept)
+                        self.assertIn("test.beforeEach", kept)
+                        self.assertIn("const label = 'Requests';", kept)
+                        self.assertNotIn("page.evaluate", kept)
+                        self.assertEqual(report['unlisted'], ['B'])
+
     def test_external_paste_drafts_require_a_reachable_action_and_support_scoped_retry(self):
         scenarios = [{'id': sid, 'steps': [{'When': action}]} for sid, action in [
             ('A', 'Inspect the editor.'), ('B', 'Paste multiple lines using the context menu.')]]

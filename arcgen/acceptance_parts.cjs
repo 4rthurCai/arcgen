@@ -339,6 +339,33 @@ function evidence(body) {
     follow(body);
     return {checked, titles, conflict, paddedConflict, unionActions: [...unionActions], pasteActions: [...pasteActions]};
 }
+// Keep group setup, hooks and closing braces in their exact original positions.
+// A bypass in shared code still rejects the entire module.
+if (process.argv[2] === '--grouped-declarations') {
+    const chunks = [];
+    let end = 0;
+    function collect(statements) {
+        for (const statement of statements) {
+            if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) continue;
+            const call = statement.expression;
+            const fn = call.expression, [title, body] = call.arguments;
+            if (call.arguments.length !== 2 || !ts.isStringLiteralLike(title)
+                    || !(ts.isArrowFunction(body) || ts.isFunctionExpression(body))) continue;
+            if (fixtureName(fn) === 'test') {
+                chunks.push([null, text.slice(end, statement.getStart(file))],
+                    [title.text.split(/\s/, 1)[0], statement.getText(file)]);
+                end = statement.end;
+            } else if (ts.isPropertyAccessExpression(fn) && fixtureName(fn.expression) === 'test'
+                    && fn.name.text === 'describe' && ts.isBlock(body.body)) {
+                collect(body.body.statements);
+            }
+        }
+    }
+    collect(file.statements);
+    chunks.push([null, text.slice(end)]);
+    process.stdout.write(JSON.stringify(chunks));
+    return;
+}
 for (const statement of file.statements) {
     const call = ts.isExpressionStatement(statement) && statement.expression;
     if (call && ts.isCallExpression(call) && ts.isIdentifier(call.expression)
