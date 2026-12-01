@@ -65,6 +65,10 @@ Compare what actually reaches the model after the tool's output limit. For
 oversized reports, verify that the leading failure groups and named actions
 are visible, both the full grouping and per-scenario evidence remain readable,
 and the new preview fits within the previous spill preview's size.
+Verify the browser diagnostic on two unrelated local origins. Preserve app
+navigation, redirects, field comparisons and same-origin API requests.
+Keep observations and navigation scoped to the fresh deployment, including
+when a link or redirect would lead away from the application.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

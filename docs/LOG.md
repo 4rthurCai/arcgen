@@ -5999,3 +5999,21 @@ rollbacks had crossed this threshold. Full offline suite passed 375 tests in
 480s. The final focused suite, including the new rollback regression, passed
 66 tests. These are offline evidence-delivery measurements. The two live
 platform runs still use 105bd58.
+
+### 2026-11-30 - Keep browser observations inside the generated app
+
+The previous browser helper checked the final page's origin before returning
+its accessibility snapshot. A later step could still run on a page reached by
+an external redirect. Chromium now connects directly only to the fresh
+deployment. Other HTTP(S) destinations receive a local refusal. The step
+loop detects departure from the main application, stops, and reports the
+boundary without returning the destination's URL or observed values.
+
+A two-server Chromium control followed an app-local redirect, updated a field
+and verified the same value across reload. A link leading through a redirect
+to the second local server stopped before the subsequent reload. The second
+server received zero requests. All 13 browser-related tests passed with the
+installed Chromium harness. A second audit independently repeated the 13
+checks. Seven archived editor workflows produced byte-identical lists of
+observed comparisons and first failures with and without the restriction.
+This round changed the diagnostic browser only and used no model tokens.

@@ -61,10 +61,20 @@ class BrowseValueTest(unittest.TestCase):
             (out / 'package.json').write_text('{"scripts":{"build":"node --version"}}')
             server = out / 'backend/dist/server.js'
             server.parent.mkdir(parents=True)
-            server.write_text("""require('node:http').createServer((req,res) => {
+            server.write_text("""const http = require('node:http');
+const other = http.createServer((req,res) => {
+  require('node:fs').appendFileSync('other-contacted', req.url);
+  res.end('Unrelated workspace');
+}).listen(0, '127.0.0.1');
+http.createServer((req,res) => {
   if (req.url === '/api/health') return res.end('ok');
+  if (req.url === '/start' || req.url === '/leave') {
+    res.writeHead(302, {Location: req.url === '/start' ? '/' :
+      'http://127.0.0.1:' + other.address().port + '/unrelated'});
+    return res.end();
+  }
   res.setHeader('Content-Type','text/html');
-  res.end(`<label>Quantity<input></label><label>Probe<input value="before"></label>
+  res.end(`<a href="/leave">Other workspace</a><label>Quantity<input></label><label>Probe<input value="before"></label>
     <button onclick="setTimeout(() => { const el=document.querySelectorAll('input')[1]; el.hidden=true; el.value='after'; }, 120)">Dismiss</button>
     <table aria-label="Other"><tr><td role="gridcell" aria-label="On hand">2</td></tr></table><table aria-label="Parcels">
     <tr><td role="gridcell" aria-label="On hand"></td></tr></table>
@@ -73,7 +83,7 @@ class BrowseValueTest(unittest.TestCase):
     input.oninput = () => { localStorage.quantity = cell.textContent = input.value; };
     </script>`);
 }).listen(process.env.PORT);""")
-            steps = browse.parse('goto /\nfill Quantity = 12\nreload\nexpect-value Quantity = 12\n'
+            steps = browse.parse('goto /start\nfill Quantity = 12\nreload\nexpect-value Quantity = 12\n'
                 'within table Parcels :: expect-text gridcell On hand = 12\n'
                 'within table Parcels :: expect-text gridcell On hand = 2')
             report = browse.run(out, Tree('R', {'R':Requirement('R', 'Parcels', '', None)}), steps)
@@ -84,3 +94,9 @@ class BrowseValueTest(unittest.TestCase):
             hidden = browse.run(out, Tree('R', {'R':Requirement('R', '', '', None)}),
                 browse.parse('goto /\nclick button Dismiss\nexpect-value Probe = after'))
             self.assertIn('FAIL expect-value Probe = after', hidden)
+            boundary = browse.run(out, Tree('R', {'R':Requirement('R', '', '', None)}),
+                browse.parse('goto /\nclick link Other workspace\nreload\nexpect text Unrelated workspace'))
+            self.assertIn('leaves the generated application', boundary)
+            self.assertNotIn('ok   reload', boundary)
+            self.assertNotIn('/unrelated', boundary)
+            self.assertFalse((out / 'other-contacted').exists())

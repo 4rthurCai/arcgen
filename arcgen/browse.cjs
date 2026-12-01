@@ -1,6 +1,7 @@
 // Compiler-owned: runs the session's browse steps on a fresh server, locating elements as the graders do (exact role
 // names, strict mode), and reports each step, the page's accessibility snapshot and the names the strict guard flags.
 const fs = require('node:fs');
+const http = require('node:http');
 const {chromium, expect} = require('@playwright/test');
 const {sharedNames, chooseOptionByLabel} = require('./acceptance_fixture.cjs');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
@@ -61,36 +62,60 @@ function trackRequests(page, origin, currentStep) {
 }
 
 async function run() {
-  const browser = await chromium.launch({headless: true});
+  const origin = new URL(input.url).origin;
+  const belongsToApp = url => {
+    try { return new URL(url, origin).origin === origin; } catch { return false; }
+  };
+  // Only the fresh deployment connects directly. Redirects, popups and subresources
+  // for other HTTP origins reach this local refusal instead of another application.
+  const refusal = http.createServer((req, res) => { res.writeHead(403); res.end(); });
+  refusal.on('connect', (req, socket) => socket.destroy());
+  await new Promise((ready, reject) => refusal.once('error', reject).listen(0, '127.0.0.1', ready));
+  let browser;
   const results = [], errors = [];
   try {
+    browser = await chromium.launch({headless:true, args:[
+      '--proxy-server=http://127.0.0.1:' + refusal.address().port,
+      '--proxy-bypass-list=<-loopback>;' + origin
+    ]});
     const page = await (await browser.newContext({baseURL: input.url})).newPage();
+    const appPage = () => belongsToApp(page.url());
+    const boundary = 'This step leaves the generated application. Browse a route served by the app.';
+    let leftApp = false;
+    page.on('framenavigated', frame => {
+      if (frame === page.mainFrame() && !belongsToApp(frame.url())) leftApp = true;
+    });
     page.setDefaultTimeout(STEP_MS);
     if (input.clock) await page.clock.install({time: new Date(input.clock)});
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    page.on('pageerror', error => errors.push(String(error)));
+    page.on('console', message => {
+      if (appPage() && belongsToApp(message.location().url) && message.type() === 'error') errors.push(message.text());
+    });
+    page.on('pageerror', error => { if (appPage()) errors.push(String(error)); });
     let stepNumber = 0;
-    const requests = trackRequests(page, new URL(input.url).origin, () => stepNumber);
+    const requests = trackRequests(page, origin, () => stepNumber);
     for (const step of input.steps) {
       stepNumber++;
       try {
+        if (leftApp || (step.op === 'goto' && !belongsToApp(step.value))) throw new Error(boundary);
         const value = await act(page, step);
+        if (leftApp) throw new Error(boundary);
         results.push({line: step.line, ok: true, ...(step.op === 'observe' ? {visible: value} : {})});
       } catch (error) {
-        results.push({line: step.line, ok: false, error: String(error.message).split('\n').slice(0, 8).join('\n')});
+        results.push({line: step.line, ok: false, error: leftApp ? boundary :
+          String(error.message).split('\n').slice(0, 8).join('\n')});
         break;
       }
     }
-    const appPage = () => new URL(page.url()).origin === new URL(input.url).origin;
-    const snapshot = appPage()
+    const snapshot = !leftApp && appPage()
       ? await page.locator('body').ariaSnapshot({timeout: STEP_MS}).catch(e => `(no snapshot: ${e.message})`)
       : '';
-    const shared = appPage() ? await sharedNames(page, {recordRegions: input.recordRegions}).catch(() => []) : [];
-    const observed = appPage() ? {snapshot, shared} : {snapshot:'(outside the generated app; no page observation)', shared:[]};
-    fs.writeFileSync(input.result, JSON.stringify({results, url: page.url(), ...observed,
+    const shared = !leftApp && appPage() ? await sharedNames(page, {recordRegions: input.recordRegions}).catch(() => []) : [];
+    const local = !leftApp && appPage();
+    const observed = local ? {snapshot, shared} : {snapshot:'(outside the generated app; no page observation)', shared:[]};
+    fs.writeFileSync(input.result, JSON.stringify({results, url: local ? page.url() : '', ...observed,
       requests: requests(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {
-    await browser.close();
+    try { await browser?.close(); } finally { refusal.close(); }
   }
 }
 run().catch(error => { console.error(error); process.exit(1); });
