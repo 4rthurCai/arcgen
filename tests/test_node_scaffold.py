@@ -18,6 +18,27 @@ class NodeScaffoldTest(unittest.TestCase):
                 cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=600)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             app = Path(temporary) / 'app'
+            # Check the actual Vite graph, including an asynchronously imported page.
+            probe_app = Path(temporary) / 'pages-probe'
+            pages = probe_app / 'src/pages'
+            pages.mkdir(parents=True)
+            (probe_app / 'node_modules').symlink_to(app / 'node_modules', target_is_directory=True)
+            for name in ('vite.config.ts', 'page-modules.ts', 'jsx-spacing.ts', 'package.json'):
+                shutil.copy2(app / 'frontend' / name, probe_app / name)
+            (probe_app / 'index.html').write_text('<script type="module" src="/src/main.ts"></script>')
+            entry = probe_app / 'src/main.ts'
+            entry.write_text('import "./pages/Queue"; document.onclick = () => import("./pages/Detail");')
+            for name in ('Queue', 'Detail', 'Dispatch', 'Queue.spec'):
+                (pages / f'{name}.tsx').write_text(f'document.title = "{name}";')
+            def warnings():
+                build = subprocess.run(['npm', 'run', 'build'], cwd=probe_app, capture_output=True, text=True)
+                self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
+                return [line for line in (build.stdout + build.stderr).splitlines() if '[plugin page-modules]' in line]
+            missing = warnings()
+            self.assertEqual(len(missing), 1, missing)
+            self.assertIn('1 of the modules under src/pages (Dispatch.tsx)', missing[0])
+            entry.write_text(entry.read_text() + '\nimport "./pages/Dispatch";')
+            self.assertEqual(warnings(), [])
             subprocess.run(['node', '--input-type=module', '-e', """
 import assert from 'node:assert/strict';
 import {api} from './frontend/src/lib/api.ts';

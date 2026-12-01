@@ -6378,3 +6378,23 @@ passed. On two ordinary tablists with duplicate tab captions, selecting
 one preserved the other list's explicitly false tab. A third tab missing
 the attribute correctly failed the false assertion. Six browser-tool tests
 passed in 25.2 seconds. These are tool and frozen-app results.
+
+### 2026-12-01 - Report authored pages absent from the build
+
+A snapshot of the ongoing collaboration generation had 14 authored page
+modules. Only Home reached the Vite module graph. The production build
+succeeded, but clicking Sign in led to a missing page. Registering the
+existing authentication page on a disposable copy made the login form
+accessible and reduced the omitted count from 13 to 12. The live generation
+later registered this page itself.
+
+A build-only Vite plugin now reports up to four absent page filenames.
+Repair receives the notice on failed tests, incomplete source coverage,
+or a failed entry check. Dynamic imports count as loaded. A successful
+import alone does not verify that navigation reaches the page.
+The compiler's acceptance path reproduced 0/1 with the notice and 1/1 on
+the corrected copy. Clean builds with and without the plugin produced
+identical JS, CSS and HTML on archived BookStack, Keep, Sheet and
+collaboration apps, with zero notices. The offline regression passed
+383 tests in 401.6 seconds. The added incomplete-coverage and entry-check
+cases passed separately. No model calls or platform submissions.

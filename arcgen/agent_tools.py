@@ -697,6 +697,9 @@ class Tools:
             return {**result, 'evidence': self.latest_evidence}
         lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. Full evidence per test (steps, aria "
                  f"snapshot at failure, console/API errors): {self.latest_evidence}"]
+        if result.get('page_module_notice') and (result.get('passed') != result.get('total')
+                or result.get('scenario_coverage') or result.get('entry_problems')):
+            lines.append(result['page_module_notice'])
         if coverage := result.get('scenario_coverage'):
             lines.append(f"Executable tests cover {coverage['listed']} of {coverage['required']} source scenarios. "
                 + 'Review these untested flows against their requirements: ' + ', '.join(coverage['unlisted'][:12]))

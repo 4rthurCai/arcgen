@@ -132,6 +132,11 @@ def build(output: Path, timeout=COMMAND_TIMEOUT) -> tuple[int, str]:
     return code, text[-6000:]
 
 
+def page_module_notice(build_log: str) -> str:
+    marker = '[plugin page-modules] '
+    return next((line.partition(marker)[2].strip()[:450] for line in build_log.splitlines() if marker in line), '')
+
+
 def free_port() -> int:
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))

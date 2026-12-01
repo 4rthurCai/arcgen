@@ -130,6 +130,7 @@ def _guarded(function, *args) -> dict:
 def _build_and_smoke(output, spec, tree) -> dict:
     code, text = checks.build(output)
     return {'build_exit':code, 'build_log':text if code else '',
+        **({'page_module_notice': note} if (note := checks.page_module_notice(text)) else {}),
         'smoke':checks.smoke(output, spec, tree) if not code else {}}
 
 
@@ -234,6 +235,8 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
             return
         initial = acceptance.run(output, tree, 'initial', rebuild=built['build_exit'] != 0,
             timeout=max(1,min(acceptance.SUITE_SECONDS,remaining()-20)))
+        if built['build_exit'] == 0 and built.get('page_module_notice'):
+            initial['page_module_notice'] = built['page_module_notice']
         report.stage('acceptance_initial', **initial)
         checker = agent.Tools(output, spec, tree, initial, remaining)
         evidence = {'checks':_guarded(checker.check)}

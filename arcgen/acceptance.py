@@ -873,10 +873,12 @@ def _show(serial, grep, summary, seconds):
 
 
 def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
+    notice = ''
     if rebuild:
         code, text = checks.build(output, timeout=max(1,deadline-time.monotonic()))
         if code:
             return {'passed': 0, 'tests': {}, 'build_error': text}
+        notice = checks.page_module_notice(text)
     stated = clock.extract(tree)
     catalog = source_copy.catalog(tree)
     scenarios = {s['id']:s for node in tree.nodes.values() for s in node.scenarios if s.get('id')}
@@ -908,6 +910,8 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
                     break
             return {'runs': runs}
         result = _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline, clicks, scenarios)
+        if notice:
+            result['page_module_notice'] = notice
         if not grep and not result.get('runner_error'):
             result.update(entry.probe(output, server.url, tree, min(12, deadline - time.monotonic())))
         return result

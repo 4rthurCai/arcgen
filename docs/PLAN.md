@@ -31,6 +31,13 @@ inspect the excluded values after the change and after reopening.
 Replay a persisted selection directly through the compiler's browser,
 including visible unselected neighbors and a second collection with
 the same names. Distinguish explicit false from a missing attribute.
+Compare the production module graph with the authored page directory on
+a build snapshot with missing routes. Exercise the original sign-in link
+before and after wiring its existing page. Compare clean release assets
+on the previous small-task and large-task applications.
+For a writer interrupted by the gateway, check the size and source complexity
+of the remaining assignments. Verify that short final attempts respect the
+existing call count and only preserve independently validated declarations.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

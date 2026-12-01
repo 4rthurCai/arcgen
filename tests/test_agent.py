@@ -140,7 +140,8 @@ class ToolsTest(unittest.TestCase):
                 self.assertNotIn('matches the format', digest(error.replace(old, new)))
 
     def test_test_results_come_back_as_a_compact_digest(self):
-        full = {'passed':1, 'total':2, 'errors':{'1':'\x1b[31mError: locator.click: Log in\x1b[39m'}, 'tests':{
+        notice = 'This build did not import 1 of the modules under src/pages (Profile.tsx).'
+        full = {'passed':1, 'total':2, 'page_module_notice':notice, 'errors':{'1':'\x1b[31mError: locator.click: Log in\x1b[39m'}, 'tests':{
             'SCN-1 ok':{'passed':True},
             'SCN-2 login':{'passed':False, 'error':'1', 'url':'/login', 'aria':'x' * 5000,
                 'apiErrors':[{'method':'POST', 'status':409, 'url':'http://local/api/associations?record=private'}],
@@ -149,13 +150,20 @@ class ToolsTest(unittest.TestCase):
             text = self.state.dispatch('run_tests', {})
         self.assertTrue(text.startswith('passed 1 of 2. Full evidence'))
         self.assertIn('[1] 1 test(s): Error: locator.click: Log in', text)
+        self.assertIn(notice, text)
         self.assertIn('HTTP 409 during this group: POST /api/associations', text)
         self.assertNotIn('record=private', text)
         self.assertIn('- SCN-2 login at: When: Click Log in (url /login)', text)
         self.assertIn('Page at failure:\n' + 'x' * 1500 + '\n', text + '\n')  # snapshot kept short
         self.assertNotIn('x' * 1501, text)
         spill = text.split('errors): ')[1].split('\n')[0]
-        self.assertEqual((self.out / spill).read_text().count('x'), 5000)  # full evidence kept
+        saved = json.loads((self.out / spill).read_text())
+        self.assertEqual(saved['tests']['SCN-2 login']['aria'], 'x' * 5000)
+        passing = dict(result(2, 2), page_module_notice=notice)
+        self.assertNotIn(notice, self.state.digest(passing))
+        for gap in ({'scenario_coverage': {'listed': 2, 'required': 3, 'unlisted': ['S-3']}},
+                    {'entry_problems': ['No link to settings']}):
+            self.assertIn(notice, self.state.digest({**passing, **gap}))
 
     def test_long_locator_leaves_room_for_actual_values_in_repair_evidence(self):
         target = "getByRole('row')." * 60 + "getByRole('cell')"
