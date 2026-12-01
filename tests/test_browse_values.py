@@ -65,6 +65,13 @@ class BrowseValueTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             browse.parse('within region Parcels :: reload')
 
+    def test_explicit_selection_uses_a_role_and_boolean(self):
+        step, = browse.parse('within tablist Stages :: expect-aria-selected tab "Review = next" = false')
+        self.assertEqual((step['by'], step['name'], step['value']), ('tab', 'Review = next', 'false'))
+        for invalid in ('tab Review = yes', 'Review = true', 'text Review = false', 'tab "" = true'):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                browse.parse('expect-aria-selected ' + invalid)
+
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
     def test_mutation_and_persisted_values_in_a_scoped_table(self):
         with TemporaryDirectory() as directory:
@@ -98,6 +105,10 @@ http.createServer((req,res) => {
     <tr><td role="gridcell" aria-label="On hand"></td></tr></table>
     <div onkeydown="if(event.key==='Enter'){event.preventDefault();this.lastElementChild.focus()}">
     <button role="option" aria-expanded="true">Pickup</button><input aria-label="Dock"></div>
+    <div role="tablist" aria-label="Stages"><button role="tab" aria-selected="true">Prepare</button>
+      <button role="tab" aria-selected="false" onclick="this.previousElementSibling.setAttribute('aria-selected','false');this.setAttribute('aria-selected','true')">Review</button>
+      <button role="tab">Archive</button></div>
+    <div role="tablist" aria-label="History"><button role="tab" aria-selected="false">Review</button></div>
     <section aria-label="Dispatch"><button draggable="true"
       ondblclick="if(event.isTrusted)this.parentElement.querySelector('output').textContent='Opened'"
       oncontextmenu="event.preventDefault();if(event.isTrusted)this.parentElement.querySelector('output').textContent='Actions'"
@@ -147,6 +158,13 @@ http.createServer((req,res) => {
             self.assertIn('ok   expect-text status Parcel state = Actions', gestures)
             self.assertIn('FAIL dblclick button Parcel', gestures)
             self.assertIn('strict mode violation', gestures)
+            selected = browse.run(out, tree, browse.parse('goto /\nwithin tablist Stages :: click tab Review\n'
+                'within tablist Stages :: expect-aria-selected tab Review = true\n'
+                'within tablist Stages :: expect-aria-selected tab Prepare = false\n'
+                'within tablist History :: expect-aria-selected tab Review = false\n'
+                'within tablist Stages :: expect-aria-selected tab Archive = false'))
+            self.assertIn('ok   within tablist History :: expect-aria-selected tab Review = false', selected)
+            self.assertIn('FAIL within tablist Stages :: expect-aria-selected tab Archive = false', selected)
             pasted = browse.run(out, tree, browse.parse(
                 'goto /\nclick textbox Intake\npaste "North\\t2\\nWest\\t3"\n'
                 'expect-text status Receipt = North\\t2\\nWest\\t3\n'

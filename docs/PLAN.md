@@ -28,6 +28,9 @@ For archived navigation failures, compare the page at the first lookup with
 the route through the source-defined parent list. Check the downstream state.
 For operations that exclude part of a collection, exercise both modes and
 inspect the excluded values after the change and after reopening.
+Replay a persisted selection directly through the compiler's browser,
+including visible unselected neighbors and a second collection with
+the same names. Distinguish explicit false from a missing attribute.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

@@ -6358,3 +6358,23 @@ used zero model calls. Whether fresh authors apply this instruction and its
 effect on independent scores remain unmeasured. The full offline regression
 run started before this wording edit passed 382 tests in 372.4 seconds.
 Both focused author and retained-record regressions also passed after the edit.
+
+### 2026-12-01 - Check explicit selection state in the build browser
+
+The earlier selection experiment needed an external browser script for the
+actual selected cells. The builder could compare text or field values but
+could not confirm an explicitly unselected neighbor. The browse tool now
+accepts `expect-aria-selected <role> <name> = true|false` on a visible
+exact target, optionally scoped. A missing attribute fails both assertions.
+The feature is useful for cell ranges as well as tabs requiring ARIA state.
+
+Nine no-model journeys exercised pointer selection, keyboard selection and
+a four-cell rectangle across the earlier editor, the later editor and the
+corrected persistence copy. All three rectangle journeys retained four
+selected cells and two unselected neighbors after reload. The later editor
+reported B1 selected after the arrow key and failed the same assertion on
+reload. The earlier and corrected versions passed. All three pointer paths
+passed. On two ordinary tablists with duplicate tab captions, selecting
+one preserved the other list's explicitly false tab. A third tab missing
+the attribute correctly failed the false assertion. Six browser-tool tests
+passed in 25.2 seconds. These are tool and frozen-app results.

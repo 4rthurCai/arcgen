@@ -65,8 +65,9 @@ async function act(page, step) {
   if (step.op === 'press') return pressKey(page, step.value);
   if (step.op === 'paste') return pasteExternalText(page, step.value);
   const target = locate(page, step);
-  if (step.op === 'expect-text' || step.op === 'expect-value') {
+  if (step.op === 'expect-text' || step.op === 'expect-value' || step.op === 'expect-aria-selected') {
     const visible = target.filter({visible:true});
+    if (step.op === 'expect-aria-selected') return expect(visible).toHaveAttribute('aria-selected', step.value, {timeout:STEP_MS});
     if (step.op === 'expect-value') return expect(visible).toHaveValue(step.value, {timeout:STEP_MS});
     return expect(visible).toHaveText(step.value, {useInnerText:true, timeout:STEP_MS});
   }
