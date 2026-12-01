@@ -128,6 +128,30 @@ class CachedTokensTest(unittest.TestCase):
 
 
 class CapacityTest(unittest.TestCase):
+    def test_transport_reset_in_gateway_message_uses_bounded_recovery(self):
+        import json
+        from openai import OpenAI
+        message = ('Post "https://provider.invalid/chat/completions": read tcp '
+                   '192.0.2.3:50000->192.0.2.4:443: read: connection reset by peer (request id: sample-42)')
+        request = SimpleNamespace(url='https://gateway.invalid/chat/completions')
+        with OpenAI(api_key='fixture', base_url='https://gateway.invalid') as sdk:
+            for detail, outcome in (({'message':message}, True),
+                    ({'type':'server_error', 'message':message}, True),
+                    ({'type':'invalid_request_error', 'param':'messages', 'message':message}, False),
+                    ({'message':'Invalid argument: ' + message}, False),
+                    ({'message':message + ' was received in user input'}, False)):
+                response = SimpleNamespace(status_code=400, text=json.dumps({'error':detail}), request=request,
+                                           is_closed=False, headers={})
+                error = sdk._make_status_error_from_response(response)
+                with self.subTest(detail=detail):
+                    self.assertEqual(llm._proxy_connection_reset(error), outcome)
+                    if outcome:
+                        with patch.object(llm, 'client') as client:
+                            client.return_value.chat.completions.create.side_effect = error
+                            with self.assertRaises(llm.CapacityError):
+                                llm._complete([], 'agent:reset', False, tools=[{'type':'function'}])
+                            self.assertEqual(client.return_value.chat.completions.create.call_count, 1)
+
     def test_gateway_transport_failure_keeps_streaming_and_the_repair_history(self):
         from openai import APIStatusError
         request = SimpleNamespace(url='https://fixture.invalid/chat/completions')

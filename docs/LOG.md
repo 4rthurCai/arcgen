@@ -6584,3 +6584,26 @@ bytes in memory. No OS file path is accepted. The author sees the concrete
 sourceText expression for its scenario and is asked to put any pre-existing
 values in the uploaded file. An experimental static rejection of mismatched
 test inputs misclassified valid helper and file chooser flows and was dropped.
+The Node/Chromium regression run passed 388 tests. The targeted rerun for
+the inline-file alternative and build-context changes passed all 16 tests.
+
+### 2026-12-01 - Recognize a gateway transport failure in a 400 response
+
+The full local GitHub generation at 9cebb25 finished in 19,205 seconds.
+It listed 100 self-tests and passed 72. The independent unchanged upstream
+suite then ran on the frozen app in 207 seconds and passed 39/100.
+The model reported 23,743,133 input tokens (23,387,392 cached) and 300,811
+output tokens across 192 calls. The build ended at step 145 and repair
+ended on its first request. Both returned HTTP 400 with a complete Go-style
+POST/TCP connection reset message. No repair action ran. The archived
+exceptions preserve the message but not the original HTTP response body.
+
+The client already recognized structured, explicitly typed proxy errors.
+It now also recognizes a structured 400 message consisting entirely of
+the POST URL, TCP endpoints and read/write reset, optionally followed by
+a request ID. This path returns the error to the existing bounded recovery
+loop. Errors identifying an invalid parameter and messages merely quoting
+the transport failure do not activate the new branch. Local SDK response
+construction and mocked model calls exercised the new path. All 44 model
+client and agent-turn tests passed. The queued Sheet generation started
+from its previously prepared revision after the GitHub app froze.

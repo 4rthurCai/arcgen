@@ -102,7 +102,14 @@ def _proxy_connection_reset(error) -> bool:
     if getattr(error, 'status_code', None) != 400 or not isinstance(body, dict):
         return False
     detail = body.get('error', body)
-    if not isinstance(detail, dict) or detail.get('type') not in ('model_proxy_error', 'proxy_error', 'upstream_error'):
+    if not isinstance(detail, dict):
+        return False
+    message = detail.get('message')
+    if isinstance(message, str) and not detail.get('param') and re.fullmatch(
+            r'Post "https?://[^"\s]+": (?:read|write) tcp [^\s]+:\d+->[^\s]+:\d+: '
+            r'(?:read|write): connection reset by peer(?: \(request id: [\w.-]+\))?', message, re.I):
+        return True
+    if detail.get('type') not in ('model_proxy_error', 'proxy_error', 'upstream_error'):
         return False
     upstream = detail.get('upstream')
     message = upstream.get('message') if isinstance(upstream, dict) else detail.get('message')

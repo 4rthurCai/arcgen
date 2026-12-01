@@ -59,6 +59,9 @@ combobox from its stored value and from names offered in other fields.
 Check whether generated acceptance tests upload the exact file contents
 supplied by a Given. Replay the original test and a source-exact upload
 on the same app with a deliberately broken import path.
+Check the paired gateway errors that ended both phases of the local GitHub
+generation. Distinguish an upstream TCP reset from an invalid model request
+and verify the bounded recovery path offline.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and
