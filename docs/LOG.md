@@ -6697,3 +6697,20 @@ controls verified a delayed required result, an optional dismiss control,
 and a missing required result that timed out at the click. All 24 acceptance
 coverage tests passed. Model adherence and independent pass rate for this
 revision remain to be measured.
+
+### 2026-12-01 - Preserve the native offscreen click reason in browse
+
+On the frozen GitHub app, the compiler's browser could see a popover
+button but could not click it. Its error preview ended after Playwright
+started scrolling. The full native error first said the element was outside
+the viewport on line 10. The bounded browse preview now retains that
+specific native reason once when its first eight lines omit it.
+
+At 390, 1024 and 1280 px the two actual popover buttons failed all six
+pointer clicks. At 1440 px both clicks worked. Changing just the open
+popover's alignment in the temporary browser made 8/8 clicks succeed
+across those widths. The compiler change supplies diagnostics for future
+builds. It collects no additional page data and applies no CSS rewrite.
+The frozen original app still failed the same click and returned the native
+reason through browse. All four browse tests passed, including an unrelated
+visible but offscreen control.

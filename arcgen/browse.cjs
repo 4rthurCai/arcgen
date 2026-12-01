@@ -164,8 +164,14 @@ async function run() {
         }
         results.push({line: step.line, ok: true, ...(step.op === 'observe' ? {visible: value} : {})});
       } catch (error) {
-        results.push({line: step.line, ok: false, error: leftApp ? boundary :
-          String(error.message).split('\n').slice(0, 8).join('\n')});
+        const message = leftApp ? boundary : String(error.message).replace(/\x1b\[[0-9;]*m/g, '');
+        const lines = message.split('\n');
+        const excerpt = lines.slice(0, 8);
+        // Playwright can report this only after attempting to scroll the target.
+        const outside = /^\s*-\s+element is outside of the viewport\s*$/;
+        if (lines.slice(8).some(line => outside.test(line)) && !excerpt.some(line => outside.test(line)))
+          excerpt.push('  - element is outside of the viewport');
+        results.push({line: step.line, ok: false, error: excerpt.join('\n')});
         break;
       }
     }

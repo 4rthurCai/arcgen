@@ -93,6 +93,14 @@ createServer((req, res) => {
             self.assertEqual(network.count('- step '), 8)
             self.assertNotIn('private-query', network)
             self.assertNotIn('private response', network)
+            server.write_text("""require('node:http').createServer((_req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  res.end('<button style="position:fixed;left:-250px">Details</button>');
+}).listen(process.env.PORT);""")
+            text = browse.run(output, tree, browse.parse('goto /\nobserve button Details\nclick button Details'))
+            self.assertIn('observe button Details -> visible', text)
+            self.assertIn('FAIL click button Details', text)
+            self.assertEqual(text.count('element is outside of the viewport'), 1)
 
 
 if __name__ == '__main__':
