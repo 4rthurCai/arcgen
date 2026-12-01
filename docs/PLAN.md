@@ -7,6 +7,10 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Replay rejected test drafts that called the fixture's named test function
+through a default import. Check listing, source steps and assertion failures
+after repairing that binding. Compare destination titles with actual records
+when the setup promises data in the selected view.
 Check what a collection shows while its read is pending, after a successful
 empty result and after an HTTP error. Reuse a controlled browser read on
 frozen and unrelated applications before judging an empty-state report.

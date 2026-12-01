@@ -7395,3 +7395,33 @@ held reads, an unaffected POST and a different query, a delivered 503 and
 a second real success. The Python browse/build-context subset also passed.
 Queue this candidate for a new local GitHub run after the active Sheet
 generation. Its independent scores are pending.
+
+### 2026-12-01 - Bind the test runner before checking authored steps
+
+The c621232 Sheet writer listed 85/100 scenarios. All six attempts at
+three five-scenario groups imported the fixture's named test function as
+a default and called it directly. The retry diagnostic usually requested
+steps that the test already contained. The three second calls together
+used 87,052 input tokens (76,032 cached) and 11,524 output tokens.
+
+Correct that specific import before inspecting, compiling or listing the
+draft. Resolve the local binding, require a literal registration with an
+inline callback, and leave mixed module-object uses alone. All six saved
+writer replies were truncated in the trace. Their complete declarations
+contained eight occurrences of four distinct scenarios. One grouped
+prefix needed its closing delimiter for this isolated comparison.
+The old path listed 0/8 occurrences, the new path 8/8. Recovery of all
+15 missing scenarios and a reduction in paid retries remain unmeasured.
+The Node integration passed ordinary and output-limited drafts, type
+checks, and negative controls. A real browser test using the repaired
+import passed with an existing inventory item and failed when removed.
+
+Three frozen GitHub self-tests passed both with populated destination
+tabs and with the records and summary counts removed. A fourth correctly
+detected the missing path. On a neutral inventory view a positive count
+distinguished the mutation, while an empty panel satisfied an open-only
+requirement. The author prompt now connects source-guaranteed records to
+what the destination must display. Future generated tests still need to
+demonstrate uptake. No independent score was assigned to these replays.
+The queued 45e17a4 candidate separately completed its clean offline run
+of 410 tests (36 skipped). Its GitHub worker waits for the Sheet writer.

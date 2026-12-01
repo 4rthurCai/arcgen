@@ -156,6 +156,16 @@ def normalize_multiline(output, text, sources):
     return _normalize(output, text, sources, '--multiline')
 
 
+def fixture_test_import(output, text, app_install):
+    if not re.search(r'\bimport\s+test\b', text):
+        return text
+    if app_install is not None:
+        app_install.result()
+    if not (output / 'node_modules/typescript').is_dir():
+        return text
+    return _normalize(output, text, {}, '--fixture-test-import')
+
+
 def fixture_role_calls(output, text, app_install):
     if '.byRole' not in text:
         return text

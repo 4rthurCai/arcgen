@@ -7,7 +7,8 @@ const normalizers = {'--multiline': './multiline_draft.cjs', '--record': './reco
 const normalizer = normalizers[process.argv[2]];
 const browserTypes = process.argv[2] === '--browser-types';
 const fixtureRoles = process.argv[2] === '--fixture-roles';
-const draft = normalizer || browserTypes || fixtureRoles ? JSON.parse(input) : null;
+const fixtureImport = process.argv[2] === '--fixture-test-import';
+const draft = normalizer || browserTypes || fixtureRoles || fixtureImport ? JSON.parse(input) : null;
 const text = draft ? draft.text : input;
 const file = ts.createSourceFile('draft.ts', text, ts.ScriptTarget.Latest, true);
 const tests = [];
@@ -47,6 +48,43 @@ host.getSourceFile = name => name === file.fileName ? file : undefined;
 const checker = ts.createProgram([file.fileName], options, host).getTypeChecker();
 function declaration(node) {
     return ts.isIdentifier(node) ? checker.getSymbolAtLocation(node)?.declarations?.[0] : undefined;
+}
+if (fixtureImport) {
+    let result = text;
+    for (const stmt of file.statements) {
+        if (!ts.isImportDeclaration(stmt) || stmt.moduleSpecifier.text !== '../harness/acceptance_fixture.cjs') continue;
+        const clause = stmt.importClause;
+        if (clause?.name?.text !== 'test' || clause.isTypeOnly || stmt.attributes) continue;
+        const names = clause.namedBindings;
+        if (names && (!ts.isNamedImports(names) || names.elements.some(item => item.name.text === 'test'))) continue;
+        let registers = false, ambiguous = false;
+        function inspectUse(node) {
+            if (node !== clause.name && declaration(node) === clause) {
+                const parent = node.parent;
+                if (ts.isCallExpression(parent) && parent.expression === node) {
+                    const callback = parent.arguments.at(-1);
+                    if (parent.arguments.length >= 2 && ts.isStringLiteralLike(parent.arguments[0]) &&
+                            (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) registers = true;
+                } else if (!(ts.isPropertyAccessExpression(parent) && parent.expression === node &&
+                        /^(step|describe|beforeEach|afterEach|beforeAll|afterAll|use)$/.test(parent.name.text))) {
+                    ambiguous = true;
+                }
+            }
+            ts.forEachChild(node, inspectUse);
+        }
+        inspectUse(file);
+        if (!registers || ambiguous) continue;
+        if (names) {
+            // Move the opening brace before the default name, retaining the comma and trivia.
+            const brace = names.getStart(file);
+            result = text.slice(0, brace) + text.slice(brace + 1);
+        }
+        const start = clause.name.getStart(file);
+        result = result.slice(0, start) + (names ? '{ test' : '{ test }') + result.slice(clause.name.end);
+        break;
+    }
+    process.stdout.write(JSON.stringify(result));
+    return;
 }
 function fixtureName(node) {
     const decl = declaration(node);

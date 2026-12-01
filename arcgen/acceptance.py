@@ -23,8 +23,9 @@ One test per assigned scenario, title starting with its ID and a space. Execute 
 test.step with its source step ID and text. Use goto for initial '/' or a source-specified direct URL.
 Follow the specified Given paths and return links. Await required clicks directly, including results that
 load asynchronously. For optional steps or alternate paths, check the stated ready state before branching.
-Assert the destination's own controls
-after navigation. Require a setup link there only when the source places it there. When a Given states that a record
+Assert the destination's own controls after navigation. If setup guarantees records that the destination
+must display, check a visible record or its required populated summary inside that view.
+Require a setup link there only when the source places it there. When a Given states that a record
 can be opened, follow its documented discovery path. Require a direct home-page link only if specified.
 Use the gesture specified by the scenario or its prerequisite, including hover and pointer drag (start.dragTo(end)).
 Use any allowed gesture for unspecified setup. Exercise each method the assigned scenario explicitly checks.
@@ -465,6 +466,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         @lru_cache(maxsize=2)
         def typed_draft(text):
+            text = acceptance_drafts.fixture_test_import(output, text, app_install)
             text = acceptance_drafts.browser_types(output, text, app_install)
             return acceptance_drafts.fixture_role_calls(output, text, app_install)
 

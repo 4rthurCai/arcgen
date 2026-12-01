@@ -790,8 +790,9 @@ run('shadow', async ({page}) => {
 });"""
             self.assertEqual(acceptance_drafts.fixture_role_calls(out, controls, installed),
                 controls.replace("await page.byRole", "await page.getByRole"))
+            default_import = module.replace('import {test, expect}', 'import test, {expect}')
             for finish in ['stop', 'length']:
-                answer = SimpleNamespace(finish_reason=finish, message=SimpleNamespace(content=module))
+                answer = SimpleNamespace(finish_reason=finish, message=SimpleNamespace(content=default_import))
                 with patch.object(llm, '_complete', return_value=answer) as writer:
                     report = acceptance.generate(tree, out, installed, workers=1)
                 self.assertEqual(report['listed'], 1, report)
@@ -801,6 +802,16 @@ run('shadow', async ({page}) => {
                 self.assertIn('p: ArcgenPlaywrightTypes.Page', emitted)
                 self.assertIn('type Info = ArcgenPlaywrightTypes.TestInfo;', emitted)
                 self.assertIn("ReturnType<ArcgenPlaywrightTypes.Page['locator']>", emitted)
+            standalone_test = "import test from '../harness/acceptance_fixture.cjs';\ntest('FLOW', async () => {});"
+            self.assertEqual(acceptance_drafts.fixture_test_import(out, standalone_test, installed),
+                standalone_test.replace('import test from', 'import { test } from'))
+            for other in (standalone_test.replace("test('FLOW'", "test.test('FLOW'"),
+                          standalone_test + "\nconst {expect} = test;",
+                          standalone_test + "\nconst raw = test.expect;",
+                          standalone_test.replace('../harness/acceptance_fixture.cjs', '@playwright/test'),
+                          standalone_test.replace("test('FLOW', async () => {});",
+                                                  "function f(test) { test('FLOW', () => {}); }")):
+                self.assertEqual(acceptance_drafts.fixture_test_import(out, other, installed), other)
             with acceptance.on_disk(out, {'flow.spec.ts': emitted.replace("p.getByRole('heading')", "p.missingMethod()")}):
                 code, msg = checks.run(['node','node_modules/typescript/bin/tsc','--noEmit','--skipLibCheck',
                     '--target','ES2022','--module','Node16','.arcgen/e2e/flow.spec.ts'], out)
