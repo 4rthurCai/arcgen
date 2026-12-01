@@ -30,6 +30,7 @@ Assert the observable stated at that step. A stored value can persist while a de
 Check relative order among the visible records when order is specified. Bind absolute positions only
 when the source identifies those positions. Do not carry a Given assertion past a change to its inputs.
 Existing Given data is seeded. Create mutable prerequisites through the UI in each test on the shared database.
+When a Given describes data already in an uploaded file, include it in the file before upload.
 When available, use page.bySource("ID"), or locator.bySource("ID") on a locator you hold, for a declared
 role and name (there is no container fixture or import). The compiler needs a quoted literal at each
 bySource or sourceText call. Pass the resolved locator to a shared helper. When one role has two spellings
@@ -406,12 +407,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         reloads = {sid: scope for node in nodes for sid, scope in acceptance_drafts.reload_scopes(node).items()
             if sid in ids}
         sequential = acceptance_drafts.sequential_steps(local)
-        file_inputs = {}
-        for scenario in local:
-            values = [value for step in scenario.get('steps') or [] for k, clause in step.items()
-                      if k.lower() == 'given' for _, _, value in requirements.file_literals(str(clause))]
-            if len(values) == 1:
-                file_inputs[scenario['id'] + ':file'] = values[0]
+        file_inputs = {sid + ':file': value for sid, value in requirements.scenario_file_inputs(local).items()}
         pastes = {sid: action for node in nodes for sid, action in acceptance_drafts.external_pastes(node).items()
                   if sid in ids}
         direct_first = bool(draft_steps) and assigned is None
@@ -667,8 +663,9 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 + '\n'.join(item for rid in node_ids for item in _contract_lines(pairs_by_owner.get(rid, ())))
                 + acceptance_drafts.reference_context(nodes, selected, tree)
                 + acceptance_drafts.paste_instructions(pastes, selected)
-                + ('\nExact uploaded file contents: ' + ', '.join(files) +
-                   '. Use Buffer.from(sourceText("ID"), "utf8") as the file buffer for setInputFiles.' if files else '')
+                + ('\nUse the specified file as uploaded, including its original content and line endings. '
+                   'Derive the assertions from it. For each scenario pass its buffer to setInputFiles or your upload helper:\n'
+                   + '\n'.join(f'Buffer.from(sourceText({json.dumps(fid)}), "utf8")' for fid in files) if files else '')
                 + scenario_checks.instructions({sid: outcomes[sid] for sid in selected if sid in outcomes})
                 + ('\nIn each test body await test.step with its source step ID in the title and await an '
                     'assertion of its Then outcome.' if draft_steps else '')

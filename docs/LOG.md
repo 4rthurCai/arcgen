@@ -6558,3 +6558,29 @@ apps matched expectations. Twelve browse regressions passed. For an editable
 combobox the displayed input alone cannot establish a saved selection.
 Persistence still requires observing the subsequent application state.
 This change adds no model calls. Its effect on generated apps is unmeasured.
+
+### 2026-12-01 - Exercise file inputs through the generated app
+
+The frozen Sheet app's final self-suite passed 73/74. Joining scenarios to
+its independent 59/100 result found 19 self-test passes and 21 unlisted cases
+among the 41 independent failures. One export self-test uploaded a file
+without formulas and then typed them into the grid. The original platform
+requirements in its bundle describe formulas already present on import.
+The local upstream requirements also specify the exact 126 input bytes.
+The platform copy has no such exact file literals.
+
+The unmodified archived test passed on both the original app and a temporary
+copy that treated imported formulas as text. A browser probe uploading the
+upstream bytes observed both calculated values before and after reload on
+the original and caught the first incorrect value on the copy. A different
+formula input reproduced the difference. A plain input with Unicode,
+quoted commas, CRLF and leading zeros worked on both apps. This exposes
+a defect in the self-test's setup, not an import defect in the original app.
+
+Build and repair can now upload UTF-8 text through a named file control.
+A browser step can reference one unambiguous Given file by scenario ID or
+supply representative text and a base filename. The browser receives the
+bytes in memory. No OS file path is accepted. The author sees the concrete
+sourceText expression for its scenario and is asked to put any pre-existing
+values in the uploaded file. An experimental static rejection of mismatched
+test inputs misclassified valid helper and file chooser flows and was dropped.

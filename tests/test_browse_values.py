@@ -1,4 +1,5 @@
 import os
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,29 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseValueTest(unittest.TestCase):
+    def test_upload_requires_one_source_file_and_no_host_path(self):
+        from arcgen import requirements
+        given = 'Input file content in JSON string notation is "One\\r\\nTwo".'
+        cases = [{'id':'one', 'steps':[{'Given':given}]},
+                 {'id':'two', 'steps':[{'Given':given}, {'Given':given}]},
+                 {'id':'then', 'steps':[{'Then':given}]}]
+        tree = Tree('R', {'R':Requirement('R', '', '', None, scenarios=cases)})
+        self.assertEqual(requirements.scenario_file_inputs(cases), {'one':'One\r\nTwo'})
+        def steps(sid, filename):
+            return browse.parse('within region Preview :: upload "Sample = bytes" = ' +
+                json.dumps({'scenario':sid,'name':filename,'type':'text/plain'}))
+        step, = steps('one', 'receipt.txt')
+        self.assertEqual((step['by'], step['name'], step['scope']['name']), ('label', 'Sample = bytes', 'Preview'))
+        for name in ('../notes', 'elsewhere\\file', '/etc/hosts', '..', ''):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                steps('one', name)
+        with TemporaryDirectory() as directory:
+            for sid in ('two', 'then', 'unknown'):
+                self.assertIn('Unavailable: ' + sid, browse.run(Path(directory), tree, steps(sid, 'receipt.txt')))
+        for extra in ({'text':'', 'scenario':'one'}, {'path':'/etc/hosts'}, {'text':None}):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                browse.parse('upload Receipt = ' + json.dumps({'name':'doc.txt','type':'text/plain',**extra}))
+
     def test_selected_label_identifies_one_combobox(self):
         step, = browse.parse('within region Dispatch :: expect-selected-label combobox "Zone = next" = "Upper Bay"')
         self.assertEqual((step['by'], step['name'], step['value'], step['scope']['name']),
@@ -119,6 +143,7 @@ http.createServer((req,res) => {
       <select aria-label="Zone"><option value="17">Upper Bay</option><option value="18">Harbor</option></select>
     </section><h2>Rates A+B (v2)</h2>
     <select aria-label="Zone"><option value="18">Harbor</option></select>
+    <label>Manifest<input type="file" onchange="this.files[0].arrayBuffer().then(b => this.nextElementSibling.textContent = this.files[0].name + ' ' + this.files[0].type + ' ' + Array.from(new Uint8Array(b)).join(','))"><output aria-label="Uploaded bytes"></output></label>
     <button onclick="setTimeout(() => { const el=document.querySelectorAll('input')[1]; el.hidden=true; el.value='after'; }, 120)">Dismiss</button>
     <table aria-label="Other"><tr><td role="gridcell" aria-label="On hand">2</td></tr></table><table aria-label="Parcels">
     <tr><td role="gridcell" aria-label="On hand"></td></tr></table>
@@ -160,6 +185,16 @@ http.createServer((req,res) => {
             self.assertIn('FAIL expect-value Probe = after', hidden)
             keys = 'goto /\nclick option Pickup\npress Enter\npress Shift+Tab'
             tree = Tree('R', {'R':Requirement('R', 'Pickup', '', None)})
+            payload = '青\r\n07'
+            tree.nodes['R'].scenarios.append({'id':'delivery','steps':[{'Given':
+                'Input file content in JSON string notation is ' + json.dumps(payload)}]})
+            uploaded = browse.run(out, tree, browse.parse('goto /\nupload Manifest = '
+                '{"scenario":"delivery","name":"box.txt","type":"text/plain"}\n'
+                'expect-text status Uploaded bytes = box.txt text/plain ' + ','.join(map(str, payload.encode())) +
+                '\nreload\nupload Manifest = {"text":"07","name":"sample.txt","type":"text/plain"}\n'
+                'expect-text status Uploaded bytes = sample.txt text/plain 48,55'))
+            self.assertIn('ok   expect-text status Uploaded bytes', uploaded)
+            self.assertIn('ok   expect-text status Uploaded bytes = sample.txt text/plain 48,55', uploaded)
             select_report = browse.run(out, tree, browse.parse('goto /\n'
                 'within region Summary :: expect-selected-label combobox Zone = Upper Bay\n'
                 'within region Summary :: expect-value combobox Zone = 17\n'

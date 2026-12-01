@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import shutil
 
-from arcgen import checks, clock, contract
+from arcgen import checks, clock, contract, requirements
 
 MAX_STEPS = 30
 SNAPSHOT_CHARS = 6000
@@ -82,7 +82,7 @@ def parse(steps: str) -> list[dict]:
             op = op.lower()
             if role not in ROLES or op not in {'click', 'check', 'expect', 'observe', 'fill', 'select',
                                                'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value',
-                                               'expect-aria-selected', 'expect-contains', 'expect-selected-label'}:
+                                               'expect-aria-selected', 'expect-contains', 'expect-selected-label', 'upload'}:
                 raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
             scope = {'role': role}
             if name is not None:
@@ -101,6 +101,15 @@ def parse(steps: str) -> list[dict]:
             if (by not in ROLES and by != 'text') or not name.strip():
                 raise ValueError('expect-contains needs a role or text and a nonempty literal fragment.')
             parsed.append({'line': line, 'op': op, 'by': by, 'name': name})
+        elif op == 'upload':
+            by, name, raw = _comparison(rest, 'label')
+            file = json.loads(raw)
+            if (not name or not isinstance(file, dict)
+                    or set(file) not in ({'scenario', 'name', 'type'}, {'text', 'name', 'type'})
+                    or not all(isinstance(v, str) and (k == 'text' or v.strip()) for k, v in file.items())
+                    or any(c in file['name'] for c in ('/', '\\', '\x00')) or file['name'] in {'.', '..'}):
+                raise ValueError('Upload requires a named file control, base filename, MIME type and either a scenario ID or text.')
+            parsed.append({'line': line, 'op': op, 'by': by, 'name': name, 'file': file})
         elif op in {'expect-text', 'expect-value', 'expect-aria-selected', 'expect-selected-label'}:
             # A quoted field name can itself include the delimiter. Keep the whole expected value.
             by, name, value = _comparison(rest, 'label' if op == 'expect-value' else 'text')
@@ -136,6 +145,12 @@ def parse(steps: str) -> list[dict]:
 
 
 def run(output: Path, tree, steps: list[dict], save_snapshot=None) -> str:
+    payloads = {}
+    if requested := {step['file']['scenario'] for step in steps if step['op'] == 'upload' and 'scenario' in step['file']}:
+        declared = requirements.scenario_file_inputs(s for n in tree.nodes.values() for s in n.scenarios)
+        if missing := requested - declared.keys():
+            return 'Expected one exact Given file per requested scenario. Unavailable: ' + ', '.join(sorted(missing))
+        payloads = {sid: declared[sid] for sid in requested}
     harness = output / ".arcgen/harness"
     if not (harness / "node_modules/@playwright/test").is_dir():
         return "The browser is not installed yet; use curl through the shell for now."
@@ -149,7 +164,7 @@ def run(output: Path, tree, steps: list[dict], save_snapshot=None) -> str:
     with checks.Server(output, "browse") as server:
         if not server.start():
             return "The built server did not start:\n" + server.log_tail(2500)
-        incoming.write_text(json.dumps({"url": server.url, "steps": steps, "result": str(outgoing),
+        incoming.write_text(json.dumps({"url": server.url, "steps": steps, "result": str(outgoing), "files": payloads,
             "clock": stated["start"] if stated else None, "recordRegions": contract.record_region_actions(tree)}), encoding="utf-8")
         outgoing.unlink(missing_ok=True)
         code, text = checks.run(["node", str(harness / "browse.cjs"), str(incoming)], output, timeout=TIMEOUT,

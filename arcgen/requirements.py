@@ -105,6 +105,17 @@ def ui_passage(text):
     return text
 
 
+def scenario_file_inputs(scenarios):
+    """One explicitly encoded text file in the scenario's Given clauses."""
+    result = {}
+    for scenario in scenarios:
+        values = [value for step in scenario.get('steps') or [] for key, clause in step.items()
+                  if key.lower() == 'given' for _, _, value in file_literals(str(clause))]
+        if len(values) == 1:
+            result[scenario['id']] = values[0]
+    return result
+
+
 EXCERPT = re.compile(r'\b(?:excerpt|snippet)s?\b', re.I)
 
 

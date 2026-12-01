@@ -82,13 +82,20 @@ def render_free(tree, descriptions):
     """Without a spec: the source, its role/name index and the screenshot facts, nothing about modules."""
     seed_refs = {}
     source = requirements.prompt(tree, seed_refs=seed_refs)
+    inputs = requirements.scenario_file_inputs(s for n in tree.nodes.values() for s in n.scenarios)
+    has_upload = inputs or any(re.search(r'\b(?:uploads?|imports?)\b', n.text, re.I)
+                               and re.search(r'\bfiles?\b', n.text, re.I) for n in tree.nodes.values())
+    upload = ('\nTo verify a UTF-8 file through the UI, use browse: '
+              'upload <field label> = {"scenario":"<source scenario ID>","name":"<filename>","type":"<MIME type>"}. '
+              'For a source that describes the contents without supplying exact bytes, replace "scenario" with '
+              '"text" containing a representative input. Include existing values in the file before importing.' if has_upload else '')
     return ('Build the application this source describes. Requirements are complete, including every scenario.\n'
         + source
         + '\nRequired UI by source ID, role and exact name:\n'
         + contract.checklist(tree, {}, list(contract.index(tree).values()), compact=True)
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
         + '\n' + source_copy.instructions(source_copy.catalog(tree))
-        + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + scenario_checks.instructions(scenario_checks.from_tree(tree))
+        + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + upload + scenario_checks.instructions(scenario_checks.from_tree(tree))
         + ''.join('\n\n' + part for part in [seeds.render(tree, seed_refs=seed_refs)] if part)
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'
         + (vision.summary(descriptions, tree.image_references()) or '(none)'))

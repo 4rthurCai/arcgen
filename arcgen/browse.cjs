@@ -70,6 +70,10 @@ async function act(page, step) {
   if (step.op === 'press') return pressKey(page, step.value);
   if (step.op === 'paste') return pasteExternalText(page, step.value);
   const target = locate(page, step);
+  if (step.op === 'upload') {
+    const {scenario, name, type, text} = step.file;
+    return target.setInputFiles({name, mimeType:type, buffer:Buffer.from(text ?? input.files[scenario], 'utf8')});
+  }
   if (step.op === 'expect-selected-label') return expectSelectedLabel(target, step.value);
   if (step.op === 'expect-text' || step.op === 'expect-value' || step.op === 'expect-aria-selected') {
     const visible = target.filter({visible:true});

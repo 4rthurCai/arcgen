@@ -56,6 +56,9 @@ Check how the repair loop ranks a suite when the application exits during
 a browser action or the runner leaves an incomplete report.
 On two frozen applications, distinguish the option label displayed by one
 combobox from its stored value and from names offered in other fields.
+Check whether generated acceptance tests upload the exact file contents
+supplied by a Given. Replay the original test and a source-exact upload
+on the same app with a deliberately broken import path.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and
