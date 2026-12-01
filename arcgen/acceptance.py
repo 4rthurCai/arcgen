@@ -63,11 +63,12 @@ as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Preserve an 
 command with a visible caption and unspecified role, click its exact text in the opened surface.
 If only its accessible name is specified, locate the exact-name menuitem.or(button). A named
 navigation destination is a link, an ordinary action is a button, and a field is getByLabel.
-For a picker use the control type described by its source. A custom choice that
-updates the current field in place defaults to a button. For a combobox with unspecified implementation,
-use the fixture's chooseOptionByLabel(field, label). To assert the displayed selection, use its
-expectSelectedLabel(field, label). For an explicitly native select use selectOption by visible label
-unless the scenario specifies a stored value. Records the source names by a pattern ("Record
+For ordinary combobox selection, including Given setup, import chooseOptionByLabel and call
+await chooseOptionByLabel(field, displayedLabel) directly on the source-named field. It operates a native
+select or the combobox's associated listbox. Assert a displayed selection with expectSelectedLabel(field, label).
+Use selectOption({value}) for a specified native stored value. Keep separately required opening, option
+activation or keyboard gestures. A custom choice of unspecified role that updates a field defaults to a button.
+Records the source names by a pattern ("Record
 <identity>") are located by that name, never by their text alone. A phrase a Then says is shown, quoted or not,
 is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from scenario data and scope
 item controls inside the named item. Use the specified landmark or container. A page title or button name alone does not

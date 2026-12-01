@@ -7152,3 +7152,32 @@ character tree from its spill. All 15 browser regressions passed.
 
 The older Sheet generation built successfully and entered repair with
 56/86 self-authored tests passing in 156 seconds. Its independent score is pending.
+
+### 2026-12-01 - Distinguish a native selection timeout from a missing option
+
+The older Sheet candidate began repair at 56/86 own tests. Eleven cases first
+failed on an option click. Nine resolved an HTML option and were waiting for
+it to become visible after a source-named combobox click. In the other two,
+the requested choice was absent. At steps 36-37 the older candidate wrote a
+custom combobox and switched its dialog to it.
+
+For a controlled replay, freeze both deployed asset trees and check the same
+20 file hashes before copying, after copying and after both arms. Recover the
+nine executed own-test bodies from their Playwright transform maps, using each
+stack's file and line. Each arm had a fresh database and server. All nine
+original tests reproduced the option timeout. In temporary drafts only, swap
+eight ordinary choice call sites for the existing field-scoped helper. All
+nine reached subsequent behavior, three then passed in full. Four stopped on
+a missing or different range message, one on a missing cell action and one on
+an empty value. No assertions or app controls were changed between arms.
+
+The writer instructions now show ordinary selection through the named field
+during setup and retain required popup or keyboard gestures. A failed self-test
+that resolved an HTML option but could not click it after a named combobox
+gets a suggestion to reproduce the selection and its downstream effect. The
+compact and complete repair reports keep the failure. Replaying the new
+diagnostic on the initial Sheet report found the nine observed cases and
+excluded the two missing choices. It produced no notes for 102 initial
+failures across five archived apps. All 53 repair-tool regressions passed.
+The replay measured the helper's behavior on existing authored cases.
+The new writer instructions still need a fresh generation and independent grading.

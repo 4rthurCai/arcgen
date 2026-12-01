@@ -212,6 +212,29 @@ def _status_format_conflict(tree, error):
         'The test expects an integer alone. Check this view and its values against both requirements before editing.')
 
 
+def _native_option_clicks(failing, errors):
+    """Identify a resolved HTML option that Playwright could not click after a named field."""
+    fields = {}
+    for _, row in failing:
+        prior = row.get('previous_actions') or []
+        action = row.get('failed_operation') or {}
+        if not prior or prior[-1].get('operation') != 'Click' or action.get('operation') != 'Click':
+            continue
+        owner = re.fullmatch(r'arc-source \d+ \S+ combobox (.+)', prior[-1].get('target', ''))
+        choice = locators.CALL.fullmatch(action.get('target', ''))
+        if not owner or not choice or choice[2] != 'option' or not choice[3]:
+            continue
+        call_log = ANSI.sub('', errors.get(row.get('error'), '')).partition('\nCall log:\n')[2].split('\n\n', 1)[0]
+        if (re.search(r'^\s*- locator resolved to <option[ >]', call_log, re.M)
+                and re.search(r'^\s*- element is not visible\s*$', call_log, re.M)):
+            fields.setdefault(owner[1], []).append(choice[4])
+    for field, choices in sorted(fields.items(), key=lambda item: -len(item[1]))[:3]:
+        examples = ', '.join(log.one_line(s, 60) for s in dict.fromkeys(choices))[:140]
+        yield (f'{len(choices)} test(s) clicked {log.one_line(field, 80)}, then resolved an HTML option '
+               f'({examples}) that Playwright could not click. If the source calls for ordinary selection, '
+               'use browse to select through the field in its source-defined scope and check the downstream outcome.')
+
+
 def _visible_rejections(failing):
     """Group rejected app mutations whose response message is still on the page at failure."""
     groups = {}
@@ -722,6 +745,7 @@ class Tools:
         if result.get('server_log'):
             lines.append('Server log tail:\n' + result['server_log'][-800:])
         failing = [(name, test) for name, test in result['tests'].items() if not test.get('passed')]
+        lines.extend(_native_option_clicks(failing, result.get('errors', {})))
         lines.extend(_failing_prerequisites(self.tree, failing))
         crashes = {}
         for name, test in failing:

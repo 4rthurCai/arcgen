@@ -165,6 +165,26 @@ class ToolsTest(unittest.TestCase):
                     {'entry_problems': ['No link to settings']}):
             self.assertIn(notice, self.state.digest({**passing, **gap}))
 
+    def test_native_option_click_evidence_keeps_missing_choices_and_custom_popups_distinct(self):
+        click = {'operation':'Click', 'target':"getByRole('option', { name: 'Evening', exact: true })"}
+        owner = {'operation':'Click', 'target':'arc-source 45 R:1 combobox Delivery'}
+        timeout = ('Timeout exceeded.\nCall log:\n  - locator resolved to <option value="E">Evening</option>\n'
+                   '  - attempting click action\n    - element is not visible\n')
+        def failure(error, prior=owner, action=click):
+            return {'passed':False, 'error':error, 'previous_actions':[prior], 'failed_operation':action}
+        rows = {'S1':failure('html'), 'S2':failure('html'), 'S3':failure('absent'),
+                'S4':failure('custom'), 'S5':failure('disabled'),
+                'S6':failure('html', {**owner, 'target':'arc-source 45 R:1 button Delivery'}),
+                'S7':failure('html', action={**click, 'operation':'Expect'})}
+        report = {'tests':rows, 'passed':0, 'total':len(rows), 'errors':{'html':timeout,
+                  'absent':'Timeout exceeded while waiting for an option', 'custom':timeout.replace('<option ', '<li '),
+                  'disabled':timeout.replace('not visible', 'not enabled')}}
+        for limit in (20000, 300):
+            digest = self.state.digest(report, inline_limit=limit)
+            self.assertIn('2 test(s) clicked Delivery, then resolved an HTML option (Evening)', digest)
+            self.assertIn('passed 0 of 7', digest)
+            self.assertEqual(json.loads((self.out / self.state.latest_evidence).read_text()), report)
+
     def test_long_locator_leaves_room_for_actual_values_in_repair_evidence(self):
         target = "getByRole('row')." * 60 + "getByRole('cell')"
         error = ('Error: item status\n\nexpect(locator).toContainText(expected) failed\nLocator: ' + target +
