@@ -242,25 +242,22 @@ def kept_names(ctx):
 
 
 def source_coverage(ctx, kind):
-    """Seed records and source names absent from every file: shown once, since a few are runtime values."""
+    """Check required seed identities and observed JSX casing. Runtime text need not occur in source."""
     state = ctx.state
     if not state.free:
         return None
-    records, names = seeds.missing(state.output, state.tree), wording.missing(state.output, state.tree)
+    records = seeds.missing(state.output, state.tree)
     capitals = wording.shouted(state.output, state.tree)
-    if not records and not names and not capitals:
+    if not records and not capitals:
         return None
     parts = []
     if records:
         parts.append(f'{len(records)} records the scenarios\' seed prerequisites name appear in no backend file, so '
             'tests that sign in with them or look them up fail. Seed them (seed.json):\n' + '\n'.join(records[:SEED_LINES]))
-    if names:
-        parts.append('These source names appear nowhere in the code. Show each page, heading, control or message '
-            'with exactly this wording; a value that only exists at runtime needs no change:\n' + '\n'.join(names))
     if capitals:
         parts.append('This markup text is in capitals the source does not use; tests look for the source\'s spelling. '
             'Write the source\'s case and show capitals with CSS uppercase:\n' + '\n'.join(capitals))
-    return Effect(block='\n\n'.join(parts) + '\nFix them, then finish (finish again if the rest are runtime values).')
+    return Effect(block='\n\n'.join(parts) + '\nCheck these findings against the requirements before finishing.')
 
 
 def describe_without_acting(ctx, kind):

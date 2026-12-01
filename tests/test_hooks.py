@@ -198,13 +198,11 @@ class RuleTest(unittest.TestCase):
                 self.assertIn('GET / -> 500', hooks.before_stop('finish'))
                 self.assertIn('R:1: missing', hooks.before_stop('finish'))  # smoke is limited to 2
                 with patch.object(hook_rules.seeds, 'missing', return_value=['bob@example.com']), \
-                        patch.object(hook_rules.wording, 'missing', return_value=['"Order placed" (quoted)']), \
                         patch.object(hook_rules.wording, 'shouted', return_value=['"DONE" in Home.tsx: the source writes "Done"']):
                     coverage = hooks.before_stop('finish')
                     self.assertEqual(hooks.before_stop('finish'), '')  # pairs and coverage are each shown once
         self.assertIn("1 records the scenarios' seed prerequisites name", coverage)
         self.assertIn('bob@example.com', coverage)
-        self.assertIn('"Order placed" (quoted)', coverage)
         self.assertIn('CSS uppercase:\n"DONE" in Home.tsx', coverage)
         self.assertEqual(self.hooks(free=False).before_stop('finish'), '')
         build.assert_called_once()

@@ -6,7 +6,9 @@ import re
 from tempfile import TemporaryDirectory
 import unittest
 
-from arcgen import build_context, requirements, seeds, wording
+from arcgen import build_context, hook_rules, requirements, seeds, wording
+from arcgen.agent_tools import Tools
+from arcgen.hooks import Context
 from arcgen.requirements import Requirement, Tree
 
 GIVEN_A = '''An account exists.
@@ -137,6 +139,27 @@ class SeedsTest(unittest.TestCase):
 
 
 class WordingTest(unittest.TestCase):
+    def test_source_text_examples_do_not_block_a_dynamic_message(self):
+        node = Requirement('R', 'Supply order',
+            'Enter "invalid-quantity". The visible message for these limits is "Allowed between 2 and 9". '
+            'After saving, show "Changes saved".', None)
+        source = Tree('R', {'R':node})
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            path = out / 'frontend/src/Order.tsx'
+            path.parent.mkdir(parents=True)
+            path.write_text('export const limits = (low, high) => `Allowed between ${low} and ${high}`;')
+            tools = Tools(out, {'free':True, 'modules':[]}, source, {}, lambda:60)
+            review = tools.check()['source_text_review']
+            self.assertIn('rendered page', review[0])
+            self.assertIn('"Changes saved" (quoted)', review)
+            self.assertIsNone(hook_rules.source_coverage(Context(tools, 'build'), 'finish'))
+            path.write_text(path.read_text() + '\nexport const Notice = () => <p>CHANGES SAVED</p>;')
+            warning = hook_rules.source_coverage(Context(tools, 'build'), 'finish').block
+            self.assertIn('CHANGES SAVED', warning)
+            self.assertNotIn('invalid-quantity', warning)
+            self.assertNotIn('Allowed between 2 and 9', warning)
+
     def test_quoted_and_action_names_absent_from_the_code_are_listed_without_seed_data(self):
         names = wording.names(tree())
         self.assertEqual(names['Order placed'], {'quoted'})

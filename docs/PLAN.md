@@ -11,6 +11,9 @@ On frozen applications, replay the browser tool's rejected double-click
 and a source-defined context-menu operation, including a non-editor control.
 Queue the local Sheet evaluation of 446bed1 after the ongoing GitHub
 generation freezes. Keep the two revisions' results separate.
+Review whether a literal missing from source code is evidence of missing UI.
+Replay previous finish decisions and check a dynamic message, invalid input,
+a concrete casing error and a missing seed before changing the finish gate.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

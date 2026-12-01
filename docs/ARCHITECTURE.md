@@ -143,7 +143,7 @@ gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），�
 | before_stop | app_starts | build（无 spec），2 次 | 构建后起服务器，首页不可用时不许结束 |
 | before_stop | declared_pairs | 两者（无 spec） | 角色、名称与页面标题问题提示一次。最后一轮改动引入的弹窗报错问题也有一次独立提示机会 |
 | before_stop | route_semantics | 两者，各 1 次 | 复核账号范围、重复写入和流程步骤变更，可保留需求明确要求的行为 |
-| before_stop | source_coverage | build（无 spec），1 次 | 种子前提里的记录（用户名、邮箱、标题等）在后端文件里找不到，或需求里引用、点击、占位的名称在代码里找不到时列出来，再 finish 一次即可结束 |
+| before_stop | source_coverage | build（无 spec），1 次 | 检查种子前提中的记录以及 JSX 可见文案和需求之间的大小写差异。仅在源码中搜不到的文本由 check() 提示在页面上核对 |
 | before_stop | describe_without_acting | repair，2 次 | 只描述不调用工具时要求动手 |
 | before_stop | failures_remain | repair，1 次 | 还有失败且预算剩一半以上时，要求继续修或说明原因 |
 

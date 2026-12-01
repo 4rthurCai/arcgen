@@ -6220,3 +6220,36 @@ passed in 24 seconds. These replays used no model calls.
 Local Sheet candidate 446bed1 has a prepared, verified kit. Its queued
 generation waits for the older GitHub run to finish and for its archive hash
 to match. The GitHub run uses 9cebb25 and measures that earlier revision.
+
+### 2026-12-01 - Keep runtime example values out of build finish decisions
+
+The frozen Sheet builder's working interpolation produced the specified range
+message for both the example and other bounds. Its finish hook still asked for
+the literal. The builder then added a redundant branch for the example bounds.
+The six intervening model calls used 1,225,178 input tokens (1,222,144 cached)
+and 1,347 output tokens in 40 seconds. In the archived GitHub run the same
+hook listed invalid form inputs as missing UI copy. Its nine intervening calls
+also checked APIs and the UI, so the whole interval cannot be booked as savings.
+
+The check tool now reports literal search results as advisory and explains
+how to verify them. A missing string alone no longer blocks build completion.
+The stop hook still checks required seed identities and concrete JSX casing
+differences, and the separate declared-control check covers exact roles and
+names. In a neutral supply form the dynamic range message and invalid input
+allowed finish, a missing static confirmation stayed visible for review, and
+an actual casing error triggered the stop hook. On the frozen GitHub first
+suite checkpoint the new gate let the build finish with 15 advisory strings.
+The frozen online Sheet app had one advisory string and no finish warning.
+These are offline hook results. A future fresh build must measure effects
+on generated behavior, upstream score and usage.
+BookStack's archived app had no advisory strings. Keep had two, with no
+missing seed or literal JSX casing error in either app. All 380 offline
+tests passed in 534 seconds with Chromium enabled.
+
+An independent browser check also ruled out a proposed regression gate:
+13 previous GitHub journeys passed on both the initial build and the first
+repair, and 12 passed on the final app. The remaining strict username lookup
+matched the correct actor in both the merge timeline and the checks panel.
+On all three snapshots two different navigation paths actually merged the
+record and retained the correct actor after reload. Using that unscoped probe
+as a rollback trigger would discard valid behavior.

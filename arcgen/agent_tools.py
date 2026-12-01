@@ -479,7 +479,7 @@ class Tools:
             'aria_current':current,
             'unfinished_files': self.placeholders(),
             **({'seed_records_missing': seeds.missing(self.output, self.tree)[:40],
-                'source_names_missing': wording.missing(self.output, self.tree),
+                'source_text_review': wording.review(self.output, self.tree),
                 'source_names_in_capitals': wording.shouted(self.output, self.tree)} if self.free else {})}
 
     def browse(self, steps):

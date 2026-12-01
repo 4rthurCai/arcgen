@@ -60,6 +60,14 @@ def missing(output: Path, tree) -> list[str]:
     return [f'"{name}" ({", ".join(sorted(kinds))})' for _, name, kinds in sorted(absent)][:SHOWN]
 
 
+def review(output: Path, tree) -> list[str]:
+    absent = missing(output, tree)
+    if not absent:
+        return []
+    return ["Static text lookup only. Verify required fixed UI wording on the rendered page. "
+            "Keep user inputs as data and generate variable messages from their live values.", *absent]
+
+
 # Literal JSX text between tags; a screenshot's capitals copied into the markup show up here.
 MARKUP_TEXT = re.compile(r">([^<>{}]*[A-Za-z][^<>{}]*)<")
 
