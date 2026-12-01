@@ -7275,3 +7275,20 @@ Chromium harness passed 44 tests, with 23 opt-in tests skipped. The first
 invocation omitted the harness path and was superseded by that run. The
 active local generations use earlier commits. This candidate's independent
 pass rate is still unmeasured.
+
+### 2026-12-01 - Shorten numbered scenario headings in the model input
+
+Source rendering for the model can omit a parent ID and title repeated
+exactly in a numbered scenario heading. It keeps the scenario ID and
+ordinal. A different number, a different parent or any descriptive suffix
+retains the entire heading. Raw requirements and all numbered steps remain
+available. A synthetic case also repeated the full heading as an expected
+value and verified that the assertion text stayed intact.
+
+Comparing the same public sources with compact_titles off and on changed
+exactly 100 heading lines in each full task and zero lines in the six lite
+packs. With the local DeepSeek tokenizer and no special tokens, the GitHub
+requirements prompt went from 38,035 to 36,456 tokens and Sheet from
+20,315 to 18,685. These are input sizes, not savings multiplied by model
+turns. All 37 requirements, build-context and acceptance coverage unit
+tests passed. No paid generation or change to the active local candidates.

@@ -9,6 +9,22 @@ from arcgen import requirements
 
 
 class RequirementsFormatTest(unittest.TestCase):
+    def test_prompt_shortens_only_a_repeated_parent_title_and_matching_ordinal(self):
+        parent = 'Release - Publish a draft'
+        titles = [parent + ' - Scenario 1', parent + ' - Scenario 2 with approval',
+                  parent + ' - Scenario 7', 'Alternate - Publish a draft - Scenario 4',
+                  'Release: Publish a draft - Scenario 5']
+        cases = [dict(id=f'Case-{i}', name=name, steps=[dict(id=f'Step-{i}', Then=name)])
+                 for i, name in enumerate(titles, 1)]
+        node = requirements.Requirement('Release', 'Publish a draft', '', None, scenarios=cases)
+        tree = requirements.Tree(node.id, {node.id: node})
+        raw = requirements.render(tree)
+        expanded = 'Scenario Case-1: ' + titles[0]
+        self.assertIn(expanded, raw)
+        expected = raw.replace(expanded, 'Scenario Case-1: Scenario 1')
+        expected = expected.replace('Scenario Case-5: ' + titles[4], 'Scenario Case-5: Scenario 5')
+        self.assertEqual(requirements.prompt(tree), expected)
+
     def test_repeated_image_ids_keep_their_owner_and_an_in_scope_definition(self):
         image = {'id': 'Shot', 'reference': 'one.png', 'page': 'Board'}
         other = {'id': 'Panel', 'reference': 'panel.png', 'page': 'First'}

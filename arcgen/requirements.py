@@ -263,7 +263,7 @@ def scenario_counts(tree):
     return {'scenarios': len(counts), 'clauses': sum(counts), 'scenarios_without_clauses': counts.count(0)}
 
 
-def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False) -> str:
+def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False, compact_titles=False) -> str:
     """Render the selected requirements (default: all) with their ancestors for context."""
     selected = set(tree.nodes) if ids is None else {ancestor for rid in ids for ancestor in tree.lineage(rid)}
     image_definitions = {}
@@ -297,8 +297,12 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
                 if compact_images and isinstance(key, str) and len(image_definitions.get(key, ())) == 1:
                     seen_images.add(key)
         if scenarios:
-            for scenario in node.scenarios:
-                lines.append(f"Scenario {scenario.get('id', '')}: {scenario.get('name', '')}")
+            for position, scenario in enumerate(node.scenarios, 1):
+                title = scenario.get('name', '')
+                ordinal = f'Scenario {position}'
+                if compact_titles and title in (f'{rid}: {node.name} - {ordinal}', f'{rid} - {node.name} - {ordinal}'):
+                    title = ordinal
+                lines.append(f"Scenario {scenario.get('id', '')}: {title}")
                 for step in scenario.get("steps") or []:
                     if step.get("id"):
                         lines.append(f"  Step {step['id']}")
@@ -338,4 +342,5 @@ def _share_prose(source: str) -> str:
 
 def prompt(tree: Tree, ids=None, *, seed_refs=None) -> str:
     """Self-contained model view. Extractors and validation continue to use the original tree."""
-    return _share_prose(seeds.share_repeated(render(tree, ids, compact_images=True), seed_refs))
+    source = render(tree, ids, compact_images=True, compact_titles=True)
+    return _share_prose(seeds.share_repeated(source, seed_refs))
