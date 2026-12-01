@@ -58,7 +58,8 @@ alongside the changed result. After deletion, verify a surviving record by exact
 For required copies, derive destination checks from the observed source contents and any specified transformations.
 If independence is required, make the specified edit and check the unaffected object through its own view.
 For scoped results, use existing data or permitted setup to distinguish an included record from an otherwise
-eligible record outside the scope. Check membership or its effect on the total, including after any required refresh.
+eligible record outside the scope. Check the preview if specified, then membership or its effect on the total,
+including after any required refresh.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Preserve an explicit role. For a menu
 command with a visible caption and unspecified role, click its exact text in the opened surface.

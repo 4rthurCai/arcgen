@@ -7255,3 +7255,23 @@ off in the archived log and cannot establish a recovered scenario count. The
 normal test-generation and interrupted-prefix integration passed, including
 rejection of executable imports and invalid module/type combinations. This
 change is outside the queued candidate.
+
+### 2026-12-01 - Keep an explicit selection across preview and execution
+
+On the frozen 196c7e7 app, a pointer selected twelve cells. The selected
+records totaled 16 and a neighboring eligible record held 1,000. In three
+independent databases the original, preview/request-only fix and full fix
+returned 1,016, 1,016 and 16 respectively after reload. The second and
+third sent the same selected range. Inserting a record worth 7 inside the
+selection, refreshing and reopening gave 1,023, 1,023 and 23. The full
+fix retained the specified expansion on structural edits.
+
+The compiler now carries the explicit selection through the stages the
+workflow actually uses. The test writer checks a specified preview as well
+as the observable result. The counterfactual variants existed only in
+temporary frozen app copies. No changes to app templates, model budgets
+or grading. Build-context and acceptance regressions with the installed
+Chromium harness passed 44 tests, with 23 opt-in tests skipped. The first
+invocation omitted the harness path and was superseded by that run. The
+active local generations use earlier commits. This candidate's independent
+pass rate is still unmeasured.

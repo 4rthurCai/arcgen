@@ -79,8 +79,7 @@ Use the shell for local build and smoke checks. Use only the assigned requiremen
    Apply each uniqueness rule at its specified scope. An account-owned list can reference a shared entity.
    For colliding fields show the specified error. Show validation in the edited section unless directed elsewhere.
    On rejection, preserve stored data and retain or clear each field as specified. Update reading views on the stated trigger.
-   When recomputing a saved result, use its recorded source and scope. Adjust references on structural edits as specified. If the user reopens
-   the editor from the detail view, return there. Mount saved collections wherever selected, including after reload.
+   If the user reopens the editor from the detail view, return there. Mount saved collections wherever selected, including after reload.
 3. Write the shared Layout and the entry page first, then one feature at a time: its backend routes (registered in
    register.ts), its pages (routes in App.tsx) and components. The tests drive pages, so a backend route whose page
    is missing passes nothing.
