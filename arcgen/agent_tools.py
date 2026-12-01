@@ -23,7 +23,7 @@ PARAMS = {
         'server on a free port with DATABASE_URL under .scratch/ and curl its API. Processes it starts stop when it '
         'returns; timeout defaults to 120 s (max 600). The UI tests and .arcgen stay hidden; no new npm packages.',
         {'command':'string', 'timeout':'integer'}, ['command']),
-    'browse': ('Build and walk the app in Chromium on a fresh database with strict, exact locators. ' + browse.SYNTAX
+    'browse': ('Build and walk the app in Chromium on a fresh database. Actions use strict, exact locators. ' + browse.SYNTAX
         + '. Observe samples visibility immediately. Expect waits for the named target. Returns steps, the final '
         'accessibility snapshot, duplicate names and recent app request statuses on failure.',
         {'steps':'string'}, ['steps']),

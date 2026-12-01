@@ -53,6 +53,11 @@ async function pressKey(page, key) {
 function locate(page, step) {
   const owner = step.scope ? page.getByRole(step.scope.role,
     step.scope.name === undefined ? {} : {name: step.scope.name, exact: true}) : page;
+  if (step.op === 'expect-contains') {
+    const fragment = new RegExp(step.name.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'));
+    const target = step.by === 'text' ? owner.getByText(fragment) : owner.getByRole(step.by, {name:fragment});
+    return target.filter({visible:true});
+  }
   if (step.by === 'label') return owner.getByLabel(step.name, {exact: true});
   if (step.by === 'placeholder') return owner.getByPlaceholder(step.name, {exact: true});
   if (step.by === 'text') return owner.getByText(step.name, {exact: true});

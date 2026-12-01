@@ -9,6 +9,13 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseValueTest(unittest.TestCase):
+    def test_literal_fragment_is_a_scoped_read_only_assertion(self):
+        step, = browse.parse('within region "Summary" :: expect-contains heading "A+B (v2)"')
+        self.assertEqual((step['by'], step['name'], step['scope']), ('heading', 'A+B (v2)', {'role':'region','name':'Summary'}))
+        for bad in ('expect-contains label Total', 'expect-contains heading ""', 'click-contains button Open'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                browse.parse(bad)
+
     def test_paste_preserves_clipboard_text(self):
         import json
         value = '  Pacific\t2\n"Blue"\t3\n'
@@ -100,6 +107,7 @@ http.createServer((req,res) => {
   }
   res.setHeader('Content-Type','text/html');
   res.end(`<a href="/leave">Other workspace</a><label>Quantity<input></label><label>Probe<input value="before"></label>
+    <section aria-label="Summary"><h2>Stock A+B (v2)</h2></section><h2>Rates A+B (v2)</h2>
     <button onclick="setTimeout(() => { const el=document.querySelectorAll('input')[1]; el.hidden=true; el.value='after'; }, 120)">Dismiss</button>
     <table aria-label="Other"><tr><td role="gridcell" aria-label="On hand">2</td></tr></table><table aria-label="Parcels">
     <tr><td role="gridcell" aria-label="On hand"></td></tr></table>
@@ -127,7 +135,8 @@ http.createServer((req,res) => {
     input.oninput = () => { localStorage.quantity = cell.textContent = input.value; };
     </script>`);
 }).listen(process.env.PORT);""")
-            steps = browse.parse('goto /start\nfill Quantity = 12\nreload\nexpect-value Quantity = 12\n'
+            steps = browse.parse('goto /start\nwithin region Summary :: expect-contains heading A+B (v2)\n'
+                'fill Quantity = 12\nreload\nexpect-value Quantity = 12\n'
                 'within table Parcels :: expect-text gridcell On hand = 12\n'
                 'within table Parcels :: expect-text gridcell On hand = 2')
             report = browse.run(out, Tree('R', {'R':Requirement('R', 'Parcels', '', None)}), steps)

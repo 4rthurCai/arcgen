@@ -30,6 +30,7 @@ SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <na
     "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | "
     "drag <role> <name> to <role> <name> | paste <JSON string> | reload | expect-value <field> = <value> | "
     "expect-aria-selected <role> <name> = true|false | expect-text <role> <name> = <whole visible text, normalized spaces> | "
+    "expect-contains <role|text> <case-sensitive fragment> when the source specifies partial text or a partial name | "
     "observe <role|text|label> <name> | expect <role|text|label> <name>. Prefix a locator step with "
     "within <role> [exact name] :: to use its source-defined container, e.g. within banner :: click link Home")
 SCOPE_PREFIX = re.compile(r"""([a-z]+)(?:\s+("[^"]*"|'[^']*'|[^"'\s].*?))?\s+::\s+(.+)""")
@@ -79,7 +80,8 @@ def parse(steps: str) -> list[dict]:
             op, _, rest = action.strip().partition(' ')
             op = op.lower()
             if role not in ROLES or op not in {'click', 'check', 'expect', 'observe', 'fill', 'select',
-                                               'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value', 'expect-aria-selected'}:
+                                               'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value',
+                                               'expect-aria-selected', 'expect-contains'}:
                 raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
             scope = {'role': role}
             if name is not None:
@@ -92,6 +94,12 @@ def parse(steps: str) -> list[dict]:
                 raise ValueError(f"Cannot read drag endpoints in {line!r}; {SYNTAX}")
             parsed.append({'line': line, 'op': op, 'by': pair[1], 'name': _name(pair[2]),
                            'destination': {'by': pair[3], 'name': _name(pair[4])}})
+        elif op == 'expect-contains':
+            by, _, fragment = rest.strip().partition(' ')
+            name = _name(fragment)
+            if (by not in ROLES and by != 'text') or not name.strip():
+                raise ValueError('expect-contains needs a role or text and a nonempty literal fragment.')
+            parsed.append({'line': line, 'op': op, 'by': by, 'name': name})
         elif op in {'expect-text', 'expect-value', 'expect-aria-selected'}:
             # A quoted field name can itself include the delimiter. Keep the whole expected value.
             by, name, value = _comparison(rest, 'label' if op == 'expect-value' else 'text')

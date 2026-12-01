@@ -6468,3 +6468,22 @@ false branch both yielded zero listed tests. The untouched archived undo
 callback still passed in Chromium. The preceding full offline run passed
 384 tests in 392.5 seconds. The focused recovery and browser regressions
 passed after the correction (8 tests in 30.8 seconds).
+
+### 2026-12-01 - Check an explicitly partial name or message in browse
+
+Two GitHub build probes compared a complete accessible heading and a
+complete commit summary against fragments. The first probe ended five
+steps early, the second six. A later exact-name check for a link with an
+extra count found a real mismatch. The build browser now accepts an
+explicit read-only `expect-contains <role|text> <fragment>`. The search
+is literal, case sensitive and scoped to one visible match. Interaction
+steps continue to require exact names.
+
+The actual browse runner passed all ten positive and negative comparisons
+on frozen local pages. An owner-qualified repository heading, a change
+summary and a timestamp each passed the fragment assertion and failed
+the exact assertion. Both modes failed for two equally named headings
+and for an absent fragment. A separate scoped punctuation case passed in
+the browser regression. No model calls, benchmark selectors or changes
+to grading. The unstarted paid Sheet slot stays pinned to 196c7e7 while
+the older local GitHub generation is in progress.
