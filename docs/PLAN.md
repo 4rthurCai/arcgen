@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Replay directory-scoped source searches from frozen repair turns. Check
+file, directory and saved-report scopes against their permitted contents.
 Replay a test author's unavailable field lookup against the installed
 Playwright fixture. Compare the actual clipboard with the displayed value
 and a deliberately wrong copy before changing the draft check.

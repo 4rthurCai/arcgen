@@ -7620,3 +7620,21 @@ In Linux Chromium both original HTTPS and SSH copy operations on frozen
 e64 matched their displayed fields. Swapping the copied values on a
 temporary copy failed both clipboard checks despite visible success
 feedback. This comparison does not establish the 45e application score.
+
+### 2026-12-01 - Search the requested directory during repair
+
+Two consecutive repair searches in GitHub 45e17a4 requested frontend/src
+as the scope. Both returned zero lines because the tool compared every
+filename with that literal. On the frozen app the same queries return
+four and nine matching lines. An earlier GitHub backend-directory search
+now returns two lines. Explicitly naming the saved-report directory also
+works with its existing bounded result format. Normal app searches still
+enumerate only the permitted source roots. The 56 tool tests passed,
+including similarly prefixed sibling directories and absolute paths.
+
+Local independent GitHub 45e17a4 finished at 42/100 in 183.6 seconds
+(seven gains and eight losses from e64's 43). Self-tests improved from
+65 to 76 of 100. Generation took 2,436.5 seconds, with 33,166,459 input
+tokens (32,592,896 cached), 313,836 output tokens and 233 successful
+model calls. Estimated cost before repair was 4.37 CNY plus 0.60 CNY
+for repair. Sheet 77474c2 started on the shared generation lock.

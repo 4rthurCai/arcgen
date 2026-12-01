@@ -4,7 +4,7 @@ import fnmatch
 import json
 import re
 import time
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, wording
@@ -13,7 +13,7 @@ from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 
 PARAMS = {
     'read_file': ('0-based offset, default 400 lines. Spills wrap at 1000 chars. Report scenario: exact ID/title for evidence and original source step.', {'path':'string', 'offset':'integer', 'limit':'integer', 'scenario':'string'}, ['path']),
-    'search': ('Regex search app files or named spills.', {'pattern':'string', 'glob':'string', 'path':'string'}, ['pattern']),
+    'search': ('Regex search app files or saved spills by file, directory or glob.', {'pattern':'string', 'glob':'string', 'path':'string'}, ['pattern']),
     'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
     'run_tests': ('Run UI tests on a fresh database. Omit grep for a full checkpoint. Repeated full requests reuse the last complete result for unchanged code; fresh=true reruns it to investigate flaky behavior.', {'grep':'string', 'fresh':'boolean'}, []),
@@ -453,16 +453,24 @@ class Tools:
             if glob != '**/*' and glob != path:
                 raise ValueError('Use one search path or glob.')
             glob = path
-        glob = glob.removeprefix(f'{self.output}/')
+        glob = glob.rstrip('/')
+        if Path(glob).is_absolute():
+            glob = str(Path(glob).resolve())
+        if glob in ('.', str(self.output)):
+            glob = '**/*'
+        else:
+            glob = glob.removeprefix(f'{self.output}/').removeprefix('./')
         try:
             regex = re.compile(pattern)
         except re.error:  # e.g. an unbalanced `api\\(`; search the text literally instead
             regex = re.compile(re.escape(pattern))
         globs, matches = _braces(glob), []
+        if glob == SPILL_DIR:
+            return self._search_spills(regex, [SPILL_DIR + '/*.txt'])
         if glob.startswith(SPILL_DIR + '/'):
             return self._search_spills(regex, globs)
         for relative, path in self._app_files():
-            if not any(fnmatch.fnmatch(relative, g) for g in globs):
+            if not relative.startswith(glob + '/') and not any(fnmatch.fnmatch(relative, g) for g in globs):
                 continue
             content = _text(path.read_bytes())
             if content is None:

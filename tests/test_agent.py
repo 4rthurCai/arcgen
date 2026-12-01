@@ -418,6 +418,16 @@ class ToolsTest(unittest.TestCase):
         self.assertIn('A.tsx:1', self.state.search('api(', 'frontend/**/*.{ts,tsx}'))  # unbalanced: literal
         self.assertEqual(self.state.search('api', '*.{css,json}'), '')
 
+    def test_search_accepts_a_directory_without_widening_its_scope(self):
+        (self.out/'frontend/src/pages/A.tsx').write_text('directory marker')
+        other = self.out/'frontend/src/pages-old/A.tsx'
+        other.parent.mkdir()
+        other.write_text('directory marker')
+        for scope in ['frontend/src/pages', './frontend/src/pages/', str(self.out/'frontend/src/pages')]:
+            with self.subTest(scope=scope):
+                self.assertEqual(self.state.search('directory marker', path=scope),
+                                 'frontend/src/pages/A.tsx:1: directory marker')
+
     def test_explicit_spill_search_points_into_the_readable_report(self):
         body = 'header\n' + 'x' * 999 + 'needle across boundary\n' + 'y' * 1200 + 'needle here'
         path = self.state.write_spill(body)
@@ -425,6 +435,7 @@ class ToolsTest(unittest.TestCase):
         absolute = str(self.out.resolve() / path)
         self.assertEqual(self.state.dispatch('search', {'pattern': 'needle', 'path': absolute}), relative)
         self.assertIn(f'{path}:2:', relative)
+        self.assertEqual(self.state.search('needle', '.arcgen/agent/spill'), relative)
         self.assertIn(f'{path}:5:', relative)
         self.assertIn('needle here', self.state.read_file(absolute, offset=4, limit=1))
         self.assertEqual(self.state.search('needle'), '')
