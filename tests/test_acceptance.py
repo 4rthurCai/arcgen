@@ -233,6 +233,49 @@ test('FLOW open', async ({page}) => {
         self.assertFalse(acceptance._short_draft_steps([scenario]*4))
         self.assertFalse(acceptance._short_draft_steps([{**scenario, 'steps': [step, step]}]))
 
+    def test_interrupted_group_reassesses_only_the_remaining_scenarios_per_requirement(self):
+        def scenario(sid, multi=False):
+            steps = [{'id': 'open-'+sid, 'Given': 'The queue is open.', 'When': 'Read its heading.',
+                      'Then': 'The heading shows Queue.'}]
+            if multi:
+                steps.append({**steps[0], 'id':'again-'+sid})
+            return {'id':sid, 'steps':steps}
+
+        tree = Tree('R', {'R': Requirement('R','Queue','',None,children=['A','B']),
+            'A': Requirement('A','Reading','', 'R',scenarios=[scenario(s) for s in ('A1','A2')]),
+            'B': Requirement('B','Opening','', 'R',scenarios=[scenario('B1', True)])})
+        def draft(sid, *steps):
+            body = '\n'.join(f"await test.step('{step}', async () => {{ "
+                "await expect(page.getByRole('heading')).toBeVisible(); });" for step in steps)
+            return ("import {test, expect} from '../harness/acceptance_fixture.cjs';\n"
+                f"test('{sid} queue', async ({{page}}) => {{ {body} }});\n"
+                f"// end-test {sid}\n")
+        calls = []
+        def model(messages, label, **options):
+            calls.append((label, options['thinking']))
+            if label == 'acceptance:R #1':
+                raise llm.CapacityError('cut', draft('A1','open-A1'))
+            if label.startswith('acceptance:A '):
+                self.assertIn("scenario IDs: ['A2']", messages[1]['content'])
+                return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(
+                    content=draft('A2','wrong step' if label.endswith('#1') else 'open-A2')))
+            return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=draft('B1','open-B1','again-B1')))
+        def listing(out, extra, target, **kw):
+            file, = (out / '.arcgen/e2e').glob('*.spec.ts')
+            target.write_text(json.dumps({'suites':[{'specs':[{'title':s+' queue'}
+                for s in acceptance.TEST.findall(file.read_text())]}]}))
+            return 0, ''
+        with TemporaryDirectory() as folder, patch.object(llm, '_complete', side_effect=model), \
+                patch.object(acceptance, 'units', return_value=[('R',['R','A','B'])]), \
+                patch.object(checks, 'run', return_value=(0,'')), patch.object(acceptance, 'command', side_effect=listing):
+            report = acceptance.generate(tree, Path(folder), SimpleNamespace(result=lambda: {'ok':True}))
+            self.assertEqual(report['listed'], 3, report)
+            self.assertEqual(report['groups']['R']['recovered'], ['A1'])
+            self.assertEqual(report['groups']['R']['parts']['A']['first_draft'], 'direct')
+            self.assertNotIn('first_draft', report['groups']['R']['parts']['B'])
+            self.assertEqual(calls, [('acceptance:R #1',True),('acceptance:A #1',False),
+                                     ('acceptance:A #2',True),('acceptance:B #1',True)])
+
     def test_small_task_output_limit_reuses_only_standalone_tests(self):
         ids = ['A', 'B', 'C', 'D']
         steps = {'Given':'At home', 'When':'Open the board', 'Then':'The board is visible'}

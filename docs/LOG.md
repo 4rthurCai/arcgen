@@ -6807,3 +6807,38 @@ passed on the frozen baseline and failed on the broken importer, using the
 same download method. These are compiler self-test controls. The local
 independent evaluations are on different revisions and have no new scores
 yet. No model calls were used for the comparisons.
+
+### 2026-12-01 - Size the first test draft from each remaining assignment
+
+After an interrupted test unit is split by requirement, its children used
+to inherit the parent's draft mode even when only one short scenario
+remained. On the older Sheet run, six measured calls for five eligible
+requirements emitted 42,501 tokens including 32,322 reasoning tokens.
+Four Ctrip calls emitted 20,615 including 16,203 reasoning tokens. One
+GitHub call emitted 3,296 including 2,159 reasoning tokens. These figures
+measure the old path, not the future bill.
+
+Across old GitHub, Ctrip and BookStack direct drafts, 53 of 54 assigned
+scenarios were listed; all 53 contained their source step and an awaited
+assertion. In the four-case Sheet editing comparison, both writing modes
+passed the healthy app and detected the broken Escape and formula-bar
+behaviors. The direct draft used 1,775 output tokens against 5,166.
+This behavioral comparison covers those four scenarios.
+
+Each newly split requirement now applies the existing short-draft rules to
+its own remaining IDs. A rejected short draft retains its reasoned retry.
+A final half with a single attempt keeps its prior policy. The new
+regression retains a completed parent scenario, requests only the missing
+sibling, rejects a wrong source step and keeps a multi-step requirement
+in reasoning mode. No additional paid request was made for these checks.
+
+The previous change passed all 394 working-tree regression tests. Its
+clean release run had one server port collision (EADDRINUSE); the failing
+production mutation test then passed independently in 95 seconds.
+An offline simulation with an actual seven-scenario Sheet assignment
+checked TypeScript and Playwright listing after nested cutoffs. It kept
+the parent's one completed test and requested just the last three from
+the capped child, finishing 7/7 without duplicates. Rejecting the first
+child draft also finished 7/7. When the second attempt was capped too, it
+reported 5/7 with exactly two missing IDs and made no extra request.
+All 49 acceptance coverage and writer integration tests passed in 182 seconds.

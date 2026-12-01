@@ -398,10 +398,9 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     keyboard = {} if re.search(r'tabindex|roving|arrow keys?|aria-activedescendant', source, re.I) else {
         sid: steps for node in tree.nodes.values() for sid, steps in acceptance_drafts.keyboard_records(node).items()}
 
-    def one(unit, draft_steps, assigned=None, binding_hint='', part_number=None, *, after_cutoff=False):
+    def one(unit, draft_steps, ids, binding_hint='', part_number=None, *, after_cutoff=False):
         group, node_ids = unit
         nodes = [tree.nodes[rid] for rid in node_ids]
-        ids = assigned if assigned is not None else [s['id'] for n in nodes for s in n.scenarios]
         if not ids:
             return {'scenarios': 0, 'listed': 0}
         if getattr(installed, 'done', lambda: False)() and not installed.result().get('ok'):
@@ -419,7 +418,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         file_inputs = {sid + ':file': value for sid, value in requirements.scenario_file_inputs(local).items()}
         pastes = {sid: action for node in nodes for sid, action in acceptance_drafts.external_pastes(node).items()
                   if sid in ids}
-        direct_first = bool(draft_steps) and assigned is None
+        direct_first = bool(draft_steps) and part_number is None
         basename = re.sub(r'[^\w.-]', '_', group)
         if part_number is not None:
             basename += f'~{part_number}'  # '~' cannot occur in a sanitized requirement name.
@@ -638,7 +637,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 return validate(text, direct=direct)
             except ValueError as error:
                 affected = error.affected if isinstance(error, acceptance_drafts.InvalidScenarios) else set()
-                if (not affected and (assigned is not None or attempt[0] != 1)) or len(ids) < 2:
+                if (not affected and (part_number is not None or attempt[0] != 1)) or len(ids) < 2:
                     raise
                 parts = test_parts(text)
                 if not parts:
@@ -656,7 +655,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 except ValueError:
                     raise error  # full retry with the original diagnostic
                 pending = [sid for sid in ids if sid not in kept]
-                if assigned is not None or attempt[0] >= attempts:
+                if attempt[0] >= attempts:
                     removed[:] = pending
                     return len(kept)
                 raise acceptance_drafts.ScopedRetry(parts, kept, pending, error) from error
@@ -763,9 +762,9 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             # Never resend an identical scope after a proxy limit: one smaller call per requirement.
             parts = {}
             for rid in owners:
-                missing = [s['id'] for s in tree.nodes[rid].scenarios if s['id'] in pending]
+                missing = [s for s in tree.nodes[rid].scenarios if s['id'] in pending]
                 if missing:
-                    parts[rid] = one((rid, [rid]), draft_steps, missing)
+                    parts[rid] = first_draft((rid, [rid]), missing)
             return {'scenarios': len(ids), 'listed': len(recovered) + sum(part['listed'] for part in parts.values()),
                 'split_after': str(error)[:300], 'parts': parts, **details}
         except Exception as error:  # invalid groups must not block deployment
@@ -777,12 +776,16 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 return split_scenarios(binding, ids, hint)
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
-    def logged(unit):
-        scoped = [s for rid in unit[1] for s in tree.nodes[rid].scenarios]
+    def first_draft(unit, scoped):
         draft_steps = _short_draft_steps(scoped, small_task=scenario_count <= config.SMALL_TASK_SCENARIOS)
-        outcome = one(unit, draft_steps)
+        outcome = one(unit, draft_steps, [s['id'] for s in scoped])
         if draft_steps:
             outcome['first_draft'] = 'direct'
+        return outcome
+
+    def logged(unit):
+        scoped = [s for rid in unit[1] for s in tree.nodes[rid].scenarios]
+        outcome = first_draft(unit, scoped)
         problem = outcome.get('dropped') or outcome.get('split_after')
         log.info(f"tests written for {unit[0]}: {outcome['listed']} of {outcome['scenarios']} scenarios"
             + (f" ({'dropped' if outcome.get('dropped') else 'split'}: {log.one_line(problem, 160)})" if problem else ''))
