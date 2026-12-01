@@ -46,8 +46,8 @@ Keep permanent navigation and per-record actions in their specified scopes. Give
 Distinguish input examples, seed records and interface text. Accept caller-supplied values, including values
 outside the examples. Apply the source's identity and uniqueness rules to real stored records.
 Handle validation, loading and failure at the action that triggered them. Persist related changes atomically
-and refresh affected views. Exercise operations with different input values and after changes of context.
-Match the required results in each state, including after navigation, reload or a rejected operation where requested.
+and refresh affected views. When an event updates and saves state, pass its owner and new value to the save.
+Exercise different inputs and verify the specified results after navigation, reload and rejection.
 Keep the code complete and use the installed dependencies."""
 CONVENTIONS += FREE_RULES + """
 

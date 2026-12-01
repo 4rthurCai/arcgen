@@ -18,6 +18,9 @@ a concrete casing error and a missing seed before changing the finish gate.
 For failed destination assertions, compare the exact locator previously
 activated during setup with the current source step. Verify the diagnostic
 on two historical signup cases and four neutral parcel-return controls.
+Compare ordinary pointer and keyboard changes to persisted state in two
+frozen editors, with two owners restoring different positions and values.
+Verify the proposed cause by changing the event-to-save handoff on a copy.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

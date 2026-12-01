@@ -6283,3 +6283,24 @@ All 381 offline tests passed with Chromium enabled in 376 seconds.
 The unstarted 446bed1 Sheet kit was retired before any paid Sheet call.
 The serial queue will evaluate the candidate with both finish and navigation
 changes, using the existing GitHub generation as its predecessor.
+
+### 2026-12-01 - Persist the value confirmed by the current interaction
+
+The later frozen editor showed the correct selection after ArrowRight but
+sent the previous cell coordinate to its server. A pointer change worked.
+Four relevant mouse-based self-tests passed in five full checkpoints. Two
+worksheets containing different values were then left on different cells
+(B1 and B2). On return, refresh and opening the workbook in a fresh browser
+context the later app showed the value of A1 after keyboard input. The
+earlier app restored B1 for both input paths. Each worksheet's data stayed
+intact. Passing the computed selection to the save operation on a copy of
+the later app corrected all three observations and preserved pointer input.
+
+A neutral two-depot form reproduced the same difference with named dispatch
+classes. The stale keyboard handler persisted Standard while displaying
+Priority. Using the event's new value restored Priority after switching,
+refreshing and reopening. The other depot retained Express in all four
+controls. Shared build guidance now tells the implementer to pass the owner
+and computed value when an event updates and saves state. The earlier
+candidate dfc0507 remains pinned for its queued evaluation. These offline
+controls and 25 build-context, scaffold and compile tests used no model calls.
