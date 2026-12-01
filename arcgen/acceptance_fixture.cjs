@@ -1,4 +1,5 @@
 const {test: base, expect} = require('@playwright/test');
+const {buffer} = require('node:stream/consumers');
 const {verifyOutcomes, textToken, expectRecordSet: assertRecordSet} = require('./scenario_fixture.cjs');
 
 // Inspect rendered controls at action boundaries as well as on the final page.
@@ -609,6 +610,10 @@ async function expectSelectedLabel(field, label) {
   }
 }
 
+async function readDownloadBytes(download) {
+  return buffer(await download.createReadStream());
+}
+
 async function grantTextClipboard(page) {
   const origin = new URL(process.env.ARC_TEST_URL).origin;
   if (new URL(page.url()).origin !== origin) throw new Error('Clipboard access requires an open application page.');
@@ -644,4 +649,4 @@ async function expectCopiedText(control, expected) {
 }
 
 module.exports = {test, expect: fixtureExpect, chooseOptionByLabel, expectSelectedLabel, pasteExternalText, expectCopiedText, sharedNames, expectExactText, expectTextToken, expectRecordSet,
-  expectNamedRecordSet, expectAcrossReload, captureNamedCount};
+  expectNamedRecordSet, expectAcrossReload, captureNamedCount, readDownloadBytes};

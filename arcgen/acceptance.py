@@ -410,10 +410,11 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         system += ('\nWhen setup leaves the input method open and the target supports external paste, '
             'you may import pasteExternalText and await pasteExternalText(page, text) on the focused control. '
             'Keep specified typing, uploads, and in-app copy or cut steps.')
-    if re.search(r'\bdownload(?:s|ed|ing)?\b', source, re.I):
-        system += ("\nFor each required download, await Promise.all([page.waitForEvent('download'), control.click()]) "
-            "before the next action. Let a missing download fail the step. Read the Download's suggestedFilename() "
-            "and createReadStream(); collect chunks with for await, then Buffer.concat(chunks) for the exact bytes.")
+    has_download = bool(re.search(r'\bdownload(?:s|ed|ing)?\b', source, re.I))
+    if has_download:
+        system += ("\nCapture const [download] = await Promise.all([page.waitForEvent('download'), control.click()]). "
+            "Check download.suggestedFilename() when specified. For content, import readDownloadBytes from the "
+            "fixture and assert the required content against the Buffer from await readDownloadBytes(download).")
     system += entry.instructions(tree)
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
     entries = source_copy.catalog(tree)
@@ -738,6 +739,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             imports = acceptance_drafts.CALLBACK_IMPORTS + (', pasteExternalText' if external_pastes else '')
             if ids[0] in copy_scenarios:
                 imports += ', expectCopiedText'
+            if has_download:
+                imports += ', readDownloadBytes'
             def check_callback(text):
                 if app_install is not None:
                     app_install.result()
@@ -762,6 +765,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 helpers.append('pasteExternalText')
             if copy_scenarios.intersection(retry.pending):
                 helpers.append('expectCopiedText')
+            if has_download:
+                helpers.append('readDownloadBytes')
             for helper in helpers:
                 if not re.search(r'\b' + helper + r'\b', retry.original['header']):
                     retry.original['header'] = ("import {" + helper + "} from '../harness/acceptance_fixture.cjs';\n"

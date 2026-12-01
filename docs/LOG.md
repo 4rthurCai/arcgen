@@ -7739,3 +7739,20 @@ assertion in both cases. BookStack reopened a shelf after navigating home
 (32 steps, 5.94 seconds). Sheet read the grouped row and its numeric total
 (33 steps, 5.08 seconds). A 41-step control was rejected. All five browser
 tool tests passed with Chromium enabled.
+
+### 2026-12-01 - Read the actual download before asserting its contents
+
+A shared helper in four of Sheet 77474c2's authored tests iterated the
+Promise returned by Playwright's createReadStream. All four errored before
+comparing the file contents. On the earlier frozen 196c app the original
+tests reproduced all four errors. Awaiting the stream passed all four with
+the same files, user actions and expectations on a fresh database.
+
+The acceptance fixture now exposes readDownloadBytes. It awaits the stream
+and returns the original bytes, including empty or non-UTF-8 payloads.
+The writer can import it for a required download, including during a
+scoped or singleton retry. Reading a file supplies no assertion by itself.
+In Chromium an empty file and the expected four binary bytes passed. A
+one-byte difference with the same filename failed the content assertion.
+All 29 coverage and authoring retry tests passed. The pinned generation
+and independent grader continue to use their original code.

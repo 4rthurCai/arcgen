@@ -211,6 +211,7 @@ class CoverageTest(unittest.TestCase):
             "await expectTextToken(page.getByRole('main'), '42');": True,
             "await expectCopiedText(page.getByRole('button'), '42');": True,
             "await expectSelectedLabel(page.getByRole('combobox'), 'Amber');": True,
+            "await readDownloadBytes(download);": False,
             "/* await expectCopiedText(control, '42'); */": False,
             "await expect(page.getByRole('main'));": False,
             "/* await expect(page).toHaveTitle('Board'); */": False,
@@ -1567,6 +1568,34 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
 
 
 class AcceptanceFixtureTest(unittest.TestCase):
+    def test_download_reads_bytes_from_the_clicked_file(self):
+        spec = """import {test, expect, readDownloadBytes} from '../harness/acceptance_fixture.cjs';
+for (const [title, body] of [['binary', 'AP8NCg=='], ['wrong bytes', 'AP4NCg=='], ['empty', '']]) {
+  test(title, async ({page}) => {
+    await page.setContent('<a download="sample.bin" href="data:application/octet-stream;base64,' + body + '">Save</a>');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link').click()]);
+    expect(download.suggestedFilename()).toBe('sample.bin');
+    const bytes = await readDownloadBytes(download);
+    expect([...bytes]).toEqual(title === 'empty' ? [] : [0, 255, 13, 10]);
+  });
+}"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            with acceptance.on_disk(out, {'download.spec.ts': spec}):
+                result = acceptance._report(out, 'download', [], SimpleNamespace(log_tail=lambda: ''),
+                                           {}, time.monotonic() + 45)
+            self.assertEqual((result['passed'], result['total']), (2, 3), result)
+            self.assertTrue(result['tests']['binary']['passed'])
+            self.assertTrue(result['tests']['empty']['passed'])
+            wrong = result['tests']['wrong bytes']
+            self.assertIn('toEqual', result['errors'][wrong['error']])
+
     def test_site_search_observation_preserves_results_and_local_actions(self):
         spec = """import {test,expect} from '../harness/acceptance_fixture.cjs';
 for (const target of ['banner', 'main', 'setup', 'unique']) {
