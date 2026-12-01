@@ -54,6 +54,8 @@ browser probes. Compare long runs of probes with their resulting source
 changes before considering any earlier handoff.
 Check how the repair loop ranks a suite when the application exits during
 a browser action or the runner leaves an incomplete report.
+On two frozen applications, distinguish the option label displayed by one
+combobox from its stored value and from names offered in other fields.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

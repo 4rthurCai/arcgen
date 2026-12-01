@@ -6541,3 +6541,20 @@ control excluded the crash from ranking while an ordinary assertion failure
 (0/1) and success (1/1) remained reusable. The 139 acceptance, agent and
 hook regressions passed. Inspection of 116 archived suite reports found no
 confirmed historical instance of that crash. These checks used no model calls.
+
+### 2026-12-01 - Read a combobox's displayed choice in browser probes
+
+The local GitHub build probed the raw value of a team field to check its
+displayed name. A replay on its earlier implementation selected an invalid
+parent, observed the rejection, and refreshed. The original parent's name
+was still displayed and its stored value was the numeric ID. Both could be
+verified independently. In the archived Sheet app two separate controls
+offered the same labels and displayed different choices.
+
+The browse tool now exposes the existing acceptance fixture's displayed-label
+assertion on an exact named combobox, optionally within its source-defined
+container. All eight positive and negative Chromium comparisons on the two
+apps matched expectations. Twelve browse regressions passed. For an editable
+combobox the displayed input alone cannot establish a saved selection.
+Persistence still requires observing the subsequent application state.
+This change adds no model calls. Its effect on generated apps is unmeasured.

@@ -9,6 +9,14 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseValueTest(unittest.TestCase):
+    def test_selected_label_identifies_one_combobox(self):
+        step, = browse.parse('within region Dispatch :: expect-selected-label combobox "Zone = next" = "Upper Bay"')
+        self.assertEqual((step['by'], step['name'], step['value'], step['scope']['name']),
+                         ('combobox', 'Zone = next', 'Upper Bay', 'Dispatch'))
+        for target in ('textbox Zone', 'Zone', 'combobox ""'):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                browse.parse(f'expect-selected-label {target} = Upper Bay')
+
     def test_literal_fragment_is_a_scoped_read_only_assertion(self):
         step, = browse.parse('within region "Summary" :: expect-contains heading "A+B (v2)"')
         self.assertEqual((step['by'], step['name'], step['scope']), ('heading', 'A+B (v2)', {'role':'region','name':'Summary'}))
@@ -107,7 +115,10 @@ http.createServer((req,res) => {
   }
   res.setHeader('Content-Type','text/html');
   res.end(`<a href="/leave">Other workspace</a><label>Quantity<input></label><label>Probe<input value="before"></label>
-    <section aria-label="Summary"><h2>Stock A+B (v2)</h2></section><h2>Rates A+B (v2)</h2>
+    <section aria-label="Summary"><h2>Stock A+B (v2)</h2>
+      <select aria-label="Zone"><option value="17">Upper Bay</option><option value="18">Harbor</option></select>
+    </section><h2>Rates A+B (v2)</h2>
+    <select aria-label="Zone"><option value="18">Harbor</option></select>
     <button onclick="setTimeout(() => { const el=document.querySelectorAll('input')[1]; el.hidden=true; el.value='after'; }, 120)">Dismiss</button>
     <table aria-label="Other"><tr><td role="gridcell" aria-label="On hand">2</td></tr></table><table aria-label="Parcels">
     <tr><td role="gridcell" aria-label="On hand"></td></tr></table>
@@ -149,6 +160,12 @@ http.createServer((req,res) => {
             self.assertIn('FAIL expect-value Probe = after', hidden)
             keys = 'goto /\nclick option Pickup\npress Enter\npress Shift+Tab'
             tree = Tree('R', {'R':Requirement('R', 'Pickup', '', None)})
+            select_report = browse.run(out, tree, browse.parse('goto /\n'
+                'within region Summary :: expect-selected-label combobox Zone = Upper Bay\n'
+                'within region Summary :: expect-value combobox Zone = 17\n'
+                'within region Summary :: expect-selected-label combobox Zone = Harbor'))
+            self.assertIn('ok   within region Summary :: expect-value combobox Zone = 17', select_report)
+            self.assertIn('FAIL within region Summary :: expect-selected-label combobox Zone = Harbor', select_report)
             key_report = browse.run(out, tree, browse.parse(keys + '\nexpect text Ready to collect'))
             self.assertIn('Key at step 3: button[role=option][expanded=true] -> focus input, default action canceled', key_report)
             self.assertIn('Key at step 4: input -> focus button[role=option][expanded=true], default action allowed', key_report)
