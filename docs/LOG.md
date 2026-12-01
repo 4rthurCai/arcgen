@@ -7216,3 +7216,42 @@ A clean copy of the candidate passed all 405 offline regressions, including
 Node and Chromium, in 398 seconds. The separately running older Sheet
 candidate reached 74/86 on its own suite. That count excludes unlisted
 scenarios and is not its independent evaluation.
+
+### 2026-12-01 - Complete the local Sheet baseline and queue the next candidate
+
+The pinned 196c7e7 Sheet app passed 68/100 independently on Linux in 309.2 s.
+Generation took 18,212.6 s and used 26,602,482 prompt and 332,082 completion
+tokens, with 26,026,112 prompt tokens reported cached. Build and smoke passed.
+Against the earlier local 60/100, nine cases gained and one regressed. Of
+the 74 passing own cases, 54 passed independently. Seven of the twelve
+failing own cases and seven of the fourteen unlisted cases passed independently.
+
+The nine independent pivot first failures and six sort first failures do
+not establish fifteen broken algorithms. Eight pivot cases stopped at
+same-name options in different valid fields. Five sort cases stopped when
+clicking an option in a native field. A neutral fine-pointer browser probe
+confirmed a CSS base-select popup can expose an actual click target, but
+the unscoped same-name role query still matched options from two fields.
+The existing template keeps the native appearance.
+
+A fresh browser against the frozen app selected 12 cells by pointer. With a
+neighboring existing record outside the selection, the confirmation widened
+the range by a row, producing 1,016 instead of 16 and retaining it on reload.
+With the neighbor absent, selecting through the three named fields produced
+the correct two groups and total. Deleting a required source field preserved
+the last result and surfaced an error on refresh. The next Sheet run is pinned
+to c621232, which includes the existing recorded-scope and outside-record
+verification changes. Its prepared local worker waits behind GitHub e64fd2f
+on the generation lock. These different revisions cannot qualify an online
+submission together.
+
+Separately, the original archive for a rejected Railway writer included seven
+inline references to Playwright's Page via its browser package. The existing
+normalizer recognized only the runner's package. Recognize erased type nodes
+for browser handles from the installed re-exports and TestInfo only on the
+runner entry points. The six complete helpers in the saved prefix typechecked
+and listed in a probe. The original seventh helper and test bodies were cut
+off in the archived log and cannot establish a recovered scenario count. The
+normal test-generation and interrupted-prefix integration passed, including
+rejection of executable imports and invalid module/type combinations. This
+change is outside the queued candidate.

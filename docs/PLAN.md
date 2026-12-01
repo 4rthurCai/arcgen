@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Queue the verified c621232 candidate for local Sheet after the active GitHub
+generation. Compare the previous independent and authored verdicts, replay
+explicit selection boundaries, and check rejected Playwright helper types against the installed declarations.
 Check the original source conditions alongside a failing authored assertion
 before changing visible feedback. Replay changes in live values and review the
 cost of returning source evidence for one selected scenario.

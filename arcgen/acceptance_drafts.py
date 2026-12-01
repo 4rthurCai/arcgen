@@ -207,7 +207,7 @@ def module_paths(output, text, app_install):
 
 
 def browser_types(output, text, app_install):
-    imported_type = '@playwright/test' in text and re.search(r'\bimport\s*(?:\(|\btype\b)', text)
+    imported_type = 'playwright' in text and re.search(r'\bimport\s*(?:\(|\btype\b)', text)
     if not imported_type and not re.search(r'\btypeof\s+page\s*\.', text):
         return text
     if app_install is not None:

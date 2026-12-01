@@ -65,7 +65,12 @@ function fixturePage(binding) {
             && call.arguments.at(-1) === cb && fixtureName(call.expression) === 'test') return binding;
 }
 if (browserTypes) {
-    const types = new Set(['Page', 'Locator', 'BrowserContext', 'TestInfo']);
+    const browserHandles = new Set(['Page', 'Locator', 'BrowserContext']);
+    function supportedType(module, name) {
+        if (module === 'playwright' || module === 'playwright-core') return browserHandles.has(name);
+        return (module === '@playwright/test' || module === 'playwright/test')
+            && (browserHandles.has(name) || name === 'TestInfo');
+    }
     const edits = [];
     function hasFixturePage(node) {
         if (ts.isBindingElement(node) && ts.isIdentifier(node.name)
@@ -74,11 +79,10 @@ if (browserTypes) {
     }
     const canBindPageType = /\btypeof\s+page\s*\./.test(text) && hasFixturePage(file);
     function collect(node) {
-        if (ts.isImportDeclaration(node) && node.moduleSpecifier.text === '@playwright/test'
-                && node.importClause?.isTypeOnly && !node.importClause.name && !node.attributes) {
+        if (ts.isImportDeclaration(node) && node.importClause?.isTypeOnly && !node.importClause.name && !node.attributes) {
             const names = node.importClause.namedBindings;
             if (names && ts.isNamedImports(names) && names.elements.length
-                    && names.elements.every(item => types.has((item.propertyName || item.name).text))) {
+                    && names.elements.every(item => supportedType(node.moduleSpecifier.text, (item.propertyName || item.name).text))) {
                 const aliases = names.elements.map(item => 'type ' + item.name.text + ' = ArcgenPlaywrightTypes.'
                     + (item.propertyName || item.name).text + ';');
                 edits.push([node.getStart(file), node.end, aliases.join('\n')]);
@@ -87,8 +91,8 @@ if (browserTypes) {
         }
         if (ts.isImportTypeNode(node) && !node.isTypeOf && !node.attributes && !node.typeArguments
                 && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)
-                && node.argument.literal.text === '@playwright/test' && node.qualifier
-                && ts.isIdentifier(node.qualifier) && types.has(node.qualifier.text))
+                && node.qualifier && ts.isIdentifier(node.qualifier)
+                && supportedType(node.argument.literal.text, node.qualifier.text))
             edits.push([node.getStart(file), node.end, 'ArcgenPlaywrightTypes.' + node.qualifier.text]);
         // Helpers may live outside the callback that owns the browser page.
         // Repair only erased member type queries. A real value must still resolve.

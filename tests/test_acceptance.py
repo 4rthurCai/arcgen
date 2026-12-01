@@ -730,9 +730,10 @@ test('FLOW reads settings', async ({page}) => {
 
     def test_playwright_type_annotations_survive_listing_and_checked_prefix_recovery(self):
         tree = Tree('R', {'R': Requirement('R', 'Board', '', None, scenarios=[{'id': 'FLOW'}])})
-        module = """import type {Locator as Target} from '@playwright/test';
+        module = """import type {Locator as Target} from 'playwright-core';
 import {test, expect} from '../harness/acceptance_fixture.cjs';
-function heading(p: import('@playwright/test').Page): Target { return p.getByRole('heading'); }
+type Info = import('playwright/test').TestInfo;
+function heading(p: import('playwright').Page): Target { return p.getByRole('heading'); }
 async function visible(target: ReturnType<typeof page.locator>) { await expect(target).toBeVisible(); }
 test('FLOW shows title', async ({page}) => { await visible(heading(page)); });
 // end-test FLOW
@@ -776,15 +777,17 @@ run('shadow', async ({page}) => {
                 emitted = next(iter(acceptance.suite(out).values()))
                 self.assertIn('type Target = ArcgenPlaywrightTypes.Locator;', emitted)
                 self.assertIn('p: ArcgenPlaywrightTypes.Page', emitted)
+                self.assertIn('type Info = ArcgenPlaywrightTypes.TestInfo;', emitted)
                 self.assertIn("ReturnType<ArcgenPlaywrightTypes.Page['locator']>", emitted)
             with acceptance.on_disk(out, {'flow.spec.ts': emitted.replace("p.getByRole('heading')", "p.missingMethod()")}):
                 code, msg = checks.run(['node','node_modules/typescript/bin/tsc','--noEmit','--skipLibCheck',
                     '--target','ES2022','--module','Node16','.arcgen/e2e/flow.spec.ts'], out)
                 self.assertNotEqual(code, 0)
                 self.assertIn("does not exist on type 'Page'", msg)
-            for extra in ("await import('@playwright/test');", "import {Page} from '@playwright/test';",
+            for extra in ("await import('@playwright/test');", "await import('playwright');",
+                    "import {Page} from 'playwright-core';", "import {Page} from '@playwright/test';",
                     "type X = import('some-package').Page;", "type X = typeof import('@playwright/test');",
-                    "import type {Page, Unknown} from '@playwright/test';"):
+                    "type T = import('playwright').TestInfo;", "import type {Page, Unknown} from '@playwright/test';"):
                 normalized = acceptance_drafts.browser_types(out, module + extra, installed)
                 self.assertIn(extra, normalized)
             malformed = "type X = import('@playwright/test').Page["
