@@ -203,6 +203,48 @@ class ToolsTest(unittest.TestCase):
             report['errors']['1'] = text
             self.assertIn(text[:500], self.state.digest(report))
 
+    def test_case_read_pairs_authored_evidence_with_its_own_source_step(self):
+        setup = {'id':'move-1', 'Given':'A register has five places.'}
+        change = {'id':'move-10', 'given':'A' * 2400 + ' The batch belongs to North.',
+                  'When':'Reduce capacity to three and move four parcels.', 'Then':'The move is rejected.'}
+        self.tree.nodes['ROOT'].scenarios = [
+            {'id':'R', 'steps':[setup, change]}, {'id':'R2', 'steps':[setup]}]
+        row = {'passed':False, 'failed_operation':{'group':'move-10: authored words'}, 'error':'one'}
+        full = {'tests':{'R: move':row, 'R2 setup':{'passed':False}},
+                'errors':{'one':'The author expected the previous capacity.'}}
+        def read():
+            self.state.digest(full)
+            return self.state.read_file(self.state.latest_evidence, scenario='R')
+        actual = read()
+        self.assertIn('original_source_step', actual)
+        self.assertIn('The move is rejected.', actual)
+        self.assertIn('Reduce capacity to three', actual)
+        self.assertIn('chars omitted]', actual)
+        self.assertIn('The batch belongs to North.', actual)
+        self.assertIn('The author expected the previous capacity.', actual)
+        self.assertNotIn('five places', actual)
+        self.assertIn('five places', self.state.read_file(self.state.latest_evidence, scenario='R2'))
+        self.assertEqual(json.loads((self.out / self.state.latest_evidence).read_text()), full)
+        row['failed_operation']['group'] = 'helper without an identified step'
+        self.assertNotIn('original_source_step', read())
+        row.update(passed=True, failed_operation={'group':'move-1'})
+        self.assertNotIn('original_source_step', read())
+
+    def test_group_report_reads_follow_its_own_saved_evidence_after_restart(self):
+        row = {'passed':False, 'error':'one'}
+        original = {'passed':0, 'total':1, 'tests':{'S inspect':row}, 'errors':{'one':'original action failed'}}
+        digest = self.state.digest(original, inline_limit=1)
+        grouped = digest.split('Full grouped report: ')[1].split()[0]
+        raw = self.state.latest_evidence
+        self.state.digest({**original, 'errors':{'one':'later action failed'}})
+        resumed = Tools(self.out, self.spec, self.tree, {}, lambda: 1000)
+        actual = resumed.read_file(grouped, scenario='S')
+        self.assertEqual(actual, resumed.read_file(raw, scenario='S'))
+        self.assertIn('original action failed', actual)
+        self.assertIn('found 0', resumed.dispatch('read_file', {'path':grouped, 'scenario':'groups'}))
+        fake = self.state.write_spill((self.out / grouped).read_text().replace(raw, '../private.txt'))
+        self.assertIn('Use the full evidence file', resumed.dispatch('read_file', {'path':fake, 'scenario':'S'}))
+
     def test_read_one_scenario_from_a_saved_full_suite(self):
         full = {'tests': {'S alpha': {'passed': True}, 'S beta': {'passed': False, 'error': 'one'},
                           'S-22: large': {'passed': False, 'error': 'two', 'aria': 'a' * 65000,

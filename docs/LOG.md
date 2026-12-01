@@ -7181,3 +7181,38 @@ excluded the two missing choices. It produced no notes for 102 initial
 failures across five archived apps. All 53 repair-tool regressions passed.
 The replay measured the helper's behavior on existing authored cases.
 The new writer instructions still need a fresh generation and independent grading.
+
+### 2026-12-01 - Read an authored failure against the applicable source step
+
+The older Sheet repair added a second visible paragraph to satisfy an own
+assertion after the valid bounds changed. Two isolated browser runs against
+frozen assets reproduced the user-visible consequence. Both rejected 5 under
+the edited 10..60 rule. The earlier app displayed the current bounds alone.
+The later app displayed that alert followed by an extra 0..100 paragraph.
+Both cleared the feedback after the rule was deleted, accepted 5, and retained
+it after reload. This came from the repair's response to an assertion. Its
+source coverage checks had not requested either numeric message.
+
+Selecting a failed scenario from a saved report now returns the independently
+loaded source Given, When and Then alongside the author's failure. Bind by
+exact scenario and step IDs. A single-step scenario supplies its sole step.
+An unrecognized group in a multi-step scenario leaves the original evidence
+alone. Long clauses retain marked head and tail excerpts. Selected reads also
+accept a grouped report, following its header to that run's original JSON.
+A later report or session restart cannot change this association. Full test
+counts and stored reports are unaffected.
+
+On six archived Sheet case reads, four previously successful replies gained
+the actual source step (+154 tokenizer input tokens total across those four
+rendered tool replies). One request for a grouped file now succeeds on its
+first try. An invalid scenario still fails. In the edited-range case the
+same view contains the source's 10..60 edit, the authored 0..100 expectation
+and the alert reporting 10..60. The test writer and repair instructions
+now tie example messages to their stated conditions and direct repair to
+dispute an incompatible assertion. A new generation is needed to measure
+the effect on app behavior or independent pass counts.
+
+A clean copy of the candidate passed all 405 offline regressions, including
+Node and Chromium, in 398 seconds. The separately running older Sheet
+candidate reached 74/86 on its own suite. That count excludes unlisted
+scenarios and is not its independent evaluation.

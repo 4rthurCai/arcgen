@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Check the original source conditions alongside a failing authored assertion
+before changing visible feedback. Replay changes in live values and review the
+cost of returning source evidence for one selected scenario.
 Replay a failed native option click through the source-named field. Check
 missing choices and explicitly interactive popups before changing test author guidance or repair evidence.
 Measure browser replies on archived runs. For successful actions followed by

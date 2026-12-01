@@ -12,7 +12,7 @@ from arcgen import spec as specs
 from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 
 PARAMS = {
-    'read_file': ('0-based offset, default 400 lines. Spills wrap at 1000 chars. Report scenario: exact ID/title.', {'path':'string', 'offset':'integer', 'limit':'integer', 'scenario':'string'}, ['path']),
+    'read_file': ('0-based offset, default 400 lines. Spills wrap at 1000 chars. Report scenario: exact ID/title for evidence and original source step.', {'path':'string', 'offset':'integer', 'limit':'integer', 'scenario':'string'}, ['path']),
     'search': ('Regex search app files or named spills.', {'pattern':'string', 'glob':'string', 'path':'string'}, ['pattern']),
     'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
@@ -44,6 +44,9 @@ DIGEST_CHARS = 20000
 SNAPSHOT_GROUPS, SNAPSHOT_CHARS = 6, 1500
 SPILL_DIR = '.arcgen/agent/spill'
 SPILL_LINE = 1000
+EVIDENCE_LABEL = 'Full evidence per test (steps, aria snapshot at failure, console/API errors)'
+GROUP_REPORT = re.compile(r'^passed \d+ of \d+\. ' + re.escape(EVIDENCE_LABEL) + r': ('
+                          + re.escape(SPILL_DIR) + r'/\d+\.txt)(?:\n|$)')
 
 
 def _named_controls(snapshot, target, preview_chars):
@@ -138,7 +141,30 @@ def _spill_preview(page, start):
     return '\n'.join([*page[:head], notice, *page[tail:]])
 
 
-def _scenario_evidence(content, scenario):
+def _source_step(tree, title, group):
+    sid = title.partition(' ')[0].rstrip(':')
+    matches = [(node.id, case) for node in tree.nodes.values() for case in node.scenarios if case.get('id') == sid]
+    if len(matches) != 1:
+        return None
+    rid, case = matches[0]
+    steps = case.get('steps') or []
+    if len(steps) != 1:
+        label = group.split(maxsplit=1)[0].rstrip(':') if group.strip() else ''
+        steps = [step for step in steps if label and step.get('id') == label]
+    if len(steps) != 1:
+        return None
+    step = steps[0]
+    source = {'requirement':rid, 'id':step.get('id')}
+    for key, value in step.items():
+        if key.lower() in ('given', 'when', 'then') and isinstance(value, str):
+            # Large source clauses can include uploaded files or seed tables. Keep both ends clearly marked.
+            if len(value) > 900:
+                value = f'{value[:540]} ... [{len(value) - 780} chars omitted] ... {value[-240:]}'
+            source[key.title()] = value
+    return source if len(source) > 2 else None
+
+
+def _scenario_evidence(content, scenario, tree):
     try:
         report = json.loads(content)
     except ValueError:
@@ -152,7 +178,12 @@ def _scenario_evidence(content, scenario):
         raise ValueError(f'Expected one exact test ID or title, found {len(titles)}. Use its listed title.')
     title = titles[0]
     test = tests[title]
-    evidence = {'title': title, **test}
+    evidence = {'title': title}
+    if not test.get('passed'):
+        group = (test.get('failed_operation') or {}).get('group') or ''
+        if source := _source_step(tree, title, group):
+            evidence['original_source_step'] = source
+    evidence.update(test)
     if test.get('error') in report.get('errors', {}):
         evidence['error_message'] = report['errors'][test['error']]
     if 'aria' in evidence:
@@ -365,7 +396,9 @@ class Tools:
         if scenario is not None:
             if not saved:
                 raise ValueError('Use scenario with a saved test evidence path.')
-            content = _scenario_evidence(content, scenario)
+            if reference := GROUP_REPORT.match(content):
+                content = self.path(reference[1]).read_text(encoding='utf-8')
+            content = _scenario_evidence(content, scenario, self.tree)
         lines = content.splitlines()
         if saved:
             lines = [line[i:i+SPILL_LINE] for line in lines for i in range(0,max(1,len(line)),SPILL_LINE)]
@@ -718,8 +751,7 @@ class Tools:
             self.full_evidence = self.latest_evidence
         if not result.get('tests'):
             return {**result, 'evidence': self.latest_evidence}
-        lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. Full evidence per test (steps, aria "
-                 f"snapshot at failure, console/API errors): {self.latest_evidence}"]
+        lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. {EVIDENCE_LABEL}: {self.latest_evidence}"]
         if result.get('page_module_notice') and (result.get('passed') != result.get('total')
                 or result.get('scenario_coverage') or result.get('entry_problems')):
             lines.append(result['page_module_notice'])

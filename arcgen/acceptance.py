@@ -33,7 +33,8 @@ Use literal source values. Fill the whole textbox value with its separators. Pre
 only for specified keyboard confirmation.
 Assert the observable stated at that step. A stored value can persist while a derived display changes.
 Check relative order among the visible records when order is specified.
-Do not carry a Given assertion past a change to its inputs.
+Do not carry a Given assertion past a change to its inputs. Derive feedback from the current values. Use a quoted example
+only under its stated conditions. When only rejection and persistence are specified, assert those outcomes.
 Existing Given data is seeded. Open an existing workflow entry with its stated inputs and let the app compute derived results.
 Create new prerequisites through the UI when the scenario calls for them. The database is shared across tests.
 When a Given describes data already in an uploaded file, include it in the file before upload.
