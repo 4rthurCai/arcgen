@@ -49,6 +49,8 @@ operations distinguish missing, invalid, zero and threshold-equal inputs using t
 Apply the source's identity and uniqueness rules to real stored records.
 Honor an explicit selection wherever the workflow previews, submits or executes the operation.
 Refresh a saved result using its specified scope, including any required reference updates after structural edits.
+For metadata bound to specific members, keep only surviving associations after deletion.
+Rules bound to fixed positions follow their specified positional semantics.
 If a new object starts at a selected revision, persist that revision in the create operation.
 Its content, history and comparisons must resolve the same starting state wherever the source exposes them.
 For copies, preserve the specified contents and reference transformations. Keep later edits independent when required.

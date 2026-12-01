@@ -7833,3 +7833,26 @@ Generation took 2,840.2 seconds. The provider reported 23,667,708 input
 tokens including 23,196,288 cached, and 375,002 output tokens. Estimated
 cost was 3.806 CNY before repair and 1.065 CNY in repair. GitHub e41785f
 started its local generation when Sheet released the shared lock.
+
+### 2026-12-01 - Preserve surviving associations after structural deletion
+
+Deleting the sole row or column subject to a validation rule on frozen
+77474c2 moved the adjacent value correctly but transferred the old rule
+onto it. The app rejected changing 61 to 77, leaving its dependent result
+at 122 after reload. Frozen 196c and a temporary 774 correction accepted
+the edit and restored 77 and 154 after reload. When the rule covered two
+members and one survived, all three applications retained the restriction.
+The adjacent sheet remained intact throughout. Source inspection found the
+newer implementation clamped an empty intersection to a one-member range.
+
+A neutral roster used independent shift identities. Across 2,892 complete,
+partial and disjoint deletions, keeping associations on surviving members
+agreed with the identity-based expectation through undo and redo. A rule
+tied to a fixed time slot continued to apply to a newly assigned shift.
+Build and test author guidance distinguishes those two source contracts.
+All 42 build-context, split-generation and test coverage checks passed.
+
+The new production browser tool also completed a 35-step replay against the
+frozen Sheet application. After release the wrong active tab and the other
+tab's unsaved draft appeared together. Reopening both records verified the
+saved values in their original locations.

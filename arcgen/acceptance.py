@@ -116,6 +116,7 @@ If the user completes an operation then reloads, wait for its specified visible 
 For an explicitly immediate reload, perform it directly. Assert the required post-reload state. For an account switch,
 verify the active identity before checking its records. When a named view displays the user, check the name inside that view.
 Assert the stated ownership and visibility of shared and private data.
+When deletion changes associated rules, check their specified effect on the surviving records.
 When a step names the page or list reached by navigation, verify the destination by a heading with
 exactly the name the source gives that page or area (and its landmark when the source names one), preserving
 its spelling and case. Check each named form step's heading on entry, after advancing, and when a rejected
