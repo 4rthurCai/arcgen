@@ -45,6 +45,9 @@ violations and unresolved bindings before retaining a partial suite.
 Replay browser checks for source-specified partial names and text on a
 repository page, commit summary and older editor. Verify duplicate names,
 literal punctuation and an absent fragment before changing browse.
+Check a saved calculation with eligible data immediately outside its
+selection, then insert data inside it and refresh. Verify the same
+membership distinction on an ordinary file-scoped history view.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

@@ -47,6 +47,8 @@ record => <visible identity field>, expectedValues) for field text. Both check m
 for a specified sequence. Wait for the stated ready or empty state when results load asynchronously.
 When an operation must leave an item or field unchanged, assert its original value in the stated scope
 alongside the changed result. After deletion, verify a surviving record by exact text inside its collection.
+For scoped results, use existing data or permitted setup to distinguish an included record from an otherwise
+eligible record outside the scope. Check membership or its effect on the total, including after any required refresh.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Preserve an explicit role. For a menu
 command with a visible caption and unspecified role, click its exact text in the opened surface.

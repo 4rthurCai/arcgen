@@ -6487,3 +6487,28 @@ and for an absent fragment. A separate scoped punctuation case passed in
 the browser regression. No model calls, benchmark selectors or changes
 to grading. The unstarted paid Sheet slot stays pinned to 196c7e7 while
 the older local GitHub generation is in progress.
+
+### 2026-12-01 - Respect the recorded scope when refreshing derived results
+
+On a new database the frozen Sheet app displayed the selected source
+range correctly. Data inside it summed to 30, but an adjacent matching
+record worth 500 appeared in the result, giving 530 at creation and
+after refresh and reload. On a disposable copy, using both existing
+row and column bounds for the calculation yielded 30 at both points.
+Inserting 5 inside the range left the previous displayed total at 30
+until the user requested refresh, then yielded 35, retained on reload.
+The copy used the original reference adjustment logic for structural edits.
+
+A separate repository UI illustrated the same source distinction.
+Two existing commits appeared in branch history. One appeared in the
+selected file's history and the other did not, both on entry and after
+reload. A disposable mutation removing only the file filter made the
+out-of-scope commit appear at both checkpoints. Checking the included
+commit alone would have passed on both versions.
+
+The builder instruction now respects the required refresh trigger and
+the source and scope recorded for a saved result. Test authors use existing
+data or source-permitted setup to check an otherwise eligible item outside
+the scope alongside an included item, using membership or aggregate outcome.
+The two browser comparisons used zero model calls. All 89 focused agent
+and acceptance regressions passed. Fresh-generation effects remain unmeasured.
