@@ -32,6 +32,19 @@ The 105bd58 platform pair is GitHub 11faf92ed988 and Sheet 6665717f898b.
 While these run, replay the archived builder's seven attempts to check field
 values and rendered content. Verify real reloads, exact content, and whether
 the browser tool distinguishes a present control from a correct value.
+Compare one ordinary and one direct acceptance-writing session for the
+same four-scenario editing requirement. Use only its original source and
+saved screenshot descriptions as author inputs. Run each new suite on the
+same frozen app and two deliberate behavior defects. Record listing, observed
+behavior, model usage and elapsed time before extending the direct writer
+to larger groups. These two local sessions run sequentially.
+If both four-scenario suites distinguish both defects, repeat the two-arm
+comparison once on a five-scenario issue-list/detail unit, with an unchanged
+application, a broken state filter and a detail page losing its description.
+Review the actual point of failure for each defect before shipping a policy.
+Replay any truncated accessibility observations from the archived editor. For
+long pages verify that menus after a collection remain in the immediate tool
+result and that the complete middle can be inspected on the same observation.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

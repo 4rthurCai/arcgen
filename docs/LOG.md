@@ -5874,3 +5874,53 @@ and a same-name cell in a different table each fail the regression checks.
 The local full suite passed 372 tests in 359s. After the quote-parser audit,
 all 12 focused browser tests passed in 18s, including a quoted container
 containing the scope delimiter and a rejected unfinished quoted field name.
+
+### 2026-11-30 - Reduce self-check tokens while preserving observable behavior
+
+Compared two acceptance-writing workflows on the same source unit from each
+of two applications. Each author received the original requirements and the
+same saved screenshot descriptions in its pair. Both arms used the normal
+validator, TypeScript compiler and Playwright listing. Each made one model
+call. Only the author ran; the applications were frozen. Both new suites
+listed the exact assigned scenarios, and each variant used a fresh database.
+
+| Unit and workflow | Control | Mutant A | Mutant B | Input (cached) | Output (reasoning) | Author seconds | Estimated CNY |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Editor, reasoned | 4/4 | 3/4 | 1/4 | 24,475 (2,048) | 5,166 (3,179) | 142.5 | 0.0863 |
+| Editor, direct | 4/4 | 3/4 | 1/4 | 24,475 (0) | 1,775 (0) | 107.3 | 0.0631 |
+| Issue list/detail, reasoned | 5/5 | 4/5 | 3/5 | 53,795 (2,048) | 4,526 (2,991) | 63.6 | 0.1398 |
+| Issue list/detail, direct | 5/5 | 4/5 | 3/5 | 53,795 (2,048) | 1,355 (0) | 118.0 | 0.1144 |
+
+In the editor, Escape saved a cancelled edit in A; B showed the calculated
+result where the raw input should appear. On the issue pages, A lost the
+chosen list filter and B replaced the detail description with its title.
+In each pair both suites failed on the same scenarios at the affected
+behaviors. The archived original suites reproduced these results separately.
+The two trials measure output and defect detection on these units; there is
+no new platform grade or general speedup measurement. Modes differ in the
+full first-draft workflow, and the four or five tests in a suite share a DB.
+
+On large tasks, four or five single-step scenarios now qualify for the
+existing direct attempt when each has a complete Given, When and Then, the
+IDs are distinct, and the combined text fits the previous 4,096-character
+limit. Longer units keep their previous workflow. The new cases cover two
+historical GitHub groups (10 scenarios) and six Sheet groups (28 scenarios).
+Independent five-scenario replays recovered 5/5 after output truncation, a
+wrong step ID, and a stream cut-off. Only the missing cases were requested.
+
+Replayed all eleven formerly truncated browser observations from the Sheet
+archive. The first 6,000 characters per page showed 1 of 51 distinct menu
+or related control lines counted per page. Keeping the beginning and end
+plus a sample of middle controls showed all 51 in 40,986 characters across
+these previews, down from 66,000. The complete same-app page observation is
+saved separately for search and line reads. A live end-to-end check found
+the trailing actions immediately and read a middle cell without replaying
+the journey. A separate inventory page found a middle button and retained
+its trailing dialog. Small snapshots stay inline. An off-app blank page
+returned no DOM observation.
+
+The full local regression suite passed 373 tests in 503.5 seconds. The final
+browser changes passed all 13 focused tests in 35.0 seconds in the workspace
+and again in 20.1 seconds from a clean export of the staged files. The normal
+browse reply in the frozen app was 3,985 characters with a 15,187-character
+searchable snapshot. Both live platform runs use the earlier 105bd58 release.

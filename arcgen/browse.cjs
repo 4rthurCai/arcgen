@@ -81,9 +81,13 @@ async function run() {
         break;
       }
     }
-    const snapshot = await page.locator('body').ariaSnapshot({timeout: STEP_MS}).catch(e => `(no snapshot: ${e.message})`);
-    const shared = await sharedNames(page, {recordRegions: input.recordRegions}).catch(() => []);
-    fs.writeFileSync(input.result, JSON.stringify({results, url: page.url(), snapshot, shared,
+    const appPage = () => new URL(page.url()).origin === new URL(input.url).origin;
+    const snapshot = appPage()
+      ? await page.locator('body').ariaSnapshot({timeout: STEP_MS}).catch(e => `(no snapshot: ${e.message})`)
+      : '';
+    const shared = appPage() ? await sharedNames(page, {recordRegions: input.recordRegions}).catch(() => []) : [];
+    const observed = appPage() ? {snapshot, shared} : {snapshot:'(outside the generated app; no page observation)', shared:[]};
+    fs.writeFileSync(input.result, JSON.stringify({results, url: page.url(), ...observed,
       requests: requests(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {
     await browser.close();

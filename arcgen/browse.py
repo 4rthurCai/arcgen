@@ -105,7 +105,7 @@ def parse(steps: str) -> list[dict]:
     return parsed
 
 
-def run(output: Path, tree, steps: list[dict]) -> str:
+def run(output: Path, tree, steps: list[dict], save_snapshot=None) -> str:
     harness = output / ".arcgen/harness"
     if not (harness / "node_modules/@playwright/test").is_dir():
         return "The browser is not installed yet; use curl through the shell for now."
@@ -128,13 +128,31 @@ def run(output: Path, tree, steps: list[dict]) -> str:
             return "The browser run failed:\n" + text[-2000:]
         result = json.loads(outgoing.read_text(encoding="utf-8"))
         server_log = server.log_tail(1500)
-    return report(result, server_log)
+    return report(result, server_log, save_snapshot)
 
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+CONTROL_LINE = re.compile(r'^ *- (?:alert|button|checkbox|combobox|dialog|link|menu|menuitem(?:radio|checkbox)?|'
+                          r'radio|searchbox|slider|spinbutton|switch|tab|textbox|toolbar|treeitem)\b[^\n]*', re.M)
 
 
-def report(result: dict, server_log: str = "") -> str:
+def _snapshot(text, save):
+    if len(text) <= SNAPSHOT_CHARS:
+        return text
+    head, tail = text[:1800], text[-1800:]
+    middle = text[1800:-1800]
+    notice = f'Full snapshot: {save(text)} (use search for a control or read_file for its context).' if save else ''
+    controls = {}
+    for match in CONTROL_LINE.finditer(middle):
+        line = match[0].strip()
+        controls.setdefault(line if len(line) <= 160 else line[:157] + '...', None)
+        if len(controls) == 8:
+            break
+    excerpt = '\nControls in the omitted section (sample):\n' + '\n'.join(controls) if controls else ''
+    return f'{notice}\n{head}\n... (middle omitted){excerpt}\n...\n{tail}'.lstrip('\n')
+
+
+def report(result: dict, server_log: str = "", save_snapshot=None) -> str:
     lines = ["Fresh database; steps run until the first failure:"]
     for step in result.get("results", []):
         line = ("ok   " if step["ok"] else "FAIL ") + step["line"]
@@ -158,6 +176,5 @@ def report(result: dict, server_log: str = "") -> str:
     if server_log and any(not step["ok"] for step in result.get("results", [])):
         lines.append("Server log tail:\n" + server_log[-800:])
     snapshot = str(result.get("snapshot", ""))
-    lines.append("Accessibility snapshot (what getByRole sees):\n" + snapshot[:SNAPSHOT_CHARS]
-        + ("\n... (cut)" if len(snapshot) > SNAPSHOT_CHARS else ""))
+    lines.append("Accessibility snapshot (what getByRole sees):\n" + _snapshot(snapshot, save_snapshot))
     return "\n".join(lines)

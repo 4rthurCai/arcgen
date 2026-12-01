@@ -246,8 +246,8 @@ def completed_prefix(partial, ids):
 
 
 def _short_draft_steps(scenarios, *, small_task=False):
-    """Allow a larger direct unit on small apps only when its source steps also fit comfortably."""
-    if not 1 <= len(scenarios) <= (UNIT_SCENARIOS if small_task else 3):
+    """Use a direct first draft for bounded groups with one complete source step per scenario."""
+    if not 1 <= len(scenarios) <= (UNIT_SCENARIOS if small_task else 5):
         return {}
     steps = {}
     chars = 0
@@ -262,7 +262,7 @@ def _short_draft_steps(scenarios, *, small_task=False):
         steps[scenario['id']] = step['id']
     if len(scenarios) > 3 and chars > 4096:
         return {}
-    return steps
+    return steps if len(steps) == len(scenarios) else {}
 
 
 def _lexical_draft_evidence(text):

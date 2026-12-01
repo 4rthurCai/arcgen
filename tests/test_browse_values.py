@@ -4,10 +4,30 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from arcgen import acceptance, browse, browser_check
+from arcgen.agent_tools import Tools
 from arcgen.requirements import Requirement, Tree
 
 
 class BrowseValueTest(unittest.TestCase):
+    def test_large_page_retains_controls_after_a_collection_and_the_complete_middle(self):
+        with TemporaryDirectory() as directory:
+            tree = Tree('R', {'R':Requirement('R', 'Inventory', '', None)})
+            state = Tools(Path(directory), {'free':True, 'modules':[]}, tree, {}, lambda: 60)
+            rows = [f'  - listitem "Product {index}"' for index in range(540)]
+            rows[130] += '\n    - button "Schedule pickup"'
+            snapshot = '\n'.join(['- heading "Warehouse"', *rows, '- dialog "Confirm delivery"'])
+            report = browse.report({'snapshot':snapshot}, save_snapshot=state.write_spill)
+            self.assertIn('Warehouse', report)
+            self.assertIn('Confirm delivery', report)
+            self.assertIn('Schedule pickup', report)
+            self.assertNotIn('Product 260', report)
+            path = next((Path(directory) / '.arcgen/agent/spill').glob('*.txt'))
+            self.assertIn(path.name, report)
+            self.assertEqual(path.read_text(), snapshot)
+            self.assertIn('Product 260', state.read_file(str(path.relative_to(directory)), offset=262, limit=1))
+            short = browse.report({'snapshot':'- button "Confirm"'}, save_snapshot=self.fail)
+            self.assertIn('- button "Confirm"', short)
+
     def test_comparisons_keep_names_and_expected_values_separate(self):
         field, cell, empty, reload = browse.parse(
             'expect-value textbox "Price = total" = =6 + 3\n'

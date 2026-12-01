@@ -438,7 +438,7 @@ class Tools:
     def browse(self, steps):
         if not self.free:
             raise ValueError('No browser in this mode')
-        return browse.run(self.output, self.tree, browse.parse(steps))
+        return browse.run(self.output, self.tree, browse.parse(steps), save_snapshot=self.write_spill)
 
     def shell(self, command, timeout=None):
         if not self.free:

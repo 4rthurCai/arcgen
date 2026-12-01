@@ -163,9 +163,15 @@ test('FLOW open', async ({page}) => {
         steps = {'Given':'At home', 'When':'Open the board', 'Then':'The board is visible'}
         scenarios = [{'id':s, 'steps':[dict(steps, id='open-'+s)]} for s in ids]
         tree = Tree('R', {'R': Requirement('R','Board','',None,scenarios=scenarios)})
-        self.assertFalse(acceptance._short_draft_steps(scenarios))
+        self.assertEqual(set(acceptance._short_draft_steps(scenarios)), set(ids))
+        five = scenarios + [{'id':'E', 'steps':[dict(steps, id='open-E')]}]
+        self.assertEqual(set(acceptance._short_draft_steps(five)), set('ABCDE'))
+        six = five + [{'id':'F', 'steps':[dict(steps, id='open-F')]}]
+        self.assertFalse(acceptance._short_draft_steps(six))
+        self.assertEqual(set(acceptance._short_draft_steps(six, small_task=True)), set('ABCDEF'))
         self.assertEqual(set(acceptance._short_draft_steps(scenarios, small_task=True)), set(ids))
         long = dict(scenarios[0], steps=[dict(steps, id='open-A', Given='setup '*900)])
+        self.assertFalse(acceptance._short_draft_steps([long, *scenarios[1:]]))
         self.assertFalse(acceptance._short_draft_steps([long, *scenarios[1:]], small_task=True))
         def draft(assigned):
             tests = [f"""test('{s} board', async ({{page}}) => {{
