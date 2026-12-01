@@ -7099,3 +7099,27 @@ probes are absent from the guidance. The preceding clean 64bdcf0 revision
 passed all 400 offline regressions in 376 seconds. Build-context, split
 generation and test-writer coverage checks passed on the edited guidance.
 Neither browser comparison measures adherence by a new generation.
+
+### 2026-12-01 - Wait for disappearance in the compiler browser
+
+Across 11 archived or ongoing generations, 140 of 323 browser calls used
+the immediate visibility observation. On frozen GitHub, two removal flows
+observed the member still visible just after confirmation and absent after
+reload. Both observations returned normally. On the older Sheet generation,
+three of the first 14 browser calls failed on a literal locator containing
+an appended visibility or selection state. Later observations sampled a
+filtered row before and after clearing the filter.
+
+The browser now offers an exact negative visibility assertion. All visible
+matches must disappear. A scoped assertion requires its accessible owner,
+including an empty named region, to remain identifiable. Its help directs
+the agent to establish view readiness first. Existing expect calls still
+use the entire literal name. A failed comparison-shaped locator explains
+the available visibility, selection, text and value commands.
+
+The frozen GitHub organization flow passed the new assertion after removal
+and then again after reload and confirmation of a surviving member. A separate
+Chromium fixture exercised delayed hiding, an unaffected control outside the
+scope, multiple visible matches, a removed owner, a missing owner and duplicate
+owners. The browser suite passed on the clean candidate. These probes used no
+model calls or platform slots.

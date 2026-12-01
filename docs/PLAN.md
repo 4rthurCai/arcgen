@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Replay a removal before and after reload with an assertion that waits
+for disappearance. Check delayed updates, an empty scope and ambiguous owners.
 For a promised copy, compare source contents with the opened destination
 and verify the required independence after an edit on one side.
 Exercise both history directions after accepted and rejected bulk changes

@@ -50,9 +50,12 @@ async function pressKey(page, key) {
   return sample;
 }
 
+function scopeLocator(page, scope) {
+  return page.getByRole(scope.role, scope.name === undefined ? {} : {name:scope.name, exact:true});
+}
+
 function locate(page, step) {
-  const owner = step.scope ? page.getByRole(step.scope.role,
-    step.scope.name === undefined ? {} : {name: step.scope.name, exact: true}) : page;
+  const owner = step.scope ? scopeLocator(page, step.scope) : page;
   if (step.op === 'expect-contains') {
     const fragment = new RegExp(step.name.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'));
     const target = step.by === 'text' ? owner.getByText(fragment) : owner.getByRole(step.by, {name:fragment});
@@ -69,6 +72,15 @@ async function act(page, step) {
   if (step.op === 'goto') return page.goto(step.value, {waitUntil: 'domcontentloaded'});
   if (step.op === 'press') return pressKey(page, step.value);
   if (step.op === 'paste') return pasteExternalText(page, step.value);
+  if (step.op === 'expect-hidden') {
+    const visible = locate(page, {...step, scope:undefined}).filter({visible:true});
+    if (!step.scope) return expect(visible).toHaveCount(0, {timeout:STEP_MS});
+    const owner = scopeLocator(page, step.scope);
+    await owner.waitFor({state:'attached', timeout:STEP_MS});
+    // A missing owner can never establish that the child disappeared from that owner.
+    await owner.filter({hasNot:visible}).waitFor({state:'attached', timeout:STEP_MS});
+    return owner.waitFor({state:'attached', timeout:STEP_MS});
+  }
   const target = locate(page, step);
   if (step.op === 'upload') {
     const {scenario, name, type, text} = step.file;

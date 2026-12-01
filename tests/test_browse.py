@@ -37,6 +37,15 @@ class BrowseTest(unittest.TestCase):
         self.assertIn('Server log tail:\nGET /api/items 500', text)
         self.assertTrue(text.endswith('- button "Save"\n- button "Save"\n'))
 
+    def test_hidden_assertion_keeps_literal_names_and_the_selected_owner(self):
+        steps = browse.parse('expect button Ready = visible\nwithin region "Saved" :: expect-hidden text "A = B"')
+        self.assertEqual(steps[0]['name'], 'Ready = visible')
+        self.assertEqual((steps[1]['op'], steps[1]['by'], steps[1]['name'], steps[1]['scope']),
+                         ('expect-hidden', 'text', 'A = B', {'role':'region', 'name':'Saved'}))
+        failure = browse.report({'results':[{'line':steps[0]['line'], 'ok':False, 'error':'timeout'}]})
+        self.assertIn('exact name', failure)
+        self.assertIn('expect-hidden', failure)
+
     def test_without_a_browser_it_says_so_and_it_exists_only_without_a_spec(self):
         with TemporaryDirectory() as directory:
             self.assertIn('not installed yet', browse.run(Path(directory), None, browse.parse('goto /')))
@@ -101,6 +110,27 @@ createServer((req, res) => {
             self.assertIn('observe button Details -> visible', text)
             self.assertIn('FAIL click button Details', text)
             self.assertEqual(text.count('element is outside of the viewport'), 1)
+
+            server.write_text("""require('node:http').createServer((_req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  res.end(`<section aria-label="Queue"><button>Review</button><button hidden>Review</button></section>
+    <button>Review</button><section aria-label="Other"></section><section aria-label="Other"></section>
+    <button onclick="setTimeout(() => document.querySelector('section button').hidden = true, 150)">Dismiss</button>
+    <button onclick="setTimeout(() => document.querySelector('section').remove(), 150)">Close queue</button>`);
+}).listen(process.env.PORT, function () { console.log('Application listening at http://localhost:' + this.address().port); });""")
+            def probe(actions):
+                return browse.run(output, tree, browse.parse('goto /\nexpect button Dismiss\n' + actions))
+            hidden = 'within region "Queue" :: expect-hidden button Review'
+            for action, expected in [
+                    ('within region "Queue" :: expect button Review\nclick button Dismiss\n' + hidden
+                     + '\nexpect button Review', 'ok   expect button Review'),
+                    ('expect-hidden button Review', 'FAIL expect-hidden button Review'),
+                    ('click button Close queue\n' + hidden, 'FAIL ' + hidden),
+                    ('within region "Missing" :: expect-hidden button Review', 'FAIL within region "Missing"'),
+                    ('within region "Other" :: expect-hidden button Review', 'strict mode violation')]:
+                with self.subTest(action=action):
+                    self.assertIn(expected, probe(action))
+
 
 
 if __name__ == '__main__':

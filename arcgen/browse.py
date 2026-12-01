@@ -32,7 +32,7 @@ SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <na
     "expect-aria-selected <role> <name> = true|false | expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "expect-selected-label combobox <name> = <displayed option label> | "
     "expect-contains <role|text> <case-sensitive fragment> when the source specifies partial text or a partial name | "
-    "observe <role|text|label> <name> | expect <role|text|label> <name>. Prefix a locator step with "
+    "observe/expect/expect-hidden <role|text|label> <name>. Prefix a locator step with "
     "within <role> [exact name] :: to use its source-defined container, e.g. within banner :: click link Home")
 SCOPE_PREFIX = re.compile(r"""([a-z]+)(?:\s+("[^"]*"|'[^']*'|[^"'\s].*?))?\s+::\s+(.+)""")
 _DRAG_TARGET = '(' + '|'.join(sorted(LOCATORS)) + r')\s+("[^"]+"|[^"]+?)'
@@ -82,7 +82,7 @@ def parse(steps: str) -> list[dict]:
             op = op.lower()
             if role not in ROLES or op not in {'click', 'check', 'expect', 'observe', 'fill', 'select',
                                                'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value',
-                                               'expect-aria-selected', 'expect-contains', 'expect-selected-label', 'upload'}:
+                                               'expect-aria-selected', 'expect-contains', 'expect-selected-label', 'expect-hidden', 'upload'}:
                 raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
             scope = {'role': role}
             if name is not None:
@@ -132,7 +132,7 @@ def parse(steps: str) -> list[dict]:
             left, value = rest.split(" = ", 1)
             by, name = _target(left, "label")
             parsed.append({"line": line, "op": op, "by": by, "name": name, "value": _name(value)})
-        elif op in {"click", "dblclick", "right-click", "check", "expect", "observe"} and rest.strip():
+        elif op in {"click", "dblclick", "right-click", "check", "expect", "expect-hidden", "observe"} and rest.strip():
             by, name = _target(rest, "label" if op == "check" else "text")
             parsed.append({"line": line, "op": op, "by": by, "name": name})
         else:
@@ -202,7 +202,9 @@ def report(result: dict, server_log: str = "", save_snapshot=None) -> str:
     for step in result.get("results", []):
         line = ("ok   " if step["ok"] else "FAIL ") + step["line"]
         if not step["ok"] and re.match(r'^expect .+ = ', step['line']):
-            line += '\nFor a control value use expect-value; for its displayed content use expect-text.'
+            line += ('\nExpect treats everything after the role as the exact name. For visibility use expect '
+                     'or expect-hidden with the name alone. For selection use expect-aria-selected with true or false. '
+                     'For a control value use expect-value; for its displayed content use expect-text.')
         if not step["ok"]:
             line += "\n" + ANSI.sub("", step["error"])
         elif "visible" in step:
