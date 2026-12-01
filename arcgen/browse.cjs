@@ -7,6 +7,48 @@ const {sharedNames, chooseOptionByLabel} = require('./acceptance_fixture.cjs');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const STEP_MS = 3000;
 
+// Keep only navigation events. Field values and text typed by the user are never sampled.
+async function pressKey(page, key) {
+  const name = key.split('+').at(-1);
+  if (!['Enter', 'Space', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(name))
+    return page.keyboard.press(key);
+  const observation = await page.evaluateHandle(expected => {
+    let seen, before;
+    function describe(element) {
+      if (!(element instanceof Element)) return '';
+      const rawRole = element.getAttribute('role');
+      const role = /^(button|link|option|menuitem(?:checkbox|radio)?|tab|radio|checkbox|switch|textbox|searchbox|combobox|grid|gridcell|treeitem|listbox|slider|spinbutton)$/.test(rawRole)
+        ? rawRole : rawRole ? 'other' : '';
+      const tag = element.localName.includes('-') ? 'custom-element' : element.localName.slice(0, 24);
+      const expanded = element.getAttribute('aria-expanded');
+      return tag + (role ? '[role=' + role + ']' : '') +
+        (expanded === 'true' || expanded === 'false' ? '[expanded=' + expanded + ']' : '');
+    }
+    function listen(event) {
+      if (event.isTrusted && event.key === expected) {
+        seen = event;
+        before = describe(event.composedPath()[0]);
+      }
+    }
+    window.addEventListener('keydown', listen, true);
+    return () => {
+      window.removeEventListener('keydown', listen, true);
+      if (seen) return {before, after:describe(document.activeElement), prevented:seen.defaultPrevented};
+    };
+  }, name === 'Space' ? ' ' : name).catch(() => null);
+  let sample;
+  try {
+    await page.keyboard.press(key);
+  } finally {
+    if (observation) {
+      // A real navigation can replace the document and dispose its listener and handle.
+      sample = await observation.evaluate(finish => finish()).catch(() => null);
+      await observation.dispose().catch(() => {});
+    }
+  }
+  return sample;
+}
+
 function locate(page, step) {
   const owner = step.scope ? page.getByRole(step.scope.role,
     step.scope.name === undefined ? {} : {name: step.scope.name, exact: true}) : page;
@@ -19,7 +61,7 @@ function locate(page, step) {
 async function act(page, step) {
   if (step.op === 'reload') return page.reload({waitUntil: 'domcontentloaded'});
   if (step.op === 'goto') return page.goto(step.value, {waitUntil: 'domcontentloaded'});
-  if (step.op === 'press') return page.keyboard.press(step.value);
+  if (step.op === 'press') return pressKey(page, step.value);
   const target = locate(page, step);
   if (step.op === 'expect-text' || step.op === 'expect-value') {
     const visible = target.filter({visible:true});
@@ -93,12 +135,17 @@ async function run() {
     page.on('pageerror', error => { if (appPage()) errors.push(String(error)); });
     let stepNumber = 0;
     const requests = trackRequests(page, origin, () => stepNumber);
+    const keyEvents = [];
     for (const step of input.steps) {
       stepNumber++;
       try {
         if (leftApp || (step.op === 'goto' && !belongsToApp(step.value))) throw new Error(boundary);
         const value = await act(page, step);
         if (leftApp) throw new Error(boundary);
+        if (step.op === 'press' && value) {
+          keyEvents.push({step:stepNumber, ...value});
+          if (keyEvents.length > 3) keyEvents.shift();
+        }
         results.push({line: step.line, ok: true, ...(step.op === 'observe' ? {visible: value} : {})});
       } catch (error) {
         results.push({line: step.line, ok: false, error: leftApp ? boundary :
@@ -113,6 +160,7 @@ async function run() {
     const local = !leftApp && appPage();
     const observed = local ? {snapshot, shared} : {snapshot:'(outside the generated app; no page observation)', shared:[]};
     fs.writeFileSync(input.result, JSON.stringify({results, url: local ? page.url() : '', ...observed,
+      ...(local && keyEvents.length && results.some(step => !step.ok) ? {keyEvents} : {}),
       requests: requests(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {
     try { await browser?.close(); } finally { refusal.close(); }

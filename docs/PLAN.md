@@ -116,6 +116,9 @@ traces available after grading. Preserve the old Sheet command and its
 aggregate result. Compare a standard desktop native picker on both frozen
 Sheet builds, including keyboard, form and layout behavior on unrelated
 controls before considering any change to generated applications.
+Check whether failures after keyboard navigation reveal which control
+received the key and where focus moved. Exercise both frozen editors and an
+unrelated form. Keep observations bounded and successful tool output small.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

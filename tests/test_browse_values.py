@@ -78,6 +78,8 @@ http.createServer((req,res) => {
     <button onclick="setTimeout(() => { const el=document.querySelectorAll('input')[1]; el.hidden=true; el.value='after'; }, 120)">Dismiss</button>
     <table aria-label="Other"><tr><td role="gridcell" aria-label="On hand">2</td></tr></table><table aria-label="Parcels">
     <tr><td role="gridcell" aria-label="On hand"></td></tr></table>
+    <div onkeydown="if(event.key==='Enter'){event.preventDefault();this.lastElementChild.focus()}">
+      <button role="option" aria-expanded="true">Pickup</button><input aria-label="Dock"></div>
     <script>const input = document.querySelector('input'), cell = document.querySelector('[aria-label=Parcels] td');
     input.value = cell.textContent = localStorage.quantity || '0';
     input.oninput = () => { localStorage.quantity = cell.textContent = input.value; };
@@ -94,6 +96,12 @@ http.createServer((req,res) => {
             hidden = browse.run(out, Tree('R', {'R':Requirement('R', '', '', None)}),
                 browse.parse('goto /\nclick button Dismiss\nexpect-value Probe = after'))
             self.assertIn('FAIL expect-value Probe = after', hidden)
+            keys = 'goto /\nclick option Pickup\npress Enter\npress Shift+Tab'
+            tree = Tree('R', {'R':Requirement('R', 'Pickup', '', None)})
+            key_report = browse.run(out, tree, browse.parse(keys + '\nexpect text Ready to collect'))
+            self.assertIn('Key at step 3: button[role=option][expanded=true] -> focus input, default action canceled', key_report)
+            self.assertIn('Key at step 4: input -> focus button[role=option][expanded=true], default action allowed', key_report)
+            self.assertNotIn('Key at step', browse.run(out, tree, browse.parse(keys + '\nexpect option Pickup')))
             boundary = browse.run(out, Tree('R', {'R':Requirement('R', '', '', None)}),
                 browse.parse('goto /\nclick link Other workspace\nreload\nexpect text Unrelated workspace'))
             self.assertIn('leaves the generated application', boundary)

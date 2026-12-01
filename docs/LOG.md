@@ -6111,3 +6111,21 @@ in one app. The other saved an outdated whole-document snapshot. The initial
 failure traces showed concurrent writes to selection state in one app and
 no overlapping whole-document writes in the other. These experiments do
 not establish the cause of a platform failure.
+
+### 2026-12-01 - Capture keyboard focus when a browser journey fails
+
+On two independently generated editors a pointer selected and saved a
+choice. Pressing Enter on the same kind of option instead sent focus into
+the enclosing editor and left the previous value on reload. Enter was
+canceled on a button with the option role in one build and on a div with
+the same role in the other. A travel menu separately opened from a
+keyboard but disappeared when Tab moved to a neighboring menu.
+
+The browser tool now reports the origin of a navigation key, immediate
+resulting focus and cancellation of its default action on a failed journey.
+Each sample belongs to a numbered step. It keeps at most three samples
+and omits them on success. It observes no typed values. Four real editor
+replays showed Enter move from the option into an input. An unrelated
+form distinguished canceled Enter from ordinary Shift+Tab. All 13 browser
+tool regressions passed with Chromium in 28 seconds. No model calls were
+used and the impact on a new build remains unmeasured.

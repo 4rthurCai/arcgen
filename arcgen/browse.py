@@ -164,6 +164,9 @@ def report(result: dict, server_log: str = "", save_snapshot=None) -> str:
             line += " -> visible" if step["visible"] else " -> hidden or absent"
         lines.append(line)
     lines.append(f"Page: {result.get('url', '')}")
+    for event in result.get('keyEvents', []):
+        canceled = 'canceled' if event['prevented'] else 'allowed'
+        lines.append(f"Key at step {event['step']}: {event['before']} -> focus {event['after']}, default action {canceled}.")
     if result.get("requests"):
         lines.append("App requests (step when started):")
         for request in result["requests"]:
