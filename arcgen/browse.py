@@ -14,12 +14,21 @@ from arcgen import checks, clock, contract
 MAX_STEPS = 30
 SNAPSHOT_CHARS = 6000
 TIMEOUT = 180
-ROLES = {"alert", "article", "banner", "button", "cell", "checkbox", "columnheader", "combobox", "contentinfo", "dialog",
-    "form", "grid", "group", "heading", "img", "link", "list", "listbox", "listitem", "main", "menu", "menuitem",
-    "navigation", "option", "radio", "radiogroup", "region", "row", "rowheader", "searchbox", "slider", "spinbutton",
-    "status", "switch", "tab", "table", "tablist", "tabpanel", "textbox", "tree", "treeitem"}
+# Playwright getByRole roles, including those used as locator scopes.
+ROLES = set("""
+alert alertdialog application article banner blockquote button caption cell checkbox code
+columnheader combobox complementary contentinfo definition deletion dialog directory document
+emphasis feed figure form generic grid gridcell group heading img insertion link list listbox
+listitem log main marquee math meter menu menubar menuitem menuitemcheckbox menuitemradio
+navigation none note option paragraph presentation progressbar radio radiogroup region row rowgroup
+rowheader scrollbar search searchbox separator slider spinbutton status strong subscript
+superscript switch tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid
+treeitem
+""".split())
+LOCATORS = ROLES | {'placeholder', 'label', 'text'}
 SYNTAX = ("one step per line: goto /path | click <role> <name> | fill <label> = <value> | fill <role|placeholder> "
     "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | "
+    "reload | expect-value <field> = <value> | expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "observe <role|text|label> <name> | expect <role|text|label> <name>. Prefix a locator step with "
     "within <role> [exact name] :: to use its source-defined container, e.g. within banner :: click link Home")
 SCOPE_PREFIX = re.compile(r"""([a-z]+)(?:\s+("[^"]*"|'[^']*'|[^"'\s].*?))?\s+::\s+(.+)""")
@@ -33,9 +42,24 @@ def _name(text: str) -> str:
 def _target(text: str, default: str) -> tuple[str, str]:
     """(how to locate, name): a leading role, placeholder, label or text word, else the default."""
     head, _, rest = text.strip().partition(" ")
-    if rest and (head in ROLES or head in {"placeholder", "label", "text"}):
+    if rest and head in LOCATORS:
         return head, _name(rest)
     return default, _name(text)
+
+
+def _comparison(rest: str, default: str) -> tuple[str, str, str]:
+    head, space, tail = rest.partition(' ')
+    by, field = (head, tail) if space and head in LOCATORS and not tail.startswith('=') else (default, rest)
+    if field.startswith(('"', "'")):
+        quote = field[0]
+        name, end, assignment = field[1:].partition(quote)
+        if end and assignment.startswith(' ='):
+            return by, name, _name(assignment[2:])
+    else:
+        name, equals, value = field.partition(' =')
+        if equals and name:
+            return by, name, _name(value)
+    raise ValueError(f"Cannot read comparison {rest!r}; {SYNTAX}")
 
 
 def parse(steps: str) -> list[dict]:
@@ -51,12 +75,19 @@ def parse(steps: str) -> list[dict]:
             role, name, action = match.groups()
             op, _, rest = action.strip().partition(' ')
             op = op.lower()
-            if role not in ROLES or op not in {'click', 'check', 'expect', 'observe', 'fill', 'select'}:
+            if role not in ROLES or op not in {'click', 'check', 'expect', 'observe', 'fill', 'select',
+                                               'expect-text', 'expect-value'}:
                 raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
             scope = {'role': role}
             if name is not None:
-                scope['name'] = _name(name)
-        if op in {"goto", "press"} and rest.strip():
+                scope['name'] = name[1:-1] if name.startswith("'") else _name(name)
+        if op == 'reload' and not rest:
+            parsed.append({'line': line, 'op': op})
+        elif op in {'expect-text', 'expect-value'}:
+            # A quoted field name can itself include the delimiter. Keep the whole expected value.
+            by, name, value = _comparison(rest, 'label' if op == 'expect-value' else 'text')
+            parsed.append({'line': line, 'op': op, 'by': by, 'name': name, 'value': value})
+        elif op in {"goto", "press"} and rest.strip():
             parsed.append({"line": line, "op": op, "value": rest.strip()})
         elif op in {"fill", "select"} and " = " in rest:
             left, value = rest.split(" = ", 1)
@@ -107,6 +138,8 @@ def report(result: dict, server_log: str = "") -> str:
     lines = ["Fresh database; steps run until the first failure:"]
     for step in result.get("results", []):
         line = ("ok   " if step["ok"] else "FAIL ") + step["line"]
+        if not step["ok"] and re.match(r'^expect .+ = ', step['line']):
+            line += '\nFor a control value use expect-value; for its displayed content use expect-text.'
         if not step["ok"]:
             line += "\n" + ANSI.sub("", step["error"])
         elif "visible" in step:

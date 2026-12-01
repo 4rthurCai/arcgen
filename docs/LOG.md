@@ -5844,3 +5844,33 @@ both versions. These archives include historical failures and one unlisted
 BookStack scenario. The last paired platform baseline remains 35/35 and 33/33.
 Independent code and anti-cheat reviews covered production changes. No platform
 improvement is inferred from these comparisons.
+
+### 2026-11-30 - Read actual field and record content while browsing
+
+Submitted agent-105bd58.zip once. Both selected platform runs reported RUNNING
+and attributed model tokens to this file: GitHub 11faf92ed988, Sheet
+6665717f898b. This next browser change is local and is not in those runs.
+
+In Sheet's saved build and repair trace, the model sent seven comparisons of
+the form "expect role name = content". The old browse tool looked for an
+element named by the complete expression. It also treated gridcell as visible
+text because its list of recognized roles was incomplete. Browse now recognizes
+Playwright's locator roles, reloads the current page on request and has explicit
+checks for a visible field's value and an element's full rendered text. Plain
+expect still checks the original exact name, including names containing "=".
+A failed plain comparison shows the dedicated syntax. Text checks use
+Playwright's whitespace normalization, and value checks preserve exact values.
+
+Replayed the five archived browse requests containing the seven comparisons
+on separate fresh databases in the finished app, changing only comparison
+syntax. Five comparisons executed: three matched and two exposed value
+disagreements. Two were never reached because earlier navigation failed.
+A new 17-step workflow wrote an unrelated expression, verified its result,
+reloaded, and checked both the saved expression and the result. Replacing the
+last expected value produced the expected mismatch with the observed value.
+An independent review identified a visibility race. Matching now uses a
+strict visible locator with one assertion timeout; a hidden matching field
+and a same-name cell in a different table each fail the regression checks.
+The local full suite passed 372 tests in 359s. After the quote-parser audit,
+all 12 focused browser tests passed in 18s, including a quoted container
+containing the scope delimiter and a rejected unfinished quoted field name.

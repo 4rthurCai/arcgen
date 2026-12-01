@@ -1,7 +1,7 @@
 // Compiler-owned: runs the session's browse steps on a fresh server, locating elements as the graders do (exact role
 // names, strict mode), and reports each step, the page's accessibility snapshot and the names the strict guard flags.
 const fs = require('node:fs');
-const {chromium} = require('@playwright/test');
+const {chromium, expect} = require('@playwright/test');
 const {sharedNames, chooseOptionByLabel} = require('./acceptance_fixture.cjs');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const STEP_MS = 3000;
@@ -16,9 +16,15 @@ function locate(page, step) {
 }
 
 async function act(page, step) {
+  if (step.op === 'reload') return page.reload({waitUntil: 'domcontentloaded'});
   if (step.op === 'goto') return page.goto(step.value, {waitUntil: 'domcontentloaded'});
   if (step.op === 'press') return page.keyboard.press(step.value);
   const target = locate(page, step);
+  if (step.op === 'expect-text' || step.op === 'expect-value') {
+    const visible = target.filter({visible:true});
+    if (step.op === 'expect-value') return expect(visible).toHaveValue(step.value, {timeout:STEP_MS});
+    return expect(visible).toHaveText(step.value, {useInnerText:true, timeout:STEP_MS});
+  }
   if (step.op === 'click') return target.click();
   if (step.op === 'fill') return target.fill(step.value);
   if (step.op === 'select') return chooseOptionByLabel(target, step.value);

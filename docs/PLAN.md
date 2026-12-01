@@ -28,6 +28,10 @@ checks. Record its own usage separately from archived replays.
 Submit the source-grounded controls and dependency-context candidate on GitHub
 and Sheet together. Record both run IDs and the release revision. Follow their
 status, then compare fresh deployment results with the independent controls.
+The 105bd58 platform pair is GitHub 11faf92ed988 and Sheet 6665717f898b.
+While these run, replay the archived builder's seven attempts to check field
+values and rendered content. Verify real reloads, exact content, and whether
+the browser tool distinguishes a present control from a correct value.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

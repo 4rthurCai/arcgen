@@ -1,0 +1,66 @@
+import os
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from arcgen import acceptance, browse, browser_check
+from arcgen.requirements import Requirement, Tree
+
+
+class BrowseValueTest(unittest.TestCase):
+    def test_comparisons_keep_names_and_expected_values_separate(self):
+        field, cell, empty, reload = browse.parse(
+            'expect-value textbox "Price = total" = =6 + 3\n'
+            'within treegrid Parcels :: expect-text gridcell Cost = 9\n'
+            'expect-value Discount = ""\nreload')
+        self.assertEqual((field['by'], field['name'], field['value']), ('textbox', 'Price = total', '=6 + 3'))
+        self.assertEqual((cell['scope'], cell['by'], cell['name'], cell['value']),
+                         ({'role':'treegrid', 'name':'Parcels'}, 'gridcell', 'Cost', '9'))
+        self.assertEqual((empty['by'], empty['value'], reload['op']), ('label', '', 'reload'))
+        self.assertEqual(browse.parse('expect text Price = total')[0]['name'], 'Price = total')
+        quoted = browse.parse("within region 'X :: Y' :: expect-value textbox 'P = total' = 3")[0]
+        self.assertEqual((quoted['scope']['name'], quoted['name'], quoted['value']), ('X :: Y', 'P = total', '3'))
+        with self.assertRaises(ValueError):
+            browse.parse('expect-value textbox "P = total = 3')
+        with self.assertRaises(ValueError):
+            browse.parse('expect-value textbox Discount')
+        with self.assertRaises(ValueError):
+            browse.parse('within region Parcels :: reload')
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
+    def test_mutation_and_persisted_values_in_a_scoped_table(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            harness = out / '.arcgen/harness'
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for part in ('node_modules', 'browsers'):
+                    (harness / part).symlink_to(Path(existing).resolve() / part)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            (out / 'package.json').write_text('{"scripts":{"build":"node --version"}}')
+            server = out / 'backend/dist/server.js'
+            server.parent.mkdir(parents=True)
+            server.write_text("""require('node:http').createServer((req,res) => {
+  if (req.url === '/api/health') return res.end('ok');
+  res.setHeader('Content-Type','text/html');
+  res.end(`<label>Quantity<input></label><label>Probe<input value="before"></label>
+    <button onclick="setTimeout(() => { const el=document.querySelectorAll('input')[1]; el.hidden=true; el.value='after'; }, 120)">Dismiss</button>
+    <table aria-label="Other"><tr><td role="gridcell" aria-label="On hand">2</td></tr></table><table aria-label="Parcels">
+    <tr><td role="gridcell" aria-label="On hand"></td></tr></table>
+    <script>const input = document.querySelector('input'), cell = document.querySelector('[aria-label=Parcels] td');
+    input.value = cell.textContent = localStorage.quantity || '0';
+    input.oninput = () => { localStorage.quantity = cell.textContent = input.value; };
+    </script>`);
+}).listen(process.env.PORT);""")
+            steps = browse.parse('goto /\nfill Quantity = 12\nreload\nexpect-value Quantity = 12\n'
+                'within table Parcels :: expect-text gridcell On hand = 12\n'
+                'within table Parcels :: expect-text gridcell On hand = 2')
+            report = browse.run(out, Tree('R', {'R':Requirement('R', 'Parcels', '', None)}), steps)
+            self.assertIn('ok   expect-value Quantity = 12', report)
+            self.assertIn('ok   within table Parcels :: expect-text gridcell On hand = 12', report)
+            self.assertIn('FAIL within table Parcels :: expect-text gridcell On hand = 2', report)
+            self.assertIn('Received: "12"', report)
+            hidden = browse.run(out, Tree('R', {'R':Requirement('R', '', '', None)}),
+                browse.parse('goto /\nclick button Dismiss\nexpect-value Probe = after'))
+            self.assertIn('FAIL expect-value Probe = after', hidden)
