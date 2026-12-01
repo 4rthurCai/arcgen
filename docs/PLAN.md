@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Verify a permitted text copy using real browser clipboard readback after the
+specified click. Include stale clipboard contents and an incorrect selection.
 Compare explicit search-field roles with the initial browser failure and a
 frozen working build. Keep distinct roles on same-name controls in other views.
 Measure source prompt savings from omitting a repeated parent title in

@@ -7314,3 +7314,23 @@ correction, a different control role, negative and alternative wording.
 56 focused tests passed. No generated product or grader was changed.
 These are first failures in authored tests and do not establish a gain
 of 60 independent passes.
+
+### 2026-12-01 - Verify the contents of a permitted text copy
+
+Two authored checks on a frozen app asserted its success message without
+checking what was copied. Six isolated Linux Chromium controls used the
+real HTTPS and SSH selections and copy button. The normal app copied both
+correctly. In both no-write and wrong-selection variants, both success
+messages still appeared. The new test fixture clicks once and checks the
+browser clipboard against the expected string. When it already equals the
+expected value it establishes a distinct value before that click. The
+assertion reports a boolean and keeps actual clipboard text out of errors.
+
+Both normal cases passed through the helper and all four negative cases
+failed. The no-write controls began with a matching clipboard and confirmed
+the precondition had changed before the click. The browser ran in an isolated
+Linux container. Source-conditioned author guidance and the partial-draft
+path expose the helper for the two declared copy scenarios here, with no
+such assignment in Sheet or the six lite inputs. 57 focused Python tests
+passed and both JavaScript files parsed. This fixes an authored-test blind
+spot. The frozen product's normal copy behavior already worked.

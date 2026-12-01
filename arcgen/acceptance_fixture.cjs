@@ -609,17 +609,39 @@ async function expectSelectedLabel(field, label) {
   }
 }
 
+async function grantTextClipboard(page) {
+  const origin = new URL(process.env.ARC_TEST_URL).origin;
+  if (new URL(page.url()).origin !== origin) throw new Error('Clipboard access requires an open application page.');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
+  return origin;
+}
+
 // Supply external input through Chromium's clipboard. The application still handles
 // the real keyboard shortcut or the click on its own visible paste command.
 async function pasteExternalText(page, text, menuItem) {
-  const origin = new URL(process.env.ARC_TEST_URL).origin;
-  if (new URL(page.url()).origin !== origin || typeof text !== 'string')
-    throw new Error('Paste requires a text payload and an open application page.');
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
+  if (typeof text !== 'string') throw new Error('Paste requires a text payload.');
+  await grantTextClipboard(page);
   await page.evaluate(value => navigator.clipboard.writeText(value), text);
   if (menuItem) await menuItem.click();
   else await page.keyboard.press('ControlOrMeta+v');
 }
 
-module.exports = {test, expect: fixtureExpect, chooseOptionByLabel, expectSelectedLabel, pasteExternalText, sharedNames, expectExactText, expectTextToken, expectRecordSet,
+async function expectCopiedText(control, expected) {
+  if (typeof expected !== 'string') throw new Error('Copy requires the expected plain text.');
+  const page = control.page();
+  const origin = await grantTextClipboard(page);
+  // An earlier successful copy must not satisfy this click. Keep clipboard contents out of reports.
+  const ready = await page.evaluate(async value => {
+    if (await navigator.clipboard.readText() !== value) return true;
+    await navigator.clipboard.writeText(value === '' ? ' ' : '');
+    return await navigator.clipboard.readText() !== value;
+  }, expected);
+  if (!ready) throw new Error('Could not establish a distinct clipboard value before clicking Copy.');
+  await control.click();
+  await expect.poll(() => page.evaluate(async ({origin, expected}) =>
+    location.origin === origin && await navigator.clipboard.readText() === expected, {origin, expected}),
+    {message: 'The copy action should put the expected text on the clipboard.'}).toBe(true);
+}
+
+module.exports = {test, expect: fixtureExpect, chooseOptionByLabel, expectSelectedLabel, pasteExternalText, expectCopiedText, sharedNames, expectExactText, expectTextToken, expectRecordSet,
   expectNamedRecordSet, expectAcrossReload, captureNamedCount};

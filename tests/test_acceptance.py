@@ -19,6 +19,17 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_copy_guidance_uses_the_scenario_permission_and_action(self):
+        node = Requirement('R', 'Share', '', None)
+        node.scenarios = [
+            {'id': 'A', 'steps': [{'given': 'Clipboard read and write permission is granted.', 'when': 'Copy the address.'}]},
+            {'id': 'B', 'steps': [{'Given': 'Clipboard permission is denied.', 'When': 'Copy the address.'}]},
+            {'id': 'C', 'steps': [{'Given': 'The clipboard is empty. The user has permission to move records.',
+                                   'When': 'Copy the record to the archive.'}]},
+            {'id': 'D', 'steps': [{'Given': 'Clipboard permission is granted.', 'When': 'Paste the body.'}]},
+        ]
+        self.assertEqual(list(acceptance_drafts.clipboard_copies(node)), ['A'])
+
     def test_invalid_report_and_lost_app_connection_are_incomplete_measurements(self):
         url = 'http://127.0.0.1:3456'
         refused = 'Error: page.goto: net::ERR_CONNECTION_REFUSED at ' + url + '/next'
@@ -190,6 +201,9 @@ class CoverageTest(unittest.TestCase):
             "await expect.soft(page.getByText(')')).not.toBeVisible();": True,
             "await expect.poll(() => page.title()).toBe('Board');": True,
             "await expectTextToken(page.getByRole('main'), '42');": True,
+            "await expectCopiedText(page.getByRole('button'), '42');": True,
+            "await expectSelectedLabel(page.getByRole('combobox'), 'Amber');": True,
+            "/* await expectCopiedText(control, '42'); */": False,
             "await expect(page.getByRole('main'));": False,
             "/* await expect(page).toHaveTitle('Board'); */": False,
             """const example = "await expect(page).toHaveTitle('Board')";""": False,

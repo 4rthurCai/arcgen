@@ -335,7 +335,7 @@ def _lexical_draft_evidence(text):
         body = code[test.end():end]
         titles[test[1]] = [m[2] for m in re.finditer(r"""await\s+test\.step\(\s*(['"\x60])([^\n]*?)\1""", text[test.end():end])
             if body.startswith('await', m.start())]
-        for call in re.finditer(r'\bawait\s+expect(ExactText|TextToken|(?:Named)?RecordSet|AcrossReload|(?:\s*\.\s*(?:soft|poll))?)\s*\(', body):
+        for call in re.finditer(r'\bawait\s+expect(ExactText|TextToken|(?:Named)?RecordSet|AcrossReload|CopiedText|SelectedLabel|(?:\s*\.\s*(?:soft|poll))?)\s*\(', body):
             if call[1].isalpha():  # exported assertion helper
                 checked.add(test[1])
                 break
@@ -383,6 +383,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     scenario_count = sum(len(n.scenarios) for n in tree.nodes.values())
     source = requirements.prompt(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
+    copy_scenarios = {sid for node in tree.nodes.values() for sid in acceptance_drafts.clipboard_copies(node)}
+    copy_note = ('\nWhen the source grants clipboard permission and requires a control to copy plain text, import '
+        'expectCopiedText from the fixture. Use await expectCopiedText(copyControl, expectedText) for that click. '
+        'Derive the expected value from the source or the visible selected value. Also check any specified feedback.')
     external_pastes = {sid: action for node in tree.nodes.values()
                        for sid, action in acceptance_drafts.external_pastes(node).items()}
     if external_pastes:
@@ -688,6 +692,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 + '\n'.join(item for rid in node_ids for item in _contract_lines(pairs_by_owner.get(rid, ())))
                 + acceptance_drafts.reference_context(nodes, selected, tree)
                 + acceptance_drafts.paste_instructions(pastes, selected)
+                + (copy_note if copy_scenarios.intersection(selected) else '')
                 + ('\nUse the specified file as uploaded, including its original content and line endings. '
                    'Derive the assertions from it. For each scenario pass its buffer to setInputFiles or your upload helper:\n'
                    + '\n'.join(f'Buffer.from(sourceText({json.dumps(fid)}), "utf8")' for fid in files) if files else '')
@@ -711,6 +716,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             log.info(f'tests {group}: empty singleton declaration, retrying its callback')
             report = {'scenarios': 1, 'listed': 0, 'callback_retry': ids[0]}
             imports = acceptance_drafts.CALLBACK_IMPORTS + (', pasteExternalText' if external_pastes else '')
+            if ids[0] in copy_scenarios:
+                imports += ', expectCopiedText'
             def check_callback(text):
                 if app_install is not None:
                     app_install.result()
@@ -722,17 +729,24 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 report['listed'] = llm.ask_text(system + '\nFor this callback assignment the compiler supplies the '
                     'fixture import and outer test declaration. Return only executable TypeScript inside that callback.',
                     acceptance_drafts.callback_assignment(local[0], tree, imports,
-                        next((n for n in nodes if local[0] in n.scenarios), None)) + acceptance_drafts.paste_instructions(pastes, ids),
+                        next((n for n in nodes if local[0] in n.scenarios), None)) + acceptance_drafts.paste_instructions(pastes, ids)
+                        + (copy_note if ids[0] in copy_scenarios else ''),
                     f'acceptance:{group}.callback',
                     check_callback, attempts=1)
             except Exception as error:
                 report['dropped'] = str(error)
             return report
         except acceptance_drafts.ScopedRetry as retry:
-            if pastes.keys() & set(retry.pending) and not re.search(r'\bpasteExternalText\b', retry.original['header']):
-                retry.original['header'] = ("import {pasteExternalText} from '../harness/acceptance_fixture.cjs';\n"
-                                            + retry.original['header'])
-                retry.original['imports'].append(['pasteExternalText', 'pasteExternalText'])
+            helpers = []
+            if pastes.keys() & set(retry.pending):
+                helpers.append('pasteExternalText')
+            if copy_scenarios.intersection(retry.pending):
+                helpers.append('expectCopiedText')
+            for helper in helpers:
+                if not re.search(r'\b' + helper + r'\b', retry.original['header']):
+                    retry.original['header'] = ("import {" + helper + "} from '../harness/acceptance_fixture.cjs';\n"
+                                                + retry.original['header'])
+                    retry.original['imports'].append([helper, helper])
             details = {'scenarios': len(ids), 'retried': retry.pending}
             log.record('acceptance_scoped_retry', group=group, kept=list(retry.kept), pending=retry.pending,
                 reason=str(retry)[:1200])

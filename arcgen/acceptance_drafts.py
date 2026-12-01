@@ -278,6 +278,19 @@ def empty_declaration(text, sid):
 CALLBACK_IMPORTS = 'test, expect, expectExactText, expectTextToken, expectRecordSet, expectNamedRecordSet, expectAcrossReload, chooseOptionByLabel, expectSelectedLabel'
 
 
+def clipboard_copies(node):
+    """Scope plain-text copy guidance to a workflow that mentions clipboard permission."""
+    for scenario in node.scenarios:
+        steps = [{k.lower(): str(v) for k, v in step.items()} for step in scenario.get('steps') or []]
+        clauses = re.split(r'[.!?;\n]', '\n'.join([node.text] + [step.get('given', '') for step in steps]))
+        permission = [c for c in clauses if 'clipboard' in c.lower() and re.search(r'\bpermissions?\b', c, re.I)]
+        if not permission or any(re.search(r"\b(?:denied|denies|without|never|not|blocked|revoked)\b|n't\b",
+                                           clause, re.I) for clause in permission):
+            continue
+        if any(re.search(r'\bcop(?:y|ying|ied|ies)\b', step.get('when', ''), re.I) for step in steps):
+            yield scenario['id']
+
+
 def external_pastes(node):
     """Only a positive external paste action. Internal copy/cut carries its own clipboard state."""
     clauses = re.split(r'[.;!?\n]', node.text.split('Seed prerequisites')[0])

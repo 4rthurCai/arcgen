@@ -14,7 +14,7 @@ const tests = [];
 const names = new Set();
 const imports = [];
 let importsOnly = true;
-const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload', 'expectSelectedLabel']);
+const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload', 'expectSelectedLabel', 'expectCopiedText']);
 if (file.parseDiagnostics.length) process.exit(1);
 if (process.argv[2] === '--verify-source-text') {
     function visit(node) {
