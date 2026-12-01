@@ -10,6 +10,14 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseValueTest(unittest.TestCase):
+    def test_held_get_requires_a_local_path_and_a_complete_sequence(self):
+        steps = browse.parse('hold-get /api/items?q=1\nwait-get\nrelease-get 503')
+        self.assertEqual((steps[0]['path'], steps[-1]['status']), ('/api/items?q=1', 503))
+        for bad in ('hold-get /items', 'wait-get', 'release-get', 'hold-get //other/items\nrelease-get',
+                    'hold-get /items\nrelease-get 201', 'hold-get /a\nhold-get /b\nrelease-get'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                browse.parse(bad)
+
     def test_upload_requires_one_source_file_and_no_host_path(self):
         from arcgen import requirements
         given = 'Input file content in JSON string notation is "One\\r\\nTwo".'
@@ -146,20 +154,54 @@ class BrowseValueTest(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 browse.parse('expect-aria-selected ' + invalid)
 
+    def prepare_server(self, out):
+        acceptance.setup(out)
+        harness = out / '.arcgen/harness'
+        if existing := os.getenv('ARC_TEST_HARNESS'):
+            for part in ('node_modules', 'browsers'):
+                (harness / part).symlink_to(Path(existing).resolve() / part)
+        else:
+            self.assertTrue(browser_check.install(out)['ok'])
+        (out / 'package.json').write_text('{"scripts":{"build":"node --version"}}')
+        server = out / 'backend/dist/server.js'
+        server.parent.mkdir(parents=True)
+        return server
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
+    def test_held_reads_forward_or_receive_the_requested_error(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            server = self.prepare_server(out)
+            server.write_text("""require('node:http').createServer((req,res) => {
+  if (req.url === '/api/health') return res.end('ok');
+  if (req.url.startsWith('/api/items?')) return res.end(req.method + ' ' + req.url);
+  res.setHeader('Content-Type','text/html');
+  res.end(`
+    <button onclick="reads.textContent='Pending';
+      Promise.all([1,2].map(() => fetch('/api/items?q=1').then(r => r.ok ? r.text() : r.status)))
+        .then(values => reads.textContent=values.join(','));
+      fetch('/api/items?q=1',{method:'POST'}).then(r=>r.text()).then(v=>written.textContent=v);
+      fetch('/api/items?q=2').then(r=>r.text()).then(v=>otherRead.textContent=v)">Refresh items</button>
+    <output id="reads" aria-label="Reads"></output><output id="written" aria-label="Write"></output>
+    <output id="otherRead" aria-label="Other read"></output>
+  `);
+}).listen(process.env.PORT, '127.0.0.1', function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});""")
+            tree = Tree('R', {'R':Requirement('R', 'Items', '', None)})
+            held = browse.run(out, tree, browse.parse('goto /\nhold-get /api/items?q=1\nclick button Refresh items\n'
+                'wait-get\nexpect-text status Write = POST /api/items?q=1\nexpect-text status Other read = GET /api/items?q=2\n'
+                'expect-text status Reads = Pending\nrelease-get 503\nexpect-text status Reads = 503,503\n'
+                'hold-get /api/items?q=1\nclick button Refresh items\nwait-get\nrelease-get\n'
+                'expect-text status Reads = GET /api/items?q=1,GET /api/items?q=1'))
+            self.assertIn('ok   expect-text status Reads = GET /api/items?q=1,GET /api/items?q=1', held)
+            self.assertIn('GET /api/items -> 503', held)
+
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
     def test_mutation_and_persisted_values_in_a_scoped_table(self):
         with TemporaryDirectory() as directory:
             out = Path(directory)
-            acceptance.setup(out)
-            harness = out / '.arcgen/harness'
-            if existing := os.getenv('ARC_TEST_HARNESS'):
-                for part in ('node_modules', 'browsers'):
-                    (harness / part).symlink_to(Path(existing).resolve() / part)
-            else:
-                self.assertTrue(browser_check.install(out)['ok'])
-            (out / 'package.json').write_text('{"scripts":{"build":"node --version"}}')
-            server = out / 'backend/dist/server.js'
-            server.parent.mkdir(parents=True)
+            server = self.prepare_server(out)
             server.write_text("""const http = require('node:http');
 const other = http.createServer((req,res) => {
   require('node:fs').appendFileSync('other-contacted', req.url);

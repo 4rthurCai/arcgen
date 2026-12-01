@@ -31,6 +31,7 @@ SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <na
     "drag <role> <name> to <role> <name> | paste <JSON string> | reload | expect-value <field> = <value> | "
     "expect-aria-selected <role> <name> = true|false | expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "expect-selected-label combobox <name> = <displayed option label> | "
+    "hold-get /exact/path?query | wait-get | release-get [HTTP error status] to inspect a pending app read | "
     "expect-contains <role|text> <case-sensitive fragment> when the source specifies partial text or a partial name | "
     "observe/expect/expect-hidden <role|text|label> <name>. Prefix a locator step with "
     "within <role> [exact name] :: to use its source-defined container, e.g. within banner :: click link Home")
@@ -69,6 +70,7 @@ def _comparison(rest: str, default: str) -> tuple[str, str, str]:
 
 def parse(steps: str) -> list[dict]:
     parsed = []
+    holding = False
     for line in [line.strip() for line in str(steps).splitlines() if line.strip()]:
         op, _, rest = line.partition(" ")
         op = op.lower()
@@ -89,6 +91,20 @@ def parse(steps: str) -> list[dict]:
                 scope['name'] = name[1:-1] if name.startswith("'") else _name(name)
         if op == 'reload' and not rest:
             parsed.append({'line': line, 'op': op})
+        elif op == 'hold-get' and re.fullmatch(r'/(?!/)[^\s\\#]*', rest):
+            if holding:
+                raise ValueError('Release the previous GET before holding another.')
+            holding = True
+            parsed.append({'line': line, 'op': op, 'path': rest})
+        elif op == 'wait-get' and not rest:
+            if not holding:
+                raise ValueError('wait-get needs an active hold-get.')
+            parsed.append({'line': line, 'op': op})
+        elif op == 'release-get' and (not rest or re.fullmatch(r'[45][0-9]{2}', rest)):
+            if not holding:
+                raise ValueError('release-get needs an active hold-get.')
+            holding = False
+            parsed.append({'line': line, 'op': op, 'status': int(rest) if rest else None})
         elif op == 'drag':
             pair = _DRAG.fullmatch(rest.strip())
             if not pair:
@@ -141,6 +157,8 @@ def parse(steps: str) -> list[dict]:
             parsed[-1]['scope'] = scope
     if not parsed or len(parsed) > MAX_STEPS:
         raise ValueError(f"Send 1-{MAX_STEPS} steps; {SYNTAX}")
+    if holding:
+        raise ValueError('Finish the held read with release-get and check the resulting view.')
     return parsed
 
 
@@ -237,7 +255,8 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
     if result.get("requests"):
         lines.append("App requests (step when started):")
         for request in result["requests"]:
-            lines.append(f"- step {request['step']}: {request['method']} {request['path']} -> {request['status']}")
+            interrupted = ' (transfer failed)' if request.get('transferFailed') else ''
+            lines.append(f"- step {request['step']}: {request['method']} {request['path']} -> {request['status']}{interrupted}")
     if result.get("shared"):
         lines.append("Names graders' strict locators would find twice here: " + " | ".join(result["shared"][:8]))
         lines.append("If the source places both controls, try each within its own landmark.")

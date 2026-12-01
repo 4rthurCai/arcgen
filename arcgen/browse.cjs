@@ -120,14 +120,60 @@ function trackRequests(page, origin, currentStep) {
   function update(request, status) {
     const entry = byRequest.get(request);
     if (!entry) return;
-    entry.status = status;
+    if (status === 'failed' && typeof entry.status === 'number') entry.transferFailed = true;
+    else entry.status = status;
     if (status === 'failed' || status >= 400) lastFailure = entry;
   }
   page.on('response', response => update(response.request(), response.status()));
   page.on('requestfailed', request => update(request, 'failed'));
-  return failedStep => {
-    if (!failedStep) return lastFailure ? [lastFailure] : [];
-    return lastFailure && !recent.includes(lastFailure) ? [lastFailure, ...recent.slice(-7)] : recent;
+  return {
+    status: request => byRequest.get(request)?.status ?? 'pending',
+    report(failedStep) {
+      if (!failedStep) return lastFailure ? [lastFailure] : [];
+      return lastFailure && !recent.includes(lastFailure) ? [lastFailure, ...recent.slice(-7)] : recent;
+    },
+  };
+}
+
+async function controlReads(page, origin, steps, tracker) {
+  const urls = new Set(steps.filter(step => step.op === 'hold-get').map(step => {
+    const url = new URL(step.path, origin);
+    if (url.origin !== origin) throw new Error('A held GET must belong to the generated application.');
+    return url.href;
+  }));
+  let held;
+  // Keep this handler installed until the isolated browser closes. Removing the last route while
+  // a request is resuming can cause Chromium to send it before a simulated error is delivered.
+  if (urls.size) await page.route(url => urls.has(url.href), async route => {
+    const request = route.request();
+    if (request.url() !== held?.url || request.method() !== 'GET'
+        || !['fetch', 'xhr'].includes(request.resourceType())) return route.fallback();
+    held.requests.push(request);
+    const status = await held.decision.promise;
+    if (status === 'cancel') return route.abort();
+    if (status) return route.fulfill({status, contentType:'application/json', body:'{}'});
+    return route.fallback();
+  });
+  return {
+    async step(step) {
+      if (step.op === 'hold-get') {
+        if (held) throw new Error('Release the previous GET before holding another.');
+        held = {url:new URL(step.path, origin).href, requests:[], decision:Promise.withResolvers()};
+        return;
+      }
+      if (!held) throw new Error('Use hold-get before waiting for or releasing a read.');
+      await expect.poll(() => held.requests.length, {timeout: STEP_MS, message: 'No matching application GET observed.'}).toBeGreaterThan(0);
+      if (step.op === 'release-get') {
+        const requests = held.requests;
+        held.decision.resolve(step.status);
+        held = undefined;
+        await expect.poll(() => requests.map(tracker.status), {timeout:STEP_MS,
+          message:'Waiting for the released GET response.'}).not.toContain('pending');
+        if (step.status && requests.some(request => tracker.status(request) !== step.status))
+          throw new Error('The browser did not receive the requested HTTP error.');
+      }
+    },
+    cancel: () => held?.decision.resolve('cancel'),
   };
 }
 
@@ -141,7 +187,7 @@ async function run() {
   const refusal = http.createServer((req, res) => { res.writeHead(403); res.end(); });
   refusal.on('connect', (req, socket) => socket.destroy());
   await new Promise((ready, reject) => refusal.once('error', reject).listen(0, '127.0.0.1', ready));
-  let browser;
+  let browser, reads;
   const results = [], errors = [];
   try {
     browser = await chromium.launch({headless:true, args:[
@@ -163,12 +209,14 @@ async function run() {
     page.on('pageerror', error => { if (appPage()) errors.push(String(error)); });
     let stepNumber = 0;
     const requests = trackRequests(page, origin, () => stepNumber);
+    reads = await controlReads(page, origin, input.steps, requests);
     const keyEvents = [];
     for (const step of input.steps) {
       stepNumber++;
       try {
         if (leftApp || (step.op === 'goto' && !belongsToApp(step.value))) throw new Error(boundary);
-        const value = await act(page, step);
+        const value = ['hold-get', 'wait-get', 'release-get'].includes(step.op)
+          ? await reads.step(step) : await act(page, step);
         if (leftApp) throw new Error(boundary);
         if (step.op === 'press' && value) {
           keyEvents.push({step:stepNumber, ...value});
@@ -195,8 +243,9 @@ async function run() {
     const observed = local ? {snapshot, shared} : {snapshot:'(outside the generated app; no page observation)', shared:[]};
     fs.writeFileSync(input.result, JSON.stringify({results, url: local ? page.url() : '', ...observed,
       ...(local && keyEvents.length && results.some(step => !step.ok) ? {keyEvents} : {}),
-      requests: requests(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
+      requests: requests.report(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {
+    reads?.cancel();
     try { await browser?.close(); } finally { refusal.close(); }
   }
 }

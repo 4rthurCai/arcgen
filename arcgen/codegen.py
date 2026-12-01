@@ -47,7 +47,8 @@ Refresh a saved result using its specified scope, including any required referen
 For copies, carry the specified contents into the destination, translating or retaining references as required.
 Where the copy must evolve independently, destination edits must preserve the source.
 When a new query or selection supersedes a read in the same view, only the current read may update
-results, errors or loading state.
+results, errors or loading state. Show an empty collection only after a successful read for that scope.
+While refreshing, use still-authorized records for the current user and scope when available.
 Handle validation, loading and failure at the action that triggered them. Validate the whole edit before
 changing data or undo/redo stacks. Commit accepted edits and dependent state atomically, then refresh
 affected views. Pass the event's owner and new value to its save.

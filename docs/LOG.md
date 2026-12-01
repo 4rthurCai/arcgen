@@ -7363,3 +7363,35 @@ and mixed-phase observations do not qualify. The test writer now lets the
 required action wait for its locator and limits shared setup checks to
 what the user needs. 46 focused tests passed. No score was credited for
 a diagnostic.
+
+### 2026-12-01 - Exercise pending, failed and genuinely empty collection reads
+
+The independent GitHub failures included seven visits to the organization
+list. The accounts already knew their memberships. The frozen app showed
+the same non-member message while the list GET was pending, after a 503
+and after a genuinely empty success. A neutral dispatch application showed
+the same failure on two desks. An unrelated implementation that repeated
+the GET but handled loading, error and ready separately was correct.
+A temporary product fix retained previously authorized links for the same
+account on a 503, dropped them on 403, and confirmed an empty list on 200.
+Five of the seven traces already showed the correct link by the time the
+browser left. The observations do not measure recoverable score.
+
+The build guidance distinguishes a confirmed empty collection from an
+unfinished read and scopes retained data to the current user. The browse
+tool can hold all matching app-origin GET fetch/XHR requests before they
+are sent, confirm the interception and release them normally or with an
+HTTP error. It waits for delivery or request failure; a subsequent UI
+assertion checks the rendered outcome. Ordinary browse sessions install
+no route handler. The generated app and independent grader do not use it.
+
+The actual browse runner completed eight journeys on the four isolated
+applications. Keeping the handler installed avoided a race on synthetic
+503 delivery. Waiting for delivery kept the final response visible even
+when the UI assertion already held during loading. A concurrent regression
+also found a transfer failure could obscure HTTP headers already received.
+The final Chromium regression passed three consecutive times with two
+held reads, an unaffected POST and a different query, a delivered 503 and
+a second real success. The Python browse/build-context subset also passed.
+Queue this candidate for a new local GitHub run after the active Sheet
+generation. Its independent scores are pending.

@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Check what a collection shows while its read is pending, after a successful
+empty result and after an HTTP error. Reuse a controlled browser read on
+frozen and unrelated applications before judging an empty-state report.
 Replay a shared readiness assertion against the actual page and the role of
 the next source action. Verify ordinary navigation and opening a new tab.
 Verify a permitted text copy using real browser clipboard readback after the

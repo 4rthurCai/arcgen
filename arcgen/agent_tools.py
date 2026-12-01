@@ -24,7 +24,9 @@ PARAMS = {
         'returns; timeout defaults to 120 s (max 600). The UI tests and .arcgen stay hidden; no new npm packages.',
         {'command':'string', 'timeout':'integer'}, ['command']),
     'browse': ('Build and walk the app in Chromium on a fresh database. Actions use strict, exact locators. ' + browse.SYNTAX
-        + '. Observe samples visibility now. Expect waits for visibility. Use expect-hidden after the intended view is ready. Returns steps, the final '
+        + '. Observe samples visibility now. Expect waits for visibility. Use expect-hidden after the intended view is ready. '
+        'hold-get delays all matching fetch/XHR reads before dispatch. Trigger the read, wait-get, inspect the view, '
+        'release-get to forward or simulate an HTTP error, then check the rendered outcome. Returns steps, the final '
         'accessibility snapshot, duplicate names and recent app request statuses on failure.',
         {'steps':'string'}, ['steps']),
     'remember': ('Replace working notes: cross-file decisions, failed approaches and next steps. Notes survive context compaction. Maximum 8000 characters; file/test state is tracked automatically.', {'notes':'string'}, ['notes']),
