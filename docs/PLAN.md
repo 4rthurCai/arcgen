@@ -45,6 +45,18 @@ Review the actual point of failure for each defect before shipping a policy.
 Replay any truncated accessibility observations from the archived editor. For
 long pages verify that menus after a collection remain in the immediate tool
 result and that the complete middle can be inspected on the same observation.
+While the 105bd58 grades are pending, cross the two archived compilations'
+own four-scenario editor suites with the two independently generated editors.
+Compare the source clauses first. Diagnose the earliest differences on a fresh
+database before attributing any result to the tests or either application.
+If all four control combinations pass, extend the same offline comparison
+to the saved full suites. Compare only matched source clauses across suites,
+retain unlisted scenarios in the coverage report, and distinguish a failed
+setup step from an actual failure to produce the specified result.
+When the source specifies a visible menu caption with no role, compare an
+exact-text click with the role union on both archived apps. Check one local
+test-author generation for an unrelated menu, including an icon-only command
+with an explicit role, duplicate captions, and a command with no effect.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

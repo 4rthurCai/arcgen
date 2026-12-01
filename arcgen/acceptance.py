@@ -48,7 +48,8 @@ When a protected or unselected record must remain after deletion, locate its ind
 name inside the collection by exact text. The same name in an account header cannot establish survival.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Preserve an explicit role. For a menu
-command with unspecified role, locate the exact-name menuitem.or(button) in the opened surface. A named
+command with a visible caption and unspecified role, click its exact text in the opened surface.
+If only its accessible name is specified, locate the exact-name menuitem.or(button). A named
 navigation destination is a link, an ordinary action is a button, and a field is getByLabel.
 For a picker use the control type described by its source. A custom choice that
 updates the current field in place defaults to a button. For a combobox with unspecified implementation,

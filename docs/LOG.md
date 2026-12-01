@@ -5924,3 +5924,47 @@ browser changes passed all 13 focused tests in 35.0 seconds in the workspace
 and again in 20.1 seconds from a clean export of the staged files. The normal
 browse reply in the frozen app was 3,985 characters with a 15,187-character
 searchable snapshot. Both live platform runs use the earlier 105bd58 release.
+
+### 2026-11-30 - Transfer editor journeys between independent builds
+
+Replayed the original self-tests from two finished Sheet compilations against
+both applications on fresh databases with the current macOS harness. No
+platform evaluator source was used to make the change. The four cell-editing
+scenarios passed 4/4 in each pairing. The older suite had listed 92/100
+scenarios and the later one 100/100. Of the 100 source scenarios, the two
+inputs had identical Given/When/Then clauses after whitespace normalization in
+94. Both suites had listed 91 of those. On the common 91, the suites reached
+different verdicts in 18 cases on the older app and 14 on the later app.
+
+| Application | Earlier self-tests | Later self-tests |
+|---|---:|---:|
+| Earlier independent build | 89/92 | 84/100 |
+| Later platform build | 65/92 | 82/100 |
+
+For 14 of the 24 passes lost when moving the earlier suite to the later app,
+the first failure was a role-specific lookup for a visibly captioned command.
+In six cases an old author requested a button but the later app exposed the
+command as a menuitem. In another eight cases the old author requested a
+menuitem but the later app exposed a button. The source gave the names of
+these commands without specifying their role. A fresh independent two-app
+journey set a dropdown rule on a different cell, selected a new value and
+verified both the value and permitted choices after reload.
+
+Controlled comparison on the six validation journeys changed only the menu
+lookup. With the exact menuitem-or-button union, the earlier app scored 0/6:
+its named menuitem wrapped a button of the same name. The later app scored
+6/6. An exact click on the visible caption passed 6/6 on both. These controls
+establish complete recovery of those six local journeys. The other eight
+share the initial locator problem; their downstream outcomes were not tested
+by this substitution.
+
+The test-author prompt now distinguishes a visibly captioned menu command
+from one identified only by its accessible name. Explicit source roles still
+take precedence. A new local author wrote two neutral dispatch journeys in
+108.4s, using 5,207 input, zero reported cache hits and 1,511 output tokens.
+Estimated cost was 0.0225 CNY. The first draft failed title validation; one
+retry produced both listed tests. The visible command and the separate
+explicitly role-named icon both passed on native and wrapped controls (2/2
+each). Adding a second same-caption command failed at strict click; disabling
+the command's effect failed at the confirmation (1/2 on each mutation).
+The platform runs in progress still use 105bd58.
