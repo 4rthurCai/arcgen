@@ -26,7 +26,7 @@ superscript switch tab table tablist tabpanel term textbox time timer toolbar to
 treeitem
 """.split())
 LOCATORS = ROLES | {'placeholder', 'label', 'text'}
-SYNTAX = ("one step per line: goto /path | click <role> <name> | fill <label> = <value> | fill <role|placeholder> "
+SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <name> | fill <label> = <value> | fill <role|placeholder> "
     "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | "
     "drag <role> <name> to <role> <name> | paste <JSON string> | reload | expect-value <field> = <value> | "
     "expect-text <role> <name> = <whole visible text, normalized spaces> | "
@@ -79,7 +79,7 @@ def parse(steps: str) -> list[dict]:
             op, _, rest = action.strip().partition(' ')
             op = op.lower()
             if role not in ROLES or op not in {'click', 'check', 'expect', 'observe', 'fill', 'select',
-                                               'drag', 'expect-text', 'expect-value'}:
+                                               'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value'}:
                 raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
             scope = {'role': role}
             if name is not None:
@@ -110,7 +110,7 @@ def parse(steps: str) -> list[dict]:
             left, value = rest.split(" = ", 1)
             by, name = _target(left, "label")
             parsed.append({"line": line, "op": op, "by": by, "name": name, "value": _name(value)})
-        elif op in {"click", "check", "expect", "observe"} and rest.strip():
+        elif op in {"click", "dblclick", "right-click", "check", "expect", "observe"} and rest.strip():
             by, name = _target(rest, "label" if op == "check" else "text")
             parsed.append({"line": line, "op": op, "by": by, "name": name})
         else:

@@ -6201,3 +6201,22 @@ the later frozen app and 0/14 on the corrected copy. All stopped earlier
 at a menu command. This is evidence about the ordering of failures, not
 a score for a fresh generation. The full offline regression suite passed
 379 tests in 619 seconds. No model calls were used for these comparisons.
+
+### 2026-12-01 - Verify pointer gestures on the specified control
+
+A frozen builder tried to double-click an editable cell. The browser tool
+rejected the whole four-step sequence before opening the application. The
+two independent builders' own suites also used secondary clicks at 7 and
+8 call sites. The tool now supports strict, optionally scoped double-clicks
+and secondary clicks using actual pointer events.
+
+On both frozen editors the same 13-step journey opened an inline editor,
+entered a new value, inserted a row via its context menu and observed the
+value in the shifted row after reload. On a parcel board, primary,
+double and secondary clicks produced three distinct outcomes. An unscoped
+double-click on a duplicate caption failed. All 5 browser-value tests
+passed in 24 seconds. These replays used no model calls.
+
+Local Sheet candidate 446bed1 has a prepared, verified kit. Its queued
+generation waits for the older GitHub run to finish and for its archive hash
+to match. The GitHub run uses 9cebb25 and measures that earlier revision.

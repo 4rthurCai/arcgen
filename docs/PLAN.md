@@ -7,6 +7,10 @@ local upstream GitHub and Sheet benchmarks and follow both results.
 Attempt an online submission once the same revision scores at least
 90/100 on each full independent local suite. Track tokens and cost and
 preserve the small-task baseline.
+On frozen applications, replay the browser tool's rejected double-click
+and a source-defined context-menu operation, including a non-editor control.
+Queue the local Sheet evaluation of 446bed1 after the ongoing GitHub
+generation freezes. Keep the two revisions' results separate.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

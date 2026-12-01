@@ -99,13 +99,16 @@ http.createServer((req,res) => {
     <div onkeydown="if(event.key==='Enter'){event.preventDefault();this.lastElementChild.focus()}">
     <button role="option" aria-expanded="true">Pickup</button><input aria-label="Dock"></div>
     <section aria-label="Dispatch"><button draggable="true"
+      ondblclick="if(event.isTrusted)this.parentElement.querySelector('output').textContent='Opened'"
+      oncontextmenu="event.preventDefault();if(event.isTrusted)this.parentElement.querySelector('output').textContent='Actions'"
       ondragstart="event.dataTransfer.setData('text/plain',this.textContent)">Parcel</button>
       <ul aria-label="Outbound" ondragover="event.preventDefault()"
-      ondrop="event.preventDefault();this.textContent=event.dataTransfer.getData('text/plain')"></ul></section>
-    <section aria-label="Returns"><ul aria-label="Outbound">Unchanged</ul></section>
+      ondrop="event.preventDefault();this.textContent=event.dataTransfer.getData('text/plain')"></ul>
+      <output aria-label="Parcel state">Ready</output></section>
+    <section aria-label="Returns"><button>Parcel</button><ul aria-label="Outbound">Unchanged</ul></section>
     <textarea aria-label="Intake" oninput="this.nextElementSibling.textContent=JSON.stringify(this.value).slice(1,-1)"></textarea>
     <pre aria-label="Receipt" role="status"></pre><textarea aria-label="Locked note"
-      onpaste="event.preventDefault();document.querySelector('output').textContent=event.isTrusted?'Paste declined':'Untrusted'">Original</textarea>
+      onpaste="event.preventDefault();this.nextElementSibling.textContent=event.isTrusted?'Paste declined':'Untrusted'">Original</textarea>
     <output></output>
     <style>ul {min-height:30px;min-width:50px}</style>
     <script>const input = document.querySelector('input'), cell = document.querySelector('[aria-label=Parcels] td');
@@ -137,6 +140,13 @@ http.createServer((req,res) => {
             self.assertIn('ok   within region Returns :: expect-text list Outbound = Unchanged', moved)
             ambiguous = browse.run(out, tree, browse.parse('goto /\ndrag button Parcel to list Outbound'))
             self.assertIn('strict mode violation', ambiguous)
+            gestures = browse.run(out, tree, browse.parse('goto /\nwithin region Dispatch :: click button Parcel\n'
+                'expect-text status Parcel state = Ready\nwithin region Dispatch :: dblclick button Parcel\n'
+                'expect-text status Parcel state = Opened\nwithin region Dispatch :: right-click button Parcel\n'
+                'expect-text status Parcel state = Actions\ndblclick button Parcel'))
+            self.assertIn('ok   expect-text status Parcel state = Actions', gestures)
+            self.assertIn('FAIL dblclick button Parcel', gestures)
+            self.assertIn('strict mode violation', gestures)
             pasted = browse.run(out, tree, browse.parse(
                 'goto /\nclick textbox Intake\npaste "North\\t2\\nWest\\t3"\n'
                 'expect-text status Receipt = North\\t2\\nWest\\t3\n'
