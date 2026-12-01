@@ -5795,3 +5795,52 @@ paid model generations. The retained packages in dist are unchanged.
 All 365 offline regression tests passed in 323 seconds with Node and Chromium
 enabled. Platform pass-rate and cost effects of these compiler changes have
 not been measured.
+
+### 2026-11-30 - Verify the owning control and the path to existing data
+
+Sheet's archived grid offered its per-header commands in a toolbar. An independent
+Linux Chromium comparison moved only the buttons to their respective headers in
+a disposable copy. Four of five full archived filter journeys then passed, up from
+zero with the initial diagnostic. The fifth cleared the filter and then tried to
+reopen a removed command. On different product and inventory rows, filtering two
+columns, refreshing and clearing preserved the correct values and order. The
+shipping diagnostic requires a matching semantic header or a full source-declared
+column sequence. It identifies three misplaced clicks in the unmodified five-case
+suite, with one other existing failure and one pass.
+
+Choice tests can operate a native select or a linked ARIA listbox by the field and
+exact visible option. They can separately check the displayed choice, including
+native labels that differ from stored values. A new, unrelated two-scenario stock
+app generated from requirements in 235.2 seconds used 200,542 input tokens
+(167,040 cached) and 10,906 output. Estimated model cost was 0.161 CNY. Its
+own tests passed 1/2 because one read an HTML input value from a select-only
+button. Substituting the two displayed-label assertions on the frozen app
+passed 2/2. Independent Chromium journeys passed 3/3, including reverse
+selections, recalculation, cancel and sorting across reload.
+
+GitHub's first self-test checkpoint failed 83 cases, including 37 waiting for
+an immediate home-page repository link. At that checkpoint, two tests already
+used the documented public search path to open the same existing repository.
+Assigned test authors now see the current requirement's direct dependencies
+when a step lacks a requirement reference. This covered 90 GitHub scenarios
+in 17 of 18 writing groups and 93 Sheet scenarios in all 16 groups. No new model
+call is needed. Repeated home-page starts receive one build reminder to exercise
+an actual entry path. A record-search observation can annotate a site-wide fill
+if a separate same-name field is visible in the main content. The annotation
+does not affect test outcomes or checkpoint ranking. For four archived GitHub
+searches, changing only the search field preserved 1/4 while changing which
+case passed and exposing downstream navigation and reload issues.
+
+Two neutral Sheet clipboard experiments reproduced a stale internal copy
+winning over external menu paste and a cut clearing an unrelated cell after
+switching documents. Both survived reload. The builder now gets a 264-character
+clipboard note on Sheet and none on the archived GitHub, BookStack or Keep
+requirements. The uploaded application must implement its own copy and paste.
+
+Full suite: 370 tests passed in 365.9 seconds with Chromium enabled. The final
+search-watch adjustment also passed eight focused checks. Small archived
+self-tests on identical apps scored BookStack 31/34 then 32/34, Keep 32/33 in
+both versions. These archives include historical failures and one unlisted
+BookStack scenario. The last paired platform baseline remains 35/35 and 33/33.
+Independent code and anti-cheat reviews covered production changes. No platform
+improvement is inferred from these comparisons.

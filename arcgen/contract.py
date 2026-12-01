@@ -88,11 +88,13 @@ def prose_pairs(text: str) -> list[tuple[str, str, str]]:
     return found
 
 
+_NAME_DECLARATION = (r'(?:\s+role)?'
+    r'(?:,?\s+(?:with|has|have)\s+(?:the |an? )?accessible names?|\s+(?:(?:is|are)\s+)?(?:named|labelled|labeled))'
+    r'\s+["“]([^"”\n]+)["”]')
 _NAMING = re.compile(
     r'\b(?P<role>text\s*box(?:es)?|combo\s*box(?:es)?|menu\s*items?|gridcells?|grids?|buttons?|'
-    r'dialogs?|links?|tabs?|regions?|toolbars?|headings?|checkbox(?:es)?)(?:\s+role)?'
-    r'(?:,?\s+(?:with|has|have)\s+(?:the |an? )?accessible names?|\s+(?:(?:is|are)\s+)?(?:named|labelled|labeled))'
-    r'\s+["“]([^"”\n]+)["”]', re.I)
+    r'dialogs?|links?|tabs?|regions?|toolbars?|headings?|checkbox(?:es)?)' + _NAME_DECLARATION, re.I)
+_NAMED_TABLE = re.compile(r'\b(?P<role>tables?)' + _NAME_DECLARATION, re.I)
 _NEXT_NAME = re.compile(r'(?:\s*,\s*(?:and\s+)?|\s+and\s+)["“]([^"”\n]+)["”]', re.I)
 _QUOTED_NOUN = re.compile(
     r'\b(?:a|an|the|one)\s+(?:(?:visible|unique|exact)\s+)*'
@@ -104,9 +106,9 @@ _NEGATIVE_AFTER = re.compile(
     r"|(?:isn't|mustn't|shouldn't|doesn't)\b|(?:(?:must be|should be|shall be|is)\s+)?(?:absent|hidden)\b)", re.I)
 
 
-def quoted_controls(text):
+def quoted_controls(text, pattern=_NAMING):
     """Positive declarations with an explicit role and quoted accessible name."""
-    for match in _NAMING.finditer(text):
+    for match in pattern.finditer(text):
         clause = re.split(r'[.;!?\n]', text[:match.start()])[-1]
         if (_NEGATIVE.search(clause)
                 or re.search(r'\bor\s+(?:(?:a|an|the)\s+)?$', clause, re.I)):
@@ -136,6 +138,12 @@ def quoted_before_role(text):
         yield next(name for name in match.groups()[:3] if name is not None), match[4].lower().replace(' ', '')
 
 
+def named_tables(text):
+    for clause in re.split(r'[.;!?\n]', text):
+        if not (_NEGATIVE.search(clause) or re.search(r'\b(?:absent|hidden|optional|may|might|either|unless|if)\b', clause, re.I)):
+            yield from quoted_controls(clause, _NAMED_TABLE)
+
+
 def extract(tree) -> list[dict]:
     pairs = []
     for rid, node in tree.nodes.items():
@@ -152,7 +160,7 @@ def extract(tree) -> list[dict]:
                     declared.add((name, role))
                     pairs.append({"requirement": rid, "name": name, "role": role, "note": note})
     # Append after older spellings to preserve all existing source IDs.
-    for parse in (quoted_controls, quoted_before_role):
+    for parse in (quoted_controls, quoted_before_role, named_tables):
         for rid, node in tree.nodes.items():
             for name, role in parse(ui_passage(node.text.split('Seed prerequisites')[0])):
                 if (name, role) not in declared:

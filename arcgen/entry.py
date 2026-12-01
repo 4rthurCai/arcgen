@@ -58,9 +58,17 @@ def actions(tree):
 
 def instructions(tree):
     targets = actions(tree)
+    home_starts = sum(
+        bool(re.match(r'^(?:the |a )?(?:user|visitor) (?:starts|begins) (?:on|at) (?:the )?'
+                      r'(?:application )?(?:home ?page|landing page)\b', str(value), re.I))
+        for node in tree.nodes.values() for scenario in node.scenarios
+        for step in (scenario.get('steps') or [])[:1] for key, value in step.items() if key.lower() == 'given')
+    journey = (f'\n{home_starts} scenarios start at the home page. Exercise a shared path from / into the requested '
+               'feature as the specified visitor. Follow documented navigation or search to find existing records. A direct URL only verifies '
+               'the destination. Verify signed-in entry separately when required.' if home_starts > 1 else '')
     if not targets:
-        return ''
-    return ('\nSource actions available directly on the fresh home page. Each needs its own exact accessible name '
+        return journey
+    return (journey + '\nSource actions available directly on the fresh home page. Each needs its own exact accessible name '
         'inside the given landmark. Use links for page navigation.\n' + '\n'.join(
             f"- {t['source']}: {t['scope'][0]} {t['scope'][1]!r}, {t['name']!r} ({' or '.join(t['roles'])})"
             for t in targets))

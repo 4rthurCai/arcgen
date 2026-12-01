@@ -20,7 +20,8 @@ Put imports, shared helpers and hooks before the tests. After each complete top-
 // end-test <its scenario ID> on a separate line. Each marked prefix must run on its own.
 One test per assigned scenario, title starting with its ID and a space. Execute every Given/When/Then via
 test.step with its source step ID and text. Use goto for initial '/' or a source-specified direct URL.
-Click through Given paths using the specified controls and return links. Hover when specified.
+Click through Given paths using the specified controls and return links. When a Given states that a record
+can be opened, follow its documented discovery path. Require a direct home-page link only if specified. Hover when specified.
 After setup submissions, proceed directly unless this scenario requires intermediate feedback.
 Use literal source values. Fill the whole textbox value with its separators. Press Enter between values
 only for specified keyboard confirmation.
@@ -50,8 +51,10 @@ as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Preserve an 
 command with unspecified role, locate the exact-name menuitem.or(button) in the opened surface. A named
 navigation destination is a link, an ordinary action is a button, and a field is getByLabel.
 For a picker use the control type described by its source. A custom choice that
-updates the current field in place defaults to a button. Select native options by visible label unless
-the scenario specifies a stored value. Records the source names by a pattern ("Record
+updates the current field in place defaults to a button. For a combobox with unspecified implementation,
+use the fixture's chooseOptionByLabel(field, label). To assert the displayed selection, use its
+expectSelectedLabel(field, label). For an explicitly native select use selectOption by visible label
+unless the scenario specifies a stored value. Records the source names by a pattern ("Record
 <identity>") are located by that name, never by their text alone. A phrase a Then says is shown, quoted or not,
 is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from scenario data and scope
 item controls inside the named item. Use the specified landmark or container. A page title or button name alone does not
@@ -641,7 +644,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             try:
                 report['listed'] = llm.ask_text(system + '\nFor this callback assignment the compiler supplies the '
                     'fixture import and outer test declaration. Return only executable TypeScript inside that callback.',
-                    acceptance_drafts.callback_assignment(local[0], tree, imports) + acceptance_drafts.paste_instructions(pastes, ids),
+                    acceptance_drafts.callback_assignment(local[0], tree, imports,
+                        next((n for n in nodes if local[0] in n.scenarios), None)) + acceptance_drafts.paste_instructions(pastes, ids),
                     f'acceptance:{group}.callback',
                     check_callback, attempts=1)
             except Exception as error:
@@ -884,6 +888,9 @@ def _report(output, serial, extra, server, env, deadline):
         if last.get('status') not in ('passed', 'failed', 'timedOut'):
             incomplete.append(spec['title'])
         entry = {'passed': last.get('status') == 'passed'}
+        notes = [a['description'] for a in test.get('annotations', []) if a.get('type') == 'source-path' and a.get('description')]
+        if notes:
+            entry['path_notes'] = notes
         if spec.get('file') and spec.get('line'):
             # All generated units live directly in e2e. On macOS the reporter may prefix a symlinked temp path.
             entry['location'] = [Path(spec['file']).name, spec['line']]

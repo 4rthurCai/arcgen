@@ -503,6 +503,9 @@ test('FLOW reads settings', async ({page}) => {
             '\nReferenced requirements by source ID:\nflow step 1 -> B\nflow step 2 -> C\nB -> A')
         self.assertEqual(acceptance_drafts.reference_context(nodes, ['independent'], tree), '')
         self.assertEqual(acceptance_drafts.reference_context(nodes, ['later'], tree), '\nReferenced requirements: A')
+        first.dependencies = ['C', 'unknown', 'A', 'C']
+        self.assertIn('A -> C (Third)', acceptance_drafts.reference_context(nodes, ['independent'], tree))
+        self.assertNotIn('Feature dependencies', acceptance_drafts.reference_context(nodes, ['flow'], tree))
 
     def test_contract_ranges_end_before_notes_or_dynamic_names(self):
         items = ['R:1', 'R:2', 'R:3', 'R:4 - confirmation', 'R:5', 'Dynamic status "{count}"', 'R:7', 'R:8']
@@ -1248,6 +1251,103 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
 
 
 class AcceptanceFixtureTest(unittest.TestCase):
+    def test_site_search_observation_preserves_results_and_local_actions(self):
+        spec = """import {test,expect} from '../harness/acceptance_fixture.cjs';
+for (const target of ['banner', 'main', 'setup', 'unique']) {
+  test(target, async ({page}) => {
+    await page.setContent('<header><input type="search" aria-label="Find"></header>'
+        + (target === 'unique' ? '' : '<main><input aria-label="Find"></main>'));
+    const field = page.getByRole(target === 'main' ? 'main' : 'banner').getByLabel('Find');
+    const value = target === 'setup' ? 'different' : 'amber';
+    await field.fill(value);
+    await expect(field).toHaveValue(value);
+  });
+}"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            bindings = out / '.arcgen/harness/bindings.json'
+            check = {'searchOwner':'depot', 'field':'Find', 'query':'amber'}
+            bindings.write_text(json.dumps({'scenarios': {key:[check] for key in ('banner','main','setup','unique')}}))
+            with acceptance.on_disk(out, {'search.spec.ts': spec}):
+                result = acceptance._report(out, 'search', [], SimpleNamespace(log_tail=lambda: ''),
+                    {'ARC_SOURCE_BINDINGS':str(bindings)}, time.monotonic() + 45)
+            self.assertEqual((result['passed'], result['total']), (4, 4), result)
+            self.assertEqual([key for key, row in result['tests'].items() if row.get('path_notes')], ['banner'])
+
+    def test_choose_option_uses_the_active_field(self):
+        spec = """import {test,expect,chooseOptionByLabel,expectSelectedLabel} from '../harness/acceptance_fixture.cjs';
+test('select and associated popup', async ({page}) => {
+  await page.setContent(`<select aria-label="Warehouse"><option>South</option><option value="2">North</option></select>
+    <button role="combobox" aria-label="Destination" aria-expanded="false" aria-controls="choices:1"
+      onclick="this.setAttribute('aria-expanded','true');document.querySelector('ul').hidden=false">Pick</button>
+    <ul role="listbox" id="choices:1" hidden><li role="option" onclick="document.querySelector('button').firstChild.textContent='North'">North</li></ul>
+    <div role="listbox"><span role="option">North</span><span role="option">Unrelated</span></div><output></output>`);
+  const native = page.getByLabel('Warehouse'), field = page.getByRole('combobox',{name:'Destination'});
+  await chooseOptionByLabel(native,'North');
+  await expect(native).toHaveValue('2');
+  await expectSelectedLabel(native,'North');
+  await chooseOptionByLabel(field,'North');
+  await expectSelectedLabel(field,'North');
+  await expect(expectSelectedLabel(field,'South')).rejects.toThrow();
+  await page.locator('ul').evaluate(el => el.append(el.firstElementChild.cloneNode(true)));
+  await expect(chooseOptionByLabel(field,'North')).rejects.toThrow(/strict mode violation/);
+  await expect(chooseOptionByLabel(field,'Unrelated')).rejects.toThrow(/timeout/i);
+  await page.locator('ul').evaluate(el => el.setAttribute('role','group'));
+  await expect(chooseOptionByLabel(field,'North')).rejects.toThrow(/timeout/i);
+});"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            with acceptance.on_disk(out, {'selection.spec.ts': spec}):
+                result = acceptance._report(out, 'selection', [], SimpleNamespace(log_tail=lambda: ''),
+                    {}, time.monotonic() + 50)
+            self.assertEqual((result['passed'], result['total']), (1, 1), result)
+
+    def test_header_command_observes_only_the_rendered_collection(self):
+        spec = """import {test, expect} from '../harness/acceptance_fixture.cjs';
+for (const variant of ['detached','nested','owned','other row','other dialog','duplicate shortcut']) {
+  test(variant, async ({page}) => {
+    const button = '<button>Arrange Stock</button>';
+    const header = variant === 'other row' ? 'Item' : 'Stock';
+    const inside = ['nested','duplicate shortcut'].includes(variant) ? button : '';
+    const owns = variant === 'owned' ? ' aria-owns="extra"' : '';
+    let outside = variant === 'nested' ? '' : button;
+    if (variant === 'other dialog') outside = '<dialog open>' + button + '</dialog>';
+    await page.setContent('<table aria-label="Inventory"'+owns+'><thead><tr><th>'+header+inside+'</th></tr></thead>'
+        + '<tbody><tr><td>Stock</td></tr><tr><td>Count</td></tr></tbody></table><aside id="extra">'+outside+'</aside>');
+    const target = variant === 'nested' ? page.getByRole('table') : page.locator('aside');
+    await target.getByRole('button',{name:'Arrange Stock',exact:true}).click();
+  });
+}"""
+        cases = ['detached', 'nested', 'owned', 'other', 'duplicate']
+        check = {'headerOwner':['table', 'Inventory'], 'role':'button', 'prefix':'Arrange ', 'suffix':''}
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            bindings = out / '.arcgen/harness/bindings.json'
+            bindings.write_text(json.dumps({'scenarios': {case: [check] for case in cases}}))
+            with acceptance.on_disk(out, {'owner.spec.ts': spec}):
+                result = acceptance._report(out, 'owner', [], SimpleNamespace(log_tail=lambda: ''),
+                    {'ARC_SOURCE_BINDINGS': str(bindings)}, time.monotonic() + 60)
+            self.assertEqual((result['passed'], result['total']), (5, 6), result)
+            self.assertIn('activated command was outside', result['errors'][result['tests']['detached']['error']])
+
     def test_secondary_failure_keeps_its_own_page_after_context_closes(self):
         spec = """import {test, expect} from '../harness/acceptance_fixture.cjs';
 for (const mode of ['action', 'assertion', 'read', 'soft', 'caught', 'other-origin']) {

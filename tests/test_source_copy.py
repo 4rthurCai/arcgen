@@ -8,7 +8,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from arcgen import acceptance, browser_check, free_scaffold, requirements, scenario_checks, source_copy, source_locators, wording
+from arcgen import acceptance, browser_check, contract, free_scaffold, requirements, scenario_checks, source_copy, source_locators, wording
 from arcgen.agent_tools import Tools
 from arcgen.requirements import Requirement, Tree
 
@@ -291,6 +291,40 @@ class SourceCopyTest(unittest.TestCase):
         self.assertEqual(scenario_checks.from_tree(tree), {})
         owner.text = '"Review tools"(role=toolbar).'
         node.text = 'Select "Archive"(role=button) in Review tools settings to finish.'
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+
+    def test_header_action_needs_a_positive_declaration_and_one_table_in_scope(self):
+        root = Requirement('R', '', '"Inventory"(role=table).', None)
+        node = Requirement('N', '', 'Each column header contains a link named "Arrange <column name>".', 'R')
+        node.scenarios = [{'id':'A', 'steps':[{'When':'Arrange the records.', 'Then':'Records are ordered.'}]}]
+        tree = Tree('R', {'R': root, 'N': node})
+        self.assertEqual(scenario_checks.from_tree(tree), {'A':[{'headerOwner':['table', 'Inventory'], 'headerKind':'column',
+            'role':'link', 'prefix':'Arrange ', 'suffix':''}]})
+        root.text = ('Open a table named "Inventory". Do not show a table named "Shelves". '
+                     'The table named "Vault" must be hidden. The table named "History" may appear.')
+        self.assertEqual([(p['role'], p['name']) for p in contract.index(tree).values()
+                          if p['role'] == 'table'], [('table', 'Inventory')])
+        root.text += ' "Lookup"(role=grid).'
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+        root.text = '"Inventory"(role=table).'
+        node.text = 'If space permits, each column header contains a link named "Arrange <column name>".'
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+
+    def test_record_search_requires_its_own_field_and_query(self):
+        node = Requirement('N', '', 'Search supplies using the depot "Find stock" field. Searches are scoped to the current depot.', None)
+        node.scenarios = [{'id':'A','steps':[{'When':'A clerk searches for `amber`.'}]},
+                          {'id':'B','steps':[{'When':'A clerk opens the results.'}]}]
+        tree = Tree('N', {'N':node})
+        self.assertEqual(scenario_checks.from_tree(tree), {'A':[{'searchOwner':'depot','field':'Find stock','query':'amber'}]})
+        original = node.text
+        node.text = original.replace('are scoped', 'are not scoped')
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+        node.text = original
+        node.scenarios.append({'id':'G','steps':[{'When':'The clerk searches for "amber" in the site-wide field.'}]})
+        self.assertNotIn('G', scenario_checks.from_tree(tree))
+        node.text = node.text.replace('using the', 'without using the')
+        self.assertEqual(scenario_checks.from_tree(tree), {})
+        node.text = 'Searches are scoped to the current depot.'
         self.assertEqual(scenario_checks.from_tree(tree), {})
 
     def test_checked_landmark_scopes_only_its_immediately_following_source_click(self):

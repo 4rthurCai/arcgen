@@ -22,6 +22,12 @@ Check the owning field, displayed options, selected value and persisted result.
 Separate failures of the application from an unscoped locator or a contradictory
 example before changing the compiler. For GitHub, compare the first failed
 transition against the specified starting page, signed-in identity and menu owner.
+Use one small local generation to verify transfer of the collection and picker changes
+to a different inventory workflow, with a fresh database and independent browser
+checks. Record its own usage separately from archived replays.
+Submit the source-grounded controls and dependency-context candidate on GitHub
+and Sheet together. Record both run IDs and the release revision. Follow their
+status, then compare fresh deployment results with the independent controls.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

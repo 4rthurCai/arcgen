@@ -552,6 +552,60 @@ const test = base.extend({
     }, info, page[VERIFIED], BEFORE_ACTION);
   }, {auto: true, timeout: 10000}]
 });
+// Use the owning field for both native selection and a linked ARIA popup.
+async function chooseOptionByLabel(field, label) {
+  const page = field.page();
+  if (page[ENTER]) await page[ENTER]();
+  const type = await field.evaluate(el => el.localName === 'select' ? 'native' : el.getAttribute('role'));
+  if (type === 'native') {
+    await field.selectOption({label});
+    return;
+  }
+  if (type !== 'combobox') throw new Error('Selection requires a select element or a combobox.');
+  if (await field.getAttribute('aria-expanded') !== 'true') await field.click();
+  await expect(field).toHaveAttribute('aria-expanded', 'true');
+  const options = {name:label, exact:true};
+  let choice = field.getByRole('listbox').getByRole('option', options);
+  const linked = await field.evaluate(el => ['aria-controls', 'aria-owns'].flatMap(attr =>
+    (el.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map(id => '#' + CSS.escape(id))).join(','));
+  if (linked) {
+    const handle = await field.elementHandle();
+    try {
+      const frame = await handle.ownerFrame();
+      if (!frame) throw new Error('The combobox was detached before its popup opened.');
+      const popup = frame.locator(linked).and(frame.getByRole('listbox'));
+      choice = choice.or(popup.getByRole('option', options));
+    } finally { await handle.dispose(); }
+  }
+  await choice.filter({visible:true}).click();
+}
+
+async function expectSelectedLabel(field, label) {
+  await fixtureExpect(field).toBeVisible();
+  const tag = await field.evaluate(el => el.localName);
+  if (tag === 'select') {
+    await expect.poll(() => field.evaluate(el => Array.from(el.selectedOptions, option => option.label))).toContain(label);
+  } else if (tag === 'input') {
+    await fixtureExpect(field).toHaveValue(label);
+  } else {
+    // A select-only button exposes its selection as text. Exclude its option list,
+    // including options that remain mounted while closed.
+    await expect.poll(() => field.evaluate(el => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const parts = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node.parentElement.closest('[role=listbox],[role=option],[aria-hidden=true]')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        if (range.getClientRects().length && getComputedStyle(node.parentElement).visibility === 'visible')
+          parts.push(node.textContent);
+      }
+      return parts.join('').replace(/\s+/g, ' ').trim();
+    })).toBe(label);
+  }
+}
+
 // Supply external input through Chromium's clipboard. The application still handles
 // the real keyboard shortcut or the click on its own visible paste command.
 async function pasteExternalText(page, text, menuItem) {
@@ -564,5 +618,5 @@ async function pasteExternalText(page, text, menuItem) {
   else await page.keyboard.press('ControlOrMeta+v');
 }
 
-module.exports = {test, expect: fixtureExpect, pasteExternalText, sharedNames, expectExactText, expectTextToken, expectRecordSet,
+module.exports = {test, expect: fixtureExpect, chooseOptionByLabel, expectSelectedLabel, pasteExternalText, sharedNames, expectExactText, expectTextToken, expectRecordSet,
   expectNamedRecordSet, expectAcrossReload, captureNamedCount};

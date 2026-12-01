@@ -656,6 +656,12 @@ class Tools:
                 + '\n'.join(result['entry_problems'][:6]))
         if result.get('entry_unavailable'):
             lines.append('Shared home-page entry unverified: ' + result['entry_unavailable'])
+        paths = {}
+        for title, row in result['tests'].items():
+            for note in row.get('path_notes', []):
+                paths.setdefault(note, []).append(title.split()[0])
+        for note, ids in list(paths.items())[:4]:
+            lines.append(', '.join(ids[:6]) + ': ' + note)
         if result.get('unobserved_source'):
             lines.append(f"Kept the improved checkpoint. {result['unobserved_source']} earlier source observations "
                 "did not recur. Review regressed flows in the failure evidence.")

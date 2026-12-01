@@ -13,7 +13,7 @@ const tests = [];
 const names = new Set();
 const imports = [];
 let importsOnly = true;
-const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload']);
+const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload', 'expectSelectedLabel']);
 if (file.parseDiagnostics.length) process.exit(1);
 if (process.argv[2] === '--module-paths') {
     const paths = [];

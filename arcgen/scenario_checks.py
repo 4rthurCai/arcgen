@@ -3,7 +3,7 @@
 import json
 import re
 
-from arcgen import contract
+from arcgen import contract, requirements
 
 # Only the last step's positive, observable UI state can be checked after the test body.
 NAME = r'[^"\n,;:.()]{1,80}?'
@@ -443,16 +443,70 @@ def _landmark_actions(steps, description, declared, owners):
     return checks
 
 
+HEADER_ACTION = re.compile(
+    r'(?:^|[.;]\s+)each (?:(column|row) )?header (?:provides|contains|includes) (?:a|an) '
+    r'(button|link) (?:with the accessible name|named) ["“]([^"”<>\n]*)'
+    r'<(?:header (?:text|name)|column name|row name)>([^"”<>\n]*)["”]', re.I)
+
+
+def _header_actions(node, tree, collections):
+    """A per-header command in a single named table or grid on this requirement's path."""
+    text = ' '.join(requirements.ui_passage(node.text.split('Seed prerequisites')[0]).split())
+    matches = [m.groups() for m in HEADER_ACTION.finditer(text)
+               if not re.search(r'\b(?:except|unless|only if|when|if)\b', re.split(r'[.;]', text[m.end():], 1)[0], re.I)]
+    if not matches:
+        return []
+    owners = {pair for rid in tree.lineage(node.id) for pair in collections.get(rid, ())}
+    if len(owners) != 1:
+        return []
+    owner, = owners
+    return [{'headerOwner': list(owner), 'role': role.lower(), **({'headerKind': kind.lower()} if kind else {}),
+             'prefix': prefix, 'suffix': suffix} for kind, role, prefix, suffix in matches
+            if prefix.strip() or suffix.strip()]
+
+
+def _given_columns(steps):
+    for step in steps:
+        given = next((str(v) for k, v in step.items() if k.lower() == 'given'), '')
+        # A compact column list immediately followed by its rows distinguishes headings from data.
+        match = re.search(r'\b(?:contains|has|with) ([\w-]+(?:/[\w-]+){1,15}) rows\b', given)
+        if match:
+            return match[1].split('/')
+    return []
+
+
+def _local_search(text):
+    # Two independent source statements distinguish a field's owner from the scope of its results.
+    names = set()
+    clauses = [c for c in re.split(r'[.;!?\n]', requirements.ui_passage(text))
+               if not re.search(r"\b(?:not|never|without|instead of|either|may|unless)\b|n't\b", c, re.I)]
+    for clause in clauses:
+        for match in re.finditer(r'\busing the ([\w-]+) (?:["“]([^"”\n]+)["”]|([A-Z][\w-]*)) '
+                                 r'(?:search )?(?:box|field)\b', clause):
+            names.add((match[1], match[2] or match[3]))
+    if len(names) == 1:
+        owner, name = names.pop()
+        if any(re.search(r'\b(?:scoped|restricted) to the current ' + re.escape(owner) + r'\b', c, re.I) for c in clauses):
+            return owner, name
+
+
 def from_tree(tree):
     result = {}
     tables = _table_headers(tree)
     owners = {}
+    collections = {}
+    if any(HEADER_ACTION.search(' '.join(n.text.split())) for n in tree.nodes.values()):
+        for pair in contract.index(tree).values():
+            if pair['role'] in {'table', 'grid'} and not re.search(r'[<{]', pair['name']):
+                collections.setdefault(pair['requirement'], set()).add((pair['role'], pair['name']))
     for node in tree.nodes.values():
         for name, role in contract.PAIR.findall(node.text):
             if role.lower() in {'navigation', 'region', 'toolbar', 'dialog', 'menu', 'form', 'group'}:
                 owners.setdefault(name, set()).add(role.lower())
     for node in tree.nodes.values():
         declared = {(name, role.lower()) for name, role in contract.PAIR.findall(node.text)}
+        header_actions = _header_actions(node, tree, collections) if node.scenarios and collections else []
+        search = _local_search(node.text) if node.scenarios else None
         for scenario in node.scenarios:
             steps = scenario.get('steps') or []
             if not steps or not scenario.get('id'):
@@ -461,6 +515,15 @@ def from_tree(tree):
             when, then = step.get('when', ''), step.get('then', '')
             checks = _messages(when, then, node.text, declared) if len(steps) == 1 else []
             checks.extend(_landmark_actions(steps, node.text, declared, owners))
+            if search and not re.search(r"\b(?:never|not|without|global|site-wide|unless|instead)\b|n't\b", when, re.I):
+                owner, name = search
+                query = re.search(r'\bsearches for [`"“]([^`"”\n]+)[`"”]|\benters [`"“]([^`"”\n]+)[`"”] in the '
+                                  + re.escape(owner + ' ' + name) + r' (?:box|field)\b', when)
+                if query:
+                    checks.append({'searchOwner': owner, 'field': name, 'query': query[1] or query[2]})
+            for action in header_actions:
+                columns = tables.get(action['headerOwner'][1]) or _given_columns(steps)
+                checks.append(dict(action, **({'columnNames': columns} if columns and action.get('headerKind') != 'row' else {})))
             checks.extend(_visible_record_order(when, then, node.text, declared))
             if then and not LEAVES_STATE.search(then):
                 checks.extend(_scoped_checks(then, declared, node.text) or _repeated_choice(when, then, declared, node.text))
@@ -483,5 +546,12 @@ def instructions(checks):
     placement = (' An actionScope is the enclosing accessibility role. A scopeName selects that exact '
         'landmark. Locate it first and click its child, even when another landmark offers the same action.'
         if any(c.get('actionScope') for group in checks.values() for c in group) else '')
+    if any(c.get('headerOwner') for group in checks.values() for c in group):
+        placement += (' A headerOwner identifies the table or grid whose individual headers provide these '
+                      'actions. Use the actual header value between prefix and suffix and act within that collection.')
+    if any(c.get('searchOwner') for group in checks.values() for c in group):
+        placement += (' A searchOwner identifies the current record whose search field the scenario uses. '
+                      'Open that record, enter the query in its own labeled field and choose the requested result '
+                      'view there. A same-name site-wide search or navigation destination has a different scope.')
     return ('\nAdditional browser checks derived from the listed scenarios. Apply each at the step and '
             'within the scope described by its source.' + placement + '\n' + json.dumps(checks, ensure_ascii=False))

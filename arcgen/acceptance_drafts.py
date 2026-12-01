@@ -250,7 +250,7 @@ def empty_declaration(text, sid):
         r"\.\./harness/acceptance_fixture\.cjs\1\s*;?\s*)?(?://\s*end-test\s+" + re.escape(sid) + r"\s*)?", module))
 
 
-CALLBACK_IMPORTS = 'test, expect, expectExactText, expectTextToken, expectRecordSet, expectNamedRecordSet, expectAcrossReload'
+CALLBACK_IMPORTS = 'test, expect, expectExactText, expectTextToken, expectRecordSet, expectNamedRecordSet, expectAcrossReload, chooseOptionByLabel, expectSelectedLabel'
 
 
 def external_pastes(node):
@@ -299,9 +299,14 @@ def referenced_requirements(step, tree):
     return list(dict.fromkeys(refs))
 
 
+def setup_dependencies(node, tree):
+    return tuple(dict.fromkeys(rid for rid in node.dependencies if rid in tree.nodes and rid != node.id))
+
+
 def reference_context(nodes, selected, tree):
     """Keep explicit cross-references attached to the steps assigned to this writer."""
     scopes = []
+    dependencies = {}
     for node in nodes:
         rows = []
         for scenario in node.scenarios:
@@ -314,24 +319,32 @@ def reference_context(nodes, selected, tree):
                 refs = tuple(rid for rid in referenced_requirements(step, tree) if rid != node.id)
                 scope = scenario['id'] if len(steps) == 1 else f"{scenario['id']} step {number}"
                 rows.append((scope, refs))
+                if not refs and (prerequisites := setup_dependencies(node, tree)):
+                    dependencies.setdefault(prerequisites, set()).add(node.id)
         distinct = {refs for _, refs in rows}
         if len(distinct) == 1:
             scopes.append((node.id, rows[0][1]))
         else:
             scopes.extend(rows)
+    extra = ''
+    if dependencies:
+        extra = '\nFor setup use the referenced feature\'s documented navigation when the Given leaves the route open. ' \
+            'Preserve any explicitly required starting view and controls. Feature dependencies for steps without a reference:\n' + '\n'.join(
+                f"{', '.join(sorted(labels))} -> " + ', '.join(f'{rid} ({tree.nodes[rid].name})' for rid in refs)
+                for refs, labels in dependencies.items())
     if not any(refs for _, refs in scopes):
-        return ''
+        return extra
     if len({refs for _, refs in scopes}) == 1:
-        return '\nReferenced requirements: ' + ', '.join(scopes[0][1])
+        return '\nReferenced requirements: ' + ', '.join(scopes[0][1]) + extra
     owners = {}
     for scope, refs in scopes:
         if refs:
             owners.setdefault(refs, []).append(scope)
     return '\nReferenced requirements by source ID:\n' + '\n'.join(
-        f"{', '.join(labels)} -> {', '.join(refs)}" for refs, labels in owners.items())
+        f"{', '.join(labels)} -> {', '.join(refs)}" for refs, labels in owners.items()) + extra
 
 
-def callback_assignment(scenario, tree, imports=CALLBACK_IMPORTS):
+def callback_assignment(scenario, tree, imports=CALLBACK_IMPORTS, owner=None):
     step = {k.lower(): v for k, v in scenario['steps'][0].items()}
     lines = [f"Write the executable body for {scenario['id']} ({scenario.get('name') or scenario['id']}).",
         f"In scope: page, {imports}. Use await test.step with source ID {step['id']}.",
@@ -345,6 +358,9 @@ def callback_assignment(scenario, tree, imports=CALLBACK_IMPORTS):
     if refs:
         lines.append("Referenced requirements in the shared source: " + ', '.join(
             f'{rid} ({tree.nodes[rid].name})' for rid in refs))
+    elif owner and (deps := setup_dependencies(owner, tree)):
+        lines.append("For unspecified setup navigation consult " + ', '.join(
+            f'{rid} ({tree.nodes[rid].name})' for rid in deps))
     return '\n'.join(lines)
 
 

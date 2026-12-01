@@ -2,7 +2,7 @@
 // names, strict mode), and reports each step, the page's accessibility snapshot and the names the strict guard flags.
 const fs = require('node:fs');
 const {chromium} = require('@playwright/test');
-const {sharedNames} = require('./acceptance_fixture.cjs');
+const {sharedNames, chooseOptionByLabel} = require('./acceptance_fixture.cjs');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const STEP_MS = 3000;
 
@@ -21,7 +21,7 @@ async function act(page, step) {
   const target = locate(page, step);
   if (step.op === 'click') return target.click();
   if (step.op === 'fill') return target.fill(step.value);
-  if (step.op === 'select') return target.selectOption({label: step.value});
+  if (step.op === 'select') return chooseOptionByLabel(target, step.value);
   if (step.op === 'check') return target.check();
   if (step.op === 'observe') return target.isVisible();
   return target.waitFor({state: 'visible'});  // expect

@@ -143,15 +143,81 @@ function scopeEvidence(check) {
     + (check.scopeName ? ' "' + check.scopeName + '"' : '');
 }
 
+async function detachedHeaderCommand(page, ancestors, check) {
+  const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp('^' + escape(check.prefix) + '(.+)' + escape(check.suffix) + '$');
+  const command = ancestors.and(page.getByRole(check.role, {name: pattern}));
+  if (await command.count() !== 1) return;
+  // For complex computed names the browser role match alone cannot identify the header value.
+  const data = await command.evaluate(el => {
+    if (el.hasAttribute('aria-labelledby') || el.closest('table,[role=table],[role=grid],dialog,[role=dialog],[role=alertdialog]'))
+      return null;
+    const ids = [];
+    for (let parent = el; parent; parent = parent.parentElement) if (parent.id) ids.push(parent.id);
+    return {name: (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' '), ids};
+  });
+  const match = data && pattern.exec(data.name);
+  if (!match) return;
+  const owner = named(page, check.headerOwner).filter({visible: true});
+  if (await owner.count() !== 1 || await named(owner, [check.role, data.name]).count()) return;
+  const hasHeader = await owner.evaluate((el, {value, ids, kind, columns}) => {
+    if (ids.length && [el, ...el.querySelectorAll('[aria-owns]')].some(node =>
+      (node.getAttribute('aria-owns') || '').split(/\s+/).some(id => ids.includes(id)))) return false;
+    const matches = cell => cell.getClientRects().length && cell.innerText?.trim().replace(/\s+/g, ' ') === value;
+    const header = kind === 'row' ? 'th[scope=row],[role=rowheader]' : kind === 'column'
+      ? 'th:not([scope=row]),[role=columnheader]' : 'th,[role=columnheader],[role=rowheader]';
+    if ([...el.querySelectorAll(header)].some(matches)) return true;
+    // Some grids render the source's column headings in ordinary data cells.
+    if (!columns?.includes(value)) return false;
+    for (const row of el.querySelectorAll('tr,[role=row]')) {
+      const cells = [...row.querySelectorAll('td,[role=gridcell],[role=cell]')]
+        .filter(cell => cell.getClientRects().length).map(cell => cell.innerText?.trim());
+      const start = cells.indexOf(columns[0]);
+      if (start >= 0 && columns.every((column, i) => cells[start + i] === column)) return true;
+    }
+    return false;
+  }, {value: match[1], ids: data.ids, kind:check.headerKind, columns:check.columnNames});
+  if (hasHeader) return 'The source places ' + JSON.stringify(data.name) + ' on its header. The visible '
+    + check.headerOwner.join(' ') + ' contains ' + JSON.stringify(match[1]) + ' but has no such '
+    + check.role + '. The activated command was outside it.';
+}
+
 async function watchLandmarkActions(page, checks, use, verified, beforeAction) {
   const previous = page[beforeAction];
   page[beforeAction] = async (locator, action, key) => {
     const after = await previous(locator, action, key);
-    if (!activates(action, key) || key?.trial) return after;
+    if (action === 'fill') {
+      for (const check of checks.filter(c => c.searchOwner && c.query === key)) {
+        const fields = area => named(area, ['searchbox', check.field]).or(named(area, ['textbox', check.field]))
+          .filter({visible:true});
+        const top = fields(page.getByRole('banner'));
+        const local = fields(page.getByRole('main'));
+        const found = await Promise.all([locator.and(top).count(), local.count(), local.and(top).count()])
+          .catch(() => []);
+        if (found[0] === 1 && found[1] === 1 && found[2] === 0) {
+          return () => {
+            after?.();
+            const note = 'Filled the site-wide ' + JSON.stringify(check.field) + ' field while a distinct field '
+              + 'with that name was visible in the main content. Check the path to the ' + check.searchOwner
+              + ' search before changing the app.';
+            const annotations = test.info().annotations;
+            if (!annotations.some(a => a.type === 'source-path' && a.description === note))
+              annotations.push({type:'source-path', description:note});
+          };
+        }
+      }
+    }
+    if (!activates(action, key) || key?.trial || !checks.some(c => c.actionScope || c.headerOwner)) return after;
     await locator.first().waitFor({state: 'attached'});
     const ancestors = locator.locator('xpath=ancestor-or-self::*');
     const matches = [];
+    let misplaced;
     for (const check of checks) {
+      if (check.searchOwner) continue;
+      if (check.headerOwner) {
+        misplaced ||= await detachedHeaderCommand(page, ancestors, check);
+        continue;
+      }
       const owner = check.scopeName ? named(page, [check.actionScope, check.scopeName]) : page.getByRole(check.actionScope);
       const scoped = check.entry
         ? ['button', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio'].map(role => named(owner, [role, check.entry]))
@@ -161,6 +227,7 @@ async function watchLandmarkActions(page, checks, use, verified, beforeAction) {
     }
     return () => {
       after?.();
+      if (misplaced) throw new Error(misplaced);
       for (const label of matches) verified.add(label);
     };
   };
@@ -264,7 +331,7 @@ async function verifyOutcomes(page, checks, use, info, verified, beforeAction) {
     }, appOrigin);
   }
   const messages = checks.filter(c => c.message);
-  const actions = checks.filter(c => c.actionScope);
+  const actions = checks.filter(c => c.actionScope || c.headerOwner || c.searchOwner);
   const run = actions.length ? () => watchLandmarkActions(page, actions, use, verified, beforeAction) : use;
   let ambiguous;
   if (messages.length) ambiguous = await watchFeedback(page, messages, run, verified, beforeAction);
@@ -273,6 +340,7 @@ async function verifyOutcomes(page, checks, use, info, verified, beforeAction) {
   if (ambiguous) throw new Error(ambiguous.key + ' matched ' + ambiguous.duplicates
     + ' elements by exact text. Render the feedback once in the active surface.');
   for (const check of checks) {
+    if (check.headerOwner || check.searchOwner) continue; // Observed during the relevant action.
     if (check.actionScope) {
       if (!verified.has(scopeEvidence(check))) throw new Error(scopeEvidence(check) +
         '. Check the control\'s accessible role and landmark placement, and that the test activated it there.');
