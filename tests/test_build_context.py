@@ -10,6 +10,30 @@ from arcgen.spec import build_order, module_files, work_files
 
 
 class BuildContextTest(unittest.TestCase):
+    def test_exclusive_roles_can_require_distinct_operation_predicates(self):
+        review = 'Only members with Curator, Reviewer, or Director roles may approve an exhibit.'
+        ship = 'Only authenticated users with Curator, Dispatcher, or Director may ship an exhibit.'
+        tree = Tree('M', {
+            'M':Requirement('M', 'Museum', '', None, children=['E', 'F']),
+            'E':Requirement('E', 'Exhibits', review, 'M', children=['S']),
+            'S':Requirement('S', 'Shipping', ship, 'E'),
+            'F':Requirement('F', 'Other facility', '', 'M'),
+        })
+        note = build_context.access_context(tree)
+        self.assertIn('E (Curator, Director, Reviewer)', note)
+        self.assertIn('S (Curator, Director, Dispatcher)', note)
+        self.assertIn(note, build_context.render_free(tree, {}))
+        self.assertIn(note, build_context.render({'modules': []}, tree, {}))
+        for value in (ship.replace('Dispatcher, or ', 'or '), ship.replace('Only ', 'Some '),
+                      ship.replace('or Director', 'and Director'), ship.replace('or Director', 'Director'),
+                      ship.replace('may ship', 'may not ship'), ship.replace('may ship', 'can be denied'),
+                      'Do not assume that ' + ship):
+            tree.nodes['S'].text = value
+            self.assertEqual(build_context.access_context(tree), '')
+        tree.nodes['S'].text = ''
+        tree.nodes['F'].text = ship
+        self.assertEqual(build_context.access_context(tree), '')
+
     def test_excerpt_advice_uses_only_tasks_that_display_excerpts(self):
         advice = 'keep the first paragraph intact'
         self.assertNotIn(advice, codegen.FREE_RULES)

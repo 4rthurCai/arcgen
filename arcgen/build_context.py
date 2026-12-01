@@ -6,6 +6,37 @@ from arcgen import contract, entry, requirements, scenario_checks, seeds, source
 from arcgen.spec import build_order, module_files, widgets_for
 
 
+_ROLE_NAME = r'[A-Z][\w-]*(?: [A-Z][\w-]*){0,2}'
+_ROLE_SEPARATOR = r'(?:,\s*(?:or\s+)?|\s+or\s+)'
+_EXCLUSIVE_ROLES = re.compile(
+    r'(?:^|(?<=[.!?;])\s+)(?i:only (?:an? )?(?:(?:authenticated|signed-in) )?'
+    r'(?:users?|members?|accounts?|operators?) with )'
+    + rf'(?P<names>{_ROLE_NAME}(?:,\s*{_ROLE_NAME})*,?\s+or\s+{_ROLE_NAME})'
+    + r'(?i:(?: (?P<kind>roles?|permissions?))? (?:may|can) (?!not\b|never\b|be\b))')
+
+
+def access_context(tree):
+    """Two overlapping, non-nested exclusive lists cannot both be minimums on one role ladder."""
+    lists = {}
+    for node in tree.nodes.values():
+        text = ' '.join(requirements.ui_passage(node.text.split('Seed prerequisites')[0]).split())
+        for match in _EXCLUSIVE_ROLES.finditer(text):
+            roles = frozenset(re.split(_ROLE_SEPARATOR, match['names']))
+            # Compare requirements in the same feature; one list must explicitly name roles or permissions.
+            lineage = tree.lineage(node.id)
+            family = lineage[1] if len(lineage) > 1 else tree.root
+            seen = lists.setdefault(family, {})
+            for prior, (rid, typed) in seen.items():
+                if (typed or match['kind']) and roles & prior and roles - prior and prior - roles:
+                    return (f'\nCompare the access rules in {rid} ({", ".join(sorted(prior))}) and '
+                            f'{node.id} ({", ".join(sorted(roles))}). If these are exclusive lists on the '
+                            'same role hierarchy, a single minimum rank cannot represent both. Check the '
+                            'operation, resource and conditions in each clause.')
+            if roles not in seen or match['kind']:
+                seen[roles] = (node.id, bool(match['kind']))
+    return ''
+
+
 def clipboard_context(tree):
     for node in tree.nodes.values():
         text = requirements.ui_passage(node.text.split('Seed prerequisites')[0])
@@ -39,7 +70,7 @@ def render(spec, tree, descriptions):
         + '\nExact role/name index (IDs used by the spec page ui bindings):\n'
         + contract.checklist(tree, {}, list(contract.index(tree).values()))
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
-        + entry.instructions(tree) + clipboard_context(tree) + scenario_checks.instructions(scenario_checks.from_tree(tree))
+        + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + scenario_checks.instructions(scenario_checks.from_tree(tree))
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'
         + (vision.summary(descriptions, tree.image_references()) or '(none)')
         + '\n\nModule file ownership (write every listed file, in this order):\n' + '\n'.join(orders)
@@ -57,7 +88,7 @@ def render_free(tree, descriptions):
         + contract.checklist(tree, {}, list(contract.index(tree).values()), compact=True)
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
         + '\n' + source_copy.instructions(source_copy.catalog(tree))
-        + entry.instructions(tree) + clipboard_context(tree) + scenario_checks.instructions(scenario_checks.from_tree(tree))
+        + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + scenario_checks.instructions(scenario_checks.from_tree(tree))
         + ''.join('\n\n' + part for part in [seeds.render(tree, seed_refs=seed_refs)] if part)
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'
         + (vision.summary(descriptions, tree.image_references()) or '(none)'))

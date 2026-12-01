@@ -21,6 +21,9 @@ on two historical signup cases and four neutral parcel-return controls.
 Compare ordinary pointer and keyboard changes to persisted state in two
 frozen editors, with two owners restoring different positions and values.
 Verify the proposed cause by changing the event-to-save handoff on a copy.
+Compare the generated permission predicates with the exclusive role lists
+for individual operations in the source. Check whether the lists can be
+represented by a single rank, including a nested-list control.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

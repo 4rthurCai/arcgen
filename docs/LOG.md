@@ -6304,3 +6304,23 @@ controls. Shared build guidance now tells the implementer to pass the owner
 and computed value when an event updates and saves state. The earlier
 candidate dfc0507 remains pinned for its queued evaluation. These offline
 controls and 25 build-context, scaffold and compile tests used no model calls.
+
+### 2026-12-01 - Identify overlapping access rules in the work order
+
+The frozen collaboration app used a cumulative role rank for two operations
+with overlapping exclusive role lists. Its pure access function reported
+the same capabilities for Write alone as for Write plus Triage. The current
+partial local build also ranks roles before checking the operation. The
+existing source scenarios do not directly exercise all differences between
+these grants. No score change has been measured.
+
+The compiler now cites both source clauses when one feature describes
+overlapping, non-nested alternatives and at least one list names roles or
+permissions. The advice is conditional on a shared hierarchy. On a neutral
+museum example, none of 24 role orderings represented both lists with
+thresholds. A nested pair admitted two orderings. Conjunctions, comma-only
+lists, direct negatives, passive denials and unrelated features produced no
+advice in the controls. Both compiler modes received the museum note.
+The collaboration work order gained 265 characters. Sheet and all six
+lite work orders gained zero. All 26 focused tests passed without model
+calls. The previously queued independent evaluation keeps its pinned revision.
