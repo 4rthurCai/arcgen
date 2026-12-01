@@ -34,7 +34,13 @@ def tests_after_build(ctx, name, args):
 
 
 def track_build(ctx, name, args, result):
-    if re.search(r'\bnpm\s+run\s+build\b', str(args.get('command', ''))) and str(result).startswith('exit 0'):
+    if name == 'browse':
+        # A journey report is produced only after the production build and server start.
+        # Its last browser assertion may fail even though the build succeeded.
+        built = str(result).startswith('Fresh database; steps run until the first failure:')
+    else:
+        built = str(result).startswith('exit 0') and re.search(r'\bnpm\s+run\s+build\b', str(args.get('command', '')))
+    if built:
         ctx.memory['built_at'] = ctx.state.revision
 
 
@@ -292,7 +298,7 @@ def default_hooks() -> list[Hook]:
         Hook('before_model', 'inherited_runtime_names', inherited_runtime_names, phases=repair),
         Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
         Hook('before_tool', 'tests_after_build', tests_after_build, tools=REPAIR_ONLY_TOOLS, phases=build),
-        Hook('after_tool', 'track_build', track_build, tools=('shell',)),
+        Hook('after_tool', 'track_build', track_build, tools=('shell', 'browse')),
         Hook('after_tool', 'track_full_run', track_full_run, tools=('run_tests',), phases=repair),
         Hook('after_tool', 'repeated_call', repeated_call),
         Hook('after_tool', 'file_size', file_size, tools=('write_file', 'edit_file')),

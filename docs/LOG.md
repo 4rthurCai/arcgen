@@ -6512,3 +6512,20 @@ data or source-permitted setup to check an otherwise eligible item outside
 the scope alongside an included item, using membership or aggregate outcome.
 The two browser comparisons used zero model calls. All 89 focused agent
 and acceptance regressions passed. Fresh-generation effects remain unmeasured.
+
+### 2026-12-01 - Account for browser builds in build reminders
+
+Four older completed builds used 92 browser calls with 91 distinct scripts.
+87 calls followed the listing of the authored tests. Even after those probes,
+the initial suites passed 17/100, 64/100, 25/34 and 30/33. On the current
+GitHub build a new field-selection issue followed four successful journeys.
+There is no reliable consecutive-success threshold for ending the build.
+
+Two actual reminders in that build asked for a shell build four and three
+source writes after a successful browser build. The model ran the shell
+build on the next turn each time. A completed browser journey report now
+records a successful production build for the reminder, including when a
+browser step fails. Build failures still leave the previous revision in
+place. This is advisory bookkeeping and preserves fresh suites, stop checks
+and independent browser contexts. The 16 hook regressions passed. No
+estimated model savings have been attributed to these historical calls.

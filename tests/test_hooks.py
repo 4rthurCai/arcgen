@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from arcgen import contract, hook_rules
+from arcgen import browse, contract, hook_rules
 from arcgen.hooks import Context, Effect, Hook, Hooks
 from arcgen.requirements import Requirement, Tree
 
@@ -164,6 +164,13 @@ class RuleTest(unittest.TestCase):
         self.state.revision = 15
         self.assertEqual(hooks.turn_end(), [])
         self.state.revision = 16
+        self.assertIn('8 file writes since', hooks.turn_end()[0])
+        probe = browse.report({'results': [{'line': 'expect text Done', 'ok': False, 'error': 'Timeout'}]})
+        hooks.after_tool('browse', {}, probe)
+        self.state.revision = 23
+        hooks.after_tool('browse', {}, 'npm run build failed, so there is nothing to browse')
+        self.assertEqual(hooks.turn_end(), [])
+        self.state.revision = 24
         self.assertIn('8 file writes since', hooks.turn_end()[0])
         self.assertEqual(self.hooks(free=False, revision=20).turn_end(), [])
 
