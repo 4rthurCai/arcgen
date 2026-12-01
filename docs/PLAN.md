@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Replay a test author's unavailable field lookup against the installed
+Playwright fixture. Compare the actual clipboard with the displayed value
+and a deliberately wrong copy before changing the draft check.
 Verify that a superseded read through the scaffold client can be cancelled
 while a newer selection completes using the same client.
 Check native dialog dismissal with a nested popup, unsaved edits and the

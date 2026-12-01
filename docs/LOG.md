@@ -7599,3 +7599,24 @@ the previous client returned the obsolete result. The updated client
 rejected with AbortError and the current GET returned its own value.
 The Node scaffold build, smoke and client integration test passed. An app
 must opt into cancellation. No independent score is attributed to it.
+
+### 2026-12-01 - Catch unavailable browser lookups in authored tests
+
+Two GitHub 45e17a4 self-tests called getByDisplayValue on the Playwright
+Page. Both failed before reading the field or clicking Copy. The source
+fixture is CommonJS, so the old checks inferred an untyped page and the
+Playwright listing accepted both tests. The test-module checker now follows
+the actual JavaScript fixture and reports missing getBy methods called on
+installed Playwright Page or Locator objects. A failed method is returned
+to the author with its scenario and source location. The compiler does
+not invent a replacement locator.
+
+Replaying the saved module identified the two original lines. A separate
+module with an aliased fixture parameter, a domain helper of the same
+name and valid fixture extensions reported just its two invalid calls.
+The authoring integration retained a valid sibling, retried only two
+affected scenarios and listed all three. Interrupted-draft recovery passed.
+In Linux Chromium both original HTTPS and SSH copy operations on frozen
+e64 matched their displayed fields. Swapping the copied values on a
+temporary copy failed both clipboard checks despite visible success
+feedback. This comparison does not establish the 45e application score.

@@ -1183,12 +1183,12 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
                 (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
-            for case, expected in [('all', ids), ('localized', ids), ('last', ['A']), ('valid', ids)]:
+            for case, expected in [('all', ids), ('localized', ids), ('lookup', ids), ('last', ['A']), ('valid', ids)]:
                 requests = []
                 def respond(messages, label, **kw):
                     requests.append(label)
                     if len(requests) == 2:
-                        if case == 'localized':
+                        if case in ('localized', 'lookup'):
                             self.assertIn("scenario IDs: ['B', 'C']", messages[1]['content'])
                             source = head + ''.join(body(s, 'openBoard') for s in ids[1:])
                         else:
@@ -1199,8 +1199,14 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
                         source = head + setup
                         if case == 'valid':
                             source += "type Doc = TypeOnlyFromAuthor; const hasIt = typeof optionalGlobal !== 'undefined';\n"
-                        source += ''.join(body(s, 'openBoard' if case == 'valid' or (case == 'localized' and s == 'A')
-                            else 'missingBoard') for s in ids)
+                        if case == 'lookup':
+                            source += body('A', 'openBoard')
+                            for sid in ids[1:]:
+                                source += body(sid, 'openBoard').replace("page.getByRole('main')",
+                                    "page.getByDisplayValue('Depot')")
+                        else:
+                            source += ''.join(body(s, 'openBoard' if case == 'valid' or (case == 'localized' and s == 'A')
+                                else 'missingBoard') for s in ids)
                         if case in ('localized', 'valid'):
                             source = 'Here are the tests:\n```ts\n' + source + '```\nThese cover the board.'
                     return SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=source))

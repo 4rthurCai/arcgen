@@ -584,14 +584,15 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                         if in_place:
                             raise acceptance_drafts.TestTypeError(output, path, text, error)
                         raise ValueError('Incomplete standalone test module: ' + error[-800:])
-                elif (output / 'node_modules/typescript').is_dir():
+                if (output / 'node_modules/typescript').is_dir():
                     code, error = checks.run(['node', str(Path(__file__).with_name('runtime_names.cjs').resolve()),
                         str(output.resolve()), '--test-module', str(path.resolve())], output, timeout=30)
                     if code:
                         log.info(f'Test helper check unavailable for {group}: ' + log.one_line(error, 220))
                     elif error.strip():
                         raise acceptance_drafts.TestTypeError(output, path, text, error,
-                            problem='Undefined test value. Define the helper in this file or call its declared name')
+                            problem='Undefined test value or browser lookup. Use a declared helper or an installed '
+                            'Playwright locator for the control described by the source')
                 code, error = command(output, [only, '--list'], target, timeout=60)
                 report = _take(target)
             listed = list(specs(json.loads(report))) if report else []
