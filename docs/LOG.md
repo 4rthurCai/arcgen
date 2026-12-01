@@ -7007,3 +7007,27 @@ and exercises the methods a scenario actually checks. All 56 build-context
 and test-writer regressions passed in 127 seconds. The independent audit
 found no test-derived implementation or scorer access in the production
 diff. New model adherence and independent score remain unmeasured.
+
+### 2026-12-01 - Select the source-specified record in acceptance tests
+
+Two generated GitHub self-tests attempted a strict page-wide click on four
+valid per-line actions. Both source scenarios explicitly identify the first
+control or the first changed line. The test-author instructions prohibited
+all positional locators. They now allow an index on the element whose
+position the source specifies and keep the action inside that element strict.
+
+On the frozen application, selecting the first control let the pending-review
+self-test pass. The published-comment self-test advanced to a separate text
+assertion. Browser checks on two review pages confirmed that selecting lines
+one and two saved the matching line and comment. A neutral two-record control
+also rejected an ambiguous page-wide click, selected the requested control
+or record, and rejected duplicate actions inside the selected record.
+
+Two other observations concern different layers. Updating the relevant source
+branch left an earlier inline comment without its required outdated marker.
+Separately, three archived upstream reports showed the same undefined
+JavaScript identifier in the test worker before the scenario's first action.
+The independent results retain that failed case in the denominator of 100.
+All 49 acceptance coverage and writer regressions passed in 133 seconds.
+The independent audit confirmed that positioning a parent leaves its child
+lookup strict. This round made no model calls and produced no new independent score.

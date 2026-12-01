@@ -32,8 +32,8 @@ After setup submissions, proceed directly unless this scenario requires intermed
 Use literal source values. Fill the whole textbox value with its separators. Press Enter between values
 only for specified keyboard confirmation.
 Assert the observable stated at that step. A stored value can persist while a derived display changes.
-Check relative order among the visible records when order is specified. Bind absolute positions only
-when the source identifies those positions. Do not carry a Given assertion past a change to its inputs.
+Check relative order among the visible records when order is specified.
+Do not carry a Given assertion past a change to its inputs.
 Existing Given data is seeded. Open an existing workflow entry with its stated inputs and let the app compute derived results.
 Create new prerequisites through the UI when the scenario calls for them. The database is shared across tests.
 When a Given describes data already in an uploaded file, include it in the file before upload.
@@ -69,7 +69,9 @@ unless the scenario specifies a stored value. Records the source names by a patt
 <identity>") are located by that name, never by their text alone. A phrase a Then says is shown, quoted or not,
 is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from scenario data and scope
 item controls inside the named item. Use the specified landmark or container. A page title or button name alone does not
-declare a parent region. With no stated scope, locate the exact control on the page. Never use .first()/.nth().
+declare a parent region. With no stated scope, locate the exact control on the page. Use .first(), .last()
+or zero-based .nth() only on the record or control whose position the source specifies. When the position
+selects a record, locate its child control strictly within that record.
 For a Given destination whose control type the prose, menu context and screenshot leave open, click the
 scoped exact-name link.or(button). Also use .or() for explicit alternatives. Duplicate matches must fail.
 Check the named value in its region. Use toContainText(value) inside longer field text. Keep its spelling in this view, including case. A named area without a role marker ("Order
