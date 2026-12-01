@@ -44,8 +44,9 @@ Distinguish input examples, seed records and interface text. Accept caller-suppl
 outside the examples. Apply the source's identity and uniqueness rules to real stored records.
 When a new query or selection supersedes a read in the same view, only the current read may update
 results, errors or loading state.
-Handle validation, loading and failure at the action that triggered them. Persist related changes atomically
-and refresh affected views. When an event updates and saves state, pass its owner and new value to the save.
+Handle validation, loading and failure at the action that triggered them. Validate the whole edit before
+changing data or undo/redo stacks. Commit accepted edits and dependent state atomically, then refresh
+affected views. Pass the event's owner and new value to its save.
 Exercise different inputs and verify the specified results after navigation, reload and rejection.
 Implement any required shared application state and its endpoints from the supplied requirements.
 Keep the code complete and use the installed dependencies."""

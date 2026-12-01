@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Exercise both history directions after accepted and rejected bulk changes
+on a frozen editor. Check the subsequent action and persisted state.
 Verify that repair request setup and its provider compatibility fallback
 use the remaining phase time after reserving final verification.
 Check repeated controls on frozen pages against source actions that explicitly

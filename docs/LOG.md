@@ -7050,3 +7050,28 @@ request-setup fix addresses a distinct issue. The live older Sheet build
 had ample time when step 49 broke after 785 seconds. Its next request
 finished in 131 seconds and the application subsequently reached browser
 checks. There is no new independent score or paid run from this change.
+
+### 2026-12-01 - Verify what can be undone after a rejected edit
+
+The frozen Sheet 0a300e17 passed 60/100 independently. Of those 100,
+51 passed both suites, 37 passed only the self-test, two passed only
+the independent suite, and two failed both. Eight had no self-test,
+of which seven passed independently. In the independent report 22
+failures stopped clicking a native option and ten encountered matching
+options in multiple fields. The results do not establish whether later
+steps in those 32 scenarios work.
+
+Independent Chromium journeys chose the validation type on its owning
+field and used four new workbooks. An invalid last value in a four-value
+paste correctly kept all four originals. The rejection still consumed
+an undo slot and discarded a prior redo branch. Both defects survived
+long enough to change the next operation and the data seen after reload.
+On a disposable copy, capturing the undo snapshot after all targets were
+validated and before writing cells changed these controls from 2/4 to 4/4.
+The legal paste/undo and redo-invalidation controls passed on both versions.
+This comparison covered validation rejection and did not inject disk errors.
+
+The common build guidance now calls for whole-edit validation before
+mutating either data or undo/redo stacks. All 15 build-context and split
+generation regressions passed. The paid generations already underway or
+queued use earlier revisions.
