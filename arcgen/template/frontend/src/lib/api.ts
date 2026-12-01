@@ -6,7 +6,12 @@ import { useSyncExternalStore } from "react";
 // shapes work too instead of failing the build (Lite stackoverflow: 12 of 32 calls were fetch-style).
 export interface ApiResult<T = any> { ok: boolean; status: number; data: T & { error?: string }; error?: string }
 export type ApiResponse<T = any> = ApiResult<T> & (T extends readonly unknown[] ? unknown : T extends object ? T : unknown);
-export interface ApiOptions { method?: string; body?: unknown; headers?: Record<string, string> }
+export interface ApiOptions {
+  method?: string;
+  body?: unknown;
+  headers?: Record<string, string>;
+  signal?: AbortSignal | null;
+}
 
 // A shared header count must follow another module's change without polling timers (a 600 ms poll in
 // Lite prestashop 8d4f37c7410a) or custom events: every successful change request bumps a version.
@@ -38,6 +43,7 @@ export async function api<T = any>(first: string, second?: string | ApiOptions, 
     headers.set("Content-Type", "application/json");
   const response = await fetch(path, {
     method,
+    signal: options.signal,
     credentials: "same-origin",
     headers,
     body: isNativeBody ? body as BodyInit : typeof body === "string" ? body : JSON.stringify(body),

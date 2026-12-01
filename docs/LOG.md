@@ -7585,3 +7585,17 @@ starter and all seven browser cases, including native popover and modal
 nesting. Node scaffold checks passed after a regression exposed a missing
 duplicate-alert diagnostic through the imported wrapper. No paid result or
 package was produced for this change.
+
+### 2026-12-01 - Forward cancellation from a superseded read
+
+The scaffold JSON client now accepts an optional AbortSignal in its
+fetch-style options. The caller can cancel an obsolete request without
+affecting a newer selection. The existing instruction about selection
+changes now includes the supported signature and handling a cancellation.
+
+A loopback HTTP test held an older response open while a second GET
+completed. After aborting the old request and releasing its response,
+the previous client returned the obsolete result. The updated client
+rejected with AbortError and the current GET returned its own value.
+The Node scaffold build, smoke and client integration test passed. An app
+must opt into cancellation. No independent score is attributed to it.

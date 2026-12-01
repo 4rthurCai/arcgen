@@ -50,6 +50,7 @@ Refresh a saved result using its specified scope, including any required referen
 For copies, carry the specified contents into the destination, translating or retaining references as required.
 Where the copy must evolve independently, destination edits must preserve the source.
 Keep results, errors and loading state tied to the current query, selection or submitted preview.
+To cancel a superseded read, use api(path, {signal}) and ignore its aborted completion.
 Preserve newer input choices. If a preview governs an action, enable it only for the current valid result.
 Show an empty collection only after a successful read for that scope.
 While refreshing, use still-authorized records for the current user and scope when available.

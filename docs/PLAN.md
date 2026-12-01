@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Verify that a superseded read through the scaffold client can be cancelled
+while a newer selection completes using the same client.
 Check native dialog dismissal with a nested popup, unsaved edits and the
 opening control. Offer a reusable modal only if regular dismissal, nested
 dialogs and explicit close buttons work in the production scaffold.

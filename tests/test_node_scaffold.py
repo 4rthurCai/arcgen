@@ -77,7 +77,10 @@ const server = http.createServer((req, res) => {
             self.assertEqual(warnings(), [])
             subprocess.run(['node', '--input-type=module', '-e', """
 import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {createServer} from 'node:http';
 import {api} from './frontend/src/lib/api.ts';
+const nativeFetch = globalThis.fetch;
 const requests = [];
 globalThis.fetch = async (path, options) => {
   requests.push(new Request(new URL(path, 'http://localhost'), options));
@@ -95,6 +98,27 @@ assert.equal(await requests[1].text(), 'a,b');
 await api('POST', '/record', {id: 42});
 assert.equal(requests[2].headers.get('Content-Type'), 'application/json');
 assert.deepEqual(await requests[2].json(), {id:42});
+globalThis.fetch = nativeFetch;
+const server = createServer();
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+try {
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const controller = new AbortController();
+  const received = once(server, 'request');
+  const obsolete = api(base + '/old', {signal:controller.signal});
+  const [request, pending] = await received;
+  assert.equal(request.url, '/old');
+  server.once('request', (req, res) => res.end(JSON.stringify(req.url)));
+  assert.equal((await api('GET', base + '/current')).data, '/current');
+  const rejected = assert.rejects(obsolete, {name:'AbortError'});
+  controller.abort();
+  pending.end('"obsolete"');
+  await rejected;
+} finally {
+  server.closeAllConnections();
+  server.close();
+}
 """], cwd=app, check=True, timeout=30)
             fixture = app / 'frontend/src/pages/RoleProbePage.tsx'
             fixture.write_text('''
