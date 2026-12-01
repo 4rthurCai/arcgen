@@ -57,6 +57,14 @@ When the source specifies a visible menu caption with no role, compare an
 exact-text click with the role union on both archived apps. Check one local
 test-author generation for an unrelated menu, including an icon-only command
 with an explicit role, duplicate captions, and a command with no effect.
+Use those frozen failure reports to check if the first repair digest shows
+the control that the browser actually found under the authored locator's
+literal name. Keep the existing digest size bound and verify other apps'
+small pages keep their original evidence.
+Compare what actually reaches the model after the tool's output limit. For
+oversized reports, verify that the leading failure groups and named actions
+are visible, both the full grouping and per-scenario evidence remain readable,
+and the new preview fits within the previous spill preview's size.
 Use the run IDs directly in the signed-in browser to read the status summary
 even if the run details page shows "Not found". During the wait, replay
 finished apps with scripts/replay_acceptance.py for fixture or self-test

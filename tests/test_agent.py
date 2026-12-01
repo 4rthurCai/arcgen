@@ -243,6 +243,55 @@ class ToolsTest(unittest.TestCase):
         saved = json.loads((self.out / self.state.latest_evidence).read_text())
         self.assertEqual(saved['tests'], tests)
 
+    def test_long_failure_page_keeps_distinct_literal_targets_under_their_observed_roles(self):
+        page = ('- heading "Inventory"\n' + '  - listitem "Warehouse product"\n' * 150
+                + '- menu "Actions":\n  - button "Schedule"\n  - menuitem "Dispatch"\n')
+        targets = ["getByRole('menuitem', { name: 'Schedule', exact: true })",
+                   "getByRole('button', { name: 'Dispatch', exact: true }).first()"]
+        tests = {str(i): {'passed':False, 'aria':page, 'error':str(i),
+                          'failed_operation':{'operation':'Click', 'target':target}}
+                 for i, target in enumerate(targets)}
+        digest = self.state.digest({'passed':0, 'total':2, 'tests':tests, 'errors':{}})
+        self.assertIn('scope):\n- button "Schedule"', digest)
+        self.assertIn('scope):\n- menuitem "Dispatch"', digest)
+        self.assertEqual(digest.count('same as group ['), 1)
+        for target in ("getByRole('button', { name: /Dispatch/ })",
+                       "getByRole('button', { name: 'Dispatch' }).getByLabel('Quantity')"):
+            tests['0']['failed_operation']['target'] = target
+            self.assertNotIn('Same name later', self.state.digest({'tests':{'0':tests['0']}}))
+
+    def test_oversized_failures_deliver_ranked_examples_and_both_complete_reports(self):
+        tests, errors = {}, {}
+        for i in range(45):
+            target = f"getByRole('button', {{ name: 'Ship {i}', exact: true }})"
+            errors[str(i)] = 'Could not complete checkout ' + 'variant ' * 70
+            for j in range(1 if i else 3):
+                tests[f'ORDER-{i}-{j} dispatch'] = {'passed':False, 'error':str(i),
+                    'failed_operation':{'operation':'Click', 'target':target},
+                    'aria':f'- main:\n  - menuitem "Ship {i}"\n' + '  - listitem "Package"\n' * 100}
+        summary = self.state.digest({'passed':0, 'total':len(tests), 'tests':tests, 'errors':errors})
+        self.assertLess(len(summary), 3700)
+        self.assertIn('3 test(s), e.g. ORDER-0-0', summary)
+        self.assertIn('- menuitem "Ship 0"', summary)
+        self.assertIn('additional error groups', summary)
+        details = summary.split('Full grouped report: ')[1].partition(' ')[0]
+        self.assertIn('ORDER-44-0 dispatch', (self.out / details).read_text())
+        self.assertIn('ORDER-44-0 dispatch', self.state.read_file(self.state.latest_evidence, scenario='ORDER-44-0'))
+
+    def test_revert_keeps_group_index_when_changed_titles_push_report_over_inline_limit(self):
+        names = [f'TASK-{i} '+ 'Dispatch with confirmation ' * 24 for i in range(20)]
+        failed = {'passed':0, 'total':len(names), 'tests':{
+            name:{'passed':False, 'error':str(i)} for i, name in enumerate(names)}}
+        best = {'passed':len(names), 'total':len(names), 'tests':{
+            name:{'passed':True} for name in names}}
+        state = Tools(self.out, self.spec, self.tree, best, lambda:1000)
+        self.assertNotIn('Full grouped report:', state.digest(failed))
+        message = agent._inline(state, state._revert(failed))
+        self.assertIn('below the best 20', message)
+        self.assertIn('Full grouped report:', message)
+        self.assertIn('[19] 1 test(s), e.g. TASK-19', message)
+        self.assertIn(names[-1], state.read_file(state.latest_evidence, scenario='TASK-19'))
+
     def test_shared_page_exception_precedes_distinct_downstream_failures(self):
         crash = {'route':'/profile', 'message':'TypeError: item is undefined'}
         failed = {'passed':False, 'url':'http://local/profile', 'pageErrors':[crash, crash]}

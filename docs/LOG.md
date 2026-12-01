@@ -5968,3 +5968,34 @@ explicitly role-named icon both passed on native and wrapped controls (2/2
 each). Adding a second same-caption command failed at strict click; disabling
 the command's effect failed at the confirmation (1/2 on each mutation).
 The platform runs in progress still use 105bd58.
+
+### 2026-11-30 - Deliver failure groups to the repair session
+
+Replayed the initial repair tool results from seven generated applications
+through the real message formatter. Generic head-and-tail truncation left
+two distinct failure groups visible for each of GitHub and Sheet. The new
+index shows the failed operation, example scenario and observed error from
+the largest groups. When a literal role locator failed, it can also show up
+to three actual controls with that name from the captured page. The model
+still needs to check the owner and state. Both the full grouping and the
+original per-scenario browser evidence are available on demand.
+
+| Frozen first repair report | Visible groups before / after | Characters before / after |
+|---|---:|---:|
+| GitHub | 2 / 11 | 3,687 / 3,349 |
+| Sheet | 2 / 13 | 3,687 / 3,448 |
+| Railway | 3 / 15 | 3,687 / 2,611 |
+| Ctrip | 3 / 11 | 3,687 / 3,424 |
+| Stack Overflow | 3 / 14 | 3,687 / 3,232 |
+| BookStack | 7 / 7 | 11,565 / 11,565 |
+| Keep | 3 / 3 | 7,289 / 7,289 |
+
+Across the four editor crossovers all 64 failed cases remained readable by
+ID. A frozen report was 18,613 characters before adding the rollback notice.
+With a simulated 100/100 previous checkpoint that notice pushed the message
+over 20,000. Reserving the notice's length delivered the rollback reason and
+the ranked groups together in 3,753 characters. None of eight recorded live
+rollbacks had crossed this threshold. Full offline suite passed 375 tests in
+480s. The final focused suite, including the new rollback regression, passed
+66 tests. These are offline evidence-delivery measurements. The two live
+platform runs still use 105bd58.

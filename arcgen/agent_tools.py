@@ -7,7 +7,7 @@ import time
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
-from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, log, scaffold, seeds, shell, wording
+from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, wording
 from arcgen import spec as specs
 from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 
@@ -46,6 +46,30 @@ SPILL_DIR = '.arcgen/agent/spill'
 SPILL_LINE = 1000
 
 
+def _named_controls(snapshot, target, preview_chars):
+    """Expose observed names not already in the page excerpt, without inferring their scope."""
+    if len(snapshot) <= preview_chars:
+        return ''
+    calls = list(locators.CALL.finditer(target))
+    if not calls:
+        return ''
+    call = calls[-1]
+    if not call[3] or not re.fullmatch(r'(?:\.(?:first|last)\(\))*', target[call.end():]):
+        return ''
+    name = json.dumps(call[4], ensure_ascii=False)
+    pattern = re.compile(r'^ *- [a-z]+ ' + re.escape(name) + r'(?= |:|$)[^\n]*', re.M)
+    shown, later = set(), []
+    for match in pattern.finditer(snapshot):
+        line = match[0].strip()
+        if match.start() >= preview_chars and line not in shown:
+            later.append(line if len(line) <= 130 else line[:127] + '...')
+        shown.add(line)
+        if len(later) == 3:
+            break
+    location = 'later on the page' if preview_chars else 'on the page'
+    return f'\nSame name {location} (check its scope):\n' + '\n'.join(later) if later else ''
+
+
 def _error_preview(error):
     """Keep Playwright's expected and observed values together in the first repair message."""
     limit = 500
@@ -70,6 +94,29 @@ def _error_preview(error):
     actual = excerpt(summary[received.start():], 220)
     context = excerpt(summary[:expected.start()].rstrip(), limit - len(wanted) - len(actual) - 2)
     return '\n'.join((context, wanted, actual)).lstrip('\n')
+
+
+def _failure_index(overview, ranked, result, full_path):
+    """Fit representative failures in the space formerly used by a head/tail spill preview."""
+    lines = [overview[:1200], f'Full grouped report: {full_path} (read_file).']
+    for key, members in ranked:
+        title, sample = members[0]
+        action = sample.get('failed_operation') or {}
+        message = ANSI.sub('', result.get('errors', {}).get(key, ''))
+        values = [log.one_line(line, 90) for line in _error_preview(message).splitlines()
+                  if line.startswith(('Expected', 'Received'))]
+        cause = ' / '.join(values) or log.one_line(message, 130)
+        detail = log.one_line(acceptance.operation(sample) or action.get('group', ''), 165)
+        observed = _named_controls(sample.get('aria') or '', action.get('target') or '', 0)
+        group = (f'[{key}] {len(members)} test(s), e.g. {title.partition(" ")[0][:120]}: {detail}\n{cause}'
+                 + (f'\n{log.one_line(observed, 175)}' if observed else ''))
+        if sum(len(line) + 1 for line in lines) + len(group) > 3450:
+            break
+        lines.append(group)
+    shown = len(lines) - 2
+    if shown < len(ranked):
+        lines.append(f'{len(ranked) - shown} additional error groups in the full report.')
+    return '\n'.join(lines)
 
 
 def _spill_preview(page, start):
@@ -626,19 +673,21 @@ class Tools:
         self.latest, self.reverts = self.best_result, self.reverts + 1
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':None,
             'reverted':True, **({'lost_source': sorted(lost)} if lost else {})})
-        evidence = self.digest(result)
         reason = (f"Lost {len(lost)} previously verified source checks: "
             + "; ".join(f"{title}: {check}" for title, check in sorted(lost)[:8])
             if lost else f"This full run passed {result.get('passed', 0)}, below the best {self.best_score}")
         if entry_regressed:
             reason = 'The pass count tied but previously working home-page entry checks regressed'
-        return (reason + ". Your edits since "
+        prefix = (reason + ". Your edits since "
             f"that version broke {len(broke)} tests that passed there: {', '.join(broke[:20])}. Every source file "
             "was restored to the best version, which also undid these gains: "
             f"{', '.join(gained[:20]) or 'none'}. Redo only what fixed those, with narrow edits, and do not touch "
-            f"code the broken tests depend on. Evidence of the reverted run:\n{evidence}")
+            "code the broken tests depend on. Evidence of the reverted run:\n")
+        if len(prefix) > DIGEST_CHARS - 4000:
+            prefix = self.spill(prefix) + '\n'
+        return prefix + self.digest(result, inline_limit=DIGEST_CHARS - len(prefix))
 
-    def digest(self, result):
+    def digest(self, result, *, inline_limit=DIGEST_CHARS):
         """Distinct errors and each failing test's step first; the full evidence (steps, aria snapshots,
         console/API errors, about 5K characters per test) goes to a spill file the loop can page through."""
         self.latest_evidence = self.write_spill(json.dumps(result, ensure_ascii=False, indent=2))
@@ -685,10 +734,12 @@ class Tools:
         groups = {}
         for name, test in failing:
             groups.setdefault(test.get('error'), []).append((name, test))
-        snapshots = {}
+        snapshots, shown_notes = {}, set()
         if groups:
             lines.append('Failures grouped by error, largest first. Use read_file with scenario ID for one case:')
-        for rank, (key, members) in enumerate(sorted(groups.items(), key=lambda item: -len(item[1]))):
+        overview = '\n'.join(lines)
+        ranked = sorted(groups.items(), key=lambda item: -len(item[1]))
+        for rank, (key, members) in enumerate(ranked):
             error = ANSI.sub('', result.get('errors', {}).get(key, ''))
             # The fixture names the colliding controls. Keep its stack and full page in the per-case report.
             collision = error.startswith('Error: Strict-mode hazard. Names: ')
@@ -717,13 +768,20 @@ class Tools:
                 lines.append('HTTP 409 during this group: ' + ', '.join(sorted(conflicts)[:5])
                     + '. If this blocked a shared prerequisite, replay it and compare owner and record identity with the source.')
             if not collision and rank < SNAPSHOT_GROUPS and members[0][1].get('aria'):
-                snapshot = members[0][1]['aria']
+                sample = members[0][1]
+                snapshot = sample['aria']
+                note = _named_controls(snapshot, (sample.get('failed_operation') or {}).get('target') or '', SNAPSHOT_CHARS)
                 if snapshot in snapshots:
-                    lines.append(f"Page at failure: same as group [{snapshots[snapshot]}].")
+                    lines.append(f"Page at failure: same as group [{snapshots[snapshot]}]."
+                                 + (note if (snapshot, note) not in shown_notes else ''))
                 else:
                     snapshots[snapshot] = key
-                    lines.append('Page at failure:\n' + snapshot[:SNAPSHOT_CHARS])
-        return '\n'.join(lines)
+                    lines.append('Page at failure:\n' + snapshot[:SNAPSHOT_CHARS - len(note)] + note)
+                shown_notes.add((snapshot, note))
+        digest = '\n'.join(lines)
+        if len(digest) > inline_limit and ranked:
+            return _failure_index(overview, ranked, result, self.write_spill(digest))
+        return digest
 
     def dispute_test(self, name, reason):
         if name not in self.initial.get('tests', {}) or name in self.disputed:
