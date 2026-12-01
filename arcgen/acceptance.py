@@ -45,8 +45,8 @@ For complete membership only, import expectNamedRecordSet(collection,
 recordRole, expectedNames) for accessible names, or expectRecordSet(collection, scope => <records in scope>,
 record => <visible identity field>, expectedValues) for field text. Both check multiplicity. Pass {ordered:true}
 for a specified sequence. Wait for the stated ready or empty state when results load asynchronously.
-When a protected or unselected record must remain after deletion, locate its independently identifiable
-name inside the collection by exact text. The same name in an account header cannot establish survival.
+When an operation must leave an item or field unchanged, assert its original value in the stated scope
+alongside the changed result. After deletion, verify a surviving record by exact text inside its collection.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Preserve an explicit role. For a menu
 command with a visible caption and unspecified role, click its exact text in the opened surface.

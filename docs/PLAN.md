@@ -24,6 +24,10 @@ Verify the proposed cause by changing the event-to-save handoff on a copy.
 Compare the generated permission predicates with the exclusive role lists
 for individual operations in the source. Check whether the lists can be
 represented by a single rank, including a nested-list control.
+For archived navigation failures, compare the page at the first lookup with
+the route through the source-defined parent list. Check the downstream state.
+For operations that exclude part of a collection, exercise both modes and
+inspect the excluded values after the change and after reopening.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

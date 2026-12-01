@@ -6324,3 +6324,37 @@ advice in the controls. Both compiler modes received the museum note.
 The collaboration work order gained 265 characters. Sheet and all six
 lite work orders gained zero. All 26 focused tests passed without model
 calls. The previously queued independent evaluation keeps its pinned revision.
+
+### 2026-12-01 - Check the page at failure and the values excluded from an operation
+
+In the 46/100 frozen GitHub control, 40 upstream cases failed to find a
+named navigation target. Playwright frame snapshots put 39 of the lookups
+at Home before the helper retried from Home. The other was on an organization
+page. None had clicked through a repository before that lookup. On both the
+36-pass and 46-pass applications, a fresh visitor used public search to open
+the repository and its issue or pull-request list. Five read-only source
+journeys per app exercised a filtered issue list, an issue description and
+status, an open PR, its commits and changed files, and a file diff. All ten
+reached the specified content and survived reload. This establishes a route
+to those records, without attributing the other failures or changing either
+independent score. No homepage shortcuts were added.
+
+In the later frozen Sheet app, sorting with the header option erased both
+header cells and persisted the blanks. The data rows sorted correctly and
+a cell outside the range survived. Its authored case checking those rows
+and the outside cell passed at all five checkpoints. On a temporary copy,
+clearing just the rows being reordered preserved the header. Six browser
+journeys compared two original apps and the corrected copy, with the header
+enabled and disabled. All six sorted the data correctly. The only loss on
+reload was the later app's excluded header when enabled. In a separate
+four-way replay the original authored case passed on both versions, and
+adding scoped assertions for the original header values failed on the
+defective app and passed on the corrected one.
+
+The shared test-author guidance now asks for an excluded value as well as
+the changed result whenever the source requires preservation. It retains
+the scoped surviving-record check for deletion. The browser comparisons
+used zero model calls. Whether fresh authors apply this instruction and its
+effect on independent scores remain unmeasured. The full offline regression
+run started before this wording edit passed 382 tests in 372.4 seconds.
+Both focused author and retained-record regressions also passed after the edit.
