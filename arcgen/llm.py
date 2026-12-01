@@ -142,6 +142,8 @@ def _collect(stream, timing: dict | None = None) -> ChatCompletion:
         for chunk in stream:
             usage = getattr(chunk, 'usage', None) or usage
             for choice in getattr(chunk, 'choices', None) or []:
+                if finish is not None:
+                    break  # Only usage may change after our single requested choice is complete.
                 delta = choice.delta
                 if delta is not None:
                     received = len(delta.content or '') + len(getattr(delta, 'reasoning_content', None) or '') + sum(
@@ -167,6 +169,8 @@ def _collect(stream, timing: dict | None = None) -> ChatCompletion:
         # A single-choice request is complete at its finish frame. Only optional usage / EOF follows.
         timing['trailer_interrupted'] = True
     finally:
+        timing['stream_chars'] = {'content': sum(map(len, content)), 'reasoning': sum(map(len, reasoning)),
+            'tool_arguments': sum(len(slot['arguments']) for slot in calls.values())}
         with suppress(Exception):  # cleanup cannot invalidate a finish frame or replace a read error
             getattr(stream, 'close', lambda: None)()
     if finish is None:
@@ -379,9 +383,16 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         attempt += 1
         RATE.wait()  # outside the timing, so waiting for the rate limit is not a slow failure
         started, timing = time.monotonic(), {}
+        received_usage = None
         try:
             raw = client().chat.completions.create(**options)
             response = raw if hasattr(raw, 'choices') else _collect(raw, timing)
+            if response.choices:
+                choice = response.choices[0]
+                message = getattr(choice, 'message', None)
+                if getattr(choice, 'finish_reason', None) is None and getattr(message, 'tool_calls', None):
+                    received_usage = response.usage
+                    raise StreamInterrupted('tool call response has no finish reason', getattr(message, 'content', '') or '')
             if not _empty(response):
                 break
             seconds = time.monotonic() - started
@@ -400,7 +411,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
                 partial = error.partial  # an empty retry must not erase already delivered source
             status = getattr(error, 'status_code', None)
             kind = f'http_{status}' if status is not None else type(error).__name__
-            USAGE.add(None, seconds, failure=kind, label=label)
+            USAGE.add(received_usage, seconds, failure=kind, label=label)
             reason = f'provider error {status if status is not None else type(error).__name__}'
             limit = MAX_RETRIES + (3 if status == 429 else 0)
             if retries < limit and _transient(error, seconds):
@@ -487,7 +498,8 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
 
 def _timing(started: float, timing: dict) -> dict:
     first = timing.get('first')
-    return {'first_token_seconds': round(first - started, 2) if first else None, 'received_chars': timing.get('chars')}
+    return {'first_token_seconds': round(first - started, 2) if first else None, 'received_chars': timing.get('chars'),
+        **({'stream_chars': timing['stream_chars']} if 'stream_chars' in timing else {})}
 
 
 def _received(started: float, timing: dict) -> str:

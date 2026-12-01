@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Check the model transport at the first finish frame, after a malformed
+trailer, and on a non-streamed tool reply without a finish reason. Measure
+lost text, reasoning and argument character counts without recording partial tools.
 Check the local Linux grader against a missing browser and an actual
 failed assertion before relying on its completed-case count.
 On two frozen search views, reverse two read responses while keeping the

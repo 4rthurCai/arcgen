@@ -362,6 +362,36 @@ class StreamTest(unittest.TestCase):
         self.assertIn('model build:9 failed after', info.call_args.args[0])
         self.assertIn('(no token received)', info.call_args.args[0])
 
+    def test_finish_freezes_the_action_but_retains_later_usage(self):
+        usage = SimpleNamespace(prompt_tokens=10, completion_tokens=5)
+        chunks = [chunk(content='ok', reasoning='plan', calls=[self.call(0, 'one', 'check', '{}')], finish='tool_calls'),
+                  chunk(content='extra', calls=[self.call(1, 'two', 'finish', '{}')], finish='length'),
+                  chunk(usage=usage)]
+        timing = {}
+        result = llm._collect(iter(chunks), timing)
+        choice, = result.choices
+        self.assertEqual((choice.message.content, choice.finish_reason), ('ok', 'tool_calls'))
+        self.assertEqual([call.function.name for call in choice.message.tool_calls], ['check'])
+        self.assertIs(result.usage, usage)
+        self.assertEqual(timing['stream_chars'], {'content': 2, 'reasoning': 4, 'tool_arguments': 2})
+
+    def test_interrupted_choice_keeps_only_text_and_character_counts(self):
+        timing = {}
+        with self.assertRaises(llm.StreamInterrupted) as caught:
+            llm._collect(iter([chunk(content='ok', reasoning='think', calls=[self.call(0, 'one', 'check', '{}')])]), timing)
+        self.assertEqual(caught.exception.partial, 'ok')
+        self.assertEqual(llm._timing(0, timing)['stream_chars'], {'content': 2, 'reasoning': 5, 'tool_arguments': 2})
+
+    def test_reject_unfinished_non_streaming_tool_calls_and_count_reported_usage(self):
+        raw = response('previous text', finish=None)
+        raw.choices[0].message.tool_calls = [self.call(0, 'one', 'finish', '{}')]
+        with patch.object(llm, 'client', return_value=self.client([raw])), patch.object(llm, 'USAGE', llm.Usage()), \
+                patch.object(llm, 'QUICK_FAILURE_SECONDS', 0):
+            with self.assertRaises(llm.CapacityError) as caught:
+                llm._complete([], 'agent:9', tools=[{'type': 'function'}])
+            self.assertEqual(llm.usage_summary()['tokens_by_phase']['repair']['output'], 5)
+        self.assertEqual(caught.exception.partial, 'previous text')
+
     def test_interrupted_stream_retries_fast_and_shrinks_when_slow(self):
         def broken():
             yield chunk(content='partial')

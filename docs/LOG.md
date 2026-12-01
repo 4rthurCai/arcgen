@@ -6934,3 +6934,24 @@ the 1/2 result, logged the transport error and let the container terminate.
 Two saved 100-case reports retained all their passed, failed and timed-out
 verdicts. A preflight checks initial readiness only. These changes affect
 the local evaluator, which is excluded from the submission package.
+
+### 2026-12-01 - Keep model tool calls within their completed reply
+
+The in-progress older Sheet build lost two successive responses after
+492s and 236s. Their 29,969 and 17,775 received characters combined
+reasoning, message text and tool arguments. The existing logs cannot
+identify what file, if any, had been returned. Across nine interruptions
+in the earlier GitHub build, every immediately following turn completed
+at least one tool call. A hard cap on recovery output would have cut off
+some successful writes. The existing retry budgets are retained.
+
+Stream observations now break down those character counts without saving
+the argument fragments in the trace. After a finish frame, optional usage
+still arrives, but another choice delta cannot append an action or change
+the finish reason. A non-streaming fallback with tool calls but no finish
+reason now follows interrupted recovery and accounts for reported usage.
+No such malformed fallback was seen in the two paid traces.
+
+Offline transport controls exercised a tool call arriving after finish,
+a malformed non-streaming tool call with usage and an unfinished stream
+containing all three types of output. All 47 model and turn tests passed.
