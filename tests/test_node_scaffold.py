@@ -123,7 +123,18 @@ try {
             fixture = app / 'frontend/src/pages/RoleProbePage.tsx'
             fixture.write_text('''
 import { Link as NavLink } from "../lib/router";
+import { useSearchParams as readQuery } from "../lib/router";
+import { useEffect as effect, useState as state } from "react";
 import { ModalDialog as Overlay } from "../lib/dialog";
+function Panels() {
+  const params = readQuery();
+  const selected = params.get("panel");
+  const [panel, setPanel] = state(selected);
+  const [draft, setDraft] = state(selected);
+  effect(() => { if (selected) setPanel(selected); }, [selected]);
+  effect(() => setDraft(selected), [selected]);
+  return <>{panel === "incoming" && <form><input value={draft} /></form>}</>;
+}
 function Custom({Overlay}) { return <Overlay aria-label="Shadowed surface" />; }
 const example = "Comment-only name";
 function LabeledField({label, options}) { return <label>{label}<select>
@@ -182,6 +193,9 @@ export default function Probe({marked}) { return <>
             self.assertFalse(roles('Text-only notice'))
             self.assertIn('status', roles('Named notice'))
             review = subprocess.check_output(['node', str(scanner), str(app), '--review'], text=True)
+            query_notes = [line for line in json.loads(review)['feedback'] if 'copies a URL query' in line]
+            self.assertEqual(len(query_notes), 1)
+            self.assertIn('into panel after rendering', query_notes[0])
             def menu_findings(report):
                 return [line for line in json.loads(report)['feedback']
                         if 'RoleProbePage.tsx' in line and 'ARIA menu' in line]

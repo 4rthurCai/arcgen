@@ -41,6 +41,7 @@ In an ARIA menu, expose its commands as menu items. Preserve explicit source rol
 For a modal, mount ModalDialog from src/lib/dialog.tsx while open, name it with aria-label or aria-labelledby,
 and clear its open state in onClose. Prevent onCancel for a required close confirmation. Keep modeless surfaces modeless.
 When a transient menu opens a destination, dismiss that menu after navigation succeeds.
+Render URL-selected views from the current URL. Keep editable drafts in local state.
 Keep permanent navigation and per-record actions in their specified scopes. Give inputs associated labels.
 Distinguish input examples, seed records and interface text. Accept caller-supplied values. For numeric
 operations distinguish missing, invalid, zero and threshold-equal inputs using that operation's rules.

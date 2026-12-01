@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const feedbackCopies = require('./jsx_feedback.cjs');
 const bareRecordLine = require('./jsx_record_collection.cjs');
+const queryView = require('./jsx_query_view.cjs');
 const root = path.resolve(process.argv[2]);
 const ts = require(path.join(root, 'node_modules/typescript'));
 const copyPath = path.join(root, 'frontend/src/lib/source-copy.ts');
@@ -263,6 +264,12 @@ function inspect(filename) {
       import_path:imports.get(tagName(node)) || null});
   }
   // Review messages are separate from role/name evidence consumed by the binding checks.
+  if (review && source.includes('useSearchParams') && source.includes('useEffect')) {
+    const view = queryView(ts, sf, checker());
+    if (view) feedbackReview.push(path.relative(root, filename) + ':' + view.line +
+      ' copies a URL query into ' + view.field + ' after rendering. If the URL selects the visible view, ' +
+      'render it from the current query so the old view cannot take input after navigation. Keep local drafts separate.');
+  }
   if (menuButtonLine) feedbackReview.push(path.relative(root, filename) + ':' + menuButtonLine +
     ' can render a plain button directly inside an ARIA menu. Check the rendered command role. Use a menu item ' +
     'for a menu command, preserving any explicit role in the source.');

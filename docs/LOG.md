@@ -7700,3 +7700,27 @@ build and a failed build followed by an unconditional echo no longer reset
 it. The existing full build at phase completion remains authoritative.
 All 22 shell and hook tests passed. The two currently scheduled local
 benchmarks use earlier pinned compilers.
+
+### 2026-12-01 - Keep the visible view synchronized with query navigation
+
+Both independent recovery regressions on GitHub 45e filled the old sign-in
+identifier after navigating to the recovery form. The recovery request then
+submitted an empty email. The app mirrored its query-selected form in state
+from an effect. In fresh Linux Chromium trials the old control took the next
+input 6/6 times. The earlier e64 and a temporary 45e change deriving the
+active form directly from the query both filled the intended field 6/6.
+When the right field received the input, rejected codes preserved the old
+password and accepted codes allowed sign-in with the new password.
+
+A neutral inventory editor had independently editable receiving and shipping
+drafts with one common field label. With the effect mirror, all ten trials
+wrote into the old editor. Deriving the displayed editor during render
+kept both drafts correct through back and forward navigation in all ten.
+
+The shared build guidance distinguishes URL-selected views from drafts.
+The existing source scanner also reports a narrowly bound pattern: an
+effect assigns its query-derived dependency to React state that selects a
+JSX subtree. It reports the line without changing app code. It identified
+the frozen 45e effect and stayed silent on both direct-render controls.
+The production scaffold and seven build-context tests passed, including
+the scanner check for renamed imports and a separately editable field.
