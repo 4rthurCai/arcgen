@@ -62,6 +62,9 @@ on the same app with a deliberately broken import path.
 Check the paired gateway errors that ended both phases of the local GitHub
 generation. Distinguish an upstream TCP reset from an invalid model request
 and verify the bounded recovery path offline.
+Replay the local GitHub organization's menu navigation with a second,
+newly created record. Compare upstream and normal repository navigation
+from Home and check permissions and record identity across two repositories.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

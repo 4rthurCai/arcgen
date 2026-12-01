@@ -42,6 +42,7 @@ identify its starting state, user actions and observable result. Implement those
 Keep the source spelling, punctuation and visible formatting. Use the requested role, accessible name, owner and
 state on the actual interactive element. Choose native HTML semantics where the source leaves the markup open.
 In an ARIA menu, expose its commands as menu items. Preserve explicit source roles on their owning controls.
+When a transient menu opens a destination, dismiss that menu after navigation succeeds.
 Keep permanent navigation and per-record actions in their specified scopes. Give inputs associated labels.
 Distinguish input examples, seed records and interface text. Accept caller-supplied values, including values
 outside the examples. Apply the source's identity and uniqueness rules to real stored records.

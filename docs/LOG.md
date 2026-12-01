@@ -6607,3 +6607,24 @@ the transport failure do not activate the new branch. Local SDK response
 construction and mocked model calls exercised the new path. All 44 model
 client and agent-turn tests passed. The queued Sheet generation started
 from its previously prepared revision after the GitHub app froze.
+
+### 2026-12-01 - Dismiss the transient menu that opened a destination
+
+On the frozen local GitHub app, choosing a destination in the account menu
+left the menu expanded over the organization list. Both a seeded organization
+and a newly created organization then appeared twice. Clicking the upper
+name hit an inert list item and left the user in the list. In a disposable
+app copy that dismissed the menu on navigation, the same physical clicks
+opened the right records. The two journeys also reached their destination
+tabs after reload. The unchanged upstream subset passed 1/8 on the original
+app and 2/8 on the copy on fresh databases. Shared setup did not imply that
+all eight scenarios were fixed. The generator now asks for the transient
+menu that initiated a successful transition to be dismissed.
+
+Fifty independent failures ended at Home. Seven browser control flows
+followed the public source's Home-to-repository navigation on the frozen
+app. Issue and pull request views, status filters, opening and reopening a
+record, authorized changes, and isolation in a second repository worked.
+Source review places these links in the repository navigation. Home snapshots
+alone are insufficient evidence that those features are missing. No new
+paid generation or platform submission was started for these controls.
