@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from arcgen import checks, contract, seeds
+from arcgen import checks, contract, seeds, source_locators
 
 
 def multiline_sources(scenarios):
@@ -164,6 +164,25 @@ def fixture_role_calls(output, text, app_install):
     if not (output / 'node_modules/typescript').is_dir():
         return text
     return _normalize(output, text, {}, '--fixture-roles')
+
+
+def source_text_arguments(output, text, app_install):
+    if not re.search(r'\bsourceText\s*\(\s*[a-zA-Z_$]', text):
+        return text
+    if app_install is not None:
+        app_install.result()
+    if not (output / 'node_modules/typescript').is_dir():
+        return text
+    return _normalize(output, text, {}, '--source-text')
+
+
+def verify_source_text(output, compiled):
+    if 'sourceText' in compiled:
+        code, _ = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()),
+            '--verify-source-text'], output, timeout=15, input_text=compiled)
+        if code:
+            raise source_locators.SourceBindingError(
+                'Could not verify every sourceText call. Use a quoted source ID directly at each use.')
 
 
 _LITERAL_IMPORT = re.compile(r"""\s*import\s*(?:\{[\w\s,$]+\}\s*from\s*)?(['"])([^'"\\\r\n]+)\1\s*;?""")

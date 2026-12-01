@@ -489,6 +489,55 @@ test('B open', async ({page}) => {
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS')=='1','set ARC_NODE_TESTS=1 for Chromium integration')
 class UnitTest(unittest.TestCase):
+    def test_shared_helper_binds_each_literal_input_from_its_given(self):
+        values = {'Incoming': 'café\r\nsourceText(x)', 'Outgoing': 'second\nline'}
+        scenarios = [{'id': sid, 'steps': [{'Given': 'Input file content in JSON string notation is '
+            + json.dumps(value)}]} for sid, value in values.items()]
+        tree = Tree('R', {'R': Requirement('R', 'Review', '', None, scenarios=scenarios)})
+        helper = 'function content(id: string) { return sourceText(id); }'
+        module = "import {test, expect} from '../harness/acceptance_fixture.cjs';\n" + helper + '\n'
+        for sid in values:
+            module += (f"test('{sid} reviews a file', async ({{page}}) => {{\n"
+                f"  await expect(page.getByText(content('{sid}:file'))).toBeVisible();\n"
+                f"}});\n// end-test {sid}\n")
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
+            code, message = checks.npm_install(out, waits=())
+            self.assertEqual(code, 0, message)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                (out / '.arcgen/harness/node_modules').symlink_to(Path(existing).resolve() / 'node_modules')
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            installed = SimpleNamespace(result=lambda: {'ok': True})
+            with patch.object(llm, '_complete', return_value=SimpleNamespace(finish_reason='stop',
+                    message=SimpleNamespace(content=module))) as writer:
+                report = acceptance.generate(tree, out, installed, workers=1)
+            self.assertEqual(report['listed'], 2, report)
+            writer.assert_called_once()
+            emitted = next(iter(acceptance.suite(out).values()))
+            for value in values.values():
+                self.assertIn('content(' + json.dumps(value) + ')', emitted)
+            call = "content('Incoming:file');"
+            for declaration, usage in (
+                (helper, call + 'content(idFromPage);'), (helper, 'const alias = content;' + call),
+                (helper, 'content(...args);'), ('export ' + helper, call),
+                (helper.replace('return', 'if (!id) throw Error(); return'), call),
+                (helper.replace('return', 'id = arguments[0]; return'), call),
+                (helper.replace('id: string', 'id = "default"'), call),
+            ):
+                original = declaration + '\n' + usage
+                with self.subTest(original=original):
+                    self.assertEqual(acceptance_drafts.source_text_arguments(out, original, None), original)
+            # A quote in a regex can hide a moved macro from the lexical source compiler.
+            ambiguous = module.replace(helper, helper + '\nconst pattern = /"/;') + '\nconst tail = "end";'
+            for bad, listed in ((ambiguous, 0), (module.replace("content('Incoming:file')", "content('ABSENT')"), 1)):
+                with patch.object(llm, '_complete', return_value=SimpleNamespace(finish_reason='stop',
+                        message=SimpleNamespace(content=bad))):
+                    result = acceptance.generate(tree, out, installed, workers=1)
+                self.assertEqual(result['listed'], listed, result)
+
     def test_grouped_drafts_keep_setup_and_safe_siblings_on_the_last_attempt(self):
         tree = Tree('R', {'R': Requirement('R', 'Requests', '', None, scenarios=[{'id':'A'}, {'id':'B'}])})
         source = """import {test,expect} from '../harness/acceptance_fixture.cjs';

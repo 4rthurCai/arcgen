@@ -2,12 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
-Current goal, 2026-12-01. When a candidate is ready for submission,
-evaluate that revision against the full local upstream GitHub and Sheet
-benchmarks and follow both independent evaluations to completion.
-Attempt an online submission only after both pass at least 90/100 on
-that revision. Track tokens and cost and
-preserve the small-task baseline.
+Current goal, 2026-12-01. When a candidate looks ready, run the full GitHub
+and Sheet upstream benchmarks locally and follow both independent evaluations
+through to their results. Attempt an online submission only when the same
+revision passes at least 90 of 100 tests on each benchmark. Track tokens
+and cost and preserve the BookStack and Keep full-pass baselines.
 On frozen applications, replay the browser tool's rejected double-click
 and a source-defined context-menu operation, including a non-editor control.
 Queue one local Sheet evaluation after the ongoing GitHub generation
@@ -68,6 +67,9 @@ from Home and check permissions and record identity across two repositories.
 Replay self-tests that call a selection helper on the fixture page. For
 record-owned search, compare the source's field scope with the generated
 locator and verify the destination on the frozen app.
+Replay the complete scenario retained in a local writer rejection that
+passes a literal source ID through a shared file upload function. Check
+that its source bytes survive compilation and ambiguous calls still fail.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and

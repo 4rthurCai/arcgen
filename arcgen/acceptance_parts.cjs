@@ -2,7 +2,8 @@
 const fs = require('node:fs');
 const ts = require(require.resolve('typescript', {paths: [process.cwd()]}));
 const input = fs.readFileSync(0, 'utf8');
-const normalizers = {'--multiline': './multiline_draft.cjs', '--record': './record_draft.cjs'};
+const normalizers = {'--multiline': './multiline_draft.cjs', '--record': './record_draft.cjs',
+    '--source-text': './source_text_draft.cjs'};
 const normalizer = normalizers[process.argv[2]];
 const browserTypes = process.argv[2] === '--browser-types';
 const fixtureRoles = process.argv[2] === '--fixture-roles';
@@ -15,6 +16,15 @@ const imports = [];
 let importsOnly = true;
 const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload', 'expectSelectedLabel']);
 if (file.parseDiagnostics.length) process.exit(1);
+if (process.argv[2] === '--verify-source-text') {
+    function visit(node) {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)
+                && node.expression.text === 'sourceText') process.exit(1);
+        ts.forEachChild(node, visit);
+    }
+    visit(file);
+    return;
+}
 if (process.argv[2] === '--module-paths') {
     const paths = [];
     function visit(node) {

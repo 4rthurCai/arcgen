@@ -420,7 +420,11 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         removed, attempt = [], [0]
 
         def compile_source(body):
-            return source_locators.compile_test(body, entries, scenarios, outcomes, image_names, file_inputs)
+            normalized = acceptance_drafts.source_text_arguments(output, body, app_install)
+            compiled = source_locators.compile_test(normalized, entries, scenarios, outcomes, image_names, file_inputs)
+            if normalized != body:
+                acceptance_drafts.verify_source_text(output, compiled)
+            return compiled
 
         @lru_cache(maxsize=2)
         def typed_draft(text):

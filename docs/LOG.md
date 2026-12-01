@@ -6651,3 +6651,32 @@ The source-based search guidance now distinguishes the active record from
 a declared landmark. No locator is auto-widened. All 389 offline regressions
 passed with Node and Chromium. These are self-test results, independent of
 the local GitHub benchmark score of 39/100.
+
+### 2026-12-01 - Bind literal source IDs passed to shared acceptance helpers
+
+The local Sheet writer passed a quoted source ID to its shared upload helper.
+The helper called sourceText on its parameter, so validation rejected a
+draft that had taken 847 s and 18.7K output tokens. Its next model request
+took 139 s and 2,879 output tokens. The trace retained one complete test
+from the rejected response. Only that test can be replayed from this record.
+
+The TypeScript checker now identifies private helpers called directly with
+literal IDs at every call site. It moves sourceText to those arguments only
+when the parameter is used exclusively for the lookup. The existing source
+compiler resolves the ID. If a moved macro survives compilation, validation
+rejects the draft. Conditional ID use, aliases, nonliteral callers and
+unknown IDs retain the existing validation behavior.
+
+The archived test now compiles and lists. On the frozen application, the
+browser sent the exact 123 UTF-8 bytes in the Given and the refreshed
+workbook passed its assertions. An independent two-input regression compiled
+both distinct values in one writer call, including CRLF and text resembling
+a macro. An unknown ID and a regex that hid an unresolved macro were both
+rejected. The replay used no model calls.
+
+Older online revision 105bd58 finished at GitHub 29/100 and Sheet 59/100.
+The latest signed-in run export reported 44,550,169 and 20,284,152 tokens,
+respectively. The associated costs of 5.7627 and 4.6966 CNY were still
+marked incomplete. Neither score measures this compiler change.
+
+All 390 offline regressions passed with Node and Chromium (404 s).
