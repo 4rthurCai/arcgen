@@ -86,8 +86,8 @@ while that view is open. Check collection contents before leaving each view, inc
 For displayed multiline input, locate the whole entered string within its record with getByText(value, {exact:true}).
 If literal line breaks must survive, use expectExactText on that visible field with the original value.
 Use an actionable locator for a record that the source makes selectable.
-After saving, reopen through the specified action. If the source returns to another page and reloads,
-select the saved record there before leaving the page, using the identity created in this test.
+To verify saved content, reopen its record through the specified UI if needed. When the source
+requires restoring the active record, assert its identity after reload or return, before clicking it.
 Explicit requirement role/name markers take priority over screenshot decoration. Locate repeated actions by
 their role in the specified view. Check an editable value on its named field with toHaveValue.
 Do not copy decorative asterisks/colons into labels or impose a control type unsupported by either source.
@@ -375,6 +375,12 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     scenario_count = sum(len(n.scenarios) for n in tree.nodes.values())
     source = requirements.prompt(tree)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
+    external_pastes = {sid: action for node in tree.nodes.values()
+                       for sid, action in acceptance_drafts.external_pastes(node).items()}
+    if external_pastes:
+        system += ('\nWhen setup leaves the input method open and the target supports external paste, '
+            'you may import pasteExternalText and await pasteExternalText(page, text) on the focused control. '
+            'Keep specified typing, uploads, and in-app copy or cut steps.')
     if re.search(r'\bdownload(?:s|ed|ing)?\b', source, re.I):
         system += ("\nFor each required download, await Promise.all([page.waitForEvent('download'), control.click()]) "
             "before the next action. Let a missing download fail the step. Read the Download's suggestedFilename() "
@@ -416,8 +422,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             if sid in ids}
         sequential = acceptance_drafts.sequential_steps(local)
         file_inputs = {sid + ':file': value for sid, value in requirements.scenario_file_inputs(local).items()}
-        pastes = {sid: action for node in nodes for sid, action in acceptance_drafts.external_pastes(node).items()
-                  if sid in ids}
+        pastes = {sid: external_pastes[sid] for sid in ids if sid in external_pastes}
         direct_first = bool(draft_steps) and part_number is None
         basename = re.sub(r'[^\w.-]', '_', group)
         if part_number is not None:
@@ -697,7 +702,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             # cacheable and leave source steps and assertions entirely to the test author.
             log.info(f'tests {group}: empty singleton declaration, retrying its callback')
             report = {'scenarios': 1, 'listed': 0, 'callback_retry': ids[0]}
-            imports = acceptance_drafts.CALLBACK_IMPORTS + (', pasteExternalText' if pastes else '')
+            imports = acceptance_drafts.CALLBACK_IMPORTS + (', pasteExternalText' if external_pastes else '')
             def check_callback(text):
                 if app_install is not None:
                     app_install.result()
@@ -728,7 +733,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 listed = llm.ask_text(system, assignment(retry.pending) + '\nThe source check reported: '
                     + str(retry)[:1200] + '\nOther tests already passed compilation and listing. Return only '
                     'top-level test declarations for the assigned IDs. The following preamble is already in '
-                    'scope. Put any new helpers inside your tests.\n' + retry.original['header'],
+                    'scope. Use only its fixture imports. Put any new helpers inside your tests.\n' + retry.original['header'],
                     f'acceptance:{group}.repair', lambda text: retry.merge(test_parts(text), ids, usable_bodies, save_draft),
                     attempts=1, parse_capped=lambda text, _: retry.merge(
                         marked_parts(text, retry.pending), ids, capped_bodies, save_draft))

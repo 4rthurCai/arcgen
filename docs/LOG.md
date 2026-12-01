@@ -6866,3 +6866,31 @@ then reported its actual port in two writes. Only the intended service
 received the new health request. All 23 affected startup, browser and
 replay tests passed in 74 seconds. No paid generation or online submission
 was added. The GitHub evaluation stays pinned to e64fd2f.
+
+### 2026-12-01 - Verify stored content and restored selection through their own UI
+
+On the frozen Sheet app, the one complete test recovered from a rejected
+five-scenario draft used a forbidden clipboard call in its shared preamble.
+Using the existing browser fixture made it compile and list. Individual
+entry and a real paste both populated all 12 cells. The test still omitted
+the required range selection. Selecting the range made all four aggregate
+checks pass. The draft then selected the original sheet and expected
+reload to activate the result sheet. Reopening the result after reload
+preserved the original grand total assertion and passed. No complete
+body was available for the other four scenarios.
+
+In a frozen GitHub app the source explicitly requires keeping the selected
+branch across reload. Its original assertion passed, then failed when a
+browser control dropped the active branch but retained its data. Manually
+reselecting the branch concealed that defect. The self-test writer now
+distinguishes reopening to inspect content from checking automatic restore.
+
+On a task with a source-defined external paste action, the shared author
+prompt exposes the existing real clipboard helper for setup where the
+input method is open. Optional setup adds no per-scenario action gate.
+The callback retry can use it as well. A two-assignment offline simulation
+compiled and listed 2/2 tests with this capability, and 2/2 without it.
+The action index stayed identical on the six Lite requirements and both
+upstream requirements. All 49 writer tests passed in 130 seconds. The
+preceding clean revision passed all 396 tests in 377 seconds. These are
+local harness checks. No paid run or independent score was added.

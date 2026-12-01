@@ -96,11 +96,14 @@ class CoverageTest(unittest.TestCase):
             scenarios=[{'id': sid, 'steps': [{'When': when, 'Given': given}]} for sid, when, given in [
                 ('K', 'Paste two lines.', ''), ('M', 'The user pastes text using the cell context menu.', ''),
                 ('C', 'The user pastes it.', 'The user copied an existing record.'),
+                ('O', 'The user pastes the value or types it manually.', ''),
                 ('N', 'The user cancels the paste.', '')]])
         sources = acceptance_drafts.external_pastes(node)
         self.assertEqual(sources, {'K': 'either', 'M': 'menu'})
         self.assertEqual(acceptance_drafts.paste_instructions(sources, ['C']), '')
         node.text = 'Copy records inside this editor.'
+        self.assertEqual(acceptance_drafts.external_pastes(node), {})
+        node.text = 'The editor does not support the external clipboard.'
         self.assertEqual(acceptance_drafts.external_pastes(node), {})
 
     def test_anonymous_scenario_and_worker_failures_preserve_verified_coverage(self):
@@ -644,6 +647,7 @@ test.describe('Desk 🗂', () => {
         menu = "page.getByRole('menuitem', {name:'Paste'})"
         fixed = body('B', f"await pasteExternalText(page, 'one\\ntwo', {menu});")
         def author(system, assignment, label, validate, **options):
+            self.assertIn('target supports external paste', system)
             if label.endswith('.repair'):
                 self.assertIn('pasteExternalText', assignment)
                 return validate(fixed)

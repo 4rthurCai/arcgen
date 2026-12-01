@@ -280,7 +280,10 @@ CALLBACK_IMPORTS = 'test, expect, expectExactText, expectTextToken, expectRecord
 
 def external_pastes(node):
     """Only a positive external paste action. Internal copy/cut carries its own clipboard state."""
-    if not re.search(r'\b(?:external|system|OS) clipboard\b', node.text.split('Seed prerequisites')[0], re.I):
+    clauses = re.split(r'[.;!?\n]', node.text.split('Seed prerequisites')[0])
+    if not any(re.search(r'\b(?:external|system|OS) clipboard\b', clause, re.I)
+               and not re.search(r"\b(?:not|never|unsupported|disabled|without|cannot|can't)\b", clause, re.I)
+               for clause in clauses):
         return {}
     actions = {}
     for scenario in node.scenarios:
@@ -290,7 +293,8 @@ def external_pastes(node):
         step = {k.lower(): str(v) for k, v in steps[0].items()}
         when = step.get('when', '')
         if (re.match(r'^(?:the user pastes|paste)\s+', when, re.I)
-                and not re.search(r'\b(?:cop(?:y|ied|ies)|cut|cuts|either|optionally)\b', when + ' ' + step.get('given', ''), re.I)):
+                and not re.search(r'\b(?:cop(?:y|ied|ies)|cut|cuts|either|optionally)\b', when + ' ' + step.get('given', ''), re.I)
+                and not re.search(r'\bor\s+(?:manually\s+)?(?:typ(?:e|es)|enter(?:s)?|fill(?:s)?|upload(?:s)?)\b', when, re.I)):
             menu = re.search(r'\b(?:via|using|from) (?:the |a )?(?:(?:[\w-]+ )?context )?menu\b', when, re.I)
             actions[scenario['id']] = 'menu' if menu else 'either'
     return actions

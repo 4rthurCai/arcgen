@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Replay a saved-content check after navigating away and an active-record
+restore check with a lost selection. Verify that an own-test author can
+set up data through the source-supported clipboard on a separate assignment.
 Reproduce a health check while another process owns the chosen port.
 Verify the startup address on frozen applications and a two-listener
 fixture before using it for browser checks and acceptance runs.
