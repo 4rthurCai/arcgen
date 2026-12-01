@@ -85,6 +85,41 @@ class BrowseValueTest(unittest.TestCase):
             short = browse.report({'snapshot':'- button "Confirm"'}, save_snapshot=self.fail)
             self.assertIn('- button "Confirm"', short)
 
+    def test_confirmed_journey_uses_a_retrievable_excerpt_and_keeps_diagnostics(self):
+        steps = browse.parse('click button Orders\nwithin region Orders :: expect row Parcel')
+        rows = [f'  - row "Parcel {n}"' for n in range(170)]
+        rows[90] = '  - row "Parcel" [selected]'
+        tree = '\n'.join(['- region "Orders"', *rows])
+        saved = []
+        def save(text):
+            saved.append(text)
+            return '.arcgen/agent/spill/001.txt'
+        result = {'results':[{'line':s['line'], 'ok':True} for s in steps], 'snapshot':tree, 'url':'/orders'}
+        short = browse.report(result, save_snapshot=save, requested_steps=steps)
+        self.assertEqual(saved, [tree])
+        self.assertIn('001.txt', short)
+        self.assertIn('row "Parcel" [selected]', short)
+        self.assertLess(len(short), len(tree) // 2)
+        for extra in ({'errors':['render failure']}, {'shared':['two matching controls']},
+                      {'requests':[{'step':1, 'method':'GET', 'path':'/orders', 'status':503}]},
+                      {'results':result['results'][:-1]},
+                      {'results':[result['results'][0], {'line':steps[-1]['line'], 'ok':False, 'error':'missing row'}]}):
+            self.assertIn(tree, browse.report({**result, **extra}, save_snapshot=self.fail, requested_steps=steps))
+        def full_disk(_):
+            raise OSError('disk full')
+        for writer in (None, full_disk, lambda _: None):
+            self.assertIn(tree, browse.report(result, save_snapshot=writer, requested_steps=steps))
+        for script in ('observe row Parcel', 'click row Parcel', 'goto /\nexpect row Parcel',
+                       'click button Orders\nexpect-hidden row Late',
+                       'click button Orders\nobserve row Late\nexpect row Parcel'):
+            parsed = browse.parse(script)
+            entries = [{'line':s['line'], 'ok':True} for s in parsed]
+            for entry, request in zip(entries, parsed):
+                if request['op'] == 'observe':
+                    entry['visible'] = False
+            self.assertIn(tree, browse.report({'results':entries, 'snapshot':tree},
+                                              save_snapshot=self.fail, requested_steps=parsed))
+
     def test_comparisons_keep_names_and_expected_values_separate(self):
         field, cell, empty, reload = browse.parse(
             'expect-value textbox "Price = total" = =6 + 3\n'

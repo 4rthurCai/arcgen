@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Measure browser replies on archived runs. For successful actions followed by
+a positive assertion, test a shorter excerpt with the entire current
+accessibility tree retained and readable.
 Replay a removal before and after reload with an assertion that waits
 for disappearance. Check delayed updates, an empty scope and ambiguous owners.
 For a promised copy, compare source contents with the opened destination

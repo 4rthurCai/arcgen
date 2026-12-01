@@ -7123,3 +7123,32 @@ Chromium fixture exercised delayed hiding, an unaffected control outside the
 scope, multiple visible matches, a removed owner, a missing owner and duplicate
 owners. The browser suite passed on the clean candidate. These probes used no
 model calls or platform slots.
+
+### 2026-12-01 - Reduce page output after a confirmed browser journey
+
+In 11 generation traces, 306 of 331 browser calls returned a page tree.
+The trees accounted for 709,292 of 1,010,408 characters in the recorded
+tool replies. Only six of 68 comparable large same-page revisits had
+exactly identical consecutive same-page trees. Nearly identical trees
+can still differ in the active tab and available actions.
+
+The browser now sends a shorter head, tail and sample of middle lines
+after an interaction followed by a successful positive assertion. Every
+requested step must have run successfully, with no negative immediate
+observation or reported console errors, name collisions or request diagnostics.
+The full current tree is stored in its own readable spill. The original
+words of the assertion and all step, URL and request evidence stay in the
+tool reply. Initial discovery, disappearance-only confirmation, failures and
+archive write errors retain the ordinary preview.
+
+Replaying the matched replies with the local model tokenizer changed 28
+complete tool messages from 33,976 to 16,213 input tokens in total. Two
+eligible archived replies lacked a recoverable complete tree and were
+omitted. The estimate counts each message once. Subsequent cached input,
+model readbacks, cost and score require a fresh candidate run. An actual
+Chromium run on a 240-row page reduced the report from 3,950 to 1,411
+characters, retained the asserted row and recovered the entire 13,530
+character tree from its spill. All 15 browser regressions passed.
+
+The older Sheet generation built successfully and entered repair with
+56/86 self-authored tests passing in 156 seconds. Its independent score is pending.

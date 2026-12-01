@@ -173,7 +173,7 @@ def run(output: Path, tree, steps: list[dict], save_snapshot=None) -> str:
             return "The browser run failed:\n" + text[-2000:]
         result = json.loads(outgoing.read_text(encoding="utf-8"))
         server_log = server.log_tail(1500)
-    return report(result, server_log, save_snapshot)
+    return report(result, server_log, save_snapshot, requested_steps=steps)
 
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -181,23 +181,43 @@ CONTROL_LINE = re.compile(r'^ *- (?:alert|button|checkbox|combobox|dialog|link|m
                           r'radio|searchbox|slider|spinbutton|switch|tab|textbox|toolbar|treeitem)\b[^\n]*', re.M)
 
 
-def _snapshot(text, save):
-    if len(text) <= SNAPSHOT_CHARS:
+def _snapshot(text, save, confirmed=None):
+    brief = confirmed is not None and save is not None
+    if len(text) <= (2400 if brief else SNAPSHOT_CHARS):
         return text
-    head, tail = text[:1800], text[-1800:]
-    middle = text[1800:-1800]
-    notice = f'Full snapshot: {save(text)} (use search for a control or read_file for its context).' if save else ''
+    try:
+        path = save(text) if save else None
+    except OSError:
+        path = None
+    if save and not path:
+        return 'Full snapshot could not be archived.\n' + _snapshot(text, None)
+    edge = 500 if brief else 1800
+    head, tail = text[:edge], text[-edge:]
+    middle = text[edge:-edge]
+    notice = f'Full snapshot: {path} (use search for a control or read_file for its context).' if path else ''
     controls = {}
+    if brief and confirmed.get('name'):
+        # Keep an excerpt around the observed spelling when it falls outside the page edges.
+        name = confirmed['name']
+        if confirmed.get('by') in ROLES:
+            name = f"- {confirmed['by']} " + json.dumps(name, ensure_ascii=False)
+        for line in middle.splitlines():
+            at = line.find(name)
+            if at >= 0:
+                start = max(0, at - 45)
+                controls[line[start:start + 160].strip()] = None
+                break
     for match in CONTROL_LINE.finditer(middle):
         line = match[0].strip()
         controls.setdefault(line if len(line) <= 160 else line[:157] + '...', None)
-        if len(controls) == 8:
+        if len(controls) >= (3 if brief else 8):
             break
-    excerpt = '\nControls in the omitted section (sample):\n' + '\n'.join(controls) if controls else ''
+    label = 'Lines in the omitted section' if brief else 'Controls in the omitted section'
+    excerpt = f'\n{label} (sample):\n' + '\n'.join(controls) if controls else ''
     return f'{notice}\n{head}\n... (middle omitted){excerpt}\n...\n{tail}'.lstrip('\n')
 
 
-def report(result: dict, server_log: str = "", save_snapshot=None) -> str:
+def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_steps=()) -> str:
     lines = ["Fresh database; steps run until the first failure:"]
     for step in result.get("results", []):
         line = ("ok   " if step["ok"] else "FAIL ") + step["line"]
@@ -226,5 +246,15 @@ def report(result: dict, server_log: str = "", save_snapshot=None) -> str:
     if server_log and any(not step["ok"] for step in result.get("results", [])):
         lines.append("Server log tail:\n" + server_log[-800:])
     snapshot = str(result.get("snapshot", ""))
-    lines.append("Accessibility snapshot (what getByRole sees):\n" + _snapshot(snapshot, save_snapshot))
+    steps = result.get('results') or []
+    last_step = requested_steps[-1] if requested_steps else None
+    confirmed = (last_step and last_step['op'].split('-', 1)[0] == 'expect' and last_step['op'] != 'expect-hidden'
+                 and any(s['op'] in {'click', 'dblclick', 'right-click', 'press', 'fill', 'select', 'check',
+                                     'drag', 'paste', 'upload', 'uncheck'} for s in requested_steps[:-1])
+                 and len(steps) == len(requested_steps)
+                 and all(s['ok'] and s.get('visible') is not False and s['line'] == req['line']
+                         for s, req in zip(steps, requested_steps))
+                 and not any(result.get(key) for key in ('errors', 'shared', 'requests')))
+    lines.append("Accessibility snapshot (what getByRole sees):\n"
+                 + _snapshot(snapshot, save_snapshot, last_step if confirmed else None))
     return "\n".join(lines)
