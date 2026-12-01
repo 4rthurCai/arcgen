@@ -156,6 +156,18 @@ class CoverageTest(unittest.TestCase):
                          wrapped.replace('typescript', 'python')]:
             self.assertEqual(acceptance_drafts.module_text(response), response)
 
+    def test_caption_before_complete_module_or_marked_cutoff(self):
+        code = "test('S opens', async ({page}) => { await expect(page).toHaveTitle('Home'); });"
+        marked = code + '\n// end-test S'
+        wrapper = "I'll write the acceptance tests for the assigned scenarios.\n```typescript\n"
+        self.assertEqual(acceptance_drafts.module_text(wrapper + code + '\n```'), code)
+        partial = wrapper + marked + "\ntest('T opens', async ({page}) => {"
+        prefix, ids = acceptance.completed_prefix(partial, ['S', 'T'])
+        self.assertEqual(ids, ['S'])
+        self.assertEqual(acceptance_drafts.module_text(prefix), marked)
+        for invalid in (partial, 'setup();\n' + wrapper + marked, wrapper + marked + '\n```\ncleanup();'):
+            self.assertEqual(acceptance_drafts.module_text(invalid), invalid)
+
     def test_fenced_fixture_import_repeated_by_the_test_module(self):
         fixture = "import {test, expect} from '../harness/acceptance_fixture.cjs';"
         code = fixture + "\n\ntest('S opens', async ({page}) => { await expect(page).toHaveTitle('Home'); });"

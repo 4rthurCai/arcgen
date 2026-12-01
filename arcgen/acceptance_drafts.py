@@ -228,6 +228,9 @@ def _normalize(output, text, sources, mode):
     return normalized if isinstance(normalized, str) else text
 
 
+_CAPTION = re.compile(r"(?:Here(?:'s| are| is)|These|This|The|I(?:'ll)?) [\w ,'\-]{1,170}[.:!]")
+
+
 def module_text(response):
     """Read a single fenced TS module with an optional short natural-language caption."""
     text = response.strip()
@@ -248,12 +251,14 @@ def module_text(response):
         opening, closing = fences
         if opening[1].strip().lower() in ('ts', 'typescript', '') and not closing[1].strip():
             captions = [text[:opening.start()].strip(), text[closing.end():].strip()]
-            if all(not c or re.fullmatch(r"(?:Here(?:'s| are| is)|These|This|The|I) [\w ,'\-]{1,170}[.:!]", c)
-                   for c in captions):
+            if all(not c or _CAPTION.fullmatch(c) for c in captions):
                 return text[opening.end():closing.start()].strip()
     # A marked prefix from an interrupted reply can still have only its opening fence.
-    if len(fences) == 1 and fences[0].start() == 0 and fences[0][1].strip().lower() in ('ts', 'typescript', ''):
-        return text[fences[0].end():].strip()
+    if len(fences) == 1 and fences[0][1].strip().lower() in ('ts', 'typescript', ''):
+        caption = text[:fences[0].start()].strip()
+        body = text[fences[0].end():].strip()
+        if not caption or (_CAPTION.fullmatch(caption) and re.search(r'(?:^|\n)// end-test \S+$', body)):
+            return body
     if len(fences) == 1 and fences[0].end() == len(text) and not fences[0][1].strip():
         return text[:fences[0].start()].strip()
     return text

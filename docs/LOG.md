@@ -6714,3 +6714,19 @@ builds. It collects no additional page data and applies no CSS rewrite.
 The frozen original app still failed the same click and returned the native
 reason through browse. All four browse tests passed, including an unrelated
 visible but offscreen control.
+
+### 2026-12-01 - Recover a TypeScript module after a short writer caption
+
+Two independent Sheet writers prefixed a fenced TypeScript module with a
+sentence beginning "I'll write". The validator accepted "I will" but sent
+"I'll" to TypeScript as code. On the current local run the rejected request
+took 383 s and 4,397 output tokens. The archived prefix includes one whole
+callback and helpers (2,912 UTF-8 bytes). The rest of the response is
+unavailable for replay.
+
+The existing single-line caption check now recognizes the contraction.
+A marked prefix with only its opening fence uses that same caption check
+when it ends with a completion marker. Extra code outside the module and
+multiple code blocks remain subject to validation. The actual retained
+prefix had zero parser diagnostics, passed tsc, and listed the expected
+one test. All 25 acceptance coverage regressions passed.
