@@ -965,6 +965,19 @@ class SingleAgentBuildTest(unittest.TestCase):
         drain.assert_not_called()
         self.assertTrue(all(0 < call.kwargs['timeout'] <= 25 for call in model.call_args_list))
 
+    def test_repair_request_and_reasoning_fallback_respect_the_final_reserve(self):
+        available = agent.REPAIR_RESERVE_SECONDS + .5
+        def reject(*args, **kwargs):
+            nonlocal available
+            self.assertEqual(kwargs['timeout'], .5)
+            available = agent.REPAIR_RESERVE_SECONDS
+            raise llm.ReasoningRejected('provider rejected prior reasoning')
+
+        with patch.object(llm, '_complete', side_effect=reject) as model:
+            report = agent.run(self.out, self.spec, self.tree, result(0, 2), {}, lambda: available)
+        model.assert_called_once()
+        self.assertEqual(report['reason'], 'deadline')
+
     def test_build_counts_assumed_cache_and_recovers_a_truncated_turn(self):
         truncated = SimpleNamespace(finish_reason='length', message=SimpleNamespace(
             model_dump=lambda **kw: {'role': 'assistant', 'reasoning_content': 'unfinished'}))

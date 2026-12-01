@@ -7031,3 +7031,22 @@ The independent results retain that failed case in the denominator of 100.
 All 49 acceptance coverage and writer regressions passed in 133 seconds.
 The independent audit confirmed that positioning a parent leaves its child
 lookup strict. This round made no model calls and produced no new independent score.
+
+### 2026-12-01 - Reserve final verification time when opening repair requests
+
+Repair previously admitted a request with 61 seconds of overall time left
+and could assign it 51 seconds of read-idle time, despite reserving the final
+60 seconds for verification. Repair now uses the same phase clock at turn
+admission, request setup and cut-off backoff. A rejected reasoning transcript
+can retry only while that clock remains positive. The normal idle limit and
+token budgets are unchanged. All 67 offline agent tests passed, including a
+half-second phase allowance consumed between a request and its fallback.
+
+A separate local TCP/SSE probe reproduced 2.46 seconds of continuous
+output and 2.42 seconds of trailer heartbeats with an initial 1.50 seconds
+available. A silent connection timed out in 1.00 second. An SDK read-idle
+timeout does not impose a wall deadline on an already-open stream. The
+request-setup fix addresses a distinct issue. The live older Sheet build
+had ample time when step 49 broke after 785 seconds. Its next request
+finished in 131 seconds and the application subsequently reached browser
+checks. There is no new independent score or paid run from this change.

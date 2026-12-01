@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Verify that repair request setup and its provider compatibility fallback
+use the remaining phase time after reserving final verification.
 Check repeated controls on frozen pages against source actions that explicitly
 select a position. Verify that choosing a record leaves its child locator strict.
 Pair the frozen GitHub app's own and independent verdicts by source scenario.

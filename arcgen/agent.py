@@ -178,15 +178,20 @@ def _agent_choice(messages, label, spec, cap, remaining, turns, keep_reasoning):
     # After repeated broken streams spend the next reply on the requested small tool call.
     options = dict(slow_retries=0, effort=config.AGENT_REASONING, thinking=turns.cut_offs < 2)
     tools = schema(spec, building=turns.building)
+    def idle_timeout():
+        seconds = remaining()
+        if seconds <= 0:
+            raise llm.CapacityError(f'{label}: phase time exhausted before model request')
+        return min(seconds, TURN_IDLE_SECONDS, max(1, seconds - 10))
+
     try:
-        choice = llm._complete(messages, label, False, cap, tools,
-            timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), **options)
+        choice = llm._complete(messages, label, False, cap, tools, timeout=idle_timeout(), **options)
     except llm.ReasoningRejected:
         keep_reasoning = False
         for message in messages:
             message.pop('reasoning_content', None)
         choice = llm._complete(messages, label + ':without-reasoning', False, cap, tools,
-            timeout=max(1, min(TURN_IDLE_SECONDS, remaining() - 10)), **options)
+            timeout=idle_timeout(), **options)
     return choice, keep_reasoning
 
 
@@ -208,6 +213,9 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     max_steps = min(150, 30 + 3 * scenarios)
     hooks = Hooks(hook_rules.default_hooks(), Context(state, 'repair', remaining, budget))
     turns = TurnRunner(state, hooks=hooks)
+    def repair_remaining():
+        return remaining() - REPAIR_RESERVE_SECONDS
+
     started, usage, step, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), 0, -20, 0
     assumed = 0  # prefix-cache tokens the provider did not report (ARC_ASSUME_PREFIX_CACHE, local only)
     failures, findings = _inline(state, state.digest(initial)), state.spill(evidence)
@@ -247,7 +255,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
                 _note(messages, [block])
         # Unwritten starters mean the app is unfinished, not that fixes stopped working (full 12306 2644969590b7).
         reason = complete or ('stalled' if state.stalled >= 3 and not state.placeholders() else
-            'finished' if state.finished else 'deadline' if remaining() <= REPAIR_RESERVE_SECONDS else
+            'finished' if state.finished else 'deadline' if repair_remaining() <= 0 else
             'budget' if cost(used) >= budget - .008 else '')
         if reason:
             break
@@ -269,7 +277,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         before = llm.thread_usage()
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(used)) / .000008)))
-            choice, keep_reasoning = _agent_choice(messages, f'agent:{step}', spec, cap, remaining, turns, keep_reasoning)
+            choice, keep_reasoning = _agent_choice(messages, f'agent:{step}', spec, cap, repair_remaining, turns, keep_reasoning)
             turns.cut_offs = 0
             after = llm.thread_usage()
             prompt = after['prompt_tokens'] - before['prompt_tokens']
@@ -297,7 +305,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             break
         except (llm.CapacityError, llm.StreamInterrupted) as error:
             log.record('agent_cut_off', step=step, error=str(error)[:300])
-            action = turns.recover_cut_off(messages, step, remaining() - REPAIR_RESERVE_SECONDS)
+            action = turns.recover_cut_off(messages, step, repair_remaining())
             if action == 'retry':
                 continue
             reason = 'deadline' if action == 'deadline' else 'model_error'
