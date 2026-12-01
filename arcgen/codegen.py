@@ -47,8 +47,9 @@ operations distinguish missing, invalid, zero and threshold-equal inputs using t
 Apply the source's identity and uniqueness rules to real stored records.
 Honor an explicit selection wherever the workflow previews, submits or executes the operation.
 Refresh a saved result using its specified scope, including any required reference updates after structural edits.
-For copies, carry the specified contents into the destination, translating or retaining references as required.
-Where the copy must evolve independently, destination edits must preserve the source.
+If a new object starts at a selected revision, persist that revision in the create operation.
+Its content, history and comparisons must resolve the same starting state wherever the source exposes them.
+For copies, preserve the specified contents and reference transformations. Keep later edits independent when required.
 Keep results, errors and loading state tied to the current query, selection or submitted preview.
 To cancel a superseded read, use api(path, {signal}) and ignore its aborted completion.
 Preserve newer input choices. If a preview governs an action, enable it only for the current valid result.

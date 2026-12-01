@@ -7638,3 +7638,25 @@ Local independent GitHub 45e17a4 finished at 42/100 in 183.6 seconds
 tokens (32,592,896 cached), 313,836 output tokens and 233 successful
 model calls. Estimated cost before repair was 4.37 CNY plus 0.60 CNY
 for repair. Sheet 77474c2 started on the shared generation lock.
+
+### 2026-12-01 - Persist the selected starting revision
+
+The public source requires creating a reference to the currently selected
+commit. A Linux Chromium comparison created a new repository with a README
+through its normal form, then created a new branch with no intervening
+file changes. In 45e the new name survived reload, but the README and
+initial commit disappeared there while both remained on the source.
+Comparison reported a four-line deletion. The earlier e64 kept the file
+and correctly showed zero changes, but omitted the ancestor commit from
+the new branch history. In 45e the request omitted the selected base and the
+server stored only the branch name and metadata. Its authored success check
+looked for the selected name on either side of a reload.
+
+Build guidance now binds a derived object to its selected starting revision
+across read paths. Test authors can use a visible distinguishing source value
+and verify it through the resulting object. The instruction applies only
+when the requirement calls for creation from a revision. Empty creation,
+independent copies and refreshable summaries keep their own source semantics.
+The 52 build-context, split-generation, free-mode and acceptance coverage
+tests passed. The earlier f209a00 clean checkout finished all 411 offline
+tests with Node and Chromium enabled in 453.4 seconds.
