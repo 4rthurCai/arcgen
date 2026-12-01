@@ -7334,3 +7334,32 @@ path expose the helper for the two declared copy scenarios here, with no
 such assignment in Sheet or the six lite inputs. 57 focused Python tests
 passed and both JavaScript files parsed. This fixes an authored-test blind
 spot. The frozen product's normal copy behavior already worked.
+
+### 2026-12-01 - Check a failed readiness assertion against its named source action
+
+GitHub e64fd2f finished its independent Linux run at 43/100 (previous
+9cebb25: 39/100 on Linux). On the same 100 IDs, seven gained and three
+regressed. Of 83 authored passes, 40 also passed independently. Three
+authored failures passed independently. The other 14 failed both.
+Generation took 2,663.6 s, with 33,633,752 input tokens including
+33,014,144 cached and 333,921 output tokens across 234 calls with zero
+failed calls. Independent grading took 133.3 s. Sheet c621232 started
+after the generation lock was released.
+
+At the 74/100 authored checkpoint, a shared setup helper waited for a
+button. Two of its callers immediately clicked a source-bound link with
+the same name on the same page. Six tests failed the helper. Repair
+changed the real link to a button. In fresh browsers the previous link
+opened the creation form in a new tab. The final button still submitted
+and persisted a new item through an ordinary click, but lost its href.
+The two creation tests then failed at their required link click.
+
+Add a bounded failure note when the source action, the named click in the
+step caption, the failed positive visibility check and the accessible
+snapshot provide this evidence. The note asks repair to check the owner
+and setup helper. Replaying the four authored reports produced one new
+note at the 74/100 checkpoint before the edit. Negative, scoped, unnamed
+and mixed-phase observations do not qualify. The test writer now lets the
+required action wait for its locator and limits shared setup checks to
+what the user needs. 46 focused tests passed. No score was credited for
+a diagnostic.

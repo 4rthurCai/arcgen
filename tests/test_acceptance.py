@@ -67,6 +67,14 @@ class CoverageTest(unittest.TestCase):
         def note(scenario='PICK paint', **fields):
             return acceptance.observed_click_role(sources(), scenario, {**row, **fields})
         self.assertIn('The self-test tried button', note())
+        waiting = {**row, 'failed_operation': {**point, 'operation': 'toBeVisible', 'group': 'K The operator clicks Ochre, chooses a shade'}}
+        def ready_note(evidence=waiting, message='Expected: visible\nError: element(s) not found'):
+            return acceptance.observed_click_role(sources(), 'PICK paint', evidence, message)
+        self.assertIn('waited for a visible button', ready_note())
+        self.assertIsNone(ready_note(message='Expected: not visible'))
+        self.assertIsNone(ready_note({**waiting, 'aria': '- button "Ochre"\n- option "Ochre"'}))
+        for group in ('K', 'K Given', 'K Setup: click Ochre', 'K When click Ochre, Then review', 'K Click Ochre yellow'):
+            self.assertIsNone(ready_note({**waiting, 'failed_operation': {**waiting['failed_operation'], 'group':group}}))
         self.assertIn('option "Ochre"', note(failed_operation={**point, 'group':'K When: choose a shade'}))
         self.assertIsNone(note('OTHER paint'))
         self.assertIsNone(note(aria=row['aria']+'\n- button "Ochre"'))

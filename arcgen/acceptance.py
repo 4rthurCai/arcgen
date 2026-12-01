@@ -29,6 +29,8 @@ can be opened, follow its documented discovery path. Require a direct home-page 
 Use the gesture specified by the scenario or its prerequisite, including hover and pointer drag (start.dragTo(end)).
 Use any allowed gesture for unspecified setup. Exercise each method the assigned scenario explicitly checks.
 After setup submissions, proceed directly unless this scenario requires intermediate feedback.
+Let the next required action wait for its own locator. A shared setup helper should check only controls
+its caller's current user and workflow require.
 Use literal source values. Fill the whole textbox value with its separators. Press Enter between values
 only for specified keyboard confirmation.
 Assert the observable stated at that step. A stored value can persist while a derived display changes.
@@ -163,23 +165,34 @@ def operation(test):
     return ' '.join(value for value in (point.get('operation'), point.get('target')) if value)
 
 
-def observed_click_role(sources, title, row):
-    """Report the source/UI agreement when a self-test click tried a different role."""
+def observed_click_role(sources, title, row, message=''):
+    """Compare a source-declared click with the failed operation and the observed page."""
     point = row.get('failed_operation') or {}
-    if point.get('operation', '').lower() != 'click':
+    op = point.get('operation', '').lower()
+    if op not in {'click', 'tobevisible'}:
         return None
-    group = re.fullmatch(r'(\S+)(?:\s+When\b[\s\S]*)?', point.get('group', ''), re.I)
+    step, _, caption = point.get('group', '').partition(' ')
     call = locators.CALL.fullmatch(point.get('target', ''))
-    if not group or not call or not call[3] or not re.search(r',\s*exact\s*:\s*true\s*}', call[0]):
+    if not call or not call[3] or not re.search(r',\s*exact\s*:\s*true\s*}', call[0]):
         return None
-    role = sources.get(title.partition(' ')[0], {}).get(group[1], {}).get(call[4])
+    role = sources.get(title.partition(' ')[0], {}).get(step, {}).get(call[4])
     if not role or role == call[2]:
         return None
     name = json.dumps(call[4], ensure_ascii=False)
     observed = set(re.findall(r'^ *- ([a-z]+) ' + re.escape(name) + r'(?= |:|$)', row.get('aria', ''), re.M))
-    if role in observed and call[2] not in observed:
-        return (f'{group[1]} specifies clicking the {role} {name}. The page shows that role and name. '
+    if role not in observed or call[2] in observed:
+        return None
+    if op == 'click' and (not caption or re.match(r'When\b', caption, re.I)):
+        return (f'{step} specifies clicking the {role} {name}. The page shows that role and name. '
                 f'The self-test tried {call[2]}. Verify the intended control and its effect before editing it.')
+    if op == 'tobevisible' and re.search(r'^Expected: visible\s*$', error_key(message), re.M):
+        # A setup helper may check a different view. Require a caption starting with the same named click.
+        named_click = (r'^(?:When\b[: ]+)?(?:(?:the )?[\w-]+ )?clicks? (?:the )?(?:exact )?["“`]?'
+                       + re.escape(call[4]) + r'["”`]?(?: ' + re.escape(role) + r')?(?=[,.;]|$)')
+        if re.match(named_click, caption, re.I) and not re.search(r'\b(?:Given|Then|Setup)\b', caption, re.I):
+            return (f'{step} specifies clicking the {role} {name}. The self-test waited for a visible {call[2]} '
+                    f'with that name. The snapshot includes the {role}. Check the setup helper and control owner '
+                    'before changing the page.')
 
 
 def setup_link_note(scenario, row):
@@ -1006,7 +1019,7 @@ def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios
             for attachment in last.get('attachments', []):
                 if attachment['name'] in ('failure-evidence', 'failure-point'):
                     entry.update(json.loads(base64.b64decode(attachment['body'])))
-            if clicks and (note := observed_click_role(clicks, spec['title'], entry)):
+            if clicks and (note := observed_click_role(clicks, spec['title'], entry, message)):
                 entry.setdefault('path_notes', []).insert(0, note)
             if scenarios and (note := setup_link_note(scenarios.get(spec['title'].partition(' ')[0]), entry)):
                 entry.setdefault('path_notes', []).insert(0, note)

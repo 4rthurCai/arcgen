@@ -7,6 +7,8 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Replay a shared readiness assertion against the actual page and the role of
+the next source action. Verify ordinary navigation and opening a new tab.
 Verify a permitted text copy using real browser clipboard readback after the
 specified click. Include stale clipboard contents and an incorrect selection.
 Compare explicit search-field roles with the initial browser failure and a
