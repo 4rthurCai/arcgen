@@ -77,7 +77,7 @@ createServer((req, res) => {
       };
     };
   </script>`);
-}).listen(process.env.PORT);""")
+}).listen(process.env.PORT, function () { console.log('Application listening at http://localhost:' + this.address().port); });""")
             tree = Tree('R', {'R': Requirement('R', 'Drafts', '', None)})
             steps = browse.parse('goto /\nwithin region "Other actions" :: expect button Open\n'
                 'within banner :: click button Open\nobserve button Save\nexpect button Save\n'
@@ -96,7 +96,7 @@ createServer((req, res) => {
             server.write_text("""require('node:http').createServer((_req, res) => {
   res.setHeader('Content-Type', 'text/html');
   res.end('<button style="position:fixed;left:-250px">Details</button>');
-}).listen(process.env.PORT);""")
+}).listen(process.env.PORT, function () { console.log('Application listening at http://localhost:' + this.address().port); });""")
             text = browse.run(output, tree, browse.parse('goto /\nobserve button Details\nclick button Details'))
             self.assertIn('observe button Details -> visible', text)
             self.assertIn('FAIL click button Details', text)

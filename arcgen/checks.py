@@ -4,7 +4,6 @@ import json
 import os
 import re
 import signal
-import socket
 import subprocess
 import time
 import urllib.error
@@ -137,12 +136,6 @@ def page_module_notice(build_log: str) -> str:
     return next((line.partition(marker)[2].strip()[:450] for line in build_log.splitlines() if marker in line), '')
 
 
-def free_port() -> int:
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        return listener.getsockname()[1]
-
-
 def _get(url: str, timeout: float = 5) -> tuple[int, str]:
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
@@ -158,7 +151,7 @@ class Server:
     """The built backend serving the built frontend, on a free port with a fresh database."""
 
     def __init__(self, output: Path, name: str = "check") -> None:
-        self.output, self.port = output, free_port()
+        self.output, self.port = output, 0
         work = output / ".arcgen" / "runtime"
         work.mkdir(parents=True, exist_ok=True)
         self.database, self.log_path = work / f"{name}.db", work / f"{name}.log"
@@ -171,17 +164,29 @@ class Server:
     def start(self, timeout: float = 60) -> bool:
         for suffix in ("", "-wal", "-shm"):
             Path(f"{self.database}{suffix}").unlink(missing_ok=True)
+        self.port = 0
         with self.log_path.open("w", encoding="utf-8") as stream:
             self.process = subprocess.Popen(["node", "backend/dist/server.js"], cwd=self.output, stdout=stream,
-                stderr=subprocess.STDOUT, env=_environment({"PORT": str(self.port), "DATABASE_URL": str(self.database)}),
+                stderr=subprocess.STDOUT, env=_environment({"PORT": "0", "DATABASE_URL": str(self.database)}),
                 start_new_session=True)
         deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            if self.process.poll() is not None:
-                return False
-            if _get(f"{self.url}/api/health", 2)[0] == 200:
-                return True
-            time.sleep(0.5)
+        # The compiler-owned server reports its kernel-assigned port after bind.
+        with self.log_path.open("rb") as startup:
+            pending = b"\n"
+            while (remaining := deadline - time.monotonic()) > 0:
+                if self.process.poll() is not None:
+                    return False
+                if not self.port:
+                    pending += startup.read(65536)
+                    for match in re.finditer(rb"\nApplication listening at http://localhost:([0-9]{1,5})\r?(?=\n)", pending):
+                        port = int(match[1])
+                        if 0 < port <= 65535:
+                            self.port = port
+                            break
+                    pending = pending[-80:]
+                if self.port and _get(f"{self.url}/api/health", min(2, remaining))[0] == 200:
+                    return self.process.poll() is None
+                time.sleep(min(0.1, max(0, deadline - time.monotonic())))
         return False
 
     def log_tail(self, limit: int = 3000) -> str:

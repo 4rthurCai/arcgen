@@ -6842,3 +6842,27 @@ the capped child, finishing 7/7 without duplicates. Rejecting the first
 child draft also finished 7/7. When the second attempt was capped too, it
 reported 5/7 with exactly two missing IDs and made no extra request.
 All 49 acceptance coverage and writer integration tests passed in 182 seconds.
+
+### 2026-12-01 - Probe the generated backend on its actual bound port
+
+The previous release check hit EADDRINUSE during a real mutation test.
+With an unrelated healthy listener on the selected port and a delayed
+Node startup, the old checker returned success and read the other
+service's response. On this Mac a Node wildcard listener could also
+start while IPv4 requests to that port still reached the existing server.
+
+Smoke, acceptance and browse now start the original backend with PORT=0.
+The compiler-owned server prints its bound address on a complete line.
+The checker reads that port from the current startup log before requesting
+health. It uses the existing startup deadline and checks for an early
+process exit. No app or scoring runtime is patched. Standalone hand-written
+test servers now use the same readiness line as the shipped entry point.
+
+The original frozen GitHub and Sheet backends started simultaneously with
+distinct ports, healthy responses and working SPA pages. A browser-fixture
+control kept its auxiliary listener separate. Another control printed a
+partial line containing an unrelated server's port and an invalid port,
+then reported its actual port in two writes. Only the intended service
+received the new health request. All 23 affected startup, browser and
+replay tests passed in 74 seconds. No paid generation or online submission
+was added. The GitHub evaluation stays pinned to e64fd2f.

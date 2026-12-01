@@ -36,7 +36,7 @@ createServer((req, res) => {
   res.setHeader('Content-Type','text/html');
   res.end('<h1>' + owner + '</h1><form method="post"><button>Bookmark</button></form><ul>' +
     saved.map(row => '<li>' + row.item + '</li>').join('') + '</ul>');
-}).listen(process.env.PORT);
+}).listen(process.env.PORT, function () { console.log('Application listening at http://localhost:' + this.address().port); });
 """
 
 SPEC = """import {test,expect,expectAcrossReload} from '../harness/acceptance_fixture.cjs';

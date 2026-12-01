@@ -9,9 +9,45 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
+from arcgen import checks
+
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 to run Node integration')
 class NodeScaffoldTest(unittest.TestCase):
+    def test_health_uses_the_port_reported_after_bind(self):
+        source = """const fs = require('node:fs'), http = require('node:http');
+const prefix = 'Application listening at http://localhost:';
+if (process.env.PORT !== '0') throw new Error('Expected kernel port selection');
+const server = http.createServer((req, res) => {
+  fs.appendFileSync(process.env.DATABASE_URL + '.hits', req.url + '\\n');
+  res.end(String(process.pid));
+}).listen(0, '127.0.0.1', () => {
+  process.stdout.write(prefix + FOREIGN);
+  setTimeout(() => {
+    console.log(' (another service)');
+    console.log(prefix + '99999');
+    process.stdout.write(prefix.slice(0, 12));
+    setTimeout(() => console.log(prefix.slice(12) + server.address().port), 200);
+  }, 240);
+});"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            entry = out / 'backend/dist/server.js'
+            entry.parent.mkdir(parents=True)
+            with checks.Server(out, 'first') as first, checks.Server(out, 'second') as second:
+                entry.write_text(source.replace('FOREIGN', '0'))
+                self.assertTrue(first.start(5), first.log_tail())
+                entry.write_text(source.replace('FOREIGN', str(first.port)))
+                self.assertTrue(second.start(5), second.log_tail())
+                self.assertNotEqual(first.url, second.url)
+                self.assertEqual(checks._get(second.url), (200, str(second.process.pid)))
+                self.assertEqual(Path(str(first.database) + '.hits').read_text(), '/api/health\n')
+            entry.write_text("console.error('Cannot initialize database'); process.exit(1)")
+            with checks.Server(out, 'first') as failed:
+                self.assertFalse(failed.start(5))
+                self.assertEqual(failed.port, 0)
+                self.assertIn('Cannot initialize database', failed.log_tail())
+
     def test_dry_scaffold(self):
         with TemporaryDirectory(prefix='arc-dry-test-') as temporary:
             result = subprocess.run([sys.executable, 'scripts/dry_scaffold.py', str(Path(temporary) / 'app')],

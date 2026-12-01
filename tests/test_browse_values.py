@@ -170,7 +170,7 @@ http.createServer((req,res) => {
     input.value = cell.textContent = localStorage.quantity || '0';
     input.oninput = () => { localStorage.quantity = cell.textContent = input.value; };
     </script>`);
-}).listen(process.env.PORT);""")
+}).listen(process.env.PORT, function () { console.log('Application listening at http://localhost:' + this.address().port); });""")
             steps = browse.parse('goto /start\nwithin region Summary :: expect-contains heading A+B (v2)\n'
                 'fill Quantity = 12\nreload\nexpect-value Quantity = 12\n'
                 'within table Parcels :: expect-text gridcell On hand = 12\n'

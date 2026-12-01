@@ -7,6 +7,9 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Reproduce a health check while another process owns the chosen port.
+Verify the startup address on frozen applications and a two-listener
+fixture before using it for browser checks and acceptance runs.
 Check the writer budget after an interrupted assignment is split by requirement.
 Compare the remaining source steps, claimed assertions, reasoning use and
 mutation results with the existing short-draft path on other tasks.
