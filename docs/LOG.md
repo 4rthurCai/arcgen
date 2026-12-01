@@ -6072,3 +6072,42 @@ eleven saved GitHub and Sheet full self-suite reports (100 scenarios each),
 only the expected checkpoint acquired a note. It appeared in the model's
 3,462-character repair digest. All 377 offline regressions passed with
 Chromium and Node enabled in 566s. Platform score impact remains unmeasured.
+
+### 2026-12-01 - Grade frozen applications against the pinned local upstream checkout
+
+Both tasks can now run from committed requirements with the application,
+generation log, Playwright JSON and failure traces available after grading.
+The local Linux Chromium runner uses the upstream configuration and lockfile,
+a fresh database and a separately deployed macOS server. It verifies the
+frozen archive and counts distinct test results. The runner lives outside
+the agent distribution. The original Sheet command still reads its existing
+aggregate result.
+
+The commands below generate GitHub from scratch or replay an existing Sheet.
+
+```sh
+.venv/bin/python scripts/sheet_holdout.py --task github
+.venv/bin/python scripts/sheet_holdout.py --task sheet --frozen outputs/sheet-holdout
+```
+
+The second command scored a previously generated Sheet at 60/100 in 572s
+with 40 failure traces. A separate Linux replay of the same archive passed
+59/100 in 645s. Running the command again returned the saved score without
+launching a model or grader. The former platform GitHub application scored
+39/100 in 230s with 61 failure traces. Its actual platform score was 36/100.
+No model calls were made for any of these replays.
+
+Two distinct frozen Sheet apps had 53 passes and 40 failures in common on
+their initial Linux replays. An experimental desktop native picker style in
+disposable copies moved 59 to 79 and 54 to 67 passes with no recorded
+losses. Two independent Chromium versions showed intrinsic field widths
+moving when the selection changed and Tab stopping on the field after the
+popup closed. Open-popup typeahead also picked the wrong similarly prefixed
+label in Chromium 143. The experiment did not change the generated template.
+
+Separately, two rapid edits with their save responses deliberately reversed
+produced a stale visible cell in both apps. Reload recovered the two edits
+in one app. The other saved an outdated whole-document snapshot. The initial
+failure traces showed concurrent writes to selection state in one app and
+no overlapping whole-document writes in the other. These experiments do
+not establish the cause of a platform failure.

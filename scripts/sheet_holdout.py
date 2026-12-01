@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""One local Sheet generation followed by one external, aggregate-only evaluation on this Mac."""
+"""Generate from pinned requirements on this Mac and independently grade the frozen application."""
 
+import argparse
 import fcntl
 import hashlib
 import json
@@ -12,7 +13,7 @@ import tarfile
 import tempfile
 import time
 
-from evaluate import free_port, stop_process, wait_ready
+from evaluate import free_port, run_command, stop_process, test_results, wait_ready
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / 'outputs/sheet-holdout'
@@ -23,6 +24,9 @@ BROWSERS = Path.home() / 'Library/Caches/ms-playwright'
 AGENT = '0a300e17f04292e505f73495b040107459bb1fa3'
 BENCH = '4ea079aba16900d122b2eb1396eec573fc542f18'
 EXPECTED = 100
+TASK = 'sheet'
+UPSTREAM = ROOT / 'benchmarks/holdouts/upstream'
+LINUX_IMAGE = 'mcr.microsoft.com/playwright:v1.57.0-noble'
 
 
 def save(path, data):
@@ -49,8 +53,8 @@ def prepare(upstream):
     # Copy only committed bytes. Keep all benchmark tests outside the compiler's input.
     for repo, ref, prefix, target, paths in [
         (ROOT, AGENT, '', 'agent', ['arcgen', 'main.py', 'requirements.txt']),
-        (upstream, BENCH, 'arc-bench/sheet/requirements/', 'requirements', ['arc-bench/sheet/requirements']),
-        (upstream, BENCH, '', 'grader', ['arc-bench/sheet/tests', 'package.json', 'package-lock.json',
+        (upstream, BENCH, f'arc-bench/{TASK}/requirements/', 'requirements', [f'arc-bench/{TASK}/requirements']),
+        (upstream, BENCH, '', 'grader', [f'arc-bench/{TASK}/tests', 'package.json', 'package-lock.json',
                                         'playwright.config.cjs', 'run-tests.cjs'])]:
         listing = subprocess.check_output(['git', '-C', repo, 'ls-tree', '-r', '-z', ref, '--', *paths])
         for entry in listing.rstrip(b'\0').split(b'\0'):
@@ -69,7 +73,7 @@ def prepare(upstream):
         raise RuntimeError('The prepared kit contains files outside the pinned Git trees')
     subprocess.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], cwd=KIT / 'grader',
                    env=environment(), check=True)
-    save(KIT / 'manifest.json', dict(agent=AGENT, upstream=BENCH, files=files))
+    save(KIT / 'manifest.json', dict(agent=AGENT, upstream=BENCH, task=TASK, files=files))
     verify_kit()
 
 
@@ -83,7 +87,7 @@ def environment():
 
 def verify_kit():
     manifest = json.loads((KIT / 'manifest.json').read_text())
-    if (manifest['agent'], manifest['upstream']) != (AGENT, BENCH):
+    if (manifest['agent'], manifest['upstream'], manifest.get('task', 'sheet')) != (AGENT, BENCH, TASK):
         raise RuntimeError('Prepared kit revision mismatch')
     if kit_files() != manifest['files']:
         raise RuntimeError('Prepared release, requirements, or scoring files changed')
@@ -128,7 +132,7 @@ def generate():
               'set -C; : > "$1"; shift; exec "$@"', 'sheet', str(ROOT / '.env'),
               str(RUN / 'generation.started'), *profile, python,
               '-u', str(KIT / 'agent/main.py'), str(KIT / 'requirements'), '--output-dir', str(APP)]
-    print('Generating Sheet from the requirements. Progress: generation.log', flush=True)
+    print(f'Generating {TASK} from the requirements. Progress: generation.log', flush=True)
     with (RUN / 'generation.log').open('a') as log:
         subprocess.run(launch, cwd=APP, env=environment(), stdout=log, stderr=subprocess.STDOUT, check=True)
     (RUN / 'generation.done').touch()
@@ -144,15 +148,27 @@ def freeze():
         for path in sorted(APP.iterdir()):
             if path.name not in {'.arcgen', '.scratch', '.git', 'node_modules'} and not path.name.startswith('.env'):
                 out.add(path, arcname=path.name)
-    save(RUN / 'frozen.json', dict(agent=AGENT, upstream=BENCH, app_sha256=data_hash(tar_path),
+    final = report['stages'].get('final', {})
+    save(RUN / 'frozen.json', dict(agent=AGENT, upstream=BENCH, task=TASK, app_sha256=data_hash(tar_path),
+         build_exit=final.get('build_exit'), smoke_ok=(final.get('smoke') or {}).get('ok'),
          self_passed=own.get('after'), self_total=own.get('total'), self_listed=report['stages'].get(
              'acceptance_generation', {}).get('listed'), generation_seconds=report['elapsed'], usage=report['usage']))
 
 
-def score(tests, expected):
-    frozen = json.loads((RUN / 'frozen.json').read_text())
-    archive = RUN / 'app.tar.gz'
-    if data_hash(archive) != frozen['app_sha256']:
+def linux_grader(evidence, port):
+    return ['docker', 'run', '--rm', '--pull=never', '--cap-drop', 'ALL',
+            '--security-opt', 'no-new-privileges', '--shm-size=512m', '--memory=3g',
+            '-v', f'{KIT / "grader"}:/grader:ro', '-v', f'{evidence}:/result',
+            '-v', f'{ROOT / "scripts/upstream_grader.cjs"}:/run.cjs:ro',
+            '-w', '/grader', '-e', f'APP_PORT={port}', '-e', f'ARC_TASK={TASK}',
+            LINUX_IMAGE, 'node', '/run.cjs']
+
+
+def score(tests, expected, *, diagnostic=False, frozen_run=None):
+    source = frozen_run or RUN
+    frozen = json.loads((source / 'frozen.json').read_text())
+    archive = source / 'app.tar.gz'
+    if (frozen['agent'], frozen['upstream']) != (AGENT, BENCH) or data_hash(archive) != frozen['app_sha256']:
         raise RuntimeError('Frozen app hash mismatch')
     with tempfile.TemporaryDirectory(prefix='grade-', dir=RUN) as temporary:
         work = Path(temporary)
@@ -175,61 +191,131 @@ def score(tests, expected):
                 await ctx.close();
               } finally {await b.close();}
             })().catch(()=>{process.exitCode=1;});"""
-            subprocess.run(['node', '-e', probe, url, str(work / 'probe')], cwd=KIT / 'grader',
-                           env=env, check=True, timeout=45)
             started = time.monotonic()
-            raw = work / 'pw.json'
+            # Keep incomplete attempts available for diagnosis and never grade stale test output.
+            evidence = Path(tempfile.mkdtemp(prefix='evaluation-', dir=RUN)) if diagnostic else work
+            raw = evidence / 'independent.json'
             env.update(PLAYWRIGHT_JSON_OUTPUT_NAME=str(raw))
-            cmd = ['node', 'run-tests.cjs', str(tests), url, '--reporter=json', '--output', str(work / 'artifacts')]
-            with (RUN / 'grading.started').open('x'):
-                pass
+            if diagnostic:
+                cmd = linux_grader(evidence, port)
+            else:
+                subprocess.run(['node', '-e', probe, url, str(work / 'probe')], cwd=KIT / 'grader',
+                               env=env, check=True, timeout=45)
+                cmd = ['node', 'run-tests.cjs', str(tests), url, '--reporter=json', '--output', str(work / 'artifacts')]
+            if not diagnostic:
+                (RUN / 'grading.started').touch(exist_ok=False)
             print('Running the frozen control suite once.', flush=True)
-            # JSON and failure artifacts stay in the temporary grader directory.
-            result = subprocess.run(cmd, cwd=KIT / 'grader', env=env, stdout=subprocess.DEVNULL,
-                                    stderr=subprocess.DEVNULL, timeout=expected * 20 + 180)
+            with (evidence / 'grading.log').open('w') as log:
+                code = run_command(cmd, KIT / 'grader', env, log, expected * 20 + 180)
             report = json.loads(raw.read_text())
             stats = report['stats']
             passed, failed = stats['expected'], stats['unexpected']
-            if (result.returncode != int(bool(failed)) or report['errors'] or stats['flaky'] or stats['skipped']
-                    or passed + failed != expected):
+            cases = test_results(report)
+            if (code != int(bool(failed)) or report['errors'] or stats['flaky'] or stats['skipped']
+                    or passed + failed != expected or len(cases) != expected
+                    or len({(r['file'], r['project'], r['title']) for r in cases}) != expected
+                    or passed != sum(r['passed'] for r in cases)):
                 raise RuntimeError('Incomplete or invalid grader run. No pass rate recorded.')
             summary = dict(frozen, passed=passed, total=expected, pass_percent=100 * passed / expected,
                            grading_seconds=round(time.monotonic() - started, 1))
+            if diagnostic:
+                summary.update(task=TASK, image=LINUX_IMAGE, evidence=str(raw.relative_to(RUN)))
             save(RUN / 'result.json', summary)
-            print(f'Sheet: {passed}/{expected} ({summary["pass_percent"]:.1f}%). Result: {RUN / "result.json"}')
+            print(f'{TASK}: {passed}/{expected} ({summary["pass_percent"]:.1f}%). Result: {RUN / "result.json"}')
         finally:
             stop_process(server)
 
 
-def work():
-    if (RUN / 'result.json').exists():
+def completed(diagnostic, frozen_run=None):
+    result = RUN / 'result.json'
+    if not result.exists():
+        return False
+    if diagnostic:
+        summary = json.loads(result.read_text())
+        pinned = (summary.get('agent'), summary.get('upstream'), summary.get('task'), summary.get('image'))
+        if pinned != (AGENT, BENCH, TASK, LINUX_IMAGE):
+            raise RuntimeError('Saved result belongs to a different release or grader')
+        if frozen_run and summary.get('app_sha256') != json.loads((frozen_run / 'frozen.json').read_text())['app_sha256']:
+            raise RuntimeError('Saved result belongs to a different frozen app')
+    return True
+
+
+def work(diagnostic=False, frozen_run=None):
+    if completed(diagnostic, frozen_run):
         print('Completed result:', RUN / 'result.json')
         return
-    verify_kit()
-    if not (RUN / 'frozen.json').exists():
+    if diagnostic and not (KIT / 'manifest.json').exists():
+        prepare(UPSTREAM)
+    else:
+        verify_kit()
+    if diagnostic:
+        subprocess.run(['docker', 'image', 'inspect', LINUX_IMAGE], env=environment(),
+                       stdout=subprocess.DEVNULL, check=True)
+    if frozen_run is None and not (RUN / 'frozen.json').exists():
         if not (RUN / 'generation.done').exists():
             if (RUN / 'generation.started').exists():
                 raise RuntimeError('An earlier generation was interrupted. No second paid run was started.')
-            generate()
+            with (RUN.parent / '.local-generation.lock').open('a') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                generate()
         freeze()
-    if (RUN / 'grading.started').exists():
+    if not diagnostic and (RUN / 'grading.started').exists():
         raise RuntimeError('Control suite already launched. Inspect run.log. No repeat score was requested.')
-    score(KIT / 'grader/arc-bench/sheet/tests', EXPECTED)
+    score(KIT / 'grader' / 'arc-bench' / TASK / 'tests', EXPECTED, diagnostic=diagnostic, frozen_run=frozen_run)
 
 
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == '--prepare':
-        prepare(Path(sys.argv[2]).resolve())
+    global RUN, KIT, APP, AGENT, TASK
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--task', choices=('github', 'sheet'), help='Use the local Linux grader and retain failure evidence')
+    parser.add_argument('--revision', help='Compiler commit for --task (default: HEAD or the frozen release)')
+    parser.add_argument('--frozen', type=Path, metavar='RUN', help='Grade a previously frozen run without model calls')
+    parser.add_argument('--prepare', type=Path, metavar='UPSTREAM', help='Only prepare the pinned kit')
+    parser.add_argument('--worker', type=int, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.frozen and (not args.task or args.prepare):
+        parser.error('--frozen requires --task and is separate from --prepare')
+    if args.task:
+        TASK = args.task
+        revision = args.revision or 'HEAD'
+        suffix = ''
+        if args.frozen:
+            args.frozen = args.frozen.resolve()
+            frozen = json.loads((args.frozen / 'frozen.json').read_text())
+            provenance = frozen
+            if 'task' not in provenance:
+                source_info = args.frozen / 'source.json'
+                provenance = json.loads((source_info if source_info.exists() else
+                                          args.frozen / 'kit/manifest.json').read_text())
+                if (provenance.get('agent', provenance.get('compiler')), provenance.get('upstream')) != (
+                        frozen['agent'], frozen['upstream']):
+                    parser.error('Frozen metadata and preparation records disagree')
+            # The original aggregate-only Sheet kit identifies the task in its full file manifest.
+            source_task = provenance.get('task') or (
+                'sheet' if any(p.startswith('grader/arc-bench/sheet/tests/') for p in provenance.get('files', {})) else None)
+            if source_task != TASK or frozen['upstream'] != BENCH:
+                parser.error('Frozen app task or upstream revision mismatch')
+            revision = args.revision or frozen['agent']
+            suffix = '-' + frozen['app_sha256'][:12]
+        AGENT = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', '--verify', '--end-of-options',
+                                         revision + '^{commit}'], text=True).strip()
+        if args.frozen and (frozen['agent'] != AGENT or data_hash(args.frozen / 'app.tar.gz') != frozen['app_sha256']):
+            parser.error('Frozen app revision or archive hash mismatch')
+        RUN = ROOT / 'outputs' / f'upstream-linux-{TASK}-{AGENT[:12]}{suffix}'
+        KIT, APP = RUN / 'kit', RUN / 'app'
+    elif args.revision:
+        parser.error('--revision requires --task')
+    RUN.mkdir(parents=True, exist_ok=True)
+    if args.prepare:
+        prepare(args.prepare.resolve())
         print('Prepared the evaluation kit.')
         return
-    if sys.argv[1:2] == ['--worker']:
+    if args.worker is not None:
         # The launching process holds this lock until the worker inherits its open file description.
-        os.fstat(int(sys.argv[2]))
-        work()
+        os.fstat(args.worker)
+        work(bool(args.task), args.frozen)
         return
-    if sys.argv[1:]:
-        raise SystemExit('Usage: sheet_holdout.py')
-    if (RUN / 'result.json').exists():
+    if completed(bool(args.task), args.frozen):
         print('Completed result:', RUN / 'result.json')
         return
     with (RUN / 'run.lock').open('a') as lock:
@@ -239,13 +325,19 @@ def main():
             print('Already running. Progress:', RUN / 'run.log')
             return
         with (RUN / 'run.log').open('a') as log:
-            worker = subprocess.Popen([str(ROOT / '.venv/bin/python'), __file__, '--worker', str(lock.fileno())],
+            scope = ['--task', TASK, '--revision', AGENT] if args.task else []
+            if args.frozen:
+                scope.extend(['--frozen', str(args.frozen)])
+            worker = subprocess.Popen([str(ROOT / '.venv/bin/python'), __file__, *scope, '--worker', str(lock.fileno())],
                 pass_fds=(lock.fileno(),), env=environment(), start_new_session=True,
                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
             subprocess.Popen(['caffeinate', '-i', '-w', str(worker.pid)], start_new_session=True,
                              stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
-        print(f'Sheet worker PID {worker.pid}. Progress: {RUN / "run.log"}')
-        print(f'Model progress: {RUN / "generation.log"}')
+        print(f'{TASK} worker PID {worker.pid}. Progress: {RUN / "run.log"}')
+        if args.frozen:
+            print(f'Grading frozen app: {args.frozen / "app.tar.gz"}')
+        else:
+            print(f'Model progress: {RUN / "generation.log"}')
 
 
 if __name__ == '__main__':
