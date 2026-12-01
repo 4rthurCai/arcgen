@@ -6167,3 +6167,10 @@ identically named destination in another region. The scoped drop delivered
 the real drag payload to its owner, the other destination retained its
 contents and the unscoped drop failed. All four browser-value regressions
 passed in 22 seconds. These checks used the archived apps and no model calls.
+
+### 2026-12-01 - Use local scores to decide when to submit
+
+The user selected the two full local upstream suites for candidate
+evaluation. Record both independent results for the same compiler revision
+and attempt the next online submission after both reach at least 90/100.
+The earlier online pair remains available as a comparison.

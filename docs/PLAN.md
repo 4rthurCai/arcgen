@@ -2,8 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
-Current goal, 2026-11-30. Bring GitHub and Sheet to at least 90/100 each
-while tracking tokens and cost and preserving the small-task baseline.
+Current goal, 2026-12-01. Evaluate promising compiler revisions on the
+local upstream GitHub and Sheet benchmarks and follow both results.
+Attempt an online submission once the same revision scores at least
+90/100 on each full independent local suite. Track tokens and cost and
+preserve the small-task baseline.
 Use existing requirements and run artifacts before new evaluations. Start
 with false rejection of test drafts during module import validation.
 The user reported 35/35 BookStack and
@@ -12,8 +15,7 @@ baseline. The submission 78 history panel confirms agent-e739dbf.zip.
 Defer additional regular-task submissions. The longer-term targets are railway
 138/142, Ctrip 148/152, PrestaShop 84/86 and Stack Overflow 65/67.
 Track passes, total tokens, uncached input, output and CNY per task.
-Prefer the cheaper release at equal coverage. The user authorized submitting a well-validated Sheet
-candidate through the signed-in site. Sheet submission82 (87dd7d7,
+Prefer the cheaper release at equal coverage. Sheet submission82 (87dd7d7,
 52b0f459b57f) finished at 59/100 and GitHub submission80 (23a33b8,
 b07b990bbcd9) at 36/100. Keep the generated apps and replay the failing
 user journeys against the original requirements before spending another slot.
@@ -25,10 +27,9 @@ transition against the specified starting page, signed-in identity and menu owne
 Use one small local generation to verify transfer of the collection and picker changes
 to a different inventory workflow, with a fresh database and independent browser
 checks. Record its own usage separately from archived replays.
-Submit the source-grounded controls and dependency-context candidate on GitHub
-and Sheet together. Record both run IDs and the release revision. Follow their
-status, then compare fresh deployment results with the independent controls.
-The 105bd58 platform pair is GitHub 11faf92ed988 and Sheet 6665717f898b.
+The previously submitted 105bd58 platform pair is GitHub 11faf92ed988 and
+Sheet 6665717f898b. Follow these runs and compare their completed results
+with the independent local controls.
 While these run, replay the archived builder's seven attempts to check field
 values and rendered content. Verify real reloads, exact content, and whether
 the browser tool distinguishes a present control from a correct value.
