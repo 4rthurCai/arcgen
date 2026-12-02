@@ -9399,3 +9399,37 @@ as live OS processes. The worker was still building at step 68 with recent model
 and tool activity; no independent result existed. This is a verified running
 measurement, not a stalled or completed evaluation. The frozen candidate and
 all evaluation inputs remain unchanged.
+
+### 2026-12-02 - Classify authored failures and separate the current plan
+
+Read the six final own-suite failures on frozen Sheet 45a6c07 against their
+public requirements. In REQ-5.1.2-01, the authored test expects all filter
+buttons before selecting the range and creating a filter. In -04, it checks
+Open in A2 and A4 even though the source puts Region in column A and Status
+in column C. It also expects A2 = East later with no intervening edit. The run
+fails at the first A2 assertion, so a new reporter for conflicting executed
+assertions would not reveal the unexecuted contradiction. Existing locator and
+error evidence already identify the mismatch. No such diagnostic was added.
+
+The own pivot test REQ-5.3.1-07 selects A1:B4 and inserts above row 5, outside
+that selected range. It does not establish an error when inserting a source row.
+The unchanged independent scenario inserts below row 3 inside the range; its
+recorded result is passed in 2292 ms, including source-column insertion and
+reload. This supports the interior operation on the frozen app, not an invented
+boundary-expansion requirement. No app, source requirement or test was changed;
+the independent result remains 76/100 and the own result remains 94/100.
+Independent audit agreed with these distinctions.
+
+PLAN section 0 had accumulated more than a thousand lines of completed rounds,
+including stale restrictions and run authorizations. Preserved the entire
+1135-line file verbatim after an archival notice in PLAN-HISTORY.md and replaced
+PLAN.md with a 75-line current instruction/evidence index. The current candidate,
+single-run policy, same-revision 90/100 qualification, small-task baselines,
+diagnostic limitations, cleanup and credential constraints remain explicit.
+Verified the archived suffix equals the old file byte-for-byte. This reduces
+repeated controller context; it changes no compiler prompt, package or measured
+model token use. Both files are export-ignored with docs/.
+
+The active GitHub worker and read-only poll remain live. No duplicate generation,
+extra browser run, package or upload was started. The user's three browse files
+remain untouched. The previous ten-hour caffeinate was not extended.
