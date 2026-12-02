@@ -8010,3 +8010,22 @@ the real FormData contained that value, and an accepted owner reset restored
 the initial selection. The shipment form regression passed after a fresh
 install, typecheck and build. The frozen Sheet pickers use enclosing forms
 or ordinary controls, so no benchmark gain is attributed to this case.
+
+### 2026-12-01 - Use a readiness check shared by the actual callers
+
+Crossed two independently authored six-scenario suites with two frozen
+GitHub apps. The complete public requirement trees matched byte for byte.
+Each app passed its own six cases, and e64 also passed the e417 cases.
+With the e64 suite, e417 passed all three issue cases but stopped before
+the requested record in all three pull-list cases. A helper shared by
+visitors and contributors waited for a creation entry before checking the
+public list. Its visitor scenarios require filtering and reading.
+
+In a temporary copy of the authored suite, omitting only that helper's
+extra visibility assertion let all three public workflows pass on e417.
+Replacing the record link with plain text in a second temporary app made
+all three fail on the required record. Authenticated creation scenarios
+retain their own action. No frozen artifact or independent tests changed.
+The writer now chooses readiness evidence available to the helper's actual
+callers. The 63 acceptance module tests passed with local Chromium and
+cached dependencies.

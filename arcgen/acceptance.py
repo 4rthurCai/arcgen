@@ -23,7 +23,8 @@ One test per assigned scenario, title starting with its ID and a space. Execute 
 test.step with its source step ID and text. Use goto for initial '/' or a source-specified direct URL.
 Follow the specified Given paths and return links. Await required clicks directly, including results that
 load asynchronously. For optional steps or alternate paths, check the stated ready state before branching.
-Assert the destination's own controls after navigation. If setup guarantees records that the destination
+Verify arrival using something this scenario's user should see. Shared helpers may wait only for controls
+or records available to every caller that uses them. If setup guarantees records that the destination
 must display, check a visible record or its required populated summary inside that view.
 Require a setup link there only when the source places it there. When a Given states that a record
 can be opened, follow its documented discovery path. Require a direct home-page link only if specified.
@@ -94,7 +95,7 @@ step on page entry, wait for either allowed action to appear before choosing the
 status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
 Use reference screenshot facts for control types omitted from prose (radio choices versus selects).
-When a flow moves through several views, check each view's offered actions in their named container
+When a flow moves through several views, check the actions specified for this user in their named container
 while that view is open. Check collection contents before leaving each view, including after reload.
 getByText(value,{exact:true}) normalizes whitespace. For literal line breaks or trimmed names, check
 the visible value element with expectExactText(element, expected), or the reopened field with toHaveValue.

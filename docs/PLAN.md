@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Cross-replay two independently authored suites on two frozen applications.
+For a shared helper used by visitors and contributors, verify which caller
+actually needs its readiness check and whether the required actions still
+detect a broken destination.
+
 Exercise a popup assigned to an external form. Submit and reset both its
 explicit owner and its surrounding form, including a cancelled reset.
 
