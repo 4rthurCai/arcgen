@@ -7955,3 +7955,24 @@ choices. Five actual pointer selections and three saves/refreshes preserved
 the row and measure fields. Clearing and restoring the column changed the
 grouped values 8 and 4 to one total of 12 and back. No independent score was
 computed for either edited copy.
+
+### 2026-12-01 - Preserve confirmed navigation while a detail read is pending
+
+Before the GitHub evaluator's last return to the home page, 41 of 48 missing
+navigation targets were sought on home, five on an organization, and two in
+a repository. Three of the five organization traces had no recorded response
+to the detail read before leaving. The other two had received HTTP 200.
+
+Twelve Chromium controls compared an untouched frozen application with a
+temporary copy that reused a public record just followed from a list. With
+the detail response held back, the original showed the public repository
+list but none of three public navigation links. The temporary copy showed
+all three and allowed navigation before the read finished. Cold entry waited
+for confirmation, an unknown object returned a real 404, and an injected 403
+cleared prior information. Anonymous visitors saw neither the private record
+nor the protected creation action. The owner saw the action after confirmation.
+
+The shared build guidance now preserves confirmed public navigation within
+the current identity and record while a detail request is pending. All 25
+build-context, free-mode and split-generation regressions passed. The
+experiment does not establish how many independent checks will recover.

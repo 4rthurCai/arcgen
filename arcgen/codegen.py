@@ -62,7 +62,8 @@ Keep results, errors and loading state tied to the current query, selection or s
 To cancel a superseded read, use api(path, {signal}) and ignore its aborted completion.
 Preserve newer input choices. If a preview governs an action, enable it only for the current valid result.
 Show an empty collection only after a successful read for that scope.
-While refreshing, use still-authorized records for the current user and scope when available.
+While details load, keep confirmed public navigation and still-authorized data usable for the current identity
+and record. Clear reused information on denial. Expose restricted actions only after confirming access.
 Handle validation, loading and failure at the action that triggered them. Validate the whole edit before
 changing data or undo/redo stacks. Commit accepted edits and dependent state atomically, then refresh
 affected views. Save the event's owner and value. Apply a late reply to that record;

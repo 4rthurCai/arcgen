@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Delay the detail read after a user follows a public record from a list.
+Compare visible navigation and protected actions with a cold entry, a
+missing record and access denial across authenticated and anonymous views.
+
 Test a popup where clearing an optional field is a real selectable value.
 Check exact submitted values, placeholders, disabled records, dynamic option
 lists and form reset on neutral data, including colliding-looking values.
