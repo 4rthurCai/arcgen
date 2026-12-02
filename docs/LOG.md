@@ -8497,3 +8497,36 @@ expose it, so the immediate missing step was model repair, prevented by quota.
 The two d4877ce workers remain held and unstarted (52961/53340). No key was
 read or changed, and no paid retry was launched. Required paired candidate
 verification remains blocked on recovery of the provider's allocated quota.
+
+### 2026-12-02 - Verify the current environment after balance evidence
+
+The user supplied a dashboard showing about 700 CNY available and requested
+verification of which key was used. The runner discards inherited model
+credentials and sources the project .env inside its compiler child; the
+archived agent client reads only OPENAI_API_KEY and OPENAI_BASE_URL, without
+a fallback key. Reproduced that exact clean launch environment and archived
+client in an isolated verification process. In-memory comparisons confirmed
+the SDK key, Authorization header and normalized base URL match .env; only
+Boolean comparisons and the model name were printed. No credential, prefix,
+fingerprint or full URL was displayed or persisted.
+
+A single request with max_tokens=8 and retries disabled succeeded, reporting
+7 prompt and 2 completion tokens. The .env mtime is later than the old run's
+generation.started marker. This establishes neither which variable changed
+nor the key in the already-exited old process. Corrected the earlier overly
+broad claim: Free allocated quota exceeded was the upstream error, not proof
+that the currently displayed account's balance had been exhausted.
+
+Verified both held workers still match the unstarted d4877ce candidates and
+resumed them with SIGCONT. GitHub's generation.started marker and requirements
+stage confirm it started; Sheet's marker remains absent while it waits for
+the existing serial generation lock. No new worker or replacement candidate
+was launched. The small probe verifies current authentication and response,
+not completion or reliability of a full long-context generation.
+
+User clarification: they removed and re-entered the key known to have balance,
+then confirmed it was identical to the prior key. Do not treat the .env mtime
+change as evidence that the credential changed. The upstream quota error's
+specific cause remains unresolved; the same current key passed the small
+probe. Existing GitHub/Sheet workers remain resumed, with no additional
+diagnostic request sent after this clarification.

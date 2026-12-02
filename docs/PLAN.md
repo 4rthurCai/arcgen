@@ -8,21 +8,27 @@ capturing the value synchronously fixes it, and distinguish direct reads,
 shadowed bindings and non-React setters. Reuse existing runtime source scans
 without extra model calls or changes to queued candidates.
 
-Local execution status, 2026-12-02: the provider explicitly returned
-`Free allocated quota exceeded.` at old Sheet build step 98. The fixed
-d4877ce GitHub/Sheet workers (52961/53340) are held with SIGSTOP before
-generation, with their kits and candidate revisions unchanged. Resume
-these existing workers only after quota recovery; do not launch duplicates.
+Local execution status, 2026-12-02: after the user questioned the reported
+quota error, an isolated check using the original launch environment and
+archived agent confirmed the SDK key, Authorization and base URL match the
+current .env. A single tiny request succeeded (7 input, 2 output tokens).
+The user confirmed that replacing the .env key yielded the same key as before.
+Its newer modification time is not evidence of a credential change. The old
+provider message does not prove the current account balance is empty; the
+specific upstream cause remains unresolved.
+Resumed the existing d4877ce workers 52961/53340 with SIGCONT. GitHub has
+started generation; Sheet is waiting on the serial lock. Kits and revisions
+are unchanged. Do not launch duplicate runs.
 The old Sheet worker has finished: own suite 78/100, unchanged independent
 suite 57/100. Its build and repair both ended on quota errors. Analyze the
 frozen evidence without claiming this interrupted older release validates
-the fixed candidate. No generation or grading process remains active.
+the fixed candidate.
 The selection-reload case passed three unchanged isolated Linux repeats;
 its full-suite trace began teardown before the final click/reload, so it
 does not justify changing the shared API client. The external-menu paste
 defect was already exposed by the own suite, but quota prevented repair.
-Further candidate generation needs quota recovery. Preserve both queued
-workers and resume those same processes after recovery is confirmed.
+Follow the resumed candidate through actual generation and grading; one
+successful small request does not establish long-request reliability.
 
 Give a rejected exact source edit bounded current-file context without applying
 an approximate replacement. Check ambiguous, stale, empty and protected-path
