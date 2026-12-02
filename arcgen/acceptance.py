@@ -30,8 +30,8 @@ can be opened, follow its documented discovery path. Require a direct home-page 
 Use the gesture specified by the scenario or its prerequisite, including hover and pointer drag (start.dragTo(end)).
 Use any allowed gesture for unspecified setup. Exercise each method the assigned scenario explicitly checks.
 After setup submissions, proceed directly unless this scenario requires intermediate feedback.
-Let the next required action wait for its own locator. A shared setup helper should check only controls
-its caller's current user and workflow require.
+Let the next required action wait for its own locator. A shared helper starts with the caller's current
+session and draft. Only sign out, switch accounts or reset state when the scenario calls for that transition.
 Use literal source values. Fill the whole textbox value with its separators. Press Enter between values
 only for specified keyboard confirmation.
 Assert the observable stated at that step. A stored value can persist while a derived display changes.

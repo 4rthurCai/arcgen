@@ -7917,3 +7917,21 @@ public input exactly and eliminates the macro import. Other modules, aliases,
 shadowed symbols and first-class uses do not receive this transformation.
 The neutral two-file test compiled and listed both cases on its first response.
 All 25 selected tests passed. The effect on future paid calls is unmeasured.
+
+### 2026-12-01 - Preserve the caller's state across verification
+
+The previous GitHub application's three credential-change self-tests passed.
+Their shared sign-in helper first signed out any active user. The three
+independent traces reached the change operation (200, 400, 400) but did
+not reach the second credential submission required by the public scenarios.
+
+A neutral settings form covered successful and rejected changes in 12 fresh
+browser contexts. With a missing verification entry, the continuous-session
+flow made zero second submissions in two trials. A helper that inserted a
+logout passed both trials on the same broken interface. With the entry
+present the intended flow submitted twice with the original session.
+All four explicit-logout controls reached verification with no active session.
+Server-side readback of the edited setting agreed across implementations.
+Build and test instructions now carry the previous action's observable state
+into the next step. All 42 acceptance coverage, context and generation tests
+passed. No score or savings are attributed to this guidance yet.

@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Compare verification after a settings change in the existing session with
+a helper that signs out before verifying. Exercise success, rejection and a
+workflow that explicitly signs out. Verify that the second submission occurs.
+
 Replay a rejected file-input test draft which imports the compiler's literal
 lookup alongside real fixture helpers. Verify exact bytes and reject dynamic
 or shadowed bindings before spending another model call.
