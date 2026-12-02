@@ -2,6 +2,13 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Recognize URL-selected views with literal defaults and const aliases in the
+existing query/effect review. Frozen browser traces show input reaching an old
+form after the URL changes; a nullish-default expression escaped the scanner.
+Keep editable drafts and unrelated effects distinct, preserve lexical binding
+checks, and verify the visible form at navigation commits on a neutral workspace.
+Do not change locators or move application controls to satisfy an external test.
+
 Complete the existing noValidate normalization for each form at build time using
 the template's pinned TypeScript parser, without adding another regex lexer.
 One explicitly configured form must not prevent sibling forms in the same module

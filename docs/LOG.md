@@ -8872,3 +8872,39 @@ Final read-only audit found no blocker or benchmark-specific behavior. No paid
 model request, independent benchmark rerun, package or upload was started.
 Sheet generated all 100 own scenarios and entered repair at 81/100; that is not
 an independent result. Its frozen kit, running app and monitor remain unchanged.
+
+### 2026-12-02 - Detect deferred query views with defaults
+
+Further inspection corrects the earlier description of the three frozen GitHub
+recovery failures. The entered email was not cleared from the recovery form.
+All three delta traces, independently reconstructed with Playwright's snapshot
+rules, show the URL already at the recovery query while the DOM still displays
+the previous sign-in form. The partial Email locator fills that form's Username
+or email field. The later click sees the newly mounted recovery form with an
+empty Email field; no recovery request occurs. This is the same deferred-view
+mechanism observed in the older run, not a reason to change the grader's locator
+or to add automatic logout.
+
+The generated page mirrors a query-selected view through useState/useEffect.
+The existing source review missed it because the query read has a nullish
+literal default. It now follows const aliases and string defaults using ?? or
+||, including parentheses and type wrappers. Cycles stop, mutable variables and
+dynamic defaults remain outside this narrow check, and the original lexical
+React setter/effect/dependency and JSX-view conditions remain required. It still
+reports evidence rather than rewriting app state or adding prompts globally.
+
+Validation: 21 source-review, hook and neutral Chromium tests passed in 10.12s.
+Positive controls cover direct reads, defaults and aliases; negative controls
+cover ordinary editable drafts, direct rendering, unrelated hooks, shadowed
+setters, other dependencies and cycles. A neutral receiving/shipping workspace
+records committed DOM without changing timing or inputs: effect-mirrored views
+commit the old form under the new URL, while direct rendering does not. Both
+drafts survive back/forward navigation. This proves the stale DOM commit; the
+actual historical input misdirection is established by the frozen traces.
+
+Read-only scanning of a temporary copy of the frozen page produces no finding
+with the frozen scanner and identifies the effect at line 164 with this scanner.
+Independent audit found no blocker or benchmark-specific behavior. This remains
+advisory; intentional deferred transitions may need interpretation, and other
+branch shapes can still be missed. No score gain is claimed before regeneration.
+Sheet and its watcher continue unchanged, with no new model run or upload.

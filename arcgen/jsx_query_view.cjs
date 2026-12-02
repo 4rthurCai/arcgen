@@ -10,8 +10,22 @@ module.exports = function queryView(ts, file, checker) {
     return binding && ts.isImportSpecifier(binding) && (binding.propertyName ?? binding.name).text === name
       && module.test(binding.parent.parent.parent.moduleSpecifier.text);
   }
-  function queryValue(node) {
-    const read = declaration(node)?.initializer;
+  function unwrap(node) {
+    while (node && (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)
+        || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node))) node = node.expression;
+    return node;
+  }
+  function queryValue(node, seen = new Set()) {
+    const binding = declaration(node);
+    if (!binding || seen.has(binding) || !ts.isVariableDeclaration(binding)
+        || !(binding.parent.flags & ts.NodeFlags.Const)) return false;
+    seen.add(binding);
+    let read = unwrap(binding.initializer);
+    // A literal default does not turn a URL-selected view into an editable draft.
+    if (read && ts.isBinaryExpression(read)
+        && [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(read.operatorToken.kind)
+        && ts.isStringLiteralLike(unwrap(read.right))) read = unwrap(read.left);
+    if (read && ts.isIdentifier(read)) return queryValue(read, seen);
     if (!read || !ts.isCallExpression(read) || !ts.isPropertyAccessExpression(read.expression)
         || read.expression.name.text !== 'get' || read.arguments.length !== 1
         || !ts.isStringLiteralLike(read.arguments[0])) return false;
