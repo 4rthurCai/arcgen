@@ -7976,3 +7976,20 @@ The shared build guidance now preserves confirmed public navigation within
 the current identity and record while a detail request is pending. All 25
 build-context, free-mode and split-generation regressions passed. The
 experiment does not establish how many independent checks will recover.
+
+### 2026-12-01 - Resolve a relationship using the actual parent type
+
+The public requirements permit both individual and collective owners with
+separate namespaces and list destinations. In a disposable frozen GitHub
+deployment one user created two same-named records under different owner
+types. Search returned both to that user and only the public one to each of
+two other viewers. Both records opened with their own correct descriptions.
+Following the collective parent opened its list and allowed a round trip.
+Following the individual parent went to the collective route and returned
+a real 404. Three isolated browser contexts used the same database.
+
+The shared build instruction now asks the application to use the related
+record's type and identity when resolving links and destination permissions.
+All 25 build-context, free-mode and split-generation tests passed. The
+experiment found a missing product path. It does not explain the 41
+independent first failures observed on the home page.

@@ -50,7 +50,8 @@ Render URL-selected views from the current URL. Keep editable drafts in local st
 Keep permanent navigation and per-record actions in their specified scopes. Give inputs associated labels.
 Distinguish input examples, seed records and interface text. Accept caller-supplied values. For numeric
 operations distinguish missing, invalid, zero and threshold-equal inputs using that operation's rules.
-Apply the source's identity and uniqueness rules to real stored records.
+Apply the source's identity and uniqueness rules to stored records. When a relationship permits several
+record types, resolve its link and destination permissions using the linked record's actual type and identity.
 Honor an explicit selection wherever the workflow previews, submits or executes the operation.
 Refresh a saved result using its specified scope, including any required reference updates after structural edits.
 For metadata bound to specific members, keep only surviving associations after deletion.

@@ -2,6 +2,9 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Follow links for records whose parent may have more than one source-defined
+type. Check each destination and its visible collection as owner and visitor.
+
 Delay the detail read after a user follows a public record from a list.
 Compare visible navigation and protected actions with a cold entry, a
 missing record and access denial across authenticated and anonymous views.
