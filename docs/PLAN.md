@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Complete the existing noValidate normalization for each form at build time using
+the template's pinned TypeScript parser, without adding another regex lexer.
+One explicitly configured form must not prevent sibling forms in the same module
+from reaching their application's validation handler. Preserve explicit values,
+quoted strings, event-handler expressions and password-field roles. Reproduce
+mixed-form browser submission without claiming this fixes the separately
+observed recovery input loss. Keep running candidate kits unchanged.
+
 Preserve a select-only field's controlled value when its options arrive
 asynchronously inside a form. A neutral browser reproduction shows Radix's
 hidden native mirror can emit an empty key before its options catch up,

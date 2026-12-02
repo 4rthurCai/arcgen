@@ -8831,3 +8831,44 @@ assertion establishes the loss, and the corrected component passed independently
 No benchmark app was edited or re-scored, so no independent score gain is claimed.
 Read-only audit found no blocker or benchmark-specific logic. The existing Sheet
 run and monitor continue unchanged; no new paid generation or package was started.
+
+### 2026-12-02 - Complete mixed-form validation at build time
+
+The frozen recovery page combines a registration form with noValidate and three
+other forms without it. The write-time normalizer returns the whole file unchanged
+once that word occurs anywhere. A sibling form can therefore keep native required
+validation and never reach its application's validation handler. This is distinct
+from the independently observed input clearing; no claim is made that this change
+alone fixes those three recovery scenarios.
+
+A new compiler-owned Vite pre-plugin, jsx-forms.ts, uses the template's existing
+pinned TypeScript parser to add the default separately to actual JSX forms.
+It preserves explicit attributes, including false/expressions, and prepends the
+default before spreads so an explicit spread can override it. It does not modify
+application source, literals, comments or regexes; syntax diagnostics return the
+original code. No dependency was added. The earlier write-time normalizer and
+password-role policy remain unchanged.
+
+An initial Python scanner revision passed simple mixed-form controls but was
+rejected during independent audit: a /}/ regex confused brace counting, and
+top-level strings were still treated as JSX. Those Python changes were discarded
+before commit. Regression controls now cover both counterexamples, handler
+objects, non-form components, self-closing forms, explicit native opt-out,
+idempotence and malformed source. This guarantee applies to the new AST transform;
+the older write-time regex still has its existing limitations.
+
+Validation: 21 related compiler/free-mode/full-scaffold checks passed, including
+install, typecheck, production build and the existing browser checks. The two
+new AST and browser controls passed in 2.13s. The browser control builds the
+candidate with the real Vite plugin and compares empty, invalid and valid
+submissions to the unchanged original. The explicit native form still blocks
+invalid input in both versions, while the corrected default reaches the app's
+own messages. The test's first standalone library build lacked React's production
+environment constant; its browser mount failed. The test build was corrected and
+the two affected checks re-run successfully; the passing full scaffold did not
+need repetition. App source bytes remain unchanged after building.
+
+Final read-only audit found no blocker or benchmark-specific behavior. No paid
+model request, independent benchmark rerun, package or upload was started.
+Sheet generated all 100 own scenarios and entered repair at 81/100; that is not
+an independent result. Its frozen kit, running app and monitor remain unchanged.

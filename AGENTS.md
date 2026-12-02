@@ -69,6 +69,9 @@ ChoiceField can support an unverified name, but do not prove that an option is v
 ChoiceField encodes every actual option, including an empty business value, with a nonempty key.
 It ignores an empty key from Radix's asynchronous native form mirror; parent updates and the
 component's form-reset handler still control clearing, and required fields retain native validation.
+The build-time jsx-forms plugin completes noValidate on each real JSX form using TypeScript,
+preserving explicit attributes (including false) and spread overrides. It leaves source files
+unchanged and returns malformed JSX unchanged; it does not validate application inputs itself.
 
 Without a spec (default) the session owns files under `frontend/src`, `frontend/public` and `backend/src` except the template
 libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules
