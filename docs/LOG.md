@@ -8220,3 +8220,33 @@ The candidate remains d4877ce. Both fresh generations are pinned to that
 commit behind the still-live 7a78b85 generation. The controls above are
 hand-isolated product experiments, with separate archives and fresh databases.
 They do not count as completion of either candidate benchmark.
+
+### 2026-12-02 - Separate remaining evaluator assumptions from product defects
+
+Read-only review of the 88/100 Sheet control found four feedback timeouts
+whose case-sensitive lowercase regexes miss the exact capitalized messages
+in the public requirements. The failure snapshots show the required messages;
+rename requests reject before mutation and the only-sheet deletion stays on
+the original sheet. These traces do not reach their later persistence checks,
+so the official score remains 88/100, with no credited additional passes.
+
+Two other traces stop in a helper that requires every edit to change visible
+cell text. One re-enters an identical formula already imported from CSV; the
+other enters a reference to an empty cell before completing a cycle. A neutral
+Chromium control on the unchanged frozen application verified identical
+formula submission, replacement by a different expression with the same
+result, original-expression readback after refresh, and the real downloaded
+CSV bytes including commas, quotes and multiline fields. A two-cell cycle
+then displayed the required errors and retained both formulas after reload.
+Evidence: /private/tmp/arc-equal-result-readback/result.json and probe.cjs.
+The control originally assumed every submission sends a write request;
+identical submissions legitimately skip that request. The final control waits
+for a write only when changing the original expression and verifies readback.
+No evaluator, product source, generator guidance or candidate was changed.
+
+The active 7a78b85 generation advanced through build step 68 while d4877ce
+remained queued for both tasks. Successive browser probes show actual gains
+in copy/paste, relative formulas, undo/redo and reload, rather than one
+unchanged failing step. Some later probe expectations themselves need source
+checking. Model calls remain the main elapsed-time cost of this live run;
+no additional paid generation was launched and no live run was modified.
