@@ -2,6 +2,13 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+After the first agent stream interruption or capacity failure, use the existing
+temporary no-thinking recovery mode on the next request; restore normal mode
+after a complete response. Verify build/repair recovery, independent context
+and output-limit handling, retry bounds, and rejection of incomplete calls.
+Use the live trace as transport evidence, without modifying the running pair
+or claiming an accuracy/cost gain before an independent evaluation.
+
 Monitor the existing fixed d4877ce GitHub/Sheet workers locally every 60 seconds.
 On a validated independent result or worker exit without a result, send one
 follow-up to this conversation to continue evidence analysis. Do not start a

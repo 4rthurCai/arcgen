@@ -121,7 +121,7 @@ records the handoff decision.
 Output-limit stops get at most three consecutive recovery turns; incomplete tool arguments never execute.
 A turn the proxy cuts off (broken stream, slow 502) is not resent at once: the session is told once that the reply did
 not arrive and to write one file (build) or one edit (repair) per turn. Further consecutive cut-offs wait 30,
-60, 120, 240 and 480 s. After two cut-offs the next request disables thinking. A successful response restores
+60, 120, 240 and 480 s. After the first cut-off the next request disables thinking. A successful response restores
 the configured setting. Another cut-off after the last wait ends ordinary retries. An unfinished build whose
 last attempt overlapped background test writing can wait for those writers and probe once in the same session.
 This uses the original step and cost limits. Build requests cap their idle timeout by the remaining build time.

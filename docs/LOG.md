@@ -8580,3 +8580,33 @@ evidence and continue the existing plan. The goal API remains blocked and
 does not expose resume; no private goal state was changed. This follow-up
 mechanism starts a conversation turn instead. It requires the local machine
 and Codex session to remain available; it does not prevent sleep.
+
+### 2026-12-02 - Use direct recovery after the first interrupted agent reply
+
+The fixed GitHub run's trace distinguishes lost reasoning from lost tool
+arguments: build turn 5 received 4,770 reasoning characters and no tool
+arguments; turn 7 received 882 reasoning and 3,656 argument characters before
+cutting off after 1,203 seconds; turn 8 received 7,119 reasoning and 479 argument
+characters before another interruption. Existing fallback disabled thinking
+for turn 9, which completed a seed-file write in 403 seconds with 2,500 reported
+output tokens and no reasoning tokens. These are observational events, not an
+A/B test; workload, cache and provider conditions also differed.
+
+Moved that existing temporary fallback to the first capacity/stream failure
+instead of waiting for two consecutive failures. Build and repair share the
+same request helper. A complete response still resets the counter and restores
+normal thinking. Retry counts, waits, time/cost limits, context recovery,
+output-length handling and rejection of incomplete tool arguments are unchanged.
+The source instruction and retry tests were updated together. Repair tests
+exercise both CapacityError and StreamInterrupted through failure, successful
+direct recovery and a subsequent normal request. The existing build test still
+checks 30/60-second waits and the bounded exhausted path.
+
+Validation: 122 model-client, agent-loop and turn-dispatch tests passed in 2.94
+seconds without paid model calls. Read-only review of the actual diff found no
+blocking issue or benchmark special case. Earlier in this wait, three focused
+coverage checks also passed: missing generated scenarios remain explicitly
+unverified and are not credited as passes. No benchmark result is available
+for the new fallback policy, and no accuracy, wall-time or cost gain is claimed.
+Both archived d4877ce jobs remain unchanged; this change is for a future
+candidate. No new generation, upload or package was started.

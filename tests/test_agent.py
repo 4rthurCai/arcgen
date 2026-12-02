@@ -649,6 +649,25 @@ class ToolsTest(unittest.TestCase):
         model.assert_not_called()
         self.assertEqual(report['reason'],'deadline')
 
+    def test_first_transport_failure_uses_one_direct_recovery_then_restores_thinking(self):
+        for failure in (llm.CapacityError, llm.StreamInterrupted):
+            with self.subTest(failure=failure.__name__):
+                replies = iter([failure('reply interrupted', partial='unfinished tool arguments'),
+                    turn('read_file', path='frontend/src/pages/A.tsx'), turn('run_tests')])
+                modes = []
+                def model(*args, **kwargs):
+                    modes.append(kwargs['thinking'])
+                    reply = next(replies)
+                    if isinstance(reply, Exception):
+                        raise reply
+                    return reply
+                with patch.object(llm, 'provider_wait') as wait:
+                    report = self.run_loop(model, lambda *a, **kw: result(10))
+                self.assertEqual(report['reason'], 'passed')
+                self.assertEqual(modes, [True, False, True])
+                wait.assert_not_called()
+                self.assertEqual((self.out / 'frontend/src/pages/A.tsx').read_text(), 'original\noriginal\n')
+
     def test_context_overflow_compacts_then_continues_and_length_stops_are_bounded(self):
         large = turn('read_file', path='frontend/src/pages/A.tsx')
         dump = large.message.model_dump
@@ -1028,7 +1047,7 @@ class SingleAgentBuildTest(unittest.TestCase):
         self.assertEqual(len(nudges), 1)  # one request for smaller work per run of cut-offs
         self.assertIn('exactly one file per turn', nudges[0])
         self.assertTrue(all(c.kwargs['slow_retries'] == 0 for c in model.call_args_list))  # no slow retries inside a call
-        self.assertEqual([c.kwargs['thinking'] for c in model.call_args_list[:6]], [True, True, True, False, False, True])
+        self.assertEqual([c.kwargs['thinking'] for c in model.call_args_list[:6]], [True, True, False, False, False, True])
         with patch.object(llm, '_complete', side_effect=[cut] * 8), patch('arcgen.llm.time.sleep'):
             stopped = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
         self.assertEqual((stopped['reason'], stopped['cut_off_recoveries']), ('model_error', 6))

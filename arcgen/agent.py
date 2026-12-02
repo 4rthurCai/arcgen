@@ -181,8 +181,8 @@ def _note(messages, notes):
 
 
 def _agent_choice(messages, label, spec, cap, remaining, turns, keep_reasoning):
-    # After repeated broken streams spend the next reply on the requested small tool call.
-    options = dict(slow_retries=0, effort=config.AGENT_REASONING, thinking=turns.cut_offs < 2)
+    # After a broken stream spend the next reply on the requested small tool call.
+    options = dict(slow_retries=0, effort=config.AGENT_REASONING, thinking=turns.cut_offs == 0)
     tools = schema(spec, building=turns.building)
     def idle_timeout():
         seconds = remaining()
