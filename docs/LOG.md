@@ -8389,3 +8389,39 @@ rejected edit, and rejection of hidden test paths without source disclosure.
 No model call or independent benchmark was run for this change. It improves
 recovery evidence, not a measured pass rate; queued d4877ce candidates remain
 unchanged and the running old Sheet job is untouched.
+
+### 2026-12-02 - Preserve queued candidates after explicit quota exhaustion
+
+The old 7a78b85 Sheet build reached step 97, then all nine attempts for step
+98 returned HTTP 429. The final provider message was exactly
+`Free allocated quota exceeded.` The build ended with model_error; compilation
+and smoke passed, and the first own suite passed 78/100 in 157.7 seconds.
+Repair began but is receiving the same 429. This is not a completed candidate
+or independent benchmark score. The live worker will retain its normal
+bounded failure handling and proceed to offline evaluation.
+
+Sent SIGSTOP to queued workers 52961 (GitHub) and 53340 (Sheet), after checking
+their command lines matched sheet_holdout.py and d4877ce. Both generation
+markers are still absent and both manifests retain d4877ce35bb02d5a90fe5f8f927c9b0394690852.
+No queue was discarded or replaced. Requested notification after quota recovery
+so these same workers can be resumed without starting duplicate paid runs.
+The active goal is not paused. Linux Docker daemon and the pinned Playwright
+image were verified available; offline grading can still run.
+
+The old run has now completed. Result: independent 57/100, own 78/100,
+all 100 listed and executed, no skips or flaky results. Generation elapsed
+22103.5 seconds excluding recorded network pauses; independent scoring took
+535.4 seconds. Reported usage was 8,673,471 input tokens (8,250,624 cached)
+and 249,360 output tokens, including 124,802 reasoning tokens. Of 162 model
+attempts, 53 failed. Repair made no successful request and no edits.
+Full source hash and observations are in
+outputs/upstream-linux-sheet-7a78b85136be/result.json and
+evaluation-2mmfbl4z/independent.json. The independent first blockers comprise
+31 option locators, 3 filter checkbox operations and 9 other failures; these
+are diagnostic categories, not promises of recoverable passes. The d4877ce
+candidate already targets the general picker interaction, but remains unrun.
+
+Confirmed both old process handles gone and the grading container exited.
+Acquired the completed run lock and removed its reinstallable app/grader
+node_modules and .arcgen/harness. Preserved frozen source, archive, manifests,
+reports and browser traces. The two d4877ce workers remain held, unstarted.

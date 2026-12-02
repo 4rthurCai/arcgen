@@ -2,6 +2,16 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Local execution status, 2026-12-02: the provider explicitly returned
+`Free allocated quota exceeded.` at old Sheet build step 98. The fixed
+d4877ce GitHub/Sheet workers (52961/53340) are held with SIGSTOP before
+generation, with their kits and candidate revisions unchanged. Resume
+these existing workers only after quota recovery; do not launch duplicates.
+The old Sheet worker has finished: own suite 78/100, unchanged independent
+suite 57/100. Its build and repair both ended on quota errors. Analyze the
+frozen evidence without claiming this interrupted older release validates
+the fixed candidate. No generation or grading process remains active.
+
 Give a rejected exact source edit bounded current-file context without applying
 an approximate replacement. Check ambiguous, stale, empty and protected-path
 requests and ensure rejected writes do not dirty a tested snapshot.
