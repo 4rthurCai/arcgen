@@ -7902,3 +7902,18 @@ unrelated leaves, help text, and optional or negative mentions. All 29 role
 and page contract regressions passed. The new extraction produced exactly
 the two confirmed declarations in the public GitHub requirements and none
 in Sheet. Candidate pass rates require a fresh independent evaluation.
+
+### 2026-12-01 - Bind a compiler literal imported with runtime test helpers
+
+The frozen 7a78b85 Sheet writer generated eight file scenarios as a unit.
+Its first response imported the compiler macro from the fixture and used a
+shared function to convert its input to bytes. The validator rejected the
+dynamic parameter despite literal IDs at the call sites. The second request
+took 243 seconds and returned 4.6K output tokens. Only the first 4,096
+characters of the rejected draft were retained.
+
+Replaying the actual import, helper and literal invocation now expands the
+public input exactly and eliminates the macro import. Other modules, aliases,
+shadowed symbols and first-class uses do not receive this transformation.
+The neutral two-file test compiled and listed both cases on its first response.
+All 25 selected tests passed. The effect on future paid calls is unmeasured.

@@ -616,7 +616,7 @@ class UnitTest(unittest.TestCase):
             + json.dumps(value)}]} for sid, value in values.items()]
         tree = Tree('R', {'R': Requirement('R', 'Review', '', None, scenarios=scenarios)})
         helper = 'function content(id: string) { return sourceText(id); }'
-        module = "import {test, expect} from '../harness/acceptance_fixture.cjs';\n" + helper + '\n'
+        module = "import {test, sourceText, expect} from '../harness/acceptance_fixture.cjs';\n" + helper + '\n'
         for sid in values:
             module += (f"test('{sid} reviews a file', async ({{page}}) => {{\n"
                 f"  await expect(page.getByText(content('{sid}:file'))).toBeVisible();\n"
@@ -638,9 +638,17 @@ class UnitTest(unittest.TestCase):
             self.assertEqual(report['listed'], 2, report)
             writer.assert_called_once()
             emitted = next(iter(acceptance.suite(out).values()))
+            self.assertNotIn('test, sourceText', emitted)
             for value in values.values():
                 self.assertIn('content(' + json.dumps(value) + ')', emitted)
             call = "content('Incoming:file');"
+            for imp, suffix in [
+                ("import {other as sourceText} from '../harness/acceptance_fixture.cjs';", ''),
+                ("import {sourceText} from './elsewhere';", ''),
+                ("import {sourceText} from '../harness/acceptance_fixture.cjs';", 'const read = sourceText;'),
+            ]:
+                original = '\n'.join([imp, helper, call, suffix])
+                self.assertEqual(acceptance_drafts.source_text_arguments(out, original, None), original)
             for declaration, usage in (
                 (helper, call + 'content(idFromPage);'), (helper, 'const alias = content;' + call),
                 (helper, 'content(...args);'), ('export ' + helper, call),

@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Replay a rejected file-input test draft which imports the compiler's literal
+lookup alongside real fixture helpers. Verify exact bytes and reject dynamic
+or shadowed bindings before spending another model call.
+
 For local generation, retain the current session across a network outage.
 Exercise an interrupted tool stream, concurrent writers, and an unreachable
 gateway with a real loopback service before running another paid generation.

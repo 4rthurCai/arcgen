@@ -11,8 +11,19 @@ module.exports = function bindSourceText(ts, file, sources, {declaration}) {
     }
     collect(file);
     const macros = ids.get('sourceText') || [];
-    if (macros.some(node => declaration(node))) return file.text;
     const edits = [];
+    const binding = macros.map(declaration).find(Boolean);
+    if (binding) {
+        // sourceText is expanded at compile time. Writers sometimes import it alongside fixture helpers.
+        if (!ts.isImportSpecifier(binding) || binding.propertyName || binding.isTypeOnly
+                || binding.parent.parent.isTypeOnly
+                || binding.parent.parent.parent.moduleSpecifier.text !== '../harness/acceptance_fixture.cjs'
+                || macros.some(node => declaration(node) !== binding || node !== binding.name
+                    && !(ts.isCallExpression(node.parent) && node.parent.expression === node))) return file.text;
+        const list = binding.parent;
+        const names = list.elements.filter(item => item !== binding).map(item => item.getText(file));
+        edits.push([list.getStart(file), list.end, '{' + names.join(', ') + '}']);
+    }
     for (const fn of file.statements) {
         if (!ts.isFunctionDeclaration(fn) || !fn.body || !fn.name || fn.typeParameters || fn.asteriskToken
                 || fn.modifiers?.some(m => m.kind !== ts.SyntaxKind.AsyncKeyword)
