@@ -1286,6 +1286,8 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
             'poll': "return check.poll(() => page.title()).toBe('Board');",
             'reverse': "await check('Board').toBe(await page.title());",
             'helper': "await checkBoard(page);",
+            'fresh': "await newSession(page, async tab => check(tab.getByRole('main')).toBeVisible());",
+            'empty_session': "await newSession(page, async tab => tab.goto('/'));",
             'all': "await Promise.all([check(page.getByRole('main')).toBeVisible()]);",
             'comment': "/* await check(page).toHaveTitle('Board'); */",
             'unused': "const unused = async () => check(page).toHaveTitle('Board');",
@@ -1295,7 +1297,7 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
             'conditional': "if (false) await check(page).toHaveTitle('Board');",
             'constant_poll': "await check.poll(() => ({ready:true})).toEqual({ready:true});",
         }
-        code = ("import {test, expect as check} from '../harness/acceptance_fixture.cjs';\n"
+        code = ("import {test, expect as check, withFreshSession as newSession} from '../harness/acceptance_fixture.cjs';\n"
             "async function checkBoard(page) { await check(page.getByRole('main')).toBeVisible(); }\n"
             + ''.join(f"test('{sid} reads', async ({{page}}) => {{ await test.step('STEP-{sid}', async () => {{ {body} }}); }});\n"
                 for sid, body in cases.items())
@@ -1308,7 +1310,7 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
             parts = acceptance_drafts.split(out, code)
             self.assertIsNotNone(parts)
             self.assertEqual(acceptance._weak_drafts(code, {sid: 'STEP-'+sid for sid in [*cases, 'wrong']}, parts),
-                ['comment', 'unused', 'shadow', 'bare', 'returned', 'conditional', 'constant_poll', 'wrong'])
+                ['empty_session', 'comment', 'unused', 'shadow', 'bare', 'returned', 'conditional', 'constant_poll', 'wrong'])
             row = "getByRole('row', {name: id, exact: true})"
             table = "page.getByRole('table', {name: 'History', exact: true})"
             present = f"await check({table}.{row}).toHaveCount(1);"

@@ -8125,3 +8125,30 @@ linked data across sessions. Requirements that explicitly define a draft
 lifecycle also take precedence over the saved-settings editing default.
 All 25 build-context, split-generation and free-mode tests passed. Only
 fresh generation and independent grading can measure the candidate's score.
+
+### 2026-12-02 - Verify required values at both ends of a user journey
+
+One frozen Sheet self-test had passed in all six archived reports. A
+two-by-two Chromium replay removed a timestamp from just the selected list
+record. The old whole-page read skipped the destination assertion when its
+match was missing. Requiring the value inside that record before navigating
+passed the original and caught the missing field. Self-test writers now
+receive this rule for required cross-view equality.
+
+The same scenario required reopening in a new browser session. A second
+two-by-two replay kept the archive or changed only cell persistence to
+per-session storage. Going to a blank document and back passed both. An
+isolated browser context passed the original and detected the missing cell
+in the modified application after reopening the correct workbook.
+
+The acceptance fixture provides an isolated session with the shared server,
+source clock, action timeout and UI checks. The callback chooses its entry
+and performs its assertions. Both success and failure close the new context.
+The draft parser follows the callback and requires a real assertion. Writer
+guidance for this helper is scoped to an action or outcome mentioning a new
+or fresh browser session. Neutral Chromium checks verified independent
+cookies and local storage, SQLite persistence, the clock, original page
+survival, and attribution of secondary-page naming conflicts and crashes.
+The 28 draft and coverage tests and 14 flow and fixture tests passed.
+These are frozen diagnostic replays and fixture regressions. Neither
+candidate's independent score is known from these runs.

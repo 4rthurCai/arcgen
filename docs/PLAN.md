@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Replay a required cross-view readback after removing its value from only the source record.
+Verify that reopening in an explicitly new browser session isolates browser storage, preserves
+server data and uses the requirement clock. Check that navigation alone cannot qualify as an assertion.
+
 Compare two views of a saved record before and after its linked source changes. Include a change to an
 unrelated source and verify persistence across browser sessions. Respect creation-time snapshots where
 the specification distinguishes them from current values.

@@ -421,6 +421,26 @@ async function captureNamedCount(collection, roles, prefix) {
   };
 }
 
+// Start a separate user session against the same server. The scenario owns its entry and assertions.
+async function withFreshSession(page, use) {
+  const browser = page.context().browser();
+  const context = await browser.newContext({baseURL: process.env.ARC_TEST_URL, storageState: {cookies: [], origins: []}});
+  try {
+    const fresh = await context.newPage();
+    context.setDefaultTimeout(3000);
+    const info = base.info();
+    const pages = testPages.get(info);
+    try {
+      await monitorTestPage(fresh, () => use(fresh), info, pages);
+    } catch (error) {
+      if (!pages.failure?.messages.includes(error.message)) await rememberFailedPage(fresh, error);
+      throw error;
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 async function expectAcrossReload(page, label, assertState) {
   await base.step('Before reload: ' + label, assertState);
   await page.reload();
@@ -480,72 +500,85 @@ async function crashedDestination(page, origin) {
     ? 'Application root remained empty after an uncaught error on ' + new URL(last.href).pathname + ': ' + last.message : '';
 }
 
+async function monitorTestPage(page, use, info, pages) {
+  // Both call forms operate on the supplied locator, including its original scope.
+  page.chooseOptionByLabel ??= chooseOptionByLabel;
+  page.expectSelectedLabel ??= expectSelectedLabel;
+  const {origin, verified} = pages;
+  if (origin) await page.addInitScript(watchDocumentErrors);
+  const earlier = new Map();
+  let firstConflict;
+  page[VERIFIED] = verified;
+  watchActions(page);
+  page[BEFORE_ACTION] = async () => {
+    await observeScopes(page, verified);
+    const names = await sharedNames(page, bindings).catch(() => []);
+    const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
+    for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
+    if (names.length && !firstConflict) {
+      const url = page.url();
+      const aria = await page.locator('body').ariaSnapshot({timeout:500}).catch(String);
+      firstConflict = {url, aria:page.url() === url ? aria.slice(0,16000) : ''};
+    }
+  };
+  const consoleErrors = [], pageErrors = [], apiErrors = [], pending = [];
+  page.on('pageerror', error => {
+    consoleErrors.push(String(error));
+    const route = new URL(page.url()).pathname;
+    const message = String(error).slice(0, 500);
+    if (pageErrors.length < 12 && !pageErrors.some(e => e.route === route && e.message === message))
+      pageErrors.push({route, message});
+  });
+  page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+  page.on('requestfailed', r => apiErrors.push({url:r.url(), error:r.failure()?.errorText}));
+  page.on('response', r => {
+    if (r.status() >= 400) pending.push(r.text().catch(String).then(body =>
+      apiErrors.push({url:r.url(), method:r.request().method(), status:r.status(), body:body.slice(0,2000)})));
+  });
+  if (process.env.ARC_TEST_CLOCK) await page.clock.install({time:new Date(process.env.ARC_TEST_CLOCK)});
+  await use();
+  page[BEFORE_ACTION] = null;
+  if (!page.isClosed()) await observeScopes(page, verified);
+  if (page === pages.primary && verified.size) await info.attach('verified-source', {contentType:'application/json',
+    body:JSON.stringify([...verified].sort())});
+  let fixtureError = '', earlierConflict;
+  if (info.status === 'passed') {
+    const final = page.isClosed() ? [] : await sharedNames(page, bindings).catch(() => []);
+    const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
+      .map(([name, path]) => `${name} (on ${path})`)];
+    if (shared.length) {
+      fixtureError = 'Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +
+        '. Check the controls in their source-defined scopes. Preserve separately required actions.';
+      if (!final.length) earlierConflict = firstConflict;
+    } else if (origin && pageErrors.length && !page.isClosed()) fixtureError = await crashedDestination(page, origin);
+  }
+  if (page !== pages.primary) {
+    if (fixtureError) {
+      const error = new Error(fixtureError);
+      if (earlierConflict) pages.failure = {...earlierConflict, messages:[error.message, String(error)]};
+      throw error;
+    }
+    return;
+  }
+  if (info.status !== 'passed' || fixtureError) {
+    const failed = pages.failure;
+    const observed = failed && info.errors.some(error => failed.messages.includes(error.message)) ? failed : earlierConflict;
+    if (!observed && pending.length)
+      await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
+    const aria = observed ? observed.aria : await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
+    await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
+      url:observed ? observed.url : page.url(), aria:aria.slice(0,16000),
+      ...(observed ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, apiErrors})})});
+  }
+  if (fixtureError) throw new Error(fixtureError);
+}
+
 const test = base.extend({
   evidence: [async ({page}, use, info) => {
-    // Both call forms operate on the supplied locator, including its original scope.
-    page.chooseOptionByLabel ??= chooseOptionByLabel;
-    page.expectSelectedLabel ??= expectSelectedLabel;
     const origin = process.env.ARC_TEST_URL && new URL(process.env.ARC_TEST_URL).origin;
-    const pages = {primary:page, origin};
+    const pages = {primary:page, origin, verified:new Set()};
     testPages.set(info, pages);
-    if (origin) await page.addInitScript(watchDocumentErrors);
-    const earlier = new Map();
-    let firstConflict;
-    const verified = page[VERIFIED] = new Set();
-    watchActions(page);
-    page[BEFORE_ACTION] = async () => {
-      await observeScopes(page, verified);
-      const names = await sharedNames(page, bindings).catch(() => []);
-      const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
-      for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
-      if (names.length && !firstConflict) {
-        const url = page.url();
-        const aria = await page.locator('body').ariaSnapshot({timeout:500}).catch(String);
-        firstConflict = {url, aria:page.url() === url ? aria.slice(0,16000) : ''};
-      }
-    };
-    const consoleErrors = [], pageErrors = [], apiErrors = [], pending = [];
-    page.on('pageerror', error => {
-      consoleErrors.push(String(error));
-      const route = new URL(page.url()).pathname;
-      const message = String(error).slice(0, 500);
-      if (pageErrors.length < 12 && !pageErrors.some(e => e.route === route && e.message === message))
-        pageErrors.push({route, message});
-    });
-    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
-    page.on('requestfailed', r => apiErrors.push({url:r.url(), error:r.failure()?.errorText}));
-    page.on('response', r => {
-      if (r.status() >= 400) pending.push(r.text().catch(String).then(body =>
-        apiErrors.push({url:r.url(), method:r.request().method(), status:r.status(), body:body.slice(0,2000)})));
-    });
-    if (process.env.ARC_TEST_CLOCK) await page.clock.install({time:new Date(process.env.ARC_TEST_CLOCK)});
-    await use();
-    page[BEFORE_ACTION] = null;
-    if (!page.isClosed()) await observeScopes(page, verified);
-    if (verified.size) await info.attach('verified-source', {contentType:'application/json',
-      body:JSON.stringify([...verified].sort())});
-    let fixtureError = '', earlierConflict;
-    if (info.status === 'passed') {
-      const final = page.isClosed() ? [] : await sharedNames(page, bindings).catch(() => []);
-      const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
-        .map(([name, path]) => `${name} (on ${path})`)];
-      if (shared.length) {
-        fixtureError = 'Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +
-          '. Check the controls in their source-defined scopes. Preserve separately required actions.';
-        if (!final.length) earlierConflict = firstConflict;
-      } else if (origin && pageErrors.length && !page.isClosed()) fixtureError = await crashedDestination(page, origin);
-    }
-    if (info.status !== 'passed' || fixtureError) {
-      const failed = pages.failure;
-      const observed = failed && info.errors.some(error => failed.messages.includes(error.message)) ? failed : earlierConflict;
-      if (!observed && pending.length)
-        await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
-      const aria = observed ? observed.aria : await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
-      await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
-        url:observed ? observed.url : page.url(), aria:aria.slice(0,16000),
-        ...(observed ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, apiErrors})})});
-    }
-    if (fixtureError) throw new Error(fixtureError);
+    await monitorTestPage(page, use, info, pages);
   }, {auto:true, timeout:5000}],
   // The evidence fixture starts first and tears down last, so a source assertion failure retains the page.
   sourceOutcomes: [async ({page, evidence}, use, info) => {
@@ -657,4 +690,4 @@ async function expectCopiedText(control, expected) {
 }
 
 module.exports = {test, expect: fixtureExpect, chooseOptionByLabel, expectSelectedLabel, pasteExternalText, expectCopiedText, sharedNames, expectExactText, expectTextToken, expectRecordSet,
-  expectNamedRecordSet, expectAcrossReload, captureNamedCount, readDownloadBytes};
+  expectNamedRecordSet, expectAcrossReload, withFreshSession, captureNamedCount, readDownloadBytes};

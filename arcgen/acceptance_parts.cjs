@@ -331,6 +331,7 @@ function evidence(body) {
                 || (ts.isIdentifier(command) && command.text === 'undefined');
             pasteActions.add(omitted ? 'shortcut' : 'menu');
         }
+        if (fixtureName(fn) === 'withFreshSession') follow(callback(node.arguments[1]));
         if (fixtureChecks.has(fixtureName(fn))) checked = true;
         if (ts.isPropertyAccessExpression(fn)) {
             const target = fn.expression;

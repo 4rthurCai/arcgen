@@ -56,6 +56,71 @@ test('CASE.A first account', async ({page}) => { await bookmark(page, 'first'); 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for Chromium integration')
 class FlowReplayTest(unittest.TestCase):
+    def test_fresh_session_keeps_server_state_but_resets_browser_state(self):
+        tree = Tree('R', {'R': Requirement('R', 'Bookmarks', 'The shared clock starts at 2026-07-21T00:00:00+08:00.', None)})
+        spec = """import {test, expect, withFreshSession} from '../harness/acceptance_fixture.cjs';
+test('READ saved bookmark', async ({page}) => {
+  await page.goto('/shelf');
+  await page.getByRole('button', {name: 'Bookmark'}).click();
+  await expect(page.getByRole('listitem')).toHaveText('Field guide');
+  await page.evaluate(() => { localStorage.draft = 'unsaved'; document.cookie = 'session=first'; });
+  await page.goto('about:blank');
+  await page.goto('/shelf');
+  expect(await page.evaluate(() => localStorage.draft)).toBe('unsaved');
+  let child;
+  await withFreshSession(page, async fresh => {
+    child = fresh;
+    await fresh.goto('/shelf');
+    expect(await fresh.evaluate(() => [localStorage.length, document.cookie])).toEqual([0, '']);
+    expect(await fresh.evaluate(() => new Date().toISOString().slice(0, 10))).toBe('2026-07-20');
+    await expect(fresh.getByRole('listitem')).toHaveText('Field guide');
+  });
+  expect(child.isClosed()).toBe(true);
+  await expect(withFreshSession(page, async fresh => { child = fresh; throw new Error('failed read'); }))
+    .rejects.toThrow('failed read');
+  expect(child.isClosed()).toBe(true);
+  expect(await page.evaluate(() => [localStorage.draft, document.cookie])).toEqual(['unsaved','session=first']);
+});
+test('NAMES secondary navigation', async ({page}) => {
+  await withFreshSession(page, async fresh => {
+    await fresh.goto('/duplicate');
+    await fresh.getByRole('link', {name:'Inspect'}).click();
+    await expect(fresh.getByRole('heading')).toHaveText('shelf');
+  });
+});
+test('CRASH secondary mount', async ({page}) => {
+  await withFreshSession(page, async fresh => {
+    await fresh.goto('/crash');
+    await expect(fresh).toHaveURL(/crash$/);
+  });
+});"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            app = out / 'backend/dist/server.js'
+            app.parent.mkdir(parents=True)
+            app.write_text(SERVER.replace("  const owner =", """  if (['/duplicate','/crash'].includes(req.url)) {
+    res.setHeader('Content-Type','text/html');
+    return res.end(req.url === '/duplicate'
+      ? '<section><a href="/shelf">Inspect</a><button>Inspect</button></section>'
+      : '<div id="root"></div><script>throw new Error("bad mount")</script>');
+  }
+  const owner ="""))
+            acceptance.suite(out)['sessions.spec.ts'] = spec
+            report = acceptance.run(out, tree, 'sessions', rebuild=False)
+            self.assertEqual((report['passed'], report['total']), (1, 3), report)
+            self.assertTrue(report['tests']['READ saved bookmark']['passed'])
+            for name, path, evidence in [('NAMES secondary navigation', '/duplicate', 'Strict-mode hazard'),
+                                         ('CRASH secondary mount', '/crash', 'bad mount')]:
+                row = report['tests'][name]
+                self.assertTrue(row['url'].endswith(path), row)
+                self.assertIn(evidence, report['errors'][row['error']])
+
     def test_order_repetitions_reload_and_reported_operation(self):
         ids = ('CASE.A', 'CASE.A2')
         tree = Tree('R', {'R': Requirement('R', 'Bookmarks', 'A private bookmark belongs to its owner.', None,

@@ -37,6 +37,8 @@ Use literal source values. Fill the whole textbox value with its separators. Pre
 only for specified keyboard confirmation.
 Assert the observable stated at that step. A stored value can persist while a derived display changes.
 Check relative order among the visible records when order is specified.
+When two views must show the same value, require that value in the specified source record before
+leaving, capture it there, then require it in the destination. Both checks must run when the value is required.
 Do not carry a Given assertion past a change to its inputs. Derive feedback from the current values. Use a quoted example
 only under its stated conditions. When only rejection and persistence are specified, assert those outcomes.
 Existing Given data is seeded. Open an existing workflow entry with its stated inputs and let the app compute derived results.
@@ -421,6 +423,13 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         system += ('\nWhen setup leaves the input method open and the target supports external paste, '
             'you may import pasteExternalText and await pasteExternalText(page, text) on the focused control. '
             'Keep specified typing, uploads, and in-app copy or cut steps.')
+    new_sessions = {s['id'] for node in tree.nodes.values() for s in node.scenarios
+        if any(re.search(r'\b(?:new|fresh) browser (?:session|context)\b', str(value), re.I)
+               for step in s.get('steps', []) for key, value in step.items() if key.lower() in ('when', 'then'))}
+    if new_sessions:
+        system += ('\nFor an outcome required in a new browser session, import withFreshSession from the fixture. '
+            'Use await withFreshSession(page, async fresh => { ... }); navigate and assert on fresh. '
+            'Open the specified entry and sign in again only if the source calls for it.')
     has_download = bool(re.search(r'\bdownload(?:s|ed|ing)?\b', source, re.I))
     if has_download:
         system += ("\nCapture const [download] = await Promise.all([page.waitForEvent('download'), control.click()]). "
@@ -750,6 +759,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             imports = acceptance_drafts.CALLBACK_IMPORTS + (', pasteExternalText' if external_pastes else '')
             if ids[0] in copy_scenarios:
                 imports += ', expectCopiedText'
+            if ids[0] in new_sessions:
+                imports += ', withFreshSession'
             if has_download:
                 imports += ', readDownloadBytes'
             def check_callback(text):
@@ -776,6 +787,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 helpers.append('pasteExternalText')
             if copy_scenarios.intersection(retry.pending):
                 helpers.append('expectCopiedText')
+            if new_sessions.intersection(retry.pending):
+                helpers.append('withFreshSession')
             if has_download:
                 helpers.append('readDownloadBytes')
             for helper in helpers:
