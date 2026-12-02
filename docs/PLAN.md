@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Checkpoint successful screenshot transcriptions while other requests are still
+running. Verify interrupted batches reuse completed images, failed images are
+retried, and changed image bytes invalidate their cached evidence. Keep the
+running d4877ce candidates unchanged and follow their independent evaluations.
+
 Check React state updaters for deferred reads of a native JSX handler's
 currentTarget. Reproduce the expired-event crash on a neutral form, verify
 capturing the value synchronously fixes it, and distinguish direct reads,

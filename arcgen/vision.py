@@ -5,8 +5,10 @@ import hashlib
 import io
 import json
 import re
+import tempfile
 from itertools import groupby
 from pathlib import Path
+from threading import Lock
 
 from PIL import Image
 
@@ -42,9 +44,14 @@ def describe(directory: Path, references: list[str], cache: Path) -> dict:
     """Return {reference: description}; failures degrade to an empty description."""
     manifest = cache.with_suffix('.fingerprints.json')
     try:
-        previous = json.loads(manifest.read_text(encoding='utf-8'))
-        known = json.loads(cache.read_text(encoding='utf-8'))
-    except (OSError, ValueError):
+        saved = json.loads(manifest.read_text(encoding='utf-8'))
+        if isinstance(saved, dict) and saved.get('version') == 1:
+            previous, known = saved['fingerprints'], saved['descriptions']
+        else:
+            # Compatibility with the original two-file cache.
+            previous = saved
+            known = json.loads(cache.read_text(encoding='utf-8'))
+    except (OSError, ValueError, KeyError):
         previous, known = {}, {}
     if not isinstance(previous, dict) or not isinstance(known, dict):
         previous, known = {}, {}
@@ -68,27 +75,48 @@ def describe(directory: Path, references: list[str], cache: Path) -> dict:
         if reference in known and previous.get(reference) == fingerprints[reference]:
             result[reference] = known[reference]
     pending = [reference for reference in paths if reference not in result]
+    checkpoint_lock = Lock()
+
+    def checkpoint():
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        # One atomic resume record keeps evidence and fingerprints inseparable.
+        # The public description file is a compatible, disposable projection.
+        saved = {'version': 1, 'fingerprints': {ref: fingerprints[ref] for ref in result},
+            'descriptions': result}
+        _replace_json(manifest, saved)
+        _replace_json(cache, result)
 
     def one(reference):
         content = [{"type": "text", "text": PROMPT},
             {"type": "image_url", "image_url": {"url": encode(paths[reference]), "detail": "high"}}]
         # Transcription needs no reasoning: in Keep b8bcf90a41bf, 33K of the 42K output tokens of 20 vision
         # calls were thinking (0.34 of 2.14 CNY).
-        return llm.ask_json("You extract exact visible UI evidence from screenshots.", content, f"vision {reference}",
+        description = llm.ask_json("You extract exact visible UI evidence from screenshots.", content, f"vision {reference}",
             model=VISION_MODEL, thinking=False)
+        with checkpoint_lock:
+            result[reference] = description
+            checkpoint()
+        return description
 
     for reference, description in zip(pending, parallel_map(one, pending)):
         if isinstance(description, Exception):
             log.info(f"vision {reference} failed: {description}")
             continue
-        result[reference] = description
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    # Invalidate old fingerprints before replacing descriptions so a stopped
-    # process cannot pair a new description with a former image's digest.
-    manifest.unlink(missing_ok=True)
-    cache.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    manifest.write_text(json.dumps(fingerprints), encoding="utf-8")
+    checkpoint()
     return result
+
+
+def _replace_json(path, value):
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent,
+                prefix=path.name + '.', suffix='.tmp', delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(value, stream, ensure_ascii=False, indent=2)
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def caption_groups(item):

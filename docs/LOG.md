@@ -8530,3 +8530,30 @@ change as evidence that the credential changed. The upstream quota error's
 specific cause remains unresolved; the same current key passed the small
 probe. Existing GitHub/Sheet workers remain resumed, with no additional
 diagnostic request sent after this clarification.
+
+### 2026-12-02 - Persist completed screenshot evidence during a batch
+
+The live fixed GitHub candidate survived two gateway-unreachable pauses and
+continued receiving successful screenshot responses. Other requests showed
+connection resets and interrupted streams. These observations do not establish
+an account-balance problem. Sheet remains queued behind the same generation
+lock; neither archived candidate was changed or restarted.
+
+Read-only review reproduced a recovery gap: with one screenshot request blocked
+and another completed, the old vision stage had no persisted cache because it
+waited for the entire parallel batch. Added a lock-protected checkpoint after
+each completed transcription. A single versioned record atomically replaces
+the fingerprint sidecar and contains both fingerprints and descriptions;
+vision.json remains the compatible public projection. Resume uses the atomic
+record even if the projection is missing. Old two-file caches still load.
+The existing image/model/prompt fingerprints and source-path boundaries remain.
+
+Review caught an interruption window in a first implementation that separately
+rewrote the two files; replaced it before committing. Tests cover a blocked
+peer, interrupted batch, interruption before a later atomic replacement,
+interruption before the public projection, old-cache compatibility, and a
+changed image whose request fails and must be retried. The relevant model
+client and checkpoint suites passed 44 tests without paid model calls.
+Independent audit found no benchmark special cases or grading changes.
+This is recovery work for subsequent runs, not a new measured pass rate or
+a modification to the in-flight d4877ce pair. No new package was produced.
