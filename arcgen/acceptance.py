@@ -78,6 +78,9 @@ navigation destination is a link, an ordinary action is a button, and a field is
 For ordinary combobox selection, including Given setup, import chooseOptionByLabel and call
 await chooseOptionByLabel(field, displayedLabel) directly on the source-named field. It operates a native
 select or the combobox's associated listbox. Assert a displayed selection with expectSelectedLabel(field, label).
+Do not substitute selectOption({label}) for that ordinary single-choice operation. If the source explicitly
+requires native markup, independently assert that this same field matches 'select' (toHaveJSProperty('tagName', 'SELECT'))
+or constrain its locator to that tag. Preserve that native requirement when using the label-selection helper.
 Use selectOption({value}) for a specified native stored value. Keep separately required opening, option
 activation or keyboard gestures. A custom choice of unspecified role that updates a field defaults to a button.
 Records the source names by a pattern ("Record
@@ -588,6 +591,16 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 app_install.result()  # test bodies need the app's TypeScript installation
             text = acceptance_drafts.normalize_multiline(output, text, multiline)
             text = acceptance_drafts.normalize_records(output, text, limits, keyboard, named_counts, reloads)
+            if 'selectOption' in text:
+                native_labels = (test_parts(text) or {}).get('labelSelections', [])
+                if native_labels:
+                    raise acceptance_drafts.InvalidScenarios(
+                        f'{native_labels[0]}: selectOption({{label}}) imposes native markup on a named combobox. '
+                        'Use chooseOptionByLabel on the same scoped field for ordinary label selection. '
+                        'If the source explicitly requires native markup, also assert that this same field '
+                        "has tagName SELECT or retain its source-defined native locator. Preserve separately "
+                        'specified opening, option activation and keyboard gestures. Do not change expected outcomes.',
+                        native_labels, required_helpers=('chooseOptionByLabel',))
             wanted_pastes = pastes.keys() & (set(completed or ids) - set(removed))
             if wanted_pastes:
                 performed = acceptance_drafts.paste_actions(output, text, test_parts(text))
@@ -708,10 +721,14 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             kept = capped_bodies(header, parts['bodies'])
             if not kept:
                 raise ValueError('Output limit reached without a complete, checked scenario.')
-            kept = acceptance_drafts.save_subset(header, kept, kept, save_draft)
+            rejected = []
+            kept = acceptance_drafts.save_subset(header, kept, kept, save_draft, rejected=rejected)
             pending = [sid for sid in ids if sid not in kept]
             if pending and can_retry:
-                raise acceptance_drafts.ScopedRetry(parts, kept, pending, 'Output limit reached after complete tests.')
+                reason = acceptance_drafts.InvalidScenarios('Output limit reached after complete tests. '
+                    + ' '.join(str(error) for error in rejected), pending,
+                    required_helpers=tuple(dict.fromkeys(helper for error in rejected for helper in error.required_helpers)))
+                raise acceptance_drafts.ScopedRetry(parts, kept, pending, reason)
             removed[:] = pending
             return len(kept)
 
@@ -813,6 +830,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     report['request_window_closed'] = True
             return report
         except acceptance_drafts.ScopedRetry as retry:
+            helper_notes = [f'Use fixture helper {helper} through its available binding {retry.fixture_helper(helper)}.'
+                            for helper in retry.required_helpers]
             helpers = []
             if pastes.keys() & set(retry.pending):
                 helpers.append('pasteExternalText')
@@ -835,7 +854,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 return retry.merge(marked_parts(text, retry.pending), ids, capped_bodies, save_draft)
             try:
                 listed = llm.ask_text(system, assignment(retry.pending) + '\nThe source check reported: '
-                    + str(retry)[:1200] + '\nOther tests already passed compilation and listing. Return only '
+                    + str(retry)[:1200] + '\n' + '\n'.join(helper_notes)
+                    + '\nOther tests already passed compilation and listing. Return only '
                     'top-level test declarations for the assigned IDs. The following preamble is already in '
                     'scope. Use only its fixture imports. Put any new helpers inside your tests.\n' + retry.original['header'],
                     f'acceptance:{group}.repair', lambda text: retry.merge(test_parts(text), ids, usable_bodies, save_draft),

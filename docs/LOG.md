@@ -9242,3 +9242,68 @@ identical. The existing large-report test retains complete content assertions
 with only its expected field order changed. Independent review found no blocker
 or benchmark-specific logic. Extremely long source/failed-operation fields can
 still require another page. No paid run, package or upload started in this round.
+
+### 2026-12-02 - Sheet 45a6c07 independent result and selection draft guard
+
+Sheet 45a6c073266265c85d15534d22e2f90abde24ce9 completed generation in 3678.4s
+and independent Linux grading in 333.7s: 76/100 independently, 94/100 in its own
+suite, with all 100 own scenarios listed. Build and smoke passed. Usage is 303
+calls with zero failed calls, 34,667,119 input tokens (34,044,800 reported cached)
+and 376,053 output tokens, totaling 35,043,172. No authoritative charged CNY is
+reported. Evidence is outputs/upstream-linux-sheet-45a6c0732662/result.json and
+evaluation-62s_sz5o/independent.json. Frozen app SHA256 is
+a4554027bf5705bb0bdbb75ef3bc1818f820992d93457f84cecb8e363d3a6c98.
+
+The fixed upstream comparison against d4877ce's 70/100 has 19 gains, 13
+regressions, 11 shared failures and 57 shared passes. The gains include the five
+prior clipboard regressions and eight pivot scenarios. Twelve regressions first
+block on hidden native options for the validation type. At trace t=3528.569,
+repair step 99 replaced its ChoiceField with a native select to satisfy the only
+own selectOption({label}) call, in SCN-REQ-2.2.1-05. That bought one own pass.
+Source REQ-5.2.1 specifies the combobox and its options, not a native tag. Earlier
+native-only diagnostics did reach repair but did not prevent this substitution.
+
+The thirteenth regression, SCN-REQ-4.2.2-03, is not evidence of broken circular
+evaluation. Its independent trace call@1380 waits for A1 to become nonempty
+after entering =B1, before B1 is entered or either cell is refreshed. The source
+requires the result after both formulas and reload, not that intermediate value.
+The own suite checks both #REF! values before/after reload and both raw formulas.
+Read-only evaluation of the frozen engine, including a shifted D3/E3 control,
+confirms the circular error and blank lone-reference result. No app or grader was
+edited to satisfy the additional intermediate wait; the independent 76 remains.
+
+Test authoring now rejects only standalone awaited single-label selectOption
+operations on named comboboxes rooted in the fixture page, following const aliases,
+scoped locators and describe annotations. It requests the existing label helper,
+without rewriting a test or an outcome. Explicit native-tag assertions on that
+same field remain intact; unused helpers, false branches and other fields do not
+provide that exemption. The check leaves values, indices, arrays, returned or
+assigned results, options arguments, native-constrained and unknown locators,
+listboxes, and explicit pointer/keyboard actions alone. Shared helper parameters
+whose caller binding is unknown are deliberately not inferred.
+
+Scoped recovery keeps compiled/listed sibling tests and provides a usable fixture
+binding, retaining an imported alias or avoiding a local name collision. Review
+found that capped drafts lost their original rejection diagnostic and helper
+requirement; the capped path now carries both into recovery. A failed retry keeps
+the verified siblings and reports the missing scenario rather than counting it.
+
+The paired browser control uses the same field label in distinct source-declared
+regions. Ordinary selection succeeds on native and popup fields. Requiring SELECT
+rejects only the popup variant (the control deliberately expects 3/4). Its first
+run was blocked by the macOS sandbox, then an incomplete fixture setup omitted
+the source scopes; after supplying those scopes it passes without changing any
+fixture rule or browser assertion. No new model generation or upload was started.
+
+Validation: 29 focused offline acceptance checks pass; nine existing AST/scoped
+retry/request-window checks pass with cached dependencies; all four new focused
+checks pass, including the deliberate native-contract negative above. These do
+not call a model. Two blanket discovery attempts entered an unguarded Chromium
+installation test and were interrupted; they are not reported as complete suite
+runs. The focused checks use cached TypeScript, Playwright and browser binaries.
+Both reviewers' concrete findings were fixed and final independent audit found
+no blocker or benchmark-specific inputs. Dynamic branch reachability remains a
+conservative approximation for this authoring warning. Frozen archives are
+unchanged; dist still contains the two retained packages. The completed workers
+and watcher exited; the previously requested caffeinate remains within its
+original ten-hour duration and was not extended.

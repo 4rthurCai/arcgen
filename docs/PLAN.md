@@ -2,6 +2,22 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Sheet 45a6c07 has completed: 76/100 independently, 94/100 in its own suite,
+with 19 gains and 13 regressions against d4877ce. Twelve regressions followed
+one repair that replaced a popup with native markup to satisfy an authored
+label-only selectOption call. Preserve both frozen apps and all original scores.
+
+Reject that avoidable native-only assumption during test authoring, before it
+can pressure app repair. Limit the check to a provable named single combobox,
+a standalone awaited call and one plain label argument. Request the existing
+label-selection helper; do not rewrite test actions or infer native requirements
+from unrelated source text. Preserve independent native-tag evidence whenever
+the source requires native markup, and preserve explicit gestures, native values,
+indices, multiple selection, consumed results and unknown locator bindings.
+Use scoped retries with a usable helper import, retaining independently validated
+sibling tests. Verify conservative AST boundaries, real native/popup behavior and
+partial recovery without model calls. No new paid generation or upload this round.
+
 Put the failed operation and shared error before long verified-source and step
 histories in the existing scenario-specific report view. Preserve every recorded
 field and the immutable raw report; retain paging and exact scenario identity.

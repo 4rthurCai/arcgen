@@ -441,6 +441,23 @@ class ScopedRetry(Exception):
         super().__init__(str(error))
         self.original, self.kept, self.pending = original, kept, pending
         self.reused = list(kept)
+        self.required_helpers = getattr(error, 'required_helpers', ())
+
+    def fixture_helper(self, helper):
+        """Make a required helper available without replacing any shared binding."""
+        for source, local in self.original['imports']:
+            if source == helper:
+                return local
+        source = self.original['header'] + '\n'.join(self.original['bodies'].values())
+        local, suffix = helper, 1
+        while re.search(r'\b' + re.escape(local) + r'\b', source):
+            suffix += 1
+            local = helper + str(suffix)
+        imported = helper if helper == local else helper + ' as ' + local
+        self.original['header'] = ("import {" + imported + "} from '../harness/acceptance_fixture.cjs';\n"
+                                   + self.original['header'])
+        self.original['imports'].append([helper, local])
+        return local
 
     def merge(self, parts, ids, usable, save):
         if not parts:
@@ -465,9 +482,10 @@ class ScopedRetry(Exception):
 
 
 class InvalidScenarios(ValueError):
-    def __init__(self, message, affected):
+    def __init__(self, message, affected, *, required_helpers=()):
         super().__init__(message)
         self.affected = set(affected)
+        self.required_helpers = required_helpers
 
 
 class TestTypeError(InvalidScenarios):
@@ -521,13 +539,15 @@ def split(output, text):
     return parts
 
 
-def save_subset(header, bodies, candidates, save):
+def save_subset(header, bodies, candidates, save, *, rejected=None):
     """Allow one local recheck for diagnostics inside specific new test declarations."""
     try:
         save(header, bodies)
     except InvalidScenarios as error:
         if not error.affected or not error.affected < candidates.keys():
             raise
+        if rejected is not None:
+            rejected.append(error)
         bodies = {sid: body for sid, body in bodies.items() if sid not in error.affected}
         save(header, bodies)
     return bodies

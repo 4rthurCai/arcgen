@@ -309,11 +309,13 @@ function constantValue(node) {
         && !ts.isComputedPropertyName(p.name) && constantValue(p.initializer));
     return ts.isLiteralExpression(node) || [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword].includes(node.kind);
 }
+const choices = require('./choice_draft.cjs')(ts, file, {declaration, fixturePage, fixtureName});
 function evidence(body) {
     const titles = [], visited = new Set();
     let checked = false, conflict = false, paddedConflict = false, stepId;
     const unionActions = new Set();
     const pasteActions = new Set();
+    const labelFields = new Set(), nativeFields = new Set();
     function follow(node) {
         if (!node || visited.has(node)) return;
         visited.add(node);
@@ -386,6 +388,9 @@ function evidence(body) {
     }
     function walk(node) {
         if (ts.isFunctionLike(node)) return;
+        const labelField = choices.labelOnlySelection(node), nativeField = choices.nativeEvidence(node);
+        if (labelField) labelFields.add(labelField);
+        if (nativeField) nativeFields.add(nativeField);
         if (ts.isBlock(node)) {
             for (const statement of node.statements) {
                 walk(statement);
@@ -402,7 +407,8 @@ function evidence(body) {
         ts.forEachChild(node, walk);
     }
     follow(body);
-    return {checked, titles, conflict, paddedConflict, unionActions: [...unionActions], pasteActions: [...pasteActions]};
+    const labelSelection = [...labelFields].some(field => !nativeFields.has(field));
+    return {checked, titles, conflict, paddedConflict, labelSelection, unionActions: [...unionActions], pasteActions: [...pasteActions]};
 }
 // Keep group setup, hooks and closing braces in their exact original positions.
 // A bypass in shared code still rejects the entire module.
@@ -474,4 +480,5 @@ const steps = Object.fromEntries(tests.map(({id, titles}) => [id, titles]));
 const conflicts = tests.filter(test => test.conflict).map(test => test.id);
 const paddedConflicts = tests.filter(test => test.paddedConflict).map(test => test.id);
 const unionActions = Object.fromEntries(tests.filter(t => t.unionActions.length).map(t => [t.id, t.unionActions]));
-process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes}));
+const labelSelections = tests.filter(t => t.labelSelection).map(t => t.id);
+process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes, labelSelections}));
