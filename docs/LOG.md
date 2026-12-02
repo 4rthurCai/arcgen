@@ -8557,3 +8557,26 @@ client and checkpoint suites passed 44 tests without paid model calls.
 Independent audit found no benchmark special cases or grading changes.
 This is recovery work for subsequent runs, not a new measured pass rate or
 a modification to the in-flight d4877ce pair. No new package was produced.
+
+### 2026-12-02 - Monitor the fixed pair and trigger a follow-up
+
+At the user's request, started a local 60-second poll for the existing
+GitHub/Sheet d4877ce runs, with a 36-hour deadline and a monitor lock preventing
+duplicates. PID 57200 was verified alive. The script and its single status
+record live in /private/tmp/arc-holdout-poll-d4877ce-01a1ce8e/. No credentials,
+model requests, new generations or caffeinate process are involved in polling.
+
+The monitor accepts a result only with the pinned compiler/upstream/task,
+integer pass count, all 100 cases, and the independent-report path. A released
+worker lock without such a result is a failure notification; generation.done
+alone is not success. Neutral temporary-file checks verified result identity,
+generation-only rejection, and held/released worker locks.
+
+The existing system_review agent is keeping the monitor connected to the
+supported send_message_to_thread tool. A clearly labelled connectivity-only
+callback was delivered to the root conversation and acknowledged. Each task
+gets at most one terminal follow-up, asking the root to inspect the recorded
+evidence and continue the existing plan. The goal API remains blocked and
+does not expose resume; no private goal state was changed. This follow-up
+mechanism starts a conversation turn instead. It requires the local machine
+and Codex session to remain available; it does not prevent sleep.

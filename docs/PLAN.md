@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Monitor the existing fixed d4877ce GitHub/Sheet workers locally every 60 seconds.
+On a validated independent result or worker exit without a result, send one
+follow-up to this conversation to continue evidence analysis. Do not start a
+second generation, alter running kits, or treat generation completion as a
+benchmark result. The user requested automatic continuation; the available
+goal tool cannot resume a blocked goal, so use the supported conversation
+follow-up tool instead of changing application state privately.
+
 Checkpoint successful screenshot transcriptions while other requests are still
 running. Verify interrupted batches reuse completed images, failed images are
 retried, and changed image bytes invalidate their cached evidence. Keep the
