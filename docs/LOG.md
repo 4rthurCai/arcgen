@@ -8336,3 +8336,19 @@ this transition. Existing current-versus-snapshot build guidance addresses the
 general requirement, but its effect in a fresh candidate remains unmeasured.
 No broad prompt, invented scenario ID or benchmark-specific rule was added.
 The source-derived diagnostic remains separate from the independent score.
+
+### 2026-12-02 - Retain only active runs and current frozen baselines
+
+Moved eight completed historical output directories to the recoverable Trash
+folder /Users/arthurcai/.Trash/arc-completed-rounds-20261202-035220. Each had a
+terminal result; available run locks were acquired nonblocking and a fresh
+process working-directory inventory showed no active user of any moved root.
+The retained outputs are the e417 GitHub and 77474c2 Sheet frozen baselines,
+the live 7a78b85 Sheet generation, and both queued d4877ce tasks. The two dist
+packages and persistent upstream benchmark clones are unchanged. No active
+application, dependency tree or evaluation was moved. Older log references
+to the removed output paths can be recovered from this Trash folder.
+
+The live generator and both queued workers remain present. The latest model
+attempt reached build step 85 and was cut off after 339 seconds; bounded
+backoff remains active. No extra generation or model request was started.
