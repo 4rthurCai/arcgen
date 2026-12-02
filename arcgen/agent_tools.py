@@ -189,8 +189,13 @@ def _scenario_evidence(content, scenario, tree):
     evidence.update(test)
     if test.get('error') in report.get('errors', {}):
         evidence['error_message'] = report['errors'][test['error']]
-    if 'aria' in evidence:
-        evidence['aria'] = evidence.pop('aria')  # Keep the full page after the shorter diagnostics.
+    # A long list of observations or earlier steps must not bury the actual failure.
+    # Reorder the view only; the saved report and every field remain unchanged.
+    first = ('title', 'passed', 'original_source_step', 'failed_operation', 'error',
+             'error_message', 'url', 'path_notes')
+    last = ('verified_source', 'steps', 'aria')
+    order = [*first, *(key for key in evidence if key not in first and key not in last), *last]
+    evidence = {key: evidence[key] for key in order if key in evidence}
     return json.dumps(evidence, ensure_ascii=False, indent=2)
 
 

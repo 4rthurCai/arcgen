@@ -9217,3 +9217,28 @@ The active 45a Sheet build and smoke passed; its initial own suite is 85/100 and
 repair is running. This is not its independent result. The worker, watcher and
 requested caffeinate were verified as live processes, and the frozen candidate
 was not changed. No additional paid run or online submission started.
+
+### 2026-12-02 - Put scenario failure evidence ahead of long histories
+
+The active Sheet repair used its first 17 turns mainly to inspect saved evidence
+before making an application edit. It mixes raw report ranges with the existing
+exact-scenario view. In its initial report, the latter placed each shared error
+after roughly 3.3K-5.7K characters of earlier fields, excluding the added source
+clause. These observations do not prove that report ordering caused those turns
+or that this change reduces total model usage.
+
+The exact-scenario view now presents the case identity, pass state, applicable
+original source step, failed operation and shared error first. Verified-source
+lists, earlier steps and the full accessibility snapshot remain available later.
+Every recorded field, including unknown diagnostics, stays intact, and the raw
+saved report is unchanged. Plain file/offset reads and search remain unchanged.
+This improves what a bounded read reaches first; it does not shrink the report
+or change a test, score, dispute rule or currently running candidate.
+
+Validation: all 76 offline agent tests pass in 1.45s, including a neutral large
+case whose first page includes its original outcome and actual error before the
+history. Paging reconstructs every field, and the original report bytes remain
+identical. The existing large-report test retains complete content assertions
+with only its expected field order changed. Independent review found no blocker
+or benchmark-specific logic. Extremely long source/failed-operation fields can
+still require another page. No paid run, package or upload started in this round.

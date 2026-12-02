@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Put the failed operation and shared error before long verified-source and step
+histories in the existing scenario-specific report view. Preserve every recorded
+field and the immutable raw report; retain paging and exact scenario identity.
+Verify bounded first-page access and lossless continuation with large evidence.
+Do not change tests, scores, the active frozen candidate or its report files.
+
 Verify the two source-backed GitHub omissions through the frozen application's
 public UI in a temporary, fresh-database deployment: issue-number navigation and
 the prepared comparison entry/initial inputs. Keep the app archive and grader

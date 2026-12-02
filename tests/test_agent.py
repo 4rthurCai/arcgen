@@ -277,14 +277,50 @@ class ToolsTest(unittest.TestCase):
         text = '\n'.join(line.partition(': ')[2] for line in pages)
         self.assertIn('Element absent', text)
         self.assertIn('Visible after refresh', text)
-        expected = {'title': 'S-22: large', 'passed': False, 'error': 'two', 'steps': [{'title': 'Visible after refresh'}],
-                    'error_message': 'Element absent', 'aria': 'a' * 65000}
+        expected = {'title': 'S-22: large', 'passed': False, 'error': 'two', 'error_message': 'Element absent',
+                    'steps': [{'title': 'Visible after refresh'}], 'aria': 'a' * 65000}
         segments = [line[i:i+1000] for line in json.dumps(expected, indent=2).splitlines()
                     for i in range(0, max(1, len(line)), 1000)]
         self.assertEqual(pages, [f'{i}: {segment}' for i, segment in enumerate(segments, 1)])
         self.assertNotIn('other error', text)
         self.assertEqual(resumed.spills, 0)
         self.assertEqual(json.loads((self.out / path).read_text()), full)
+
+    def test_case_read_exposes_failure_before_long_history_and_preserves_all_pages(self):
+        source = {'id':'save-state', 'Given':'The transfer draft is open.',
+                  'When':'Submit the existing draft.', 'Then':'The draft keeps its chosen destination.'}
+        self.tree.nodes['ROOT'].scenarios = [{'id':'TRANSFER', 'steps':[source]}]
+        row = {'passed':False, 'verified_source':['observation ' + str(i) + ' detail' * 70 for i in range(60)],
+               'steps':[{'title':'earlier action ' + str(i), 'details':'event' * 500} for i in range(24)],
+               'failed_operation':{'operation':'toHaveValue', 'target':'Destination', 'group':'save-state Then'},
+               'error':'changed', 'url':'http://localhost/transfer', 'aria':'- textbox Destination: West',
+               'extra_diagnostic':{'active':'existing transfer'}}
+        report = {'passed':0, 'total':1, 'tests':{'TRANSFER saved draft':row},
+                  'errors':{'changed':'Expected East, received West'}}
+        self.state.digest(report)
+        path = self.state.latest_evidence
+        original = (self.out / path).read_bytes()
+        first = self.state.read_file(path, scenario='TRANSFER')
+        self.assertIn('The draft keeps its chosen destination.', first)
+        self.assertIn('toHaveValue', first)
+        self.assertIn('Expected East, received West', first)
+        self.assertLess(first.index('Expected East'), first.index('verified_source'))
+        offset, pages = 0, []
+        while True:
+            page = self.state.read_file(path, scenario='TRANSFER', offset=offset)
+            self.assertLessEqual(len(page), 20000)
+            lines = page.splitlines()
+            if not lines[-1].startswith('Continue this read'):
+                pages.extend(lines)
+                break
+            next_offset = int(lines.pop().split('offset=')[1].rstrip('.'))
+            self.assertGreater(next_offset, offset)
+            offset = next_offset
+            pages.extend(lines)
+        viewed = json.loads(''.join(line.partition(': ')[2] for line in pages))
+        self.assertEqual(viewed, {'title':'TRANSFER saved draft', **row,
+            'original_source_step':{'requirement':'ROOT', **source}, 'error_message':'Expected East, received West'})
+        self.assertEqual((self.out / path).read_bytes(), original)
 
     def test_collision_digest_keeps_page_evidence_available_by_scenario(self):
         headline = 'Error: Strict-mode hazard. Names: Tags (label matches input and section[aria-label])'
