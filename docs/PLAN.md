@@ -17,6 +17,12 @@ The old Sheet worker has finished: own suite 78/100, unchanged independent
 suite 57/100. Its build and repair both ended on quota errors. Analyze the
 frozen evidence without claiming this interrupted older release validates
 the fixed candidate. No generation or grading process remains active.
+The selection-reload case passed three unchanged isolated Linux repeats;
+its full-suite trace began teardown before the final click/reload, so it
+does not justify changing the shared API client. The external-menu paste
+defect was already exposed by the own suite, but quota prevented repair.
+Further candidate generation needs quota recovery. Preserve both queued
+workers and resume those same processes after recovery is confirmed.
 
 Give a rejected exact source edit bounded current-file context without applying
 an approximate replacement. Check ambiguous, stale, empty and protected-path

@@ -8461,3 +8461,39 @@ yielded exactly the line-96 finding and skipped its safe line-51 read. The
 first browser attempt was blocked at Chromium startup by the sandbox; the
 authorized rerun passed. No new model run, benchmark score or release zip
 was produced. Both d4877ce queues remain fixed and held for quota recovery.
+
+### 2026-12-02 - Separate selection persistence from full-suite teardown
+
+Inspected the exact selection-reload trace from the 57/100 old Sheet run.
+The original test's After Hooks began at monotonic 215229.59 ms, before
+the final single-cell click at 215679.12 ms and second reload at 218178.997
+ms. Its reported duration including cleanup was 18.98 seconds with a
+10-second test limit. The completed network trace contains the earlier
+range-selection PUT but no later single-cell PUT. This does not establish
+that a normally completed click loses its save: the relevant actions ran
+after timeout/teardown had already started.
+
+Rebuilt an unchanged copy of the SHA-verified frozen app and ran this exact
+upstream scenario three times in pinned Linux Chromium, keeping the original
+10-second limit and shared database semantics. All three passed; total
+Playwright duration was 5.683 seconds. The launcher used only grep and
+repeat-each; no grader source, application source or requirement was edited.
+React, React DOM, Express, better-sqlite3, TypeScript and Vite versions in the
+reused dependency cache matched the frozen lockfile. This selected diagnostic
+does not replace or increase the full 57/100 score. Evidence and launch
+metadata: /private/tmp/arc-selection-timing-control._n1u4k4n/.
+
+Two preliminary launches produced no test result: the first needed a build
+because the frozen archive contains source only; the second anchored grep
+to the case title although Playwright matches the full qualified title.
+Corrected the disposable launcher and accepted only the three-case report.
+Its app directory and server were cleaned up; no grading container remains.
+No persistence change was made on this insufficiently established diagnosis.
+
+External context-menu paste has a separate clear source gap: the frozen
+handler only invokes its internal clipboard path and returns without a
+write when no internal copy exists. Both independent and own suites already
+expose it, so the immediate missing step was model repair, prevented by quota.
+The two d4877ce workers remain held and unstarted (52961/53340). No key was
+read or changed, and no paid retry was launched. Required paired candidate
+verification remains blocked on recovery of the provider's allocated quota.
