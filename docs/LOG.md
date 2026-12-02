@@ -8908,3 +8908,38 @@ Independent audit found no blocker or benchmark-specific behavior. This remains
 advisory; intentional deferred transitions may need interpretation, and other
 branch shapes can still be missed. No score gain is claimed before regeneration.
 Sheet and its watcher continue unchanged, with no new model run or upload.
+
+### 2026-12-02 - Reconcile picker and form validation modes
+
+A composition check caught an existing guidance conflict exposed by the new
+per-form build normalization. The shared instructions said required fields use
+native validation, while the compiler's default forms disable native validation
+so application messages can render. The full choice-field fixture previously
+bypassed write-time normalization and relied on that implicit native behavior.
+With the new build plugin its first blank Service submission reached the handler,
+so the unchanged focus and empty-result assertions failed. The earlier standalone
+choice and mixed-form checks had passed independently; they did not prove this
+combined behavior.
+
+The generation guidance now distinguishes business-required values from an
+explicit request for native browser UI. Ordinary in-page pickers retain their
+popup and applications validate their values on submission. ChoiceField.required
+renders a native select; if the source requests its native constraint behavior,
+the owning form explicitly uses noValidate={false}. No runtime constraint is
+silently added to an otherwise application-validated form.
+
+The native-control fixture now declares that explicit opt-in. Its assertions
+remain unchanged: blank submission must focus the required field and produce no
+saved result, then a valid selection must submit. The separate mixed-form browser
+control continues to test the application's required/invalid messages by default
+and the explicit native opt-out from that default. This is a clarified contract,
+not a claim that preexisting forms relying only on required gain application
+validation automatically. That compatibility boundary still needs generation
+and independent evaluation.
+
+Validation: 11 shared-context, async-choice, full-scaffold choice and AST/mixed-form
+browser tests passed together in 15.33s. The validation log has no sk- prefix.
+Independent audit found no blocker or benchmark-specific logic; its suggestion
+to explicitly name the native select rendering was incorporated. No paid model
+call, frozen-app mutation, new benchmark generation or upload was performed.
+The existing Sheet repair and completion watcher continue.

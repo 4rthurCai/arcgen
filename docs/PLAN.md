@@ -2,6 +2,13 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Reconcile the shared picker guidance with the form-validation default. Test
+native validation with an explicit form opt-in and application validation with
+the default, preserving existing validation assertions. Required business data
+does not automatically require native browser UI or change a source-defined
+in-page option picker into a native select. Verify both with the production
+build plugins before calling the composed candidate ready.
+
 Recognize URL-selected views with literal defaults and const aliases in the
 existing query/effect review. Frozen browser traces show input reaching an old
 form after the URL changes; a nullish-default expression escaped the scanner.

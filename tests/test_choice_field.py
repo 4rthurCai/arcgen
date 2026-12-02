@@ -23,7 +23,7 @@ export default function HomePage() {
   const [keep, cancelReset] = useState(false), [reference, saveReference] = useState('');
   return <><button onClick={() => show(true)}>Edit shipment</button>{open &&
     <ModalDialog aria-label="Shipment" onClose={() => show(false)}>
-      <form onReset={e => {if (keep) e.preventDefault()}} onSubmit={e => {e.preventDefault(); save(Array.from(new FormData(e.currentTarget).values()).join('/'));}}>
+      <form noValidate={false} onReset={e => {if (keep) e.preventDefault()}} onSubmit={e => {e.preventDefault(); save(Array.from(new FormData(e.currentTarget).values()).join('/'));}}>
         <label htmlFor="origin">Origin</label><ChoiceField id="origin" name="origin" options={depots} defaultValue="lake" />
         <ChoiceField aria-label="Destination" name="dest" options={depots} defaultValue="lake" />
         <ChoiceField aria-label="Carrier" name="carrier" defaultValue="post" required={mandatory} placeholder="Select carrier"
@@ -113,6 +113,8 @@ test('shipment picker', async ({page}) => {
             shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
             tree = Tree('R', {'R': Requirement('R', 'Shipments', '', None)})
             scaffold.write(out, free_scaffold.spec(tree))
+            # This control intentionally exercises browser validation, an explicit
+            # opt-in under the compiler's application-validation default.
             (out / 'frontend/src/pages/HomePage.tsx').write_text(page)
             code, text = checks.npm_install(out, waits=())
             self.assertEqual(code, 0, text)

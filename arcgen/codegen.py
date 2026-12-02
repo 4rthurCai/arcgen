@@ -42,7 +42,10 @@ In an ARIA menu, expose commands as menu items. A persistent choice exposes its 
 control itself (checked checkbox, selected option or pressed toggle), including when its picker reopens.
 Use a labeled ChoiceField for related select-only fields with named options or for a field that opens an in-page option list.
 Use it consistently for fixed and data-driven options in the same workflow. Import it from src/lib/choice
-with options (strings or {value,label,disabled?}), value or defaultValue, and onValueChange. Required fields use native validation.
+with options (strings or {value,label,disabled?}), value or defaultValue, and onValueChange.
+Forms default to noValidate: check required business values in the application and show the source's messages.
+ChoiceField's required prop renders a native <select required>; use it only when that native behavior is requested,
+with noValidate={false} on its form. Keep ordinary in-page pickers and validate their required values on submission.
 Keep an explicitly native picker native. An editable combobox needs a text input.
 For a modal, mount ModalDialog from src/lib/dialog.tsx while open, name it with aria-label or aria-labelledby,
 and clear its open state in onClose. Prevent onCancel for a required close confirmation. Keep modeless surfaces modeless.
