@@ -8280,3 +8280,30 @@ The first browser attempt was blocked by sandbox listen EPERM; rerunning
 with local-server permission succeeded. No platform or fresh-generation gain
 is claimed. The fixed d4877ce queue remains unchanged; this patch is reserved
 for a later candidate after the queued results arrive.
+
+### 2026-12-02 - Measure named option semantics on the complete GitHub suite
+
+Ran the unchanged pinned Linux GitHub grader against an isolated frozen e417
+copy with source-required branch option roles, selected state and a listbox
+container. Both archives have the same 57 files; only RepoPages.tsx differs.
+Handlers, source labels, permissions, backend, seeds and dependencies remain
+identical. Independent review confirmed the source basis and isolation. The
+control does not establish full listbox keyboard accessibility, and cannot
+isolate the effect of each attribute within that semantics change.
+
+The 100-test result was 37 passed in 204.4 seconds, versus the original 34.
+Branch switching, branch creation and default-branch change all gained passes.
+Two unrelated organization navigation scenarios swapped pass/fail outcomes:
+four total gains and one regression, for a net gain of three. This variability
+precludes claiming zero regressions or crediting the unrelated organization
+gain to the changed selector. No extra passes are imputed for evaluator issues.
+Evidence: /private/tmp/arc-github-option-control.Y94Dzz/result.json,
+comparison.json, source-audit.json and the unchanged independent report.
+
+The new source extractor flags the original missing creation option. Scanning
+the corrected source changes that dynamic declaration to unverified, with no
+missing-role finding; static evidence appropriately does not claim runtime
+presence. The complete browser grader then passed that scenario. This is
+evidence for the generic source-check improvement, not a regenerated candidate
+score. The d4877ce queues are unchanged. The live Sheet generation recovered
+from consecutive connection resets without restart and advanced to step 77.
