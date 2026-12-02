@@ -9155,3 +9155,34 @@ entries and 15 classification entries. The audit did not execute submitted code,
 read credentials, install dependencies or contact a network. Its managed temp
 scan/coverage files remain outside the submission and are now git-ignored. This
 audit result does not prove a new application pass rate or official acceptance.
+
+### 2026-12-02 - Compare independent results without rerunning either app
+
+Added scripts/compare_results.py, a read-only local diagnostic excluded from the
+submission. It requires a separately known complete suite count, verifies frozen
+archive identity and result/kit revisions, checks the full requirements/grader
+file set and hashes, then compares exact project/file/title identities. Missing
+cases, shards, retries, skips, expected failures, runner errors and inconsistent
+scores are rejected. Equal aggregate scores can still expose one gain and one
+regression. JSON output retains bounded error excerpts from both sides, own-suite
+totals and measured usage; it does not infer root causes, repaired behavior or
+charged cost. Nothing is sent to the compilation model.
+
+Usage after a candidate finishes:
+.venv/bin/python scripts/compare_results.py BEFORE AFTER --expected 100 --json
+
+Validation: seven focused tests pass, including changed input/archive, extra
+unregistered files, duplicate/missing cases and two consistently reduced report
+denominators. Read-only comparisons of existing archived pairs reproduce the
+recorded Sheet 57 -> 70 result (18 gains, five regressions, 25 common failures)
+and GitHub 34 -> 41 (13 gains, six regressions, 53 common failures). Same-run Sheet
+comparison yields zero changes. These checks make no model calls and run no app.
+The auditor's two initial findings were reproduced and fixed; final review found
+no blocker. This establishes consistency of the available local archives, not a
+signed provenance guarantee or byte identity of an image referenced only by tag.
+
+The new Sheet 45a6c07 evaluation remains active and unchanged, with its existing
+terminal callback bridge. No concurrent generation, new archive or upload was
+started. The two confirmed GitHub source omissions (number navigation and prepared
+comparison inputs) remain evidence for future work; their independent traces stop
+before those behaviors, so no recovered score is asserted.

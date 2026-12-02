@@ -2,6 +2,13 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+While the frozen Sheet candidate runs, add a read-only local result comparison
+command. Validate completed reports, identical task/upstream/grader and exact
+case membership before reporting gains, regressions or unchanged failures.
+Keep error excerpts as observations rather than inferred causes. This diagnostic
+stays outside the submission, does not run tests or models and never feeds the
+independent suite into the compiler. Preserve the active candidate and watcher.
+
 Authorized next local measurement: run Sheet once from committed candidate
 45a6c073266265c85d15534d22e2f90abde24ce9 using the existing .env only inside the
 compiler launch. Keep upstream 4ea079aba16900d122b2eb1396eec573fc542f18, input
