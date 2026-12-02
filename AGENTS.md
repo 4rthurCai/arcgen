@@ -66,6 +66,9 @@ Declared-name review is static JSX evidence, not a browser observation. Its free
 quote requirement context and ask for verification on the source-declared page, dialog or popover;
 they do not require every named control on the entry page. Literal options supplied to the trusted
 ChoiceField can support an unverified name, but do not prove that an option is visible at runtime.
+ChoiceField encodes every actual option, including an empty business value, with a nonempty key.
+It ignores an empty key from Radix's asynchronous native form mirror; parent updates and the
+component's form-reset handler still control clearing, and required fields retain native validation.
 
 Without a spec (default) the session owns files under `frontend/src`, `frontend/public` and `backend/src` except the template
 libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules

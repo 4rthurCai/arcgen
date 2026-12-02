@@ -63,7 +63,10 @@ export function ChoiceField({ options, value, defaultValue, onValueChange, name,
   // equally so an actual empty value is selectable and no value can collide.
   const selected = choices.find(option => option.value === raw);
   return <Select.Root value={raw === undefined ? "" : ":" + raw} form={form} disabled={disabled}
-    onValueChange={key => change(key ? key.slice(1) : undefined)}>
+    // The hidden native mirror can emit "" while asynchronously loaded options
+    // catch up with this value. No item has that key: a real empty option is ":".
+    // Parent updates and our form-reset handler already own clearing the value.
+    onValueChange={key => { if (key) change(key.slice(1)); }}>
     {name && <input type="hidden" name={name} form={form} value={selected?.value ?? ""}
       disabled={disabled || selected?.disabled || (raw !== undefined && !selected)} />}
     <Select.Trigger {...field} form={form} ref={setControl} data-choice-field="">

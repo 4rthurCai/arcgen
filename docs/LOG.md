@@ -8793,3 +8793,41 @@ Sheet has started after GitHub released the serial generation slot. Its kit and
 app were not modified. The existing watcher and ten-hour caffeinate remain active;
 no new generation, package or online submission was launched. User-owned browse
 files were left untouched.
+
+### 2026-12-02 - Keep asynchronous choice defaults inside forms
+
+Read-only investigation of the frozen GitHub repository-creation failures found
+both owner-list requests completed successfully before submission, but both POSTs
+sent an empty owner. The exact historic callback order was not recorded. A neutral
+browser form reproduces a compiler-owned mechanism consistent with that evidence:
+setting options and a controlled default in one async update commits the desired
+value while Radix's hidden native select still has no matching options. Its
+synthetic change event sends an empty key back through onValueChange, erasing the
+application's state. The same field outside a form and a controlled native select
+inside a form preserve their values. Frozen and current choice.tsx were identical
+before this fix.
+
+The wrapper now ignores that empty internal key. Every real item is already
+encoded with a leading colon, including the actual empty business value, so
+legitimate choices still decode and notify the application. This does not filter
+by the current option list, infer an owner, or replace validation. Parent-driven
+updates, the wrapper's independent form-reset path and required/native rendering
+are unchanged. No dependency upgrade, prompt addition or model call is needed.
+
+Validation: the new neutral async test and existing full scaffold/form integration
+passed in 13.27s, including install, typecheck, production build, keyboard choice,
+empty/colon values, modal dismissal, cancelled reset and external form ownership.
+The new test exercises six modes: controlled, uncontrolled, external form,
+outside-form, native select and required ChoiceField. It checks visible selection,
+actual FormData, parent state and callback counts across loading, user choice,
+parent clearing, removing a selected option and reset. Added reset callback-count
+assertions passed in 3.60s after audit.
+
+Running the same neutral test against the frozen component failed as expected:
+North became Unassigned without a user choice. The outer negative-control script
+initially expected a placeholder instead of the actual labeled empty option and
+therefore stopped after capturing that expected failure; the recorded browser
+assertion establishes the loss, and the corrected component passed independently.
+No benchmark app was edited or re-scored, so no independent score gain is claimed.
+Read-only audit found no blocker or benchmark-specific logic. The existing Sheet
+run and monitor continue unchanged; no new paid generation or package was started.

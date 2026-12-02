@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Preserve a select-only field's controlled value when its options arrive
+asynchronously inside a form. A neutral browser reproduction shows Radix's
+hidden native mirror can emit an empty key before its options catch up,
+clearing the application's just-loaded default. Distinguish that sentinel
+from the component's encoded real empty option. Verify controlled and
+uncontrolled fields, native validation, explicit form ownership, user choice,
+parent-driven clearing and reset, without changing frozen benchmark apps.
+
 Review a shared feedback value rendered in both a page and its dialog even
 when the application uses plain text elements instead of ARIA alerts. Keep
 the finding advisory, require matching lexical bindings and direct guards
