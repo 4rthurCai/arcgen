@@ -1,4 +1,4 @@
-// Review Express handlers without importing the generated server.
+// Review backend computations and Express handlers without importing the server.
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(process.argv[2]);
@@ -83,6 +83,8 @@ function alwaysConflicts(branch) {
 
 function inspect(file) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    for (const issue of require('./reentrant_state.cjs')(ts, source))
+      issues.add(path.relative(root, file) + ':' + issue.line + ': ' + issue.message);
   function visit(node) {
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const method = node.expression.name.text;

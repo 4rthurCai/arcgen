@@ -164,7 +164,7 @@ def declared_pairs(ctx, kind):
 def route_semantics(ctx, kind):
     issues = checks.route_review(ctx.state.output)
     if issues:
-        return Effect(block='Check these route operations against the scenario before finishing. '
+        return Effect(block='Check these backend operations against the scenario before finishing. '
             'Keep behavior the source explicitly requires.\n' + '\n'.join(issues[:8]))
 
 

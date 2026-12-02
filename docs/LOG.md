@@ -9342,3 +9342,38 @@ dependencies. The older Sheet d487 70/100 control was moved recoverably to
 ~/.Trash/arc-completed-rounds-20261202-152238/upstream-linux-sheet-d4877ce35bb0.
 The current Sheet 76 control, GitHub 41 control and active GitHub candidate remain
 in outputs. No active-run files changed; dist retains only its two existing zips.
+
+### 2026-12-02 - Review reentrant state with a neutral nested-reader control
+
+Separate from the circular-reference grader mismatch, a read-only probe found a
+real dependency-order bug in the frozen Sheet calculation engine. D7 = F9 + 2
+with F9 = 3 * 4 displays 12 instead of 14, while reversing those positions gives
+14. D7 = F9 * 5 + 1 with F9 = 2 + 3 displays 5 instead of 26. Circular references
+still return #REF!. The parser shares src and pos across recursive evaluations;
+a dependency replaces the suspended expression and cursor. These are diagnostic
+inputs, not a changed independent test or a newly measured pass rate.
+
+Added a bounded advisory to the existing backend review pass. It resolves local
+synchronous named calls and captured let bindings. A finding requires a top-level
+reset from a parameter/literal, a call path that can reenter the resetting function,
+and a later read by the suspended caller. It skips literal-dead branches and code
+after direct return/throw, tail calls, shadowed bindings, per-call state, earlier
+snapshots, and explicit replacement or finally restoration. Unknown call targets,
+async functions and property-based state are not inferred. It changes no source,
+test, score, dependency or model prompt prefix. Existing hook limits still bound
+delivery; there are at most four findings per file.
+
+The neutral fixture is a nested text-template reader, with no benchmark names or
+calculation answers. Shared state duplicates the leaf and loses the outer suffix;
+local state, saved restoration and a per-frame suffix snapshot each preserve the
+complete expected string. Tests also cover nonrecursive calls and intentional
+accumulation. Twenty-one focused scanner/hook tests pass in 0.90s; the two older
+backend diagnostic fixtures retain exactly their original findings. A read-only
+scan of 19 frozen Sheet backend files reports only formula.ts:109; 16 frozen
+GitHub backend files produce no new findings. This is not exhaustive static proof.
+Independent review found and verified the dead-branch/tail-call corrections and
+then found no blocker or task-specific logic.
+
+The active 8caf00f GitHub kit is unchanged and continues generating. This advisory
+will be available to a subsequent committed candidate, not injected into the
+running one. No second paid run, package, upload or browser tab was started.

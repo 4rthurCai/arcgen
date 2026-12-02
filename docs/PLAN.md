@@ -2,6 +2,16 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+While GitHub 8caf00f runs, investigate reentrant mutable state in the existing
+backend source review. A read-only neutral forward-reference probe on the frozen
+Sheet engine loses the outer expression after nested evaluation; reversing the
+dependency order produces the correct value. Do not treat this as a measured
+independent failure or edit the frozen app. Only add an advisory if lexical direct
+calls show an enclosing mutable binding reset on reentry and read by the suspended
+caller afterward. Verify a neutral recursive reader plus local state, save/restore,
+tail recursion, shadowed bindings and nonrecursive controls. No task identifiers,
+formula answers, new dependencies, separate model calls or additional paid run.
+
 Next measurement: run GitHub once from committed candidate
 8caf00f using the existing .env only inside the isolated compiler launcher.
 It has not yet measured the transport coverage, query-state, choice-value,
