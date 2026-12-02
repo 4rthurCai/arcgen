@@ -2,6 +2,16 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Next measurement: run GitHub once from committed candidate
+8caf00f using the existing .env only inside the isolated compiler launcher.
+It has not yet measured the transport coverage, query-state, choice-value,
+validation, source-placement and author-draft fixes since d4877ce. Preserve the
+pinned upstream 4ea079aba16900d122b2eb1396eec573fc542f18 and all 100 independent
+tests, freeze the output, then grade in Linux. One local generation at a time;
+no concurrent Sheet generation or online upload. Monitor the real worker and
+follow its independent result. This run measures the combined candidate, not
+an assumed recovery count from its own tests or the failed grader operations.
+
 Sheet 45a6c07 has completed: 76/100 independently, 94/100 in its own suite,
 with 19 gains and 13 regressions against d4877ce. Twelve regressions followed
 one repair that replaced a popup with native markup to satisfy an authored

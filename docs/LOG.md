@@ -9307,3 +9307,38 @@ conservative approximation for this authoring warning. Frozen archives are
 unchanged; dist still contains the two retained packages. The completed workers
 and watcher exited; the previously requested caffeinate remains within its
 original ten-hour duration and was not extended.
+
+### 2026-12-02 - Measure the composed candidate on GitHub
+
+Started one local GitHub generation from committed
+8caf00fadcea0cc09f5357244b594fa84a7ac22a (worker PID 77304). The old GitHub d487
+control predates the query-state, async choice, form-validation, source-placement,
+interruption coverage and current author-draft repairs. Measuring this candidate
+will show their combined outcome; no separate recovery count is assumed. Upstream
+4ea079aba16900d122b2eb1396eec573fc542f18 and its complete 100-case Linux grader
+remain unchanged and outside the compiler sandbox. The launcher loads .env only
+inside the compiler process. No concurrent generation or online upload started.
+
+Progress: outputs/upstream-linux-github-8caf00fadcea/{run.log,generation.log}.
+The first screenshot and acceptance-writing calls succeeded; there is no measured
+application score yet. A read-only 60s poll is PID 78159, under
+/private/tmp/arc-holdout-poll-8caf00f-01a1ce8e. It verifies candidate/upstream IDs,
+the 100-case result and independent evidence, or records an unlocked worker exit.
+The existing review-thread callback bridge was assigned to send one terminal
+follow-up to this conversation. The requested caffeinate remains PID 20989,
+ending around 19:50:57 local time; it was not duplicated or extended.
+
+The source review reconfirmed two GitHub omissions: the prepared comparison
+default selects the first non-main branch, and the issue number is not clickable.
+Own tests mask the former by reselecting inputs and cover only the title for the
+latter. These are genuine source gaps, but their independent traces first fail
+on home navigation. The frozen data includes an issue and pull request with the
+same title, while the independent helper uses an untyped first exact title match.
+Flattening records onto Home is not a source-backed solution to that ambiguity.
+No new duplicate prompt rule or app shortcut was added from those observations.
+
+Cleanup: verified completed workers' locks before removing reinstallable grader
+dependencies. The older Sheet d487 70/100 control was moved recoverably to
+~/.Trash/arc-completed-rounds-20261202-152238/upstream-linux-sheet-d4877ce35bb0.
+The current Sheet 76 control, GitHub 41 control and active GitHub candidate remain
+in outputs. No active-run files changed; dist retains only its two existing zips.
