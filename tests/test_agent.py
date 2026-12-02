@@ -703,9 +703,9 @@ class ToolsTest(unittest.TestCase):
 
     def test_repair_allowance_accounts_for_missing_coverage_and_prior_spend(self):
         self.assertEqual(agent.build_budget(140), 7)
-        for initial, prior, expected in [(result(138, 138), 0, .74), (result(100, 140), 5, 1.50),
-                (result(100, 140), 8, .60), ({**result(139, 140), 'runner_error': 'timeout'}, 0, 4.90)]:
-            allowance, target = agent.repair_budget(140, initial, prior)
+        for initial, prior, expected in [(result(138, 138), 0, .74), (result(100, 140), 5, 3.40),
+                (result(100, 140), 8, 3.40), ({**result(139, 140), 'runner_error': 'timeout'}, 0, 4.90)]:
+            allowance, target = agent.repair_budget(140, {**initial, 'exit':int(initial['passed'] < initial['total'])}, prior)
             self.assertAlmostEqual(allowance, expected)
             self.assertAlmostEqual(target, 6.50)
         self.assertAlmostEqual(agent.repair_budget(1, result(0, 1), 8)[0], .035)
@@ -722,6 +722,42 @@ class ToolsTest(unittest.TestCase):
                 lambda n: agent.repair_budget(n, {}, 0)[1], lambda n: agent.repair_budget(n, {}, 20)[0]):
             values = [getter(n) for n in range(160)]
             self.assertEqual(values, sorted(values))
+
+    def test_large_repair_reserve_uses_executed_failures(self):
+        def allowance(size, report):
+            return agent.repair_budget(size, report, prior_cny=20)[0]
+
+        initial = {**result(57, 100), 'exit':1}
+        self.assertAlmostEqual(allowance(100, initial), 3.50)
+        partial = {**result(72, 85), 'exit':1, 'scenario_coverage':{'listed':85, 'required':100}}
+        self.assertAlmostEqual(allowance(100, partial), .60 + .07 * 13)
+        self.assertAlmostEqual(allowance(100, {**result(85, 85), 'exit':0}), .60)
+        for broken in ({'runner_error':'incomplete'}, {'server_error':'offline'},
+                       {'build_error':'typecheck'}, {'total':101}, {'exit':None}):
+            self.assertAlmostEqual(allowance(100, {**initial, **broken}), .60)
+        for size in (33, 35, 40):
+            self.assertEqual(allowance(size, {**result(1, size), 'exit':1}), allowance(size, {}))
+        self.assertLess(allowance(50, {**result(40, 50), 'exit':1}), .60 + .07 * 10)
+
+    def test_large_repair_continues_past_prior_spend_and_stops_on_verified_pass(self):
+        self.tree.nodes['ROOT'].scenarios = [{'id':str(i), 'steps':[]} for i in range(100)]
+        page = 'frontend/src/pages/A.tsx'
+        def respond(messages, label, *args, **kwargs):
+            if label == 'agent:1':
+                llm.USAGE.add(SimpleNamespace(prompt_tokens=350000, completion_tokens=0), 1)
+                return turn('read_file', path=page)
+            if label == 'agent:2':
+                return turn('write_file', path=page, content='fixed')
+            return turn('run_tests')
+        def verify(*args, **kwargs):
+            self.assertEqual((self.out / page).read_text(), 'fixed')
+            return {**result(100, 100), 'exit':0}
+        with patch.object(llm, '_complete', side_effect=respond), patch.object(acceptance, 'run', side_effect=verify):
+            report = agent.run(self.out, self.spec, self.tree, {**result(57, 100), 'exit':1},
+                               {}, lambda:1000, prior_cny=5)
+        self.assertEqual((report['reason'], report['after'], report['steps']), ('passed', 100, 3))
+        self.assertGreater(report['estimated_cny'], .60)
+        self.assertAlmostEqual(report['budget_cny'], 3.50)
 
     def test_prerequisite_leads_require_observed_failures_at_both_ends(self):
         nodes = {r: Requirement(r, r, '', 'ROOT', scenarios=[{'id':r+'-1'}]) for r in ('ENTRY','EDIT','OPEN','EXIT')}

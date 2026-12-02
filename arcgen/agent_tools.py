@@ -321,7 +321,7 @@ class Tools:
         self.dirty, self.partial, self.finished = False, False, False
         self.serial, self.stalled, self.spills, self.calls = 0, 0, 0, {}
         self.revision, self.compactions = 0, 0
-        self.full_revision = self.revision if self._reusable(initial) else None
+        self.full_revision = self.revision if acceptance.completed_report(initial) else None
         self.reused_suites = 0
         self._build_after_shell = False
         self._picker_failures = set()
@@ -612,13 +612,6 @@ class Tools:
             notes.append(note)
         return notes
 
-    @staticmethod
-    def _reusable(result):
-        # Require a completed Playwright run, including its process exit and one result per listed test.
-        return (result.get('exit') in (0, 1) and bool(result.get('tests'))
-            and len(result['tests']) == result.get('total')
-            and not any(result.get(k) for k in ('build_error', 'server_error', 'runner_error')))
-
     def run_tests(self, grep=None, automatic=False, fresh=False):
         """automatic: a run the auto_test hook started. It can set a new best, but its result says nothing about
         whether the session's own fixes work, so it never counts toward a stall."""
@@ -674,11 +667,11 @@ class Tools:
                     self.stalled = 0
             if self._regressed(result):
                 return self._revert(result)
-            if self._reusable(result):
+            if acceptance.completed_report(result):
                 self.full_revision = self.revision
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':grep})
         evidence = self.digest(result)
-        if grep and same_full and self._reusable(result) and result['total'] == result['passed'] == 1:
+        if grep and same_full and acceptance.completed_report(result) and result['total'] == result['passed'] == 1:
             title = next(iter(result['tests']))
             if self.latest.get('tests', {}).get(title, {}).get('passed') is False:
                 sid = title.split(' ', 1)[0]

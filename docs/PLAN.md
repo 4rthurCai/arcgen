@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Prioritize independent accuracy on GitHub and Sheet. Reserve repair work
+for observed failures on large applications even after an expensive build
+or test-writing phase. Replay archived initial reports, exercise an actual
+repair loop crossing the previous cap, and keep small-task allowances.
+Use the new candidate for the queued local generation if it has not begun.
+
 Verify grouped select-only fields with fixed and data-derived choices.
 Check pointer selection, multi-character keyboard selection, neighboring
 field state and explicitly native fields on a neutral shipping form.

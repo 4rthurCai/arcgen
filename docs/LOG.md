@@ -8055,3 +8055,27 @@ test, an immediate synthetic Enter could precede the popup focus update.
 After observing the initial and typed option focus, typing a distinguishing
 prefix and confirming selected the second similar name while the neighboring
 field kept its value. All 26 selected browser and generation tests passed.
+
+### 2026-12-01 - Fund large-app repair from observed failures
+
+Three complete GitHub generations stopped after spending about 0.595 CNY
+of a 0.60 CNY repair allowance. The preceding stages had spent 4.366 to
+4.825 CNY. All three still edited application code in their last two turns.
+The older controlled continuation gained ten independent passes once, while
+an earlier checkpoint also showed that more self-test passes can coincide
+with fewer independent passes. More repair time alone has no guaranteed gain.
+
+For large apps, a completed initial suite now reserves the existing per-case
+repair amount for tests it ran and failed, regardless of prior spend. Small
+tasks retain the previous policy. The transition from 40 to 64 scenarios,
+the phase ceiling, completion and stall checks remain in effect. A broken
+runner or unlisted case earns no additional reserve. The task target in the
+log is the baseline used for budget planning.
+
+Replaying the real initial reports gave GitHub allowances of 3.05, 3.50
+and 3.50 CNY for 45e17a4, e64fd2f and e41785f. For Sheet 196c7e7, c621232
+and 77474c2 they were 2.70, 1.47 and 2.07 CNY. Those three previous Sheet
+runs finished voluntarily. A scripted 100-scenario loop spent a simulated
+0.70 CNY reading, then edited the source, verified it and stopped after
+three turns. All 98 agent, turn and hook regressions passed without model
+calls. These are allowance and control-flow checks, not new app scores.

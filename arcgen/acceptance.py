@@ -166,6 +166,13 @@ def error_key(message):
     return re.split(r'\n\s*(?:>?\s*\d+\s*\||at )', clean, maxsplit=1)[0].strip()
 
 
+def completed_report(result):
+    """A finished Playwright invocation with an outcome for each test it ran."""
+    return (result.get('exit') in (0, 1) and bool(result.get('tests'))
+            and len(result['tests']) == result.get('total')
+            and not any(result.get(k) for k in ('build_error', 'server_error', 'runner_error')))
+
+
 def operation(test):
     point = test.get('failed_operation', {})
     return ' '.join(value for value in (point.get('operation'), point.get('target')) if value)

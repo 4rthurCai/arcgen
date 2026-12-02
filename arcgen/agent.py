@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import wait
 
-from arcgen import build_context, codegen, config, files, hook_rules, llm, log, requirements
+from arcgen import acceptance, build_context, codegen, config, files, hook_rules, llm, log, requirements
 from arcgen.agent_context import prune
 from arcgen.agent_tools import Tools, schema
 from arcgen.agent_turns import TurnRunner
@@ -129,8 +129,12 @@ def repair_budget(scenarios, initial, prior_cny):
     target = .04 * scenarios + _size_allowance(scenarios, .12, .90)
     cap = _size_allowance(scenarios, .01 + .025 * scenarios, min(.06 * scenarios, max(.45, .035 * scenarios)))
     reserve = _size_allowance(scenarios, .04 + .008 * scenarios, .60)
-    # Count finished writers and vision once. If they consumed the target, keep a small repair reserve.
-    allowance = min(cap, reserve + .07 * unresolved, max(reserve, target - prior_cny))
+    # On larger apps, a completed run reserves funds for observed failures
+    # independently of the build and test authors' cost.
+    measured_failures = initial['total'] - passed if acceptance.completed_report(initial) else 0
+    per_failure = .07
+    minimum = reserve + _size_allowance(scenarios, 0, per_failure * measured_failures)
+    allowance = min(cap, reserve + per_failure * unresolved, max(minimum, target - prior_cny))
     return allowance, target
 
 
@@ -239,7 +243,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
     last_prune = 0 if session and session.get('messages') else last_prune
     log.info(f"repair started: tests {initial.get('passed', 0)} of {initial.get('total', 0)} pass, budget {budget:.2f} CNY, "
-        f"{prior_cny:.2f} CNY estimated before repair, task target {target:.2f} CNY, {max_steps} steps before review, "
+        f"{prior_cny:.2f} CNY estimated before repair, baseline task target {target:.2f} CNY, {max_steps} steps before review, "
         + ('continuing the build session' if session and session.get('messages') else 'new session'))
     reason = 'step_limit'
     keep_reasoning = session.get('keep_reasoning', True) if session else True
