@@ -1,5 +1,6 @@
 // Vite transpiles unresolved value names successfully. Type-only references disappear at build time.
 const path = require('node:path');
+const eventLifetime = require('./event_lifetime.cjs');
 const [root, ...requested] = process.argv.slice(2);
 const ts = require(path.join(root, 'node_modules/typescript'));
 function frontendProject() {
@@ -44,5 +45,9 @@ for (const filename of selected) {
     console.log(path.relative(root, filename) + location + 'TS' + issue.code + (testModule ? ': ' : ' ')
       + ts.flattenDiagnosticMessageText(issue.messageText, ' '));
     if (++shown === 6 && !testModule) process.exit(0);
+  }
+  if (!testModule) for (const issue of eventLifetime(ts, source, program.getTypeChecker())) {
+    console.log(path.relative(root, filename) + ':' + issue.line + ' ' + issue.message);
+    if (++shown === 6) process.exit(0);
   }
 }

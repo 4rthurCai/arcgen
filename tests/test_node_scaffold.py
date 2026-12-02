@@ -324,7 +324,7 @@ export function Contact({value}) {
             stopping = Hooks(stop_hook, Context(inherited, 'repair'))
             self.assertIn("Cannot find name 'formatDisplay'", stopping.before_stop('finish'))
             fixed_note = session.edit_file(relative, 'formatDisplay(value)', 'display')
-            self.assertNotIn('Unresolved runtime names', fixed_note)
+            self.assertNotIn('Runtime source checks', fixed_note)
             result = session.shell("sed -i.bak 's/{display}/{wrongDisplay}/' " + relative)
             self.assertIn("Cannot find name 'wrongDisplay'", result)
             sort_path = 'frontend/src/pages/ListPage.tsx'

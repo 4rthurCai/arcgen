@@ -8425,3 +8425,39 @@ Confirmed both old process handles gone and the grading container exited.
 Acquired the completed run lock and removed its reinstallable app/grader
 node_modules and .arcgen/harness. Preserved frozen source, archive, manifests,
 reports and browser traces. The two d4877ce workers remain held, unstarted.
+
+### 2026-12-02 - Detect deferred React event reads before browser repair
+
+Trace review of the three old Sheet checkbox failures found the same page
+exception, not a slow locator. Each checkbox was visible, enabled and unique;
+the first click occurred 1.03-1.75 seconds into its scenario, then raised
+Cannot read properties of null (reading checked) within 52-75 milliseconds.
+DataDialogs.tsx:96 reads event.currentTarget.checked inside a React functional
+state updater. The event handler has returned before React invokes it.
+
+Added a small TypeScript AST check alongside existing runtime-name checks.
+It resolves React useState imports, setter bindings and native form-handler
+parameters, reporting captured currentTarget dereferences inside updater
+callbacks. It does not rewrite source or read requirement/test files. The
+existing write, inherited-repair and bounded finish checks deliver the note
+without another parser process or model call. The acceptance test-module
+scanner explicitly skips this application-only check.
+
+Review found safe null guards initially flagged, and custom elements that
+can pass ordinary data. Added narrow same-binding guard recognition and
+restricted event origins to input/select/textarea/button/form. Direct reads,
+synchronously captured values, shadowed setters, local non-React hooks,
+custom components/elements and explicit null guards are negative controls.
+No general cross-function dataflow or guarantee of detecting every event
+lifetime problem is claimed.
+
+Validation: 106 related agent/hook/lint tests passed; the existing full Node
+dry-scaffold integration passed. A neutral Dispatch checkbox in production
+React reproduced the null-currentTarget exception with a deferred updater;
+capturing the Boolean in its handler passed check/uncheck and rendered both
+values without page errors. Static controls and that Chromium comparison
+passed after the review fixes. A read-only copy of the frozen component
+yielded exactly the line-96 finding and skipped its safe line-51 read. The
+first browser attempt was blocked at Chromium startup by the sandbox; the
+authorized rerun passed. No new model run, benchmark score or release zip
+was produced. Both d4877ce queues remain fixed and held for quota recovery.

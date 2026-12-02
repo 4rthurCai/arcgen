@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Check React state updaters for deferred reads of a native JSX handler's
+currentTarget. Reproduce the expired-event crash on a neutral form, verify
+capturing the value synchronously fixes it, and distinguish direct reads,
+shadowed bindings and non-React setters. Reuse existing runtime source scans
+without extra model calls or changes to queued candidates.
+
 Local execution status, 2026-12-02: the provider explicitly returned
 `Free allocated quota exceeded.` at old Sheet build step 98. The fixed
 d4877ce GitHub/Sheet workers (52961/53340) are held with SIGSTOP before

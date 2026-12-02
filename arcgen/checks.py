@@ -122,7 +122,7 @@ def runtime_names(output: Path, paths: list[str] | None = None) -> str:
     code, text = run(['node', str(Path(__file__).with_name('runtime_names.cjs').resolve()),
         str(output.resolve()), *(paths or [])], output, timeout=30)
     if not code and text.strip():
-        return 'Unresolved runtime names can crash a page even after Vite builds. Fix the reference or import:\n' + text.strip()[:1400]
+        return 'Runtime source checks found possible page crashes. Fix these references or event reads:\n' + text.strip()[:1400]
     return ''
 
 
