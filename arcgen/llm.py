@@ -15,7 +15,7 @@ from openai.types.chat import ChatCompletionMessage, ChatCompletionMessageToolCa
 from openai.types.chat.chat_completion import ChatCompletion, Choice
 from openai.types.chat.chat_completion_message_tool_call import Function
 
-from arcgen import log
+from arcgen import log, request_window
 from arcgen.reconnect import network
 from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REASONING, REQUEST_TIMEOUT, REQUESTS_PER_MINUTE, STREAM
 
@@ -383,8 +383,10 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     retries, slow, attempt, replays = 0, slow_retries, 0, 0
     while True:
         attempt += 1
+        request_window.check(partial)
         generation = network.before_request()
         RATE.wait()  # outside the timing, so waiting for the rate limit is not a slow failure
+        request_window.check(partial)  # a network/rate wait may have consumed the request window
         started, timing = time.monotonic(), {}
         received_usage = None
         try:
@@ -446,6 +448,16 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         provider_wait(delay)
     if failure is not None:
         error = failure
+        def retry_options(next_effort=effort):
+            try:
+                return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow,
+                    model, thinking, next_effort)
+            except request_window.Closed as closed:
+                # An option fallback can be denied after an earlier stream yielded source.
+                # Keep the latest nonempty response, without joining independent replies.
+                if not closed.partial:
+                    closed.partial = partial
+                raise
         if _proxy_connection_reset(error):
             log.record('model_error', label=label, error=str(error), **_timing(started, timing))
             log.info(f'{label}: upstream connection reset; returning to caller for bounded recovery')
@@ -462,19 +474,19 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             raise kind(str(error)) from error
         if bad_request and options.get("stream") and re.search(r'\bstream(?:ing|_options)?\b', str(error), re.I):
             _stream[model] = False  # a provider without streaming still works, just without its benefit
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking, effort)
+            return retry_options()
         rejected = getattr(error, "status_code", None) in {400, 422} and any(
             word in str(error).lower() for word in ("reasoning", "thinking"))
         if rejected and thinking and effort != REASONING:
             _effort_rejected.add((model, effort))  # try the default effort before giving up thinking
             log.record('model_retry', label=label, reason=f'reasoning effort {effort} rejected', error=str(error)[:300])
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking)
+            return retry_options(None)
         if rejected and _reasoning.get((model, thinking), True):
             _reasoning[model, thinking] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking, effort)
+            return retry_options()
         if getattr(error, "status_code", None) in {400, 422} and "response_format" in options:
             _json_mode[model] = False
-            return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow, model, thinking, effort)
+            return retry_options()
         log.record("model_error", label=label, error=str(error), **_timing(started, timing))
         log.info(f"model {label} failed after {time.monotonic() - started:.0f}s{_received(started, timing)}: "
             f"{log.one_line(error, 200)}")
@@ -570,7 +582,7 @@ def ask_text(system: str, user, label: str, parse, attempts: int = 2, preserve_p
             choice = _complete(messages, f"{label} #{attempt}", json_mode=False,
                 max_tokens=max_tokens if use_thinking else min(max_tokens or MAX_OUTPUT_TOKENS, 8192),
                 slow_retries=slow_retries, thinking=use_thinking)
-        except CapacityError as capacity:
+        except (CapacityError, request_window.Closed) as capacity:
             capacity.direct_draft = direct
             # A broken 15-minute stream lost two whole modules on full prestashop c2dbad5266ca. Keep its
             # complete file blocks, as for a truncated answer; the caller then asks only for what is missing.

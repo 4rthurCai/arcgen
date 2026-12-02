@@ -11,7 +11,7 @@ from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
 
-from arcgen import acceptance_drafts, checks, clock, config, contract, entry, llm, locators, log, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import acceptance_drafts, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -397,7 +397,7 @@ def _contract_lines(pairs):
             yield from items
 
 
-def generate(tree, output, installed, descriptions=None, workers=None, app_install=None):
+def generate(tree, output, installed, descriptions=None, workers=None, app_install=None, remaining=None):
     started = time.monotonic()
     setup(output)
     # persist() leaves diagnostics for the user after a run. A fresh compilation in the same
@@ -780,6 +780,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     check_callback, attempts=1)
             except Exception as error:
                 report['dropped'] = str(error)
+                if isinstance(error, request_window.Closed):
+                    report['request_window_closed'] = True
             return report
         except acceptance_drafts.ScopedRetry as retry:
             helpers = []
@@ -800,20 +802,40 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             log.record('acceptance_scoped_retry', group=group, kept=list(retry.kept), pending=retry.pending,
                 reason=str(retry)[:1200])
             log.info(f'tests {group}: kept {len(retry.kept)} verified declarations, retrying {len(retry.pending)}')
+            def recover_repair(text):
+                return retry.merge(marked_parts(text, retry.pending), ids, capped_bodies, save_draft)
             try:
                 listed = llm.ask_text(system, assignment(retry.pending) + '\nThe source check reported: '
                     + str(retry)[:1200] + '\nOther tests already passed compilation and listing. Return only '
                     'top-level test declarations for the assigned IDs. The following preamble is already in '
                     'scope. Use only its fixture imports. Put any new helpers inside your tests.\n' + retry.original['header'],
                     f'acceptance:{group}.repair', lambda text: retry.merge(test_parts(text), ids, usable_bodies, save_draft),
-                    attempts=1, parse_capped=lambda text, _: retry.merge(
-                        marked_parts(text, retry.pending), ids, capped_bodies, save_draft))
+                    attempts=1, parse_capped=lambda text, _: recover_repair(text))
             except Exception as error:
                 listed = list(retry.kept)
                 details['repair_error'] = str(error)[:500]
+                if isinstance(error, request_window.Closed):
+                    details['request_window_closed'] = True
+                    if error.partial:
+                        try:
+                            listed = recover_repair(error.partial)
+                            details['recovered'] = [sid for sid in listed if sid not in retry.kept]
+                        except Exception as invalid:
+                            details['prefix_rejected'] = str(invalid)[:500]
             if len(listed) < len(ids):
                 details['removed'] = [sid for sid in ids if sid not in listed]
             return {**details, 'listed': len(listed), 'reused': retry.reused}
+        except request_window.Closed as error:
+            details = {'request_window_closed': True}
+            if prefix := completed_prefix(error.partial, ids):
+                try:
+                    validate(prefix[0], completed=prefix[1], direct=error.direct_draft)
+                    details['recovered'] = prefix[1]
+                except Exception as invalid:
+                    details['prefix_rejected'] = str(invalid)[:500]
+            retained = set(ids) & {sid for titles in list(listed_by_file.values()) for sid in titles}
+            return {'scenarios': len(ids), 'listed': len(retained), **details,
+                **({'dropped': str(error)} if len(retained) < len(ids) else {})}
         except llm.CapacityError as error:
             recovered = []
             details = {}
@@ -861,7 +883,13 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
     def logged(unit):
         scoped = [s for rid in unit[1] for s in tree.nodes[rid].scenarios]
-        outcome = first_draft(unit, scoped)
+        with request_window.scope(remaining):
+            try:
+                request_window.check()
+                outcome = first_draft(unit, scoped)
+            except request_window.Closed as error:
+                outcome = {'scenarios': len(scoped), 'listed': 0, 'request_window_closed': True,
+                    'dropped': str(error)}
         problem = outcome.get('dropped') or outcome.get('split_after')
         log.info(f"tests written for {unit[0]}: {outcome['listed']} of {outcome['scenarios']} scenarios"
             + (f" ({'dropped' if outcome.get('dropped') else 'split'}: {log.one_line(problem, 160)})" if problem else ''))

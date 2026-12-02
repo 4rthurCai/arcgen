@@ -8610,3 +8610,47 @@ unverified and are not credited as passes. No benchmark result is available
 for the new fallback policy, and no accuracy, wall-time or cost gain is claimed.
 Both archived d4877ce jobs remain unchanged; this change is for a future
 candidate. No new generation, upload or package was started.
+
+### 2026-12-02 - Reserve time by stopping new background test requests
+
+Code inspection found that the pipeline awaited all background test writers
+before entering initial evaluation and repair, but those writers did not receive
+the remaining time. Queued units and their repair/transport retries could keep
+starting model requests after the build's existing 30-minute reserve began.
+This is a confirmed control-flow gap, not proof that a completed historical run
+exceeded its safety ceiling for this reason.
+
+Pass the existing outage-adjusted remaining time minus that reserve to test
+generation. Each worker installs a context-local request window; the model
+client checks it before requests and again after network/RPM waits. Queued
+units, validation and callback retries, split units, transport retries,
+reconnect replays and provider-option fallbacks use the same gate. The app
+session and other model callers retain their existing limits and prefixes.
+This does not cancel in-flight streams or impose a hard total response timeout.
+
+Responses admitted before expiry still undergo ordinary source checks and
+listing. Marked interrupted prefixes additionally undergo the existing
+standalone TypeScript checks. Review found that scoped repair could otherwise
+discard a newly received prefix while retaining only the earlier declarations;
+the existing capped-response validator now checks and merges that prefix too.
+A missing helper in a recovered declaration remains a rejection. Option
+fallbacks preserve the latest nonempty fragment without concatenating replies.
+Unwritten scenarios remain unlisted and never count as passed tests.
+
+Validation: the focused model-client, acceptance coverage, agent-loop,
+turn-dispatch, reconnect and request-window run executed 165 tests in 2.35s,
+with 164 passing and one optional loopback test skipped. Five additional
+integration tests passed in 25.39s with the cached Node 24 dependencies and
+real TypeScript/Playwright listing. These exercise completed responses arriving
+after expiry, queued work, callback retries, scoped retention, partial recovery
+and rejection of an undefined helper. No paid model requests were made.
+An earlier broad acceptance-file invocation entered unrelated browser-fixture
+dependency installation failures and was interrupted; that invocation is not
+counted as a pass. No installation process remained afterward.
+
+Read-only audit of the final diff found no blockers, benchmark-specific
+behavior or changes to pass criteria. The user-owned browse changes were
+left untouched. The fixed d4877ce workers and their archived kits are unchanged;
+GitHub is still generating and Sheet still waits for its serial slot. The goal
+is now active after the user's resume, and the existing completion watcher is
+alive. No fresh generation, online submission, package or caffeinate was started.

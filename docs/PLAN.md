@@ -2,6 +2,13 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Stop admitting new background test-writing model requests once the existing
+build reserve begins. Keep received responses and validated declarations,
+including interrupted prefixes; cover queued groups, model/internal retries,
+network/rate waits and isolation from the app session. This is cooperative
+request admission, not a hard cancellation of in-flight streams. Leave the
+current fixed candidate pair unchanged.
+
 After the first agent stream interruption or capacity failure, use the existing
 temporary no-thinking recovery mode on the next request; restore normal mode
 after a complete response. Verify build/repair recovery, independent context

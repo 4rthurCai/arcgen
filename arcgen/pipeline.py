@@ -199,7 +199,8 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         # 24 concurrent module and test requests got 17-28 each (full prestashop 0276b5d1ef3d). Beside the single
         # build session, two test writers at a time (as cirno runs) leave it most of the bandwidth.
         tests = background.submit(acceptance.generate, tree, output, browser_install, descriptions,
-            2 if SINGLE_AGENT else None, app_install=install)
+            2 if SINGLE_AGENT else None, app_install=install,
+            remaining=lambda: remaining() - agent.BUILD_RESERVE_SECONDS)
         session = {}
         if not SPEC_STAGE:  # the session builds with its shell from the first turn
             install_code, install_log = install.result()

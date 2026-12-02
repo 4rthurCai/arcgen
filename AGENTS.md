@@ -152,6 +152,10 @@ extra attempts, and a spec stage that still fails gets one fresh try after a 60 
 A broken stream keeps the text it delivered; file-generating calls save its complete file blocks before
 shrinking, so only missing files are requested again.
 Acceptance tests are written in units of at most 8 scenarios and split per requirement after a 502.
+Background test writers stop admitting new model requests when the build's existing 30-minute
+repair reserve begins. The request window is local to each writer and checks again after network
+or rate waits, including retries. Already admitted streams may finish after that point; their
+completed tests and validated marked prefixes are retained. This is not a hard stream deadline.
 On a localized first-draft rejection, complete test declarations with awaited assertions can
 be retained after source validation, TypeScript compilation and Playwright listing. A scoped
 retry supplies the missing declarations in the same file, with the original setup and order.
