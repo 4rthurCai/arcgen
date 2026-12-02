@@ -8190,3 +8190,33 @@ and value pairs across ascending and descending sorts and reload. The two
 arms shared the original frontend. The build guidance now checks both the
 stored expression and its recalculated value for such moves.
 All 44 contract, build-context, free-mode and staged-generation regressions passed.
+
+### 2026-12-02 - Confirm aggregate gains and the remaining navigation mismatch
+
+The next predeclared frozen Sheet control combined the seven picker changes
+with the same component on the filter condition field and the already
+verified sort reference correction. The unchanged Linux runner executed all
+100 checks in 250.5 seconds and passed 88, with zero skips or flaky outcomes.
+Three filter scenarios gained a pass relative to 85, with no regressions.
+Relative to the original frozen app the change is 29 additional passes.
+The sort-formula scenario advanced beyond its wrong formula result and
+failed later on validation feedback. Another sort scenario advanced past
+the selector and failed on row visibility. Two remaining paths requested a
+condition label differing from the public description and an extra filter
+creation confirmation not specified there. No changes were made to those
+labels or flow steps to accommodate the evaluator.
+
+Recorded GitHub issue-list and PR-detail traces start at Home and directly
+look for repository-scoped targets, with no repository navigation. Public
+requirements instead describe reaching the corresponding repository views.
+Teams traces do navigate to the organization but look for navigation within
+about 5 ms while its metadata is pending. A separate real browser replay
+followed visible repository and organization links to all three destinations,
+including the relevant issue, PR commit and file, and the team-name form.
+This distinguishes the omitted discovery paths from the transient organization
+navigation addressed by the current candidate.
+
+The candidate remains d4877ce. Both fresh generations are pinned to that
+commit behind the still-live 7a78b85 generation. The controls above are
+hand-isolated product experiments, with separate archives and fresh databases.
+They do not count as completion of either candidate benchmark.
