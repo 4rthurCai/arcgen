@@ -26,7 +26,7 @@ export default function HomePage() {
       <form noValidate={false} onReset={e => {if (keep) e.preventDefault()}} onSubmit={e => {e.preventDefault(); save(Array.from(new FormData(e.currentTarget).values()).join('/'));}}>
         <label htmlFor="origin">Origin</label><ChoiceField id="origin" name="origin" options={depots} defaultValue="lake" />
         <ChoiceField aria-label="Destination" name="dest" options={depots} defaultValue="lake" />
-        <ChoiceField aria-label="Carrier" name="carrier" defaultValue="post" required={mandatory} placeholder="Select carrier"
+        <ChoiceField aria-label="Carrier" name="carrier" defaultValue="post" native={mandatory} required={mandatory} placeholder="Select carrier"
           options={loaded ? [...(allowNone ? [{value:'',label:'Unassigned'}] : []), {value:':',label:'Courier'}, 'post'] : []} />
         <button type="button" onClick={() => load(true)}>Load carriers</button>
         <button type="button" onClick={() => requireCarrier(value => !value)}>Toggle required</button>
@@ -35,7 +35,7 @@ export default function HomePage() {
         <ChoiceField aria-label="Insurance" name="insurance" value={held ? 'held' : undefined}
           placeholder="Choose insurance" options={[{value:'held',label:'On hold',disabled:true}, 'insured']} />
         <button type="button" onClick={() => hold(true)}>Hold insurance</button>
-        <ChoiceField aria-label="Service" name="service" options={['Express','Local']} required placeholder="Choose service" />
+        <ChoiceField aria-label="Service" name="service" options={['Express','Local']} native required placeholder="Choose service" />
         <ChoiceField aria-label="Document" name="document" form="dispatch" defaultValue="Draft" options={['Draft','Final']} />
         <button>Save</button><button type="reset">Reset</button><output>{saved}</output>
       </form>

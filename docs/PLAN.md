@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Separate a choice field's required business value from its renderer. Keep the
+ordinary popup when required is true, expose its required state accessibly, and
+retain explicit native selection/constraint behavior through a native prop.
+Applications validate popup values on submission, as under the existing form
+default. Avoid hidden native-validation proxies with ambiguous focus semantics.
+Verify repeated option labels, current selection, application messages, reset,
+asynchronous options and explicit native validation without weakening assertions.
+
 Verify real OS clipboard gestures on both macOS and Linux. Replace the existing
 source-triggered paste advice with one-owner-per-gesture guidance; preserve
 ordinary editable controls and conditional shortcut interception. Ask test

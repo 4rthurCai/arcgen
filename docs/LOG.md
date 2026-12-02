@@ -9071,3 +9071,50 @@ record title to Home has no source justification. Separately, the source asks fo
 clickable issue numbers and a prepared comparison entry retaining its branches;
 the frozen app misses those behaviors, while its own tests choose the branches
 again. These are real future investigation targets, not 38 claimed recoveries.
+
+### 2026-12-02 - Separate required choice semantics from native rendering
+
+ChoiceField previously switched to an entirely different renderer whenever
+required was true. The completed Sheet app used required for multiple pivot and
+sorting fields. Native options then remained exposed for multiple fields or
+could not be clicked as in-page options, causing 15 independent first blockers.
+Their underlying business results remain unmeasured beyond those blockers.
+This points to a general component API problem: required data should not silently
+change a promised popup's interaction model.
+
+The default ChoiceField now remains a popup and exposes aria-required. The
+application validates required business values, consistent with the existing
+noValidate form default. Explicit native selects remain available through the
+native prop; native required constraint validation additionally uses required and
+noValidate={false} on its form. No hidden constraint proxy was added: its invalid
+event cannot reliably distinguish interactive reporting from checkValidity, or
+preserve first-invalid focus across multiple fields. Existing frozen outputs
+retain their bundled component. A caller migrating old component code that relied
+on required to opt into native validation must now specify native or validate in
+the application; the generation instructions describe this boundary.
+
+The existing explicit-native form fixture adds native to its controls and retains
+all validation, focus, submitted-value and reset assertions. The asynchronous
+matrix retains native-required as a separate case and also tests required popup
+behavior. A new neutral two-field form verifies repeated option labels are absent
+while closed and unique while the active popup opens, disabled options, pointer
+and keyboard choice, independent exact saved values, application required messages,
+toggling required without replacing the control, and reset. Keyboard transitions
+assert actual focus before sending the next key; visible-label assertions exclude
+the decorative aria-hidden arrow. The same final regression run against a temporary
+copy of the old component fails at BUTTON versus SELECT as intended.
+
+Validation: 13 existing async-choice, native form, mixed-form production plugin,
+static review and context checks passed; the new focused browser check passed in
+1.56s after correcting its label/focus readiness assertions. The old-component
+negative control failed for the expected renderer difference. Logs contain no
+credential prefix and diff checks pass. Independent audit found no blocker or
+benchmark-specific logic. Read-only review of the archived BookStack 35/35 and
+Keep 33/33 apps found no ChoiceField usage (BookStack has a separate multiple
+select). This excludes a historical dependency on the old required switch, but
+is not a claim that new generations retain full scores.
+
+No paid generation or online submission ran during these changes. These compiler
+and guidance improvements are now ready for one fresh local Sheet generation,
+followed by the unchanged independent suite. Keep the current d487 pair frozen
+for comparison; no online package until the goal's independent criteria hold.

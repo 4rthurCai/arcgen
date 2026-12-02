@@ -79,7 +79,7 @@ export default function Dispatch() {
     <nav>{link('Catalog', '/catalog')}{link('History', '/history')}</nav>
     <div role="tablist">{(['Incoming', 'Outgoing'] as const).map(tab =>
       <button key={tab} role="tab">{tab}</button>)}</div>
-    <Picker aria-label="Service" required options={['Local delivery', 'Express delivery']} />
+    <Picker aria-label="Service" native required options={['Local delivery', 'Express delivery']} />
     <button>Activity</button>
   </section>;
 }

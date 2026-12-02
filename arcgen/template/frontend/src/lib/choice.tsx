@@ -12,14 +12,15 @@ type Props = Pick<AriaAttributes, "aria-label" | "aria-labelledby" | "aria-descr
   name?: string;
   form?: string;
   required?: boolean;
+  native?: boolean;
   disabled?: boolean;
   placeholder?: string;
   className?: string;
 };
 
-/** A select-only field for an in-page option popup. Label it like a native select. */
+/** A select-only popup. required is semantic; validate in the app, or opt into native constraints. */
 export function ChoiceField({ options, value, defaultValue, onValueChange, name, form,
-  required, disabled, placeholder, ...field }: Props) {
+  required, native, disabled, placeholder, ...field }: Props) {
   const choices = options.map(option => typeof option === "string" ? { value: option, label: option } : option);
   const hasEmptyOption = choices.some(option => option.value === "");
   const [localValue, setLocalValue] = useState(defaultValue ?? (hasEmptyOption ? "" : undefined));
@@ -31,7 +32,7 @@ export function ChoiceField({ options, value, defaultValue, onValueChange, name,
     const owner = control?.form;
     if (!owner) return;
     // Both renderings follow the original business value across option loads and
-    // validation-mode changes. The form's reset event can also be cancelled.
+    // renderer changes. The form's reset event can also be cancelled.
     const reset = (event: Event) => {
       resetting.current = true;
       // A browser may run microtasks between native event listeners. Wait for
@@ -52,8 +53,8 @@ export function ChoiceField({ options, value, defaultValue, onValueChange, name,
     if (value === undefined) setLocalValue(next);
     onValueChange?.(next ?? "");
   };
-  if (required) {
-    return <select {...field} ref={setControl} name={name} form={form} required disabled={disabled}
+  if (native) {
+    return <select {...field} ref={setControl} name={name} form={form} required={required} disabled={disabled}
       value={raw ?? ""} onChange={event => change(event.currentTarget.value)}>
       {!hasEmptyOption && <option value="" disabled>{placeholder}</option>}
       {choices.map(option => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
@@ -69,7 +70,7 @@ export function ChoiceField({ options, value, defaultValue, onValueChange, name,
     onValueChange={key => { if (key) change(key.slice(1)); }}>
     {name && <input type="hidden" name={name} form={form} value={selected?.value ?? ""}
       disabled={disabled || selected?.disabled || (raw !== undefined && !selected)} />}
-    <Select.Trigger {...field} form={form} ref={setControl} data-choice-field="">
+    <Select.Trigger {...field} form={form} ref={setControl} aria-required={required || undefined} data-choice-field="">
       <Select.Value placeholder={placeholder}>{selected?.label ?? placeholder}</Select.Value><Select.Icon />
     </Select.Trigger>
     <Select.Content position="popper" sideOffset={2} collisionPadding={4} data-choice-popup="">

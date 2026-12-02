@@ -41,7 +41,8 @@ function Dispatch() {
   </select> : <ChoiceField aria-label="Warehouse" name="warehouse" placeholder="Select warehouse"
     options={choices} value={kind === 'uncontrolled' ? undefined : value}
     defaultValue={kind === 'uncontrolled' ? 'North' : undefined}
-    onValueChange={change} required={kind === 'required'} form={kind === 'external' ? 'dispatch' : undefined} />;
+    onValueChange={change} required={kind === 'required' || kind === 'native-required'}
+    native={kind === 'native-required'} form={kind === 'external' ? 'dispatch' : undefined} />;
   return <main>
     <button onClick={() => {void Promise.resolve().then(() => {
       setOptions(['North', 'South', '']); setValue('North'); setLoaded(true);
@@ -72,7 +73,7 @@ const {chromium, expect} = require(process.argv[2] + '/node_modules/@playwright/
 (async () => {
   const browser = await chromium.launch({headless:true});
   try {
-    for (const kind of ['controlled', 'uncontrolled', 'external', 'outside', 'native', 'required']) {
+    for (const kind of ['controlled', 'uncontrolled', 'external', 'outside', 'native', 'native-required', 'required']) {
       const page = await browser.newPage();
       try {
         await page.setContent('<div id="root"></div>');
@@ -81,7 +82,8 @@ const {chromium, expect} = require(process.argv[2] + '/node_modules/@playwright/
         const click = name => page.getByRole('button', {name, exact:true}).click();
         const field = page.getByRole('combobox', {name:'Warehouse', exact:true});
         const status = name => page.getByRole('status', {name, exact:true});
-        const native = kind === 'native' || kind === 'required';
+        const native = kind === 'native' || kind === 'native-required';
+        if (kind === 'required') await expect(field).toHaveAttribute('aria-required','true');
         const label = async value => {
           if (native) await expect(field).toHaveValue(value);
           else await expect(field).toHaveText(new RegExp('^' + (value || 'Unassigned')));

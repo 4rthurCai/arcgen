@@ -68,8 +68,9 @@ they do not require every named control on the entry page. Literal options suppl
 ChoiceField can support an unverified name, but do not prove that an option is visible at runtime.
 ChoiceField encodes every actual option, including an empty business value, with a nonempty key.
 It ignores an empty key from Radix's asynchronous native form mirror; parent updates and the
-component's form-reset handler still control clearing. Its required prop renders a native select;
-native browser validation also needs noValidate={false} on the owning form. Default application
+component's form-reset handler still control clearing. Its required prop marks a required popup;
+native opts into a native select. Native browser validation also needs required and
+noValidate={false} on the owning form. Default application
 forms check required business values themselves and display the source's messages.
 The build-time jsx-forms plugin completes noValidate on each real JSX form using TypeScript,
 preserving explicit attributes (including false) and spread overrides. It leaves source files
