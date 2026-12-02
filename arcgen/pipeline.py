@@ -18,7 +18,7 @@ _START = time.monotonic()
 
 
 def remaining() -> float:
-    return DEADLINE_SECONDS - (time.monotonic() - _START)
+    return DEADLINE_SECONDS - (time.monotonic() - _START - llm.network.seconds())
 
 
 class Report:
@@ -38,6 +38,7 @@ class Report:
     def save(self) -> None:
         self.data["usage"] = llm.usage_summary()
         self.data["elapsed"] = round(time.monotonic() - _START, 1)
+        self.data["network_pause_seconds"] = round(llm.network.seconds(), 1)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self.data, ensure_ascii=False, indent=2), encoding="utf-8")
 

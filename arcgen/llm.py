@@ -16,6 +16,7 @@ from openai.types.chat.chat_completion import ChatCompletion, Choice
 from openai.types.chat.chat_completion_message_tool_call import Function
 
 from arcgen import log
+from arcgen.reconnect import network
 from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REASONING, REQUEST_TIMEOUT, REQUESTS_PER_MINUTE, STREAM
 
 JSON_RULE = "Return exactly one JSON object and nothing else (no Markdown fences)."
@@ -49,6 +50,7 @@ class DirectDraftLimit(CapacityError):
 TRANSIENT_STATUS = {429, 500, 502, 503, 504}
 QUICK_FAILURE_SECONDS = 90
 MAX_RETRIES = 5
+MAX_RECONNECT_REPLAYS = 2  # An interrupted POST may already have incurred charges.
 BACKOFF_INITIAL, BACKOFF_MAX, BACKOFF_JITTER = 1.0, 20.0, 0.1
 
 
@@ -378,9 +380,10 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         options.update(stream=True, stream_options={"include_usage": True})
     response = failure = None
     partial = ''
-    retries, slow, attempt = 0, slow_retries, 0
+    retries, slow, attempt, replays = 0, slow_retries, 0, 0
     while True:
         attempt += 1
+        generation = network.before_request()
         RATE.wait()  # outside the timing, so waiting for the rate limit is not a slow failure
         started, timing = time.monotonic(), {}
         received_usage = None
@@ -412,6 +415,11 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             status = getattr(error, 'status_code', None)
             kind = f'http_{status}' if status is not None else type(error).__name__
             USAGE.add(received_usage, seconds, failure=kind, label=label)
+            if isinstance(error, (APIConnectionError, StreamInterrupted)) and network.recovered(generation):
+                if replays >= MAX_RECONNECT_REPLAYS:
+                    raise CapacityError(f'{label}: connection repeatedly lost during this request', partial) from error
+                replays += 1
+                continue  # Replay this request with its original messages. No tool has been dispatched.
             reason = f'provider error {status if status is not None else type(error).__name__}'
             limit = MAX_RETRIES + (3 if status == 429 else 0)
             if retries < limit and _transient(error, seconds):

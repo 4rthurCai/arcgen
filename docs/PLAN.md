@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+For local generation, retain the current session across a network outage.
+Exercise an interrupted tool stream, concurrent writers, and an unreachable
+gateway with a real loopback service before running another paid generation.
+
 Current goal, 2026-12-01. When a candidate looks ready, run the full GitHub
 and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same

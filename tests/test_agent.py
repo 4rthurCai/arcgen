@@ -998,12 +998,16 @@ class SingleAgentBuildTest(unittest.TestCase):
             self.assertEqual(futures, [writers])
             self.assertEqual(timeout, 10000 - agent.BUILD_RESERVE_SECONDS)
             self.assertEqual((self.out / self.targets[0]).read_text().strip(), 'implemented')
+            if waiting.call_count == 1:
+                paused.return_value = timeout  # The wall-clock wait expired while the network was down.
+                return set(), {writers}
             writers.set_result(None)
             return {writers}, set()
         with patch.object(llm, '_complete', side_effect=model) as client, patch.object(llm, 'provider_wait'), \
+                patch.object(llm.network, 'seconds', return_value=0) as paused, \
                 patch.object(agent, 'wait', side_effect=finish_writing) as waiting:
             session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000, writers)
-        waiting.assert_called_once()
+        self.assertEqual(waiting.call_count, 2)
         self.assertTrue(session['probed_after_writers'])
         self.assertEqual((session['reason'], session['placeholders']), ('finished', []))
         self.assertEqual(session['usage']['prompt_tokens'], 100 * session['steps'])

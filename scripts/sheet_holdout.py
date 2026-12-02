@@ -129,7 +129,7 @@ def generate():
     subprocess.run([*profile, python, '-c', 'import openai, yaml'], cwd=APP, env=environment(), check=True)
     # Source credentials only in the compiler subprocess. They never enter the parent or grader.
     launch = ['bash', '-c', 'set -ea; source "$1"; shift; : "${OPENAI_API_KEY:?}" "${OPENAI_BASE_URL:?}"; '
-              'unset all_proxy ALL_PROXY; export ARC_ASSUME_PREFIX_CACHE=1; '
+              'unset all_proxy ALL_PROXY; export ARC_ASSUME_PREFIX_CACHE=1 ARC_WAIT_FOR_NETWORK=1; '
               'set -C; : > "$1"; shift; exec "$@"', 'sheet', str(ROOT / '.env'),
               str(RUN / 'generation.started'), *profile, python,
               '-u', str(KIT / 'agent/main.py'), str(KIT / 'requirements'), '--output-dir', str(APP)]
@@ -300,6 +300,7 @@ def main():
     parser.add_argument('--frozen', type=Path, metavar='RUN', help='Grade a previously frozen run without model calls')
     parser.add_argument('--prepare', type=Path, metavar='UPSTREAM', help='Only prepare the pinned kit')
     parser.add_argument('--worker', type=int, help=argparse.SUPPRESS)
+    parser.add_argument('--keep-awake', action='store_true', help='Keep the Mac awake while this worker runs')
     args = parser.parse_args()
     if args.frozen and (not args.task or args.prepare):
         parser.error('--frozen requires --task and is separate from --prepare')
@@ -359,8 +360,9 @@ def main():
             worker = subprocess.Popen([str(ROOT / '.venv/bin/python'), __file__, *scope, '--worker', str(lock.fileno())],
                 pass_fds=(lock.fileno(),), env=environment(), start_new_session=True,
                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
-            subprocess.Popen(['caffeinate', '-i', '-w', str(worker.pid)], start_new_session=True,
-                             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+            if args.keep_awake:
+                subprocess.Popen(['caffeinate', '-i', '-w', str(worker.pid)], start_new_session=True,
+                                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
         print(f'{TASK} worker PID {worker.pid}. Progress: {RUN / "run.log"}')
         if args.frozen:
             print(f'Grading frozen app: {args.frozen / "app.tar.gz"}')

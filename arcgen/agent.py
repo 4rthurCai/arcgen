@@ -425,7 +425,11 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
             if (competing and not probed_after_writers and step < max_steps
                     and cost(_spent(usage, assumed)) < budget and state.placeholders()):
                 log.info('build waiting for background test writers after repeated cut-offs')
+                paused = llm.network.seconds()
                 done, _ = wait([test_generation], timeout=available)
+                while not done and llm.network.seconds() > paused and build_remaining() > 0:
+                    paused = llm.network.seconds()
+                    done, _ = wait([test_generation], timeout=build_remaining())
                 if not done or remaining() <= BUILD_RESERVE_SECONDS:
                     reason = 'deadline'
                     break

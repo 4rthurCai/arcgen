@@ -7856,3 +7856,21 @@ The new production browser tool also completed a 35-step replay against the
 frozen Sheet application. After release the wrong active tab and the other
 tab's unsaved draft appeared together. Reopening both records verified the
 saved values in their original locations.
+
+### 2026-12-01 - Continue a local model turn after reconnection
+
+The local benchmark launcher enables `ARC_WAIT_FOR_NETWORK=1` in the generator.
+A transport failure triggers an unauthenticated HEAD at the gateway origin.
+During a confirmed outage, one worker checks every 15 seconds while pending
+writers wait. Reconnection reissues the unfinished request with its existing
+messages. The compiler deducts the shared pause once from its active deadline
+and records it separately from elapsed wall time. This needs a live process.
+Direct local runs can opt in with the same variable. The local launcher takes
+`--keep-awake` to request a macOS idle sleep assertion.
+
+A loopback HTTP server sent part of a tool call, closed its listening socket,
+and reopened on the same port. The installed OpenAI SDK resent the same body
+after an unauthenticated probe received HTTP 405. The actual turn dispatcher
+executed just the completed call. A two-writer test covered a simulated
+5.5-hour outage with a third request waiting and verified the remaining
+deadline. The transport and turn tests used no model credentials or tokens.
