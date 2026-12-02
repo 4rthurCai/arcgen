@@ -234,6 +234,29 @@ def setup_link_note(scenario, row):
             'Check which controls the source places on the current page before changing its navigation.')
 
 
+def native_selection_note(scenario, row, message):
+    """A failed native operation is evidence of markup, not failed option behavior."""
+    point = row.get('failed_operation') or {}
+    if (not scenario or point.get('operation', '').lower() != 'select'
+            or 'not a <select> element' not in message):
+        return None
+    step_id = point.get('group', '').partition(' ')[0]
+    step = next((s for s in scenario.get('steps', []) if s.get('id') == step_id), None)
+    if not step:
+        return None
+    source = next((str(value) for key, value in step.items() if key.lower() == 'when'), '')
+    if not source:
+        return None
+    return (f'{step_id} source When: {log.one_line(source, 280)} '
+            'The self-test used a native-only selectOption operation on a non-select element. '
+            'This has not tested whether its visible option can be selected or saved. '
+            'Check the field and applicable source requirements, including referenced native or keyboard contracts. '
+            'If native markup is required, implement it. If only a visible-label choice is required, verify '
+            'the existing field through its UI; dispute only if the required selection and save both work. '
+            'Do not change the widget '
+            'solely to satisfy that operation.')
+
+
 UNIT_SCENARIOS = 8
 
 
@@ -1087,6 +1110,8 @@ def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios
             if clicks and (note := observed_click_role(clicks, spec['title'], entry, message)):
                 entry.setdefault('path_notes', []).insert(0, note)
             if scenarios and (note := setup_link_note(scenarios.get(spec['title'].partition(' ')[0]), entry)):
+                entry.setdefault('path_notes', []).insert(0, note)
+            if scenarios and (note := native_selection_note(scenarios.get(spec['title'].partition(' ')[0]), entry, message)):
                 entry.setdefault('path_notes', []).insert(0, note)
             key = groups.setdefault((error_key(message), operation(entry)), str(len(groups) + 1))
             errors.setdefault(key, message)

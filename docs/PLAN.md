@@ -2,6 +2,18 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Current frozen-pair outcome (2026-12-02): d4877ce GitHub is 41/100 independently
+(87/87 authored scenarios); Sheet is 70/100 independently (98/100 authored).
+Both workers and the completion watcher have finished. Preserve these apps and
+reports as controls. No online submission is justified by these results.
+
+Distinguish a generated test's native-only selection failure from a failed
+visible-option behavior. Include the original source action in repair evidence,
+preserve the test and its failing score, and require source review before an
+implementation change or dispute. Verify native and popup controls and broken
+outcomes with the existing choice helper. Do not automatically rewrite tests
+based on uncertain scope inference across referenced requirements.
+
 Keep the existing per-phase review allowance while delivering newly introduced
 issues after an earlier singleton finding. Deduplicate messages by issue rather
 than disabling a whole category after its first message. Share the allowance

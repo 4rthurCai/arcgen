@@ -8979,3 +8979,47 @@ allowance, exhausted scanning and a fresh phase. Logs have no sk- prefix and
 diff checks pass. Independent audit found no blocker or benchmark-specific logic.
 The running Sheet kit and app remain unchanged. No paid run, package or upload
 was started in this round.
+
+### 2026-12-02 - Preserve selection failures while exposing native-only test assumptions
+
+The completed GitHub own suite required selectOption({label}) for a source action
+that described a visible choice in a combobox. Own rounds 14 and 15 failed with
+not a select. Repair replaced ChoiceField with a native select at step 179 and
+removed its import at step 182; the later own suite passed. The independent test
+was blocked earlier at PR navigation, so this is evidence of self-test pressure,
+not a measured independent gain from the representation change.
+
+Repair evidence now identifies this precise native-operation failure, quotes the
+original source When and asks the agent to review applicable native/keyboard
+requirements. It must verify the required selection and save through the UI
+before considering a dispute. Tests, failing scores and dispute limits remain
+unchanged. The implementation does not infer a widget contract from loose prose
+or automatically rewrite tests: referenced requirements can contain protocols
+for other controls, and unsafe scope inference would erase real constraints.
+
+Validation: 30 acceptance/selection checks passed in 12.02s. Real Chromium with
+the shared ChoiceField shows the original native-only suite passing 1/5, retaining
+its non-select failure and adding the source diagnostic. A separately authored
+portable-label control passes both correct native and popup fields (2/5), while
+missing options, duplicate fields and a selection that is not saved still fail.
+Their errors do not receive a native-type diagnostic. Independent audit found no
+blocker or benchmark coupling. Before this round, the complete offline suite
+passed 471 tests in 341.95s (57 skipped); no paid calls were part of those checks.
+
+The frozen Sheet worker and independent grader have now finished. Revision
+ d4877ce35bb02d5a90fe5f8f927c9b0394690852, upstream
+4ea079aba16900d122b2eb1396eec573fc542f18: 70/100 independent, 98/100 authored,
+100/100 authored coverage, build and smoke successful. report/result usage:
+272 calls, zero failed, 25,868,065 input (25,304,832 cached) plus 379,070 output,
+26,247,135 total tokens; generation 3751.3s, grading 314.5s. No authoritative
+charged CNY is present in that report. Evidence is preserved under
+outputs/upstream-linux-sheet-d4877ce35bb0/evaluation-l3zomuxn/independent.json.
+Compared with the previous 57/100 Sheet result, 18 recovered, five regressed and
+25 fail in both. All five regressions show a keyboard paste followed by a second
+native paste write that overwrites the first. Another 15 first blockers concern
+native required choice fields and global option visibility/ambiguity; those
+blocked tests do not establish whether their later business behavior is correct.
+The official independent result remains 70/100. These findings authorize the
+next neutral clipboard and required-picker investigation, not another upload.
+The completion watcher exited normally after both callbacks. No frozen app,
+benchmark suite, paid generation or package was changed in this round.

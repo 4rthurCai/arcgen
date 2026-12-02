@@ -100,6 +100,8 @@ On a saved test report, `read_file(path, scenario=...)` selects an exact scenari
 its recorded fields and shared error message. A large scenario result gives the next zero-based offset in that view.
 When an integer-only assertion rejects a status that matches a source-declared display template, the failure
 digest cites the formatting requirement so repair can check the current view and values.
+A failed native-only selectOption on a non-select element cites the source action and asks for
+source/UI verification before changing markup or disputing the test; the failure still counts.
 Every passing own test also fails when its final page, or any page it acted on (checked before every locator
 action), has a link and a button sharing a name in one section, a field label equal to a container aria-label,
 two items in one collection with matching role, accessible label and visible text, two regions with one name in one
