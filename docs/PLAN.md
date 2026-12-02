@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Compare two views of a saved record before and after its linked source changes. Include a change to an
+unrelated source and verify persistence across browser sessions. Respect creation-time snapshots where
+the specification distinguishes them from current values.
+
 Check reopening a saved configuration with a mode and dependent fields. Compare an unchanged save,
 a partial edit and cancellation against the original data using a frozen application and its public
 requirements. Keep new-record defaults and existing settings distinct in generation and test writing.

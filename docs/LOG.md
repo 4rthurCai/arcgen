@@ -8102,3 +8102,26 @@ saved settings. Test authors change only the fields named in an edit and check
 the effect of other settings when the requirement calls for their persistence.
 All 82 acceptance, agent-turn and free-mode regression tests passed offline.
 The currently running Sheet and queued GitHub evaluations use earlier commits.
+
+### 2026-12-02 - Resolve current views after changes to a linked record
+
+On archived GitHub e41785f, a user created a branch and a proposal via the
+UI, then committed to an unrelated branch and finally to the proposal's
+source branch. A separate anonymous session saw the second source commit
+in the proposal's history. The branch comparison listed both files but the
+proposal's file view continued to list one after a reload. The source
+distinguishes the creation-time revision from the changing compare revision.
+
+Two isolated databases and the same Chromium actions compared the original
+with an Open-only change to the existing authorized detail reader. Resolving
+its file list using the existing comparison function produced two files and
+two added lines after the source changed, with one file and one line before.
+Both arms excluded the unrelated branch. All 65 original source and build
+files kept their hashes. This exercise did not measure merged proposals
+or the correctness of the general diff algorithm.
+
+Generation now distinguishes creation-time snapshots from current views of
+linked data across sessions. Requirements that explicitly define a draft
+lifecycle also take precedence over the saved-settings editing default.
+All 25 build-context, split-generation and free-mode tests passed. Only
+fresh generation and independent grading can measure the candidate's score.

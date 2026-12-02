@@ -47,9 +47,9 @@ Keep an explicitly native picker native. An editable combobox needs a text input
 For a modal, mount ModalDialog from src/lib/dialog.tsx while open, name it with aria-label or aria-labelledby,
 and clear its open state in onClose. Prevent onCancel for a required close confirmation. Keep modeless surfaces modeless.
 When a transient menu opens a destination, dismiss that menu after navigation succeeds.
-Render URL-selected views from the current URL. When opening an editor, initialize its draft from the
-current record's saved settings, including the selected mode and its values. Use creation defaults for new
-settings. Applying an unchanged draft must preserve those settings, and cancelling must discard draft edits.
+Render URL-selected views from the current URL. Keep uncommitted edits separate from saved settings.
+Unless the source specifies another draft lifecycle, reopen the current record's saved mode and values,
+use creation defaults for new settings, preserve unchanged values on apply and discard edits on explicit cancel.
 Keep permanent navigation and per-record actions in their specified scopes. Give inputs associated labels.
 Distinguish input examples, seed records and interface text. Accept caller-supplied values. For numeric
 operations distinguish missing, invalid, zero and threshold-equal inputs using that operation's rules.
@@ -59,8 +59,9 @@ Honor an explicit selection wherever the workflow previews, submits or executes 
 Refresh a saved result using its specified scope, including any required reference updates after structural edits.
 For metadata bound to specific members, keep only surviving associations after deletion.
 Rules bound to fixed positions follow their specified positional semantics.
-If a new object starts at a selected revision, persist that revision in the create operation.
-Its content, history and comparisons must resolve the same starting state wherever the source exposes them.
+If a new object starts at a selected revision, persist that revision at creation. Distinguish views of
+that snapshot from views the source defines as current. Resolve current details, lists and aggregates
+from the same linked records after later edits, including when another session opens the object.
 For copies, preserve the specified contents and reference transformations. Keep later edits independent when required.
 Keep results, errors and loading state tied to the current query, selection or submitted preview.
 To cancel a superseded read, use api(path, {signal}) and ignore its aborted completion.
