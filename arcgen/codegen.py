@@ -47,7 +47,9 @@ Keep an explicitly native picker native. An editable combobox needs a text input
 For a modal, mount ModalDialog from src/lib/dialog.tsx while open, name it with aria-label or aria-labelledby,
 and clear its open state in onClose. Prevent onCancel for a required close confirmation. Keep modeless surfaces modeless.
 When a transient menu opens a destination, dismiss that menu after navigation succeeds.
-Render URL-selected views from the current URL. Keep editable drafts in local state.
+Render URL-selected views from the current URL. When opening an editor, initialize its draft from the
+current record's saved settings, including the selected mode and its values. Use creation defaults for new
+settings. Applying an unchanged draft must preserve those settings, and cancelling must discard draft edits.
 Keep permanent navigation and per-record actions in their specified scopes. Give inputs associated labels.
 Distinguish input examples, seed records and interface text. Accept caller-supplied values. For numeric
 operations distinguish missing, invalid, zero and threshold-equal inputs using that operation's rules.

@@ -58,7 +58,9 @@ recordRole, expectedNames) for accessible names, or expectRecordSet(collection, 
 record => <visible identity field>, expectedValues) for field text. Both check multiplicity. Pass {ordered:true}
 for a specified sequence. Wait for the stated ready or empty state when results load asynchronously.
 When an operation must leave an item or field unchanged, assert its original value in the stated scope
-alongside the changed result. After deletion, verify a surviving record by exact text inside its collection.
+alongside the changed result. When editing an existing setting, change only the fields the scenario changes.
+If it requires other settings to persist, check their effect without re-entering them.
+After deletion, verify a surviving record by exact text inside its collection.
 For required copies, derive destination checks from the observed source contents and any specified transformations.
 If independence is required, make the specified edit and check the unaffected object through its own view.
 For creation from a selected revision, observe a distinguishing value there and verify it in the destination.

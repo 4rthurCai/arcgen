@@ -8079,3 +8079,26 @@ runs finished voluntarily. A scripted 100-scenario loop spent a simulated
 0.70 CNY reading, then edited the source, verified it and stopped after
 three turns. All 98 agent, turn and hook regressions passed without model
 calls. These are allowance and control-flow checks, not new app scores.
+
+### 2026-12-02 - Load saved settings when reopening an editor
+
+Using fresh data in two copies of frozen Sheet 77474c2, Chromium combined a
+category and numeric threshold on one selected range. The original retained
+the correct visible rows after refresh. Its editor reopened with neither the
+saved threshold nor the previously checked category. Applying without changes
+replaced each with an empty selection. After refresh only the out-of-range
+row remained visible in both cases.
+
+The control passed the stored criterion for the active column into its editor
+and initialized its mode, value and selected choices from it. Unchanged saves
+preserved rows 5 and 6 for the threshold and rows 3 and 6 for the category.
+Both versions preserved the other column on explicit edits, discarded cancelled
+edits, exported the full CSV, summed all in-range records to 21 and restored
+source rows after clearing. All 49 distributed and 22 built files in the
+original kept their hashes. These checks measure the isolated correction.
+
+The shared generator instructions now initialize existing editors from their
+saved settings. Test authors change only the fields named in an edit and check
+the effect of other settings when the requirement calls for their persistence.
+All 82 acceptance, agent-turn and free-mode regression tests passed offline.
+The currently running Sheet and queued GitHub evaluations use earlier commits.

@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Check reopening a saved configuration with a mode and dependent fields. Compare an unchanged save,
+a partial edit and cancellation against the original data using a frozen application and its public
+requirements. Keep new-record defaults and existing settings distinct in generation and test writing.
+
 Prioritize independent accuracy on GitHub and Sheet. Reserve repair work
 for observed failures on large applications even after an expensive build
 or test-writing phase. Replay archived initial reports, exercise an actual
