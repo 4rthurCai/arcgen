@@ -8307,3 +8307,32 @@ presence. The complete browser grader then passed that scenario. This is
 evidence for the generic source-check improvement, not a regenerated candidate
 score. The d4877ce queues are unchanged. The live Sheet generation recovered
 from consecutive connection resets without restart and advanced to step 77.
+
+### 2026-12-02 - Reproduce a description-only review lifecycle gap
+
+A source-led browser control created a new branch, file and proposal, then
+approved it as a different reviewer. A write to an unrelated branch preserved
+the proposal and its review. A later write to the proposal's compare branch
+advanced the visible commit list, but the old approval still satisfied branch
+protection and no stale indication appeared after reload. The old review's
+commit ID differed from the new head. The frozen backend filtered reviews
+against the creation-time stored compare ID instead of the actual current head.
+
+An isolated control changed only that backend merge-eligibility filter to use
+the current branch head. The same public UI flow then reported the missing
+required approval after the relevant write, while preserving the earlier and
+unrelated-write outcomes. This narrow control leaves stale-review presentation
+unfixed and is not a release candidate. Source paths, raw observations and the
+comparison are in /private/tmp/arc-review-invalidation-control/. Its first
+diagnostic snapshot used a main locator that matched nested landmarks; the
+final diagnostic captures the body after the proposal heading appears.
+
+Review of the authoring pipeline confirmed that the source descriptions already
+reach the writer. The gap is that authoring and listing are assigned to the
+100 structured source scenarios. None triggers a new commit after an approval;
+the explicit invalidation obligation is in description prose, repeated at five
+nodes. The eight related authored scenarios can pass seven without exercising
+this transition. Existing current-versus-snapshot build guidance addresses the
+general requirement, but its effect in a fresh candidate remains unmeasured.
+No broad prompt, invented scenario ID or benchmark-specific rule was added.
+The source-derived diagnostic remains separate from the independent score.
