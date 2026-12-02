@@ -112,7 +112,11 @@ class RuleTest(unittest.TestCase):
             name = {'problems': {'app': ['Missing button']}}
             copies = {'feedback_review': ['Alerts at Editor.tsx:12 and :35']}
             with patch.object(contract, 'check', side_effect=[name, {**name, **copies}]) as scan:
-                self.assertIn('Missing button', hooks.before_stop('finish'))
+                first = hooks.before_stop('finish')
+                self.assertIn('Missing button', first)
+                self.assertIn('not a browser observation', first)
+                self.assertIn("Follow the requirement's declared placement", first)
+                self.assertIn('do not move or copy them to the entry page', first)
                 self.assertEqual(hooks.before_stop('reply'), '')
                 hooks.context.state.revision += 1
                 note = hooks.before_stop('finish')

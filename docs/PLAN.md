@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Keep static role/name review distinct from browser observations. The fixed
+GitHub build moved organization navigation onto the entry page after interpreting
+unresolved JSX helper names as an entry-page failure. Include the source's
+placement clause in these findings and direct verification to that page or
+dialog. Preserve missing/wrong-role checks, and retain literal option evidence
+for the compiler's recognized choice component. Reproduce the distinction on
+neutral navigation, tabs and a picker; do not change either running candidate.
+
 After a test-writing capacity failure, keep shrinking the still-missing
 scenario set until it is indivisible. Apply the existing singleton direct
 recovery retry to the assigned scope, including split requests. Preserve

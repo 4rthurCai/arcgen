@@ -238,7 +238,8 @@ function inspect(filename) {
     const optionLabels = [];
     const options = tagOf(node).attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.text === 'options');
     const optionsExpr = options?.initializer?.expression;
-    if (!actualRole && /^[A-Z]/.test(tagName(node)) && optionsExpr && ts.isArrayLiteralExpression(optionsExpr)) {
+    if ((!actualRole || widgetRole(node) === 'combobox') && /^[A-Z]/.test(tagName(node))
+        && optionsExpr && ts.isArrayLiteralExpression(optionsExpr)) {
       for (const item of optionsExpr.elements) {
         const label = ts.isObjectLiteralExpression(item) ? item.properties.find(p =>
           ts.isPropertyAssignment(p) && p.name.text === 'label')?.initializer : item;

@@ -238,6 +238,18 @@ class RoleContractTest(unittest.TestCase):
         evidence.append({'tag': 'option', 'role': 'option', 'names': [], 'dynamic': True})
         self.assertEqual(contract.evaluate_free(tree, evidence)['counts']['unverified'], 1)
 
+    def test_free_findings_identify_static_evidence_and_quote_source_placement(self):
+        tree = tree_with('Inside the dispatch dialog, the "Ship" button confirms the order. '
+                         'The "History" link opens previous shipments.')
+        evidence = [{'file': 'page.tsx', 'line': 9, 'tag': 'button', 'role': 'button', 'names': ['History']}]
+        report = contract.evaluate_free(tree, evidence)
+        missing, wrong = report['problems']['app']
+        self.assertIn('no statically resolved JSX name', missing)
+        self.assertIn('Source excerpt: Inside the dispatch dialog', missing)
+        self.assertIn('wrong_role', wrong)
+        self.assertIn('page.tsx:9 <button> role=button', wrong)
+        self.assertEqual(report['statuses'], {'FEATURE:1': 'missing', 'FEATURE:2': 'wrong_role'})
+
     def test_rendered_widget_and_helper_count_only_on_their_host_page(self):
         tree = tree_with('"Group list"(role=region)')
         modules = [{'id': 'groups', 'requirements': ['FEATURE'], 'pages': []},

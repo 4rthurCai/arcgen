@@ -148,7 +148,10 @@ def declared_pairs(ctx, kind):
         notes.append('Review the visible captions against the cited screenshot:\n' + '\n'.join(captions[:4]))
     if (problems or titles) and not ctx.memory.get('names_reviewed'):
         ctx.memory['names_reviewed'] = True
-        notes.append('Review these source role/name and page-heading discrepancies before finishing:\n'
+        notes.append('Static JSX source review across app files, not a browser observation. '
+            'Helpers and conditional controls may be unresolved. Follow the requirement\'s declared placement and '
+            'use browse to verify the required page, dialog or popover. Keep controls there; do not move '
+            'or copy them to the entry page to clear this report.\n'
             + '\n'.join(titles[:5] + problems[:PAIR_LINES]))
     feedback = _feedback_note(ctx, report)
     if feedback:

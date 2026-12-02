@@ -62,6 +62,11 @@ The shared frontend router gives different path-parameter values separate page s
 changes keep the page mounted. A route or spec page may declare `stateParams` when only some
 path parameters identify the record, as in a form whose other parameter selects its step.
 
+Declared-name review is static JSX evidence, not a browser observation. Its free-mode findings
+quote requirement context and ask for verification on the source-declared page, dialog or popover;
+they do not require every named control on the entry page. Literal options supplied to the trusted
+ChoiceField can support an unverified name, but do not prove that an option is visible at runtime.
+
 Without a spec (default) the session owns files under `frontend/src`, `frontend/public` and `backend/src` except the template
 libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules
 below on modules, widgets and `url_state` apply only with `ARC_SPEC=1`.

@@ -534,9 +534,11 @@ def evaluate_free(tree, evidence: list[dict]) -> dict:
         statuses[pair["id"]] = status
         if status in {"missing", "wrong_role"}:
             found = ", ".join(f"{x['file']}:{x.get('line', '?')} <{x.get('tag')}> role={x.get('role')}"
-                for x in matching[:4]) or "no element with this accessible name"
+                for x in matching[:4]) or "no statically resolved JSX name"
+            placement = declared_in(tree, pair)
             problems.append(f"{pair['id']}: {status}: {json.dumps(pair['name'], ensure_ascii=False)} must have "
-                f"role={pair['role']}; {found}.")
+                f"role={pair['role']}; {found}."
+                + (f" Source excerpt: {placement}" if placement else ""))
     return {"counts": counts, "problems": {"app": problems} if problems else {}, "statuses": statuses,
         "checker_error": None}
 

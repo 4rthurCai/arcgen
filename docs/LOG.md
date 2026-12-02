@@ -8696,3 +8696,43 @@ overriding the earlier instruction not to start it. PID 20989 was started with
 -i -s -t 36000, and ps/pmset confirmed its sleep-prevention assertions. Display
 sleep remains allowed; expiry is approximately 2026-12-02 19:50:57 -08:00.
 The existing completion monitor remains active, and no duplicate was started.
+
+### 2026-12-02 - Preserve source placement during static name review
+
+The fixed GitHub build's first finish attempt was stopped by declared-name
+review. At build 144 the model interpreted unresolved static names as controls
+missing from the entry page. At 145 it copied navigation already implemented
+on an organization page onto the home page. Its helper-generated links and
+array-generated tabs were not resolved by the source scanner. This is a
+feedback failure observed in the trace, not proof of an independent score loss.
+
+Free-mode findings now say that a JSX name was not statically resolved and
+quote nearby requirement context. The finish hook explains the static evidence
+boundary and directs browser verification to the required page, dialog or
+popover, without moving or copying controls onto the entry page to clear the
+report. The excerpt is not a new page binding: repeated names may occur in
+multiple clauses. Missing/wrong-role statuses and runtime scoring are unchanged.
+
+Recognizing the compiler's ChoiceField as a combobox had also excluded its
+literal options from the older custom-wrapper option collector. Those literals
+are retained again, after checking the actual compiler import and lexical
+binding. Together with dynamic option evidence they can be unverified; this
+does not mark them present or count them as passing tests.
+
+Validation: 49 contract, hook, prose, page-binding and browser integration checks
+passed in 1.25s. A neutral dispatch workspace reproduces the static/runtime
+distinction using helper-generated navigation, mapped tabs and the real choice
+component. Exact Chromium locators confirm the controls on that workspace;
+an absent export button, a wrong-role activity control and a shadowed picker
+remain missing/wrong-role. The log contains no sk- key prefix. The first browser
+test invocation used the wrong assertion-module import and failed; it was
+corrected before the passing run. No paid requests were made by these checks.
+
+Read-only audit found no blocker or benchmark-specific behavior. Its suggestion
+to label the quote as a source excerpt, rather than a definitive placement,
+was adopted, and the shadowed-picker negative control was added. The running
+d4877ce kits and apps are unchanged. GitHub completed its build in 148 steps;
+its first own suite scored 48/87 and automatic repair is underway. This is not
+the unchanged upstream independent score. Sheet remains queued, the completion
+watcher remains active, and no new generation, zip or online upload was started.
+User-owned browse files were left untouched.
