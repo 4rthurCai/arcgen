@@ -13,6 +13,48 @@ def tree_with(text):
 
 
 class RoleContractTest(unittest.TestCase):
+    def test_named_options_keep_existing_ids_and_require_option_semantics(self):
+        tree = tree_with('An option named "Express" selects delivery. '
+                         'Options with accessible names "Air" and "Rail" choose transport. '
+                         'An option named "Add destination: <name>" creates a destination. '
+                         'A button named "Continue" advances. The "Return" link goes back. '
+                         'No option named "Legacy" is offered. '
+                         'An option named "Retired" is hidden by default. '
+                         'An option named "Disabled" must not appear. '
+                         'Options named "Old air" and "Old rail" are hidden. '
+                         'An option named "Experimental" might be offered. '
+                         'An option named "Custom" is optional. '
+                         'An option named "Internal" must remain hidden. '
+                         'A delivery option named "Dispatch now" is a button. '
+                         'An optional option named "Optional" can be supplied. '
+                         'Use a button or option named "Either". '
+                         '"Insurance" and "Tracking" options are available.')
+        tree.nodes['FEATURE'].scenarios = [{'steps': [
+            {'When': 'The user selects the "Insurance" option.'}]}]
+        pairs = contract.index(tree)
+        self.assertEqual([(cid, p['name'], p['role']) for cid, p in pairs.items()], [
+            ('FEATURE:1', 'Continue', 'button'), ('FEATURE:2', 'Return', 'link'),
+            ('FEATURE:3', 'Insurance', 'option'), ('FEATURE:4', 'Express', 'option'),
+            ('FEATURE:5', 'Air', 'option'), ('FEATURE:6', 'Rail', 'option'),
+            ('FEATURE:7', 'Add destination: <name>', 'option')])
+        evidence = [{'file': 'Delivery.tsx', 'tag': 'button', 'role': 'button', 'names': ['Express']}]
+        self.assertEqual(contract.evaluate_free(tree, evidence)['statuses']['FEATURE:4'], 'wrong_role')
+        evidence[0]['role'] = 'option'
+        self.assertEqual(contract.evaluate_free(tree, evidence)['statuses']['FEATURE:4'], 'present')
+        self.assertIn('option named "Express"', contract.declared_in(tree, pairs['FEATURE:4']))
+
+    def test_same_option_name_retains_each_requirement_owner(self):
+        tree = tree_with('An option named "Standard" selects a delivery service. '
+                         'An option named "Standard" is repeated in this description.')
+        tree.nodes['OTHER'] = Requirement('OTHER', 'Other',
+            'An option named "Standard" selects print quality.', 'ROOT')
+        tree.nodes['EXPLICIT'] = Requirement('EXPLICIT', 'Explicit',
+            '"Standard"(role=option). An option named "Standard" selects size.', 'ROOT')
+        pairs = contract.index(tree)
+        self.assertEqual([(cid, p['name'], p['role']) for cid, p in pairs.items()], [
+            ('EXPLICIT:1', 'Standard', 'option'), ('FEATURE:1', 'Standard', 'option'),
+            ('OTHER:1', 'Standard', 'option')])
+
     def test_explicit_search_roles_do_not_replace_same_name_text_fields(self):
         tree = tree_with('The top field has searchbox role and accessible name “Find”. '
                          'The text box named “Find” is in the picker. A search box named “Filter records” is local. '

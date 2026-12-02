@@ -8250,3 +8250,33 @@ in copy/paste, relative formulas, undo/redo and reload, rather than one
 unchanged failing step. Some later probe expectations themselves need source
 checking. Model calls remain the main elapsed-time cost of this live run;
 no additional paid generation was launched and no live run was modified.
+
+### 2026-12-02 - Retain explicitly named option roles in source checks
+
+The source parser recognized a quoted label followed by "option", but omitted
+the converse "option named" and plural accessible-name declarations. The
+frozen GitHub application's creation choice was a button even though the
+public requirement explicitly calls it an option; that requirement had no
+entry in the source contract. The new extraction pass adds these declarations
+after existing ones and passes their role/name obligations to the normal
+checker. Scanning the unchanged frozen source now reports the missing option.
+
+Neutral delivery examples cover singular, plural and parameterized names,
+wrong button semantics, negative and optional declarations, hidden controls,
+and a conceptual option explicitly described as a button. Independent review
+found two scope problems in the first patch: repeated names on different
+requirements were merged, and trailing qualifiers were ignored. The final
+pass retains each requirement's obligation, deduplicates repeated declarations
+within it, and conservatively excludes trailing visibility, optionality and
+conflicting control declarations. It adds no task names, seed values or paths.
+
+All 471 existing source IDs and records across the six lite trees and two
+upstream trees are unchanged. The parser finds one new GitHub declaration and
+seven Sheet declarations directly from source. All 78 selected Python tests
+passed, with the browser case skipped in that invocation and then run
+separately: 21 healthy checks passed and all 21 deliberate mutations failed;
+combined and extra mutation controls also passed their expected outcomes.
+The first browser attempt was blocked by sandbox listen EPERM; rerunning
+with local-server permission succeeded. No platform or fresh-generation gain
+is claimed. The fixed d4877ce queue remains unchanged; this patch is reserved
+for a later candidate after the queued results arrive.

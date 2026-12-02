@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Recognize explicit named option declarations using the same source-only role
+extraction as other controls. Preserve previous IDs and test positive,
+negative, alternative and parameterized names with neutral picker examples.
+Keep the queued d4877ce generations fixed while verifying this change.
+
 Measure grouped option pickers with the complete unchanged independent suite on the same frozen
 application. Resolve conflicting widget instructions across the generated work order and the system
 prompt. Preserve native and editable interactions when the source requests them. Track common

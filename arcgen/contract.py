@@ -98,6 +98,7 @@ _NAMED_SEARCH = re.compile(r'\b(?P<role>search\s*box(?:es)?)' + _NAME_DECLARATIO
 _ROLE_AND_NAME = re.compile(r'\b(?P<role>' + _CONTROL_ROLES + r'|search\s*box(?:es)?)\s+role\s+and\s+'
                             r'(?:the |an? )?accessible name\s+["“]([^"”\n]+)["”]', re.I)
 _NAMED_TABLE = re.compile(r'\b(?P<role>tables?)' + _NAME_DECLARATION, re.I)
+_NAMED_OPTION = re.compile(r'\b(?P<role>options?)' + _NAME_DECLARATION, re.I)
 _NEXT_NAME = re.compile(r'(?:\s*,\s*(?:and\s+)?|\s+and\s+)["“]([^"”\n]+)["”]', re.I)
 _QUOTED_NOUN = re.compile(
     r'\b(?:a|an|the|one)\s+(?:(?:visible|unique|exact)\s+)*'
@@ -112,6 +113,9 @@ _LABEL = r'(?:"[^"\n]+"|“[^”\n]+”)'
 _CONTROL_LIST = re.compile(r'(?P<labels>' + _LABEL + r'(?:\s*,\s*' + _LABEL + r')*'
     r'\s*,?\s+and\s+' + _LABEL + r')\s+(?P<role>tabs|buttons|links|options|checkboxes)\b', re.I)
 _UNCERTAIN = re.compile(r'\b(?:if|unless|either|or|may|might|could|optional(?:ly)?|hides?|omits?|excludes?)\b', re.I)
+_OPTION_QUALIFIER = re.compile(
+    r'\s+(?:may|might|could)\b|\s+(?:is|are|remain|must|should|shall)(?:\s+(?:be|remain))?\s+'
+    r'(?:hidden|absent|omitted|excluded|optional|(?:a|an)\s+(?:button|link|checkbox|radio|menuitem|menu item))\b', re.I)
 
 
 def confirmed_list_controls(node):
@@ -139,7 +143,7 @@ def confirmed_list_controls(node):
                     yield pair
 
 
-def quoted_controls(text, pattern=_NAMING):
+def quoted_controls(text, pattern=_NAMING, *, conservative=False):
     """Positive declarations with an explicit role and quoted accessible name."""
     for match in pattern.finditer(text):
         clause = re.split(r'[.;!?\n]', text[:match.start()])[-1]
@@ -149,11 +153,16 @@ def quoted_controls(text, pattern=_NAMING):
         role = re.sub(r'\s+', '', match['role'].lower())
         plural = role.endswith('s')
         role = role.removesuffix('es') if role.endswith('boxes') else role.removesuffix('s')
-        yield match[2], role
+        names = [match[2]]
         end = match.end()
         while plural and (item := _NEXT_NAME.match(text, end)):
-            yield item[1], role
+            names.append(item[1])
             end = item.end()
+        if conservative and (_UNCERTAIN.search(clause) or _NEGATIVE_AFTER.match(text[end:])
+                or _OPTION_QUALIFIER.match(text[end:])):
+            continue
+        for name in names:
+            yield name, role
 
 
 def quoted_before_role(text, *, clicked=False, action=None):
@@ -232,6 +241,13 @@ def extract(tree) -> list[dict]:
     scoped = {(p["requirement"], p["name"], p["role"]) for p in pairs}
     for rid, node in tree.nodes.items():
         for name, role in confirmed_list_controls(node):
+            if (rid, name, role) not in scoped:
+                scoped.add((rid, name, role))
+                pairs.append({"requirement": rid, "name": name, "role": role, "prose_control": True})
+    # Keep older declarations and IDs in place, including confirmed lists.
+    for rid, node in tree.nodes.items():
+        text = ui_passage(node.text.split('Seed prerequisites')[0])
+        for name, role in quoted_controls(text, _NAMED_OPTION, conservative=True):
             if (rid, name, role) not in scoped:
                 scoped.add((rid, name, role))
                 pairs.append({"requirement": rid, "name": name, "role": role, "prose_control": True})
