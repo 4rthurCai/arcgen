@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, wording
 from arcgen import spec as specs
 from arcgen.hook_rules import REPAIR_ONLY_TOOLS
+from arcgen.edit_context import mismatch
 
 PARAMS = {
     'read_file': ('0-based offset, default 400 lines. Spills wrap at 1000 chars. Report scenario: exact ID/title for evidence and original source step.', {'path':'string', 'offset':'integer', 'limit':'integer', 'scenario':'string'}, ['path']),
@@ -533,7 +534,7 @@ class Tools:
     def edit_file(self, path, old, new):
         content = self.path(path, write=True).read_text()
         if not old or content.count(old) != 1:
-            raise ValueError('old must match exactly once; read the relevant range and retry')
+            raise ValueError(mismatch(content, old))
         return self.write_file(path, content.replace(old, new, 1))
 
     def check(self):

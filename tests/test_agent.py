@@ -413,6 +413,20 @@ class ToolsTest(unittest.TestCase):
         self.assertIn('nested match',self.state.search('nested','frontend/src/**/*.tsx'))
         self.assertIn('Unknown tool',self.state.dispatch('bash',{}))
 
+    def test_rejected_edits_return_evidence_without_dirtying_source(self):
+        path = 'frontend/src/pages/A.tsx'
+        target = self.out / path
+        before = target.read_bytes()
+        state = (self.state.revision, self.state.dirty, self.state.best)
+        message = self.state.dispatch('edit_file', {'path': path, 'old': 'original', 'new': 'changed'})
+        self.assertIn('found 2 matches', message)
+        self.assertIn('1: original', message)
+        self.assertEqual(target.read_bytes(), before)
+        self.assertEqual((self.state.revision, self.state.dirty, self.state.best), state)
+        message = self.state.dispatch('edit_file', {'path': '.arcgen/e2e/a.spec.ts', 'old': 'original', 'new': 'changed'})
+        self.assertIn('hidden', message)
+        self.assertNotIn('1: original', message)
+
     def test_search_survives_bad_regex_and_brace_globs(self):
         (self.out/'frontend/src/pages/A.tsx').write_text('await api(x);\n')
         self.assertIn('A.tsx:1', self.state.search('api(', 'frontend/**/*.{ts,tsx}'))  # unbalanced: literal

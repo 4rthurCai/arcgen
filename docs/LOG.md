@@ -8368,3 +8368,24 @@ Both queued manifests still pin d4877ce35bb0 and that original upstream.
 No evaluator, requirements, queue or application was changed. This confirms
 that updating to current main cannot supply corrected GitHub/Sheet checks;
 the previously identified evaluator discrepancies remain separately reported.
+
+### 2026-12-02 - Return source evidence when an exact edit is rejected
+
+The live old Sheet build rejected a whitespace-stale replacement at step 89,
+then used a shell lookup and read_file at steps 90 and 91 before a successful
+edit. Those two read calls took about 319 seconds of model time. Rejected
+exact edits now report the occurrence count and at most 2400 characters of
+numbered current source. Ambiguous occurrences remain rejected; missing
+fragments use shared identifiers only to locate diagnostic context. They
+never cause approximate replacement. Empty or unrelated requests do not
+dump the file, and path authorization still precedes every source read.
+
+System review reproduced a diagnostic ordering bug: early low-relevance
+matches could consume the excerpt budget before the strongest match.
+Preserved relevance order and added the long-context reproduction. All 89
+tests in test_edit_context, test_agent and test_agent_turns passed, including
+unchanged source bytes, revision, dirty state and best snapshot after a
+rejected edit, and rejection of hidden test paths without source disclosure.
+No model call or independent benchmark was run for this change. It improves
+recovery evidence, not a measured pass rate; queued d4877ce candidates remain
+unchanged and the running old Sheet job is untouched.

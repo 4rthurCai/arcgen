@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Give a rejected exact source edit bounded current-file context without applying
+an approximate replacement. Check ambiguous, stale, empty and protected-path
+requests and ensure rejected writes do not dirty a tested snapshot.
+
 Recognize explicit named option declarations using the same source-only role
 extraction as other controls. Preserve previous IDs and test positive,
 negative, alternative and parameterized names with neutral picker examples.
