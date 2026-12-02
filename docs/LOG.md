@@ -8736,3 +8736,60 @@ its first own suite scored 48/87 and automatic repair is underway. This is not
 the unchanged upstream independent score. Sheet remains queued, the completion
 watcher remains active, and no new generation, zip or online upload was started.
 User-owned browse files were left untouched.
+
+### 2026-12-02 - Independent GitHub result and guarded plain feedback
+
+The frozen d4877ce35bb0 GitHub generation and unchanged upstream Linux evaluation
+finished. Result: 41/100 independent tests, versus 87/87 generated own tests.
+Thirteen source scenarios were not generated after transport failures. Against
+the previous e41785f1cb3e independent result (34/100), 13 tests improved and six
+regressed; 53 failed in both runs. This candidate is not ready for submission.
+Evidence: outputs/upstream-linux-github-d4877ce35bb0/result.json and
+evaluation-1mkgc02n/independent.json, pinned upstream
+4ea079aba16900d122b2eb1396eec573fc542f18.
+
+Generation took 20,680.7s and grading 175.1s. report.json records 467 model calls,
+86 failed calls, 40,743,424 input tokens (39,893,504 reported cached) and 273,992
+output tokens including 108,724 reasoning tokens: 41,017,416 tokens total.
+Model-call durations overlap across background writers; they are not elapsed
+generation time. The report provides no authoritative charged CNY total.
+
+Read-only trace review distinguished navigation-helper preconditions from app
+failures. Of 59 independent failures, 46 first reported a missing navigation
+target; 41 title/target pairs also occurred in the older run. Several helpers
+look directly on the home page for repository-scoped controls without following
+the public repository path. This does not establish 41 missing home controls
+or predict gains after reaching the correct view. One upstream case references
+an undefined uniqueAccount helper. The official denominator remains 100.
+
+Two repository-creation cases submitted an empty owner despite successful
+owner-list responses. Both corresponding generated tests were absent. Three
+recovery cases lost their email input before a native-required submission, so
+no recovery API request occurred; all three own tests exist. The input-loss
+cause is still unresolved. A separate forms normalizer bug skips every form
+in a file when any one already has noValidate; it needs its own focused fix.
+
+This round addresses a concrete duplicate-message failure: one rejected action
+renders the same error in a plain paragraph on the page and in its dialog.
+The existing review only collected ARIA alerts. It now also reviews guarded
+direct text in ordinary p/span/div elements, grouping by lexical binding and
+enclosing return/wrapper. Mutually exclusive page rendering, separate bindings,
+unconditional record text, controls and statically hidden containers are not
+reported. The finding asks for inspection; it neither changes the app nor
+declares legitimate repeated record values incorrect.
+
+Validation: 41 targeted tests passed in 5.88s without model calls. Neutral
+Chromium controls reproduce the exact-text ambiguity, then pass unchanged
+assertions after the page copy is excluded while the dialog is open. Static
+controls include alias/native dialogs, plain/alert mixtures, separate/shadowed
+bindings, conditional rendering, record values and hidden text. Audit identified
+overbroad CSS exclusions; clipped, responsive and conditional classes now remain
+eligible for runtime review. Read-only scanning of a temporary copy of the frozen
+source reports the actual two lines, 139 and 172. The frozen app's dependencies
+were already cleaned by its worker, so the scan reused cached dependencies in
+a temporary directory. The validation log contains no sk- prefix; diff checks pass.
+
+Sheet has started after GitHub released the serial generation slot. Its kit and
+app were not modified. The existing watcher and ten-hour caffeinate remain active;
+no new generation, package or online submission was launched. User-owned browse
+files were left untouched.

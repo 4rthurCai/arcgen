@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Review a shared feedback value rendered in both a page and its dialog even
+when the application uses plain text elements instead of ARIA alerts. Keep
+the finding advisory, require matching lexical bindings and direct guards
+for plain text, and exclude mutually exclusive or hidden renderings. Prove
+the ambiguity and its correction with a neutral browser form. Record the
+fixed GitHub independent result (41/100 against 87/87 generated self-tests)
+and keep the current Sheet generation and both frozen kits unchanged.
+
 Keep static role/name review distinct from browser observations. The fixed
 GitHub build moved organization navigation onto the entry page after interpreting
 unresolved JSX helper names as an entry-page failure. Include the source's

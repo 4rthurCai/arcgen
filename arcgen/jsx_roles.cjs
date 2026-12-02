@@ -177,7 +177,7 @@ function inspect(filename) {
     if (actualRole && !NAME_FROM_CONTENT.has(actualRole)) return [];
     return children(node);
   }
-  const alerts = [];
+  const feedbackElements = [];
   let menuButtonLine;
   for (const node of elements) {
     let parent = node, hidden = false;
@@ -198,7 +198,17 @@ function inspect(filename) {
         if (line) bareRecords = {name: scopeNames[0], line};
       }
     }
-    if (review && actualRole === 'alert' && ts.isJsxElement(node)) alerts.push(node);
+    if (review && ts.isJsxElement(node) && (actualRole === 'alert'
+        || !actualRole && ['p', 'span', 'div'].includes(tagName(node)))) {
+      let concealed = false;
+      for (let ancestor = node; ancestor && !ts.isFunctionLike(ancestor); ancestor = ancestor.parent) {
+        if (!ts.isJsxElement(ancestor)) continue;
+        const classes = attribute(ancestor, 'className');
+        // Responsive/conditional classes and clipped accessible text need runtime review.
+        if (classes.length === 1 && ['hidden', 'invisible'].includes(classes[0].trim())) concealed = true;
+      }
+      if (!concealed) feedbackElements.push(node);
+    }
     if (review && !menuButtonLine && tagName(node) === 'button'
         && !tagOf(node).attributes.properties.some(ts.isJsxSpreadAttribute)) {
       const attr = tagOf(node).attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.text === 'role');
@@ -282,10 +292,11 @@ function inspect(filename) {
   if (menuButtonLine) feedbackReview.push(path.relative(root, filename) + ':' + menuButtonLine +
     ' can render a plain button directly inside an ARIA menu. Check the rendered command role. Use a menu item ' +
     'for a menu command, preserving any explicit role in the source.');
-  for (const {field, page, dialog} of feedbackCopies(ts, alerts, role, tagName, sf, isModalDialog)) {
+  for (const {field, page, dialog, plain} of feedbackCopies(ts, feedbackElements, role, tagName, sf, isModalDialog, checker)) {
     feedbackReview.push(path.relative(root, filename) + ':' + page[0] + ' and :' + dialog[0] +
-      ' render {' + field + '} in a page alert and a dialog alert. Check both after a rejected submission. ' +
-      'Render feedback in its active surface unless the source explicitly requests both copies.');
+      ' render {' + field + '} in ' + (plain ? 'page text and dialog text' : 'a page alert and a dialog alert') +
+      '. Check both after a rejected submission. If this is feedback, render it in its active surface ' +
+      'unless the source explicitly requests both copies. Repeated record values alone are not an error.');
   }
 }
 function walk(directory) {

@@ -131,7 +131,8 @@ the configured setting. Another cut-off after the last wait ends ordinary retrie
 last attempt overlapped background test writing can wait for those writers and probe once in the same session.
 This uses the original step and cost limits. Build requests cap their idle timeout by the remaining build time.
 A stream retry whose local backoff reaches the phase reserve ends the phase before sleeping. Agent turns may
-output 12K tokens. The existing JSX scans send page/dialog feedback findings once per phase, before the next model
+output 12K tokens. Page/dialog feedback review includes a shared guarded plain-text value as well as alerts;
+it is advisory and does not infer that repeated record values are errors. The existing JSX scans send these findings once per phase, before the next model
 turn or at finish if the final edit introduced the finding.
 
 Run log (stdout, what the platform shows; `log.info` removes `sk-` keys and the API key): one line per model call
