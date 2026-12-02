@@ -17,7 +17,8 @@ EXAMPLES = {
     "searchbox": '<input type="search" aria-label="NAME"> or an associated label on that input',
     "dialog": '<div role="dialog" aria-label="NAME">',
     "checkbox": '<input type="checkbox"> with associated label NAME',
-    "combobox": '<select aria-label="NAME">',
+    "combobox": 'label the field NAME. Use ChoiceField for an in-page option picker, input[role=combobox] for editable '
+                'suggestions, and a select for a specified native picker.',
     "status": '<div role="status" aria-label="NAME">specified result or value and its offered actions</div>',
     "alert": '<div role="alert" aria-label="NAME">NAME</div>',
     "group": '<div role="group" aria-label="NAME">',

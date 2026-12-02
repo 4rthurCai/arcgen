@@ -40,9 +40,9 @@ Keep the source spelling, punctuation and visible formatting. Use the requested 
 state on the actual interactive element. Choose native HTML semantics where the source leaves the markup open.
 In an ARIA menu, expose commands as menu items. A persistent choice exposes its current state on the
 control itself (checked checkbox, selected option or pressed toggle), including when its picker reopens.
-For related select-only comboboxes with named options, use a labeled ChoiceField per field for consistent
-in-page selection of fixed and data-driven options. Import it from src/lib/choice with options (strings or
-{value,label,disabled?}), value or defaultValue, and onValueChange. Required fields use native validation.
+Use a labeled ChoiceField for related select-only fields with named options or for a field that opens an in-page option list.
+Use it consistently for fixed and data-driven options in the same workflow. Import it from src/lib/choice
+with options (strings or {value,label,disabled?}), value or defaultValue, and onValueChange. Required fields use native validation.
 Keep an explicitly native picker native. An editable combobox needs a text input.
 For a modal, mount ModalDialog from src/lib/dialog.tsx while open, name it with aria-label or aria-labelledby,
 and clear its open state in onClose. Prevent onCancel for a required close confirmation. Keep modeless surfaces modeless.
@@ -63,6 +63,8 @@ If a new object starts at a selected revision, persist that revision at creation
 that snapshot from views the source defines as current. Resolve current details, lists and aggregates
 from the same linked records after later edits, including when another session opens the object.
 For copies, preserve the specified contents and reference transformations. Keep later edits independent when required.
+When an operation reorders records with position-relative references, apply the specified reference rules
+using each record's original and final positions. Verify both the stored expression and the recalculated result.
 Keep results, errors and loading state tied to the current query, selection or submitted preview.
 To cancel a superseded read, use api(path, {signal}) and ignore its aborted completion.
 Preserve newer input choices. If a preview governs an action, enable it only for the current valid result.

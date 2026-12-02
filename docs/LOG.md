@@ -8152,3 +8152,41 @@ survival, and attribution of secondary-page naming conflicts and crashes.
 The 28 draft and coverage tests and 14 flow and fixture tests passed.
 These are frozen diagnostic replays and fixture regressions. Neither
 candidate's independent score is known from these runs.
+
+### 2026-12-02 - Measure the shared picker interaction against the full benchmark
+
+Across the four saved independent generations per task, 49 GitHub scenarios
+and 31 Sheet scenarios failed every time. On GitHub e41785f, 52 failed
+snapshots showed Home with both known public repository and organization
+links already rendered. In 48 of these the navigation target was absent
+in that scope, three sought sign-in on authenticated Home, and one errored
+without a selector. A separate Chromium directory check created 32 records
+across two owner types and confirmed that all public records and the
+authorized private records remained discoverable. Adding preload or a
+page-size change has little evidentiary support as a fix for these failures.
+
+The unchanged Linux independent grader evaluated an isolated copy of Sheet
+77474c2 with seven related sort, validation and pivot choices implemented
+using the existing ChoiceField. Seed data, business logic, control names
+and the original frozen app were unchanged. The public UI controls passed
+stable numeric ties, mixed-format dates, range bounds, refresh and validation
+boundary checks on the original and the variant. The variant scored 85/100
+in 269.4 seconds with no skipped tests. The original scored 59/100 and the
+previous three-field variant scored 61/100. All 26 gains over the original
+were additional passes with no regression. These are aggregate product
+controls, not scores for a regenerated candidate.
+
+The actual build work order always included a native select as the sole
+example of a combobox, alongside different system guidance. The two now
+distinguish named in-page options, editable suggestions and explicit native
+widgets consistently. Both input trees were rendered and inspected.
+
+An independent sorting control used rows with tied numeric keys, signed
+values, relative references to the same record and one absolute reference.
+The original ordered whole rows and retained the selected bounds, but
+carried references to old positions. Applying its existing reference
+transformation to the original-to-final offset preserved all eight formula
+and value pairs across ascending and descending sorts and reload. The two
+arms shared the original frontend. The build guidance now checks both the
+stored expression and its recalculated value for such moves.
+All 44 contract, build-context, free-mode and staged-generation regressions passed.

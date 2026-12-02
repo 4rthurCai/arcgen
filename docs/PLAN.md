@@ -2,6 +2,11 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Measure grouped option pickers with the complete unchanged independent suite on the same frozen
+application. Resolve conflicting widget instructions across the generated work order and the system
+prompt. Preserve native and editable interactions when the source requests them. Track common
+first blockers across multiple independent runs before starting further paid generations.
+
 Replay a required cross-view readback after removing its value from only the source record.
 Verify that reopening in an explicitly new browser session isolates browser storage, preserves
 server data and uses the requirement clock. Check that navigation alone cannot qualify as an assertion.
