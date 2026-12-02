@@ -9186,3 +9186,34 @@ terminal callback bridge. No concurrent generation, new archive or upload was
 started. The two confirmed GitHub source omissions (number navigation and prepared
 comparison inputs) remain evidence for future work; their independent traces stop
 before those behaviors, so no recovered score is asserted.
+
+### 2026-12-02 - Observe the two GitHub source omissions in the frozen app
+
+Rebuilt a temporary copy of the d487 GitHub archive with cached Node 24 modules
+and started a fresh local database, then used Chromium through only the app's
+public UI. No archive, generated app source, own test or independent test changed.
+The probe allowed only same-origin browser requests and closed its context,
+browser and server when finished. No model or online service was called.
+
+Observed the Issues row number #1 as a SPAN. Clicking it kept the list URL and
+visible row; clicking its title opened /repos/acme-demo/acme-docs/issues/1 and
+showed the exact detail heading. After signing in through the source's contributor
+form, the repository and Pull requests page each had zero exact Compare links.
+The ordinary New pull request path opened Base main and Compare draft-feature,
+then reached the creation form without changing that pair. The prepared entry
+specified by REQ-6.2.3-01 is feature-search into main. This confirms the source
+omission, but does not turn the generic New path into the missing prepared entry
+or establish that every possible route was inspected.
+
+Evidence: /private/tmp/arc-github-source-flow-gzz3du9l/observations.json and
+source-flow.zip, with probe.cjs and build/server logs. These are observed behavior,
+not a replacement grader or a revised score. GitHub's independent result remains
+41/100. The source instructions already call for existing workflow entries and
+inputs; a future authoring improvement should explicitly observe supplied initial
+values before helper actions can mask them, without forcing arbitrary Given
+browser state to be application startup data.
+
+The active 45a Sheet build and smoke passed; its initial own suite is 85/100 and
+repair is running. This is not its independent result. The worker, watcher and
+requested caffeinate were verified as live processes, and the frozen candidate
+was not changed. No additional paid run or online submission started.

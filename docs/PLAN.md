@@ -2,6 +2,12 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Verify the two source-backed GitHub omissions through the frozen application's
+public UI in a temporary, fresh-database deployment: issue-number navigation and
+the prepared comparison entry/initial inputs. Keep the app archive and grader
+unchanged; record observations only, not an adjusted independent score. Do not
+add a home-page shortcut requirement to accommodate the independent helper.
+
 While the frozen Sheet candidate runs, add a read-only local result comparison
 command. Validate completed reports, identical task/upstream/grader and exact
 case membership before reporting gains, regressions or unchanged failures.
