@@ -107,6 +107,36 @@ _NEGATIVE_AFTER = re.compile(
     r"\s+(?:or\b|(?:(?:is|must|should|does|shall)\s+)?(?:not|never)\b"
     r"|(?:isn't|mustn't|shouldn't|doesn't)\b|(?:(?:must be|should be|shall be|is)\s+)?(?:absent|hidden)\b)", re.I)
 
+_LABEL = r'(?:"[^"\n]+"|“[^”\n]+”)'
+_CONTROL_LIST = re.compile(r'(?P<labels>' + _LABEL + r'(?:\s*,\s*' + _LABEL + r')*'
+    r'\s*,?\s+and\s+' + _LABEL + r')\s+(?P<role>tabs|buttons|links|options|checkboxes)\b', re.I)
+_UNCERTAIN = re.compile(r'\b(?:if|unless|either|or|may|might|could|optional(?:ly)?|hides?|omits?|excludes?)\b', re.I)
+
+
+def confirmed_list_controls(node):
+    """A named list in prose, corroborated by a singular action in the same requirement."""
+    text = ui_passage(node.text.split('Seed prerequisites')[0])
+    if not _CONTROL_LIST.search(text):
+        return
+    actions = set()
+    for scenario in node.scenarios:
+        for step in scenario.get('steps') or []:
+            when = step.get('When') or step.get('when') or ''
+            if not _UNCERTAIN.search(when):
+                actions.update(quoted_before_role(when, action=r'(?:click|select|activate|check|open)s?'))
+    for clause in re.split(r'[.;!?\n]', text):
+        if _NEGATIVE.search(clause) or _UNCERTAIN.search(clause):
+            continue
+        for match in _CONTROL_LIST.finditer(clause):
+            if re.match(r'\s+(?:(?:are|remain)\s+)?(?:hidden|absent|omitted|excluded)\b', clause[match.end():], re.I):
+                continue
+            plural = match['role'].lower()
+            role = 'checkbox' if plural == 'checkboxes' else plural[:-1]
+            for quoted in re.findall(_LABEL, match['labels']):
+                pair = quoted[1:-1], role
+                if pair in actions:
+                    yield pair
+
 
 def quoted_controls(text, pattern=_NAMING):
     """Positive declarations with an explicit role and quoted accessible name."""
@@ -125,13 +155,15 @@ def quoted_controls(text, pattern=_NAMING):
             end = item.end()
 
 
-def quoted_before_role(text, *, clicked=False):
+def quoted_before_role(text, *, clicked=False, action=None):
     """Read a quoted label modifying a singular control, e.g. the "Tools" link."""
     for match in _QUOTED_NOUN.finditer(text):
         before = re.split(r'[.;!?\n]|\bbut\b', text[:match.start()], flags=re.I)[-1]
         # A negated precondition can still require a visible control in its consequent.
         before = re.sub(r'^\s*(?:when|if|unless|while)\b[^,]*,', '', before, flags=re.I)
         if clicked and not re.search(r'\bclicks?\s+$', before, re.I):
+            continue
+        if action and not re.search(r'\b' + action + r'\s+$', before, re.I):
             continue
         after = text[match.end():]
         if (_NEGATIVE.search(before) or re.search(r'\bor\s*$', before, re.I)
@@ -196,6 +228,12 @@ def extract(tree) -> list[dict]:
                 if (name, role) not in declared:
                     declared.add((name, role))
                     pairs.append({"requirement": rid, "name": name, "role": role, "prose_control": True})
+    scoped = {(p["requirement"], p["name"], p["role"]) for p in pairs}
+    for rid, node in tree.nodes.items():
+        for name, role in confirmed_list_controls(node):
+            if (rid, name, role) not in scoped:
+                scoped.add((rid, name, role))
+                pairs.append({"requirement": rid, "name": name, "role": role, "prose_control": True})
     return pairs
 
 

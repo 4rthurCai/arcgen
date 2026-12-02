@@ -7885,3 +7885,20 @@ form serialization, and reset through real Chromium. An earlier invocation
 pointed to a missing temporary Playwright installation. With the pinned
 runner installed from the local cache, all 14 selected scaffold, fixture,
 browser and compilation checks passed. This did not generate a benchmark app.
+
+### 2026-12-01 - Retain roles shared by a list of named controls
+
+GitHub e41785f passed 34/100 independent checks and 76/100 authored tests.
+In 52 of its 66 failure snapshots the first heading was the home page heading.
+Two other snapshots showed the correct repository and clone popover, with the
+two explicitly required tabs exposed as buttons. The public description lists
+both labels before one plural noun. The compiler recognized neither pair.
+
+The extractor now cross-checks a positive coordinated list in a description
+against singular actions in the same leaf. It preserves the spelling and
+role and appends the new obligations after the existing ones. A neutral report
+switcher covers two selected tabs, an unselected third name, wrong roles,
+unrelated leaves, help text, and optional or negative mentions. All 29 role
+and page contract regressions passed. The new extraction produced exactly
+the two confirmed declarations in the public GitHub requirements and none
+in Sheet. Candidate pass rates require a fresh independent evaluation.

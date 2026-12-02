@@ -6,6 +6,10 @@ For local generation, retain the current session across a network outage.
 Exercise an interrupted tool stream, concurrent writers, and an unreachable
 gateway with a real loopback service before running another paid generation.
 
+Check whether a list of named controls in a requirement keeps its declared
+role when the same leaf's interaction steps address the individual controls.
+Use a neutral report switcher and negative, optional and unrelated examples.
+
 Current goal, 2026-12-01. When a candidate looks ready, run the full GitHub
 and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same

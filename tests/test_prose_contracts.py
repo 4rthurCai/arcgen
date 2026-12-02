@@ -11,6 +11,25 @@ def names(text):
 
 
 class ProseContractTest(unittest.TestCase):
+    def test_named_lists_need_an_individual_action_in_the_same_leaf(self):
+        description = 'The report shows "Summary", "Details", and "Changes" tabs.'
+        step = {'When': 'The reader selects the "Summary" tab, then clicks the "Details" tab.'}
+        def leaf(text, steps):
+            return Requirement('A', 'Report', text, None, scenarios=[{'steps':steps}])
+        tree = Tree('A', {'A': leaf(description, [step])})
+        pairs = contract.extract(tree)
+        self.assertEqual([(p['name'], p['role']) for p in pairs], [('Summary','tab'), ('Details','tab')])
+        for source, actions in [
+            (description, [{'When':'The reader may select the "Summary" tab.'}]),
+            (description, [{'When':'The reader selects the "Summary" button.'}]),
+            ('The report omits "Summary" and "Details" tabs.', [step]),
+            ('The "Summary" and "Details" tabs are hidden.', [step]),
+            ('The guide names two chapters, "Summary" and "Details".', [step]),
+        ]:
+            with self.subTest(source=source, actions=actions):
+                tree = Tree('R', {'A':leaf(source, actions), 'B':leaf(description, [])})
+                self.assertEqual(contract.extract(tree), [])
+
     def test_declarations_in_prose(self):
         self.assertEqual(names('Order summary and checkout steps Personal Information, Addresses and Payment are named regions.'),
             [('Addresses', 'region'), ('Order summary', 'region'), ('Payment', 'region'), ('Personal Information', 'region')])
