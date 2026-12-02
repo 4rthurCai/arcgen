@@ -8029,3 +8029,29 @@ retain their own action. No frozen artifact or independent tests changed.
 The writer now chooses readiness evidence available to the helper's actual
 callers. The 63 acceptance module tests passed with local Chromium and
 cached dependencies.
+
+### 2026-12-01 - Compare selection and computation independently
+
+A disposable Sheet application replaced three related field selectors in
+the existing pivot editor with the scaffold popup. Its source audit checked
+the original app hash, unchanged backend and unchanged versions of existing
+dependencies. One full Linux control run took 505.6 seconds and passed
+61/100, compared with the frozen app's 59/100. One new pivot pass followed
+the edited path. A changed worksheet-deletion verdict had no established
+connection. All eight former ambiguous-option failures moved past that step.
+Seven reached the unmodified aggregation selector and stopped there.
+
+Using the original application's normal controls, six fresh workbooks
+exercised three aggregations, with and without a column group. A separate
+oracle used positives, negatives, zero, empty and text. Group values and
+grand totals matched after apply, reload, source edits and refresh. The
+ungrouped total, count and average changed from 16, 6 and 3.2 to 0, 7 and
+0. Neither temporary control is a fresh generation or a qualifying score.
+
+The build guidance now uses a field-scoped popup consistently for related
+select-only fields with named options, covering fixed and data-driven lists,
+and preserves explicitly native or editable fields. In the shipment browser
+test, an immediate synthetic Enter could precede the popup focus update.
+After observing the initial and typed option focus, typing a distinguishing
+prefix and confirming selected the second similar name while the neighboring
+field kept its value. All 26 selected browser and generation tests passed.

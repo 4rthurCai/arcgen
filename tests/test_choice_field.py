@@ -49,6 +49,13 @@ export default function HomePage() {
 test('shipment picker', async ({page}) => {
   await page.goto('/'); await page.getByRole('button',{name:'Edit shipment'}).click();
   const field = name => page.getByRole('combobox',{name,exact:true});
+  await field('Origin').press('ArrowDown');
+  await expect(page.getByRole('option',{name:'Lakeport',exact:true})).toBeFocused();
+  await page.keyboard.type('fel');
+  await expect(page.getByRole('option',{name:'Felixstowe',exact:true})).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expectSelectedLabel(field('Origin'), 'Felixstowe');
+  await expectSelectedLabel(field('Destination'), 'Lakeport');
   await chooseOptionByLabel(field('Origin'), 'Fenwick');
   await expectSelectedLabel(field('Destination'), 'Lakeport');
   await field('Destination').click(); await page.keyboard.press('Escape');

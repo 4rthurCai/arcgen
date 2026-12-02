@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Verify grouped select-only fields with fixed and data-derived choices.
+Check pointer selection, multi-character keyboard selection, neighboring
+field state and explicitly native fields on a neutral shipping form.
+
 Cross-replay two independently authored suites on two frozen applications.
 For a shared helper used by visitors and contributors, verify which caller
 actually needs its readiness check and whether the required actions still
