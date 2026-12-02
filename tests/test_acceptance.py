@@ -391,15 +391,15 @@ test('B open', async ({page}) => {
             sid = next(stream)
             body = ("import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
                 + f"test('{sid} read', async ({{page}}) => {{ await expect(page.getByRole('main')).toBeVisible(); }});")
-            if sid in 'ABC':
-                raise llm.CapacityError('cut', body + f'\n// end-test {sid}\n')
+            if sid in 'ABCD':
+                raise llm.CapacityError('cut', '' if sid == 'D' else body + f'\n// end-test {sid}\n')
             return parse(body)
         def listing(out, extra, target, **kw):
             file, = (out / '.arcgen/e2e').glob('*.spec.ts')
             titles = acceptance.TEST.findall(file.read_text())
             target.write_text(json.dumps({'suites': [{'specs': [{'title': s + ' read'} for s in titles]}]}))
             return 0, ''
-        stream = iter('ABCEF')
+        stream = iter('ABCDEF')
         with TemporaryDirectory() as folder, patch.object(acceptance, 'units', return_value=[('R', ['R', 'X'])]), \
                 patch.object(llm, 'ask_text', side_effect=writer), patch.object(checks, 'run', return_value=(0, '')), \
                 patch.object(acceptance, 'command', side_effect=listing):
@@ -408,7 +408,7 @@ test('B open', async ({page}) => {
             self.assertEqual((result['listed'], result['unlisted']), (5, ['D']))
             files = acceptance.suite(out)
             self.assertEqual([acceptance.TEST.findall(files[name]) for name in sorted(files)], [[s] for s in 'ABCEF'])
-            self.assertEqual(calls, [str(list(s)) for s in ('ABCDEF', 'BCDE', 'CD', 'E', 'F')])
+            self.assertEqual(calls, [str(list(s)) for s in ('ABCDEF', 'BCDE', 'CD', 'D', 'E', 'F')])
 
     def test_provider_failure_does_not_trigger_binding_recovery(self):
         scenarios = [{'id': 'A'}, {'id': 'B'}]
@@ -1570,7 +1570,7 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
         self.assertEqual((report['scenarios'], report['listed']), (16, 16))
         self.assertEqual(sorted(report['groups']['BIG.0..BIG.1']['parts']), ['BIG.0', 'BIG.1'])
         self.assertEqual(calls.call_count, 8)  # 4 units, 2 of them split into 2 single-requirement calls
-        # A unit can shrink by owner or by scenario. Only a single unsplit scenario retries in place.
+        # A unit can shrink by owner or by scenario. A single assigned scenario retries in place.
         retries = {call.args[2]: call.kwargs.get('slow_retries') for call in calls.call_args_list}
         self.assertEqual(retries['acceptance:BIG.0..BIG.1'], 0)
         self.assertEqual(retries['acceptance:BIG.0'], 0)

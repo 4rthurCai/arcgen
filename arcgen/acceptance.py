@@ -720,7 +720,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         def split_scenarios(reason, pending, hint=''):
             middle = (len(pending) + 1) // 2
-            parts = {f'{group}.part{index}': one(unit, draft_steps, half, hint, index,
+            parts = {f'{group}.part{index}': one(unit, draft_steps, half, hint,
+                f'{part_number}.{index}' if part_number is not None else index,
                 after_cutoff=isinstance(reason, llm.CapacityError))
                 for index, half in enumerate((pending[:middle], pending[middle:]), 1) if half}
             count = len(ids) - len(pending) + sum(part['listed'] for part in parts.values())
@@ -749,7 +750,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 parse_direct=(lambda text: validate_attempt(text, direct=True)) if direct_first else None,
                 parse_capped=validate_capped,
                 thinking=not (after_cutoff and draft_steps),
-                slow_retries=int(not draft_steps and part_number is None and sum(len(n.scenarios) for n in nodes) == 1))
+                slow_retries=int(not draft_steps and len(ids) == 1))
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
         except acceptance_drafts.MissingCallback:
             # Use the remaining reasoned attempt on behavior. Keep the common system prefix
@@ -852,7 +853,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 part = one(unit, draft_steps, pending, part_number=1)
                 return {'scenarios': len(ids), 'listed': len(recovered) + part['listed'],
                     'parts': {group + '.part1': part}, **details}
-            if not pending or part_number is not None or len(ids) < 2:
+            if not pending or len(ids) < 2:
                 return {'scenarios': len(ids), 'listed': len(recovered), **details,
                     **({'dropped': str(error)} if pending else {})}
             if len(owners) == 1:

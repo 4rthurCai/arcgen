@@ -1,5 +1,6 @@
 """Keep verified tests when the background model request window expires."""
 
+import ast
 import os
 from pathlib import Path
 import shutil
@@ -142,6 +143,47 @@ class AcceptanceWindowTest(unittest.TestCase):
                 else:
                     self.assertIn('prefix_rejected', details)
                     self.assertNotIn('missingHelper', next(iter(acceptance.suite(self.out).values())))
+
+    def test_capacity_shrinks_to_singletons_and_respects_the_request_window(self):
+        ids = ['A-flow', 'B-flow', 'C-flow', 'D-flow']
+        tree = Tree('R', {'R': Requirement('R', 'Workspace', '', None,
+            scenarios=[{'id': sid} for sid in ids])})
+        for outcome in ('recovered', 'exhausted', 'expired'):
+            with self.subTest(outcome=outcome):
+                self.left = 100
+                self.create.reset_mock()
+                requests, attempts = [], {}
+                def answer(**kwargs):
+                    assigned = ast.literal_eval(kwargs['messages'][1]['content'].split(
+                        'scenario IDs: ', 1)[1].splitlines()[0])
+                    thinking = kwargs.get('extra_body', {}).get('thinking', {}).get('type')
+                    requests.append((assigned, thinking))
+                    scope = tuple(assigned)
+                    attempts[scope] = attempts.get(scope, 0) + 1
+                    if len(assigned) > 1:
+                        partial = HEADER + declaration(ids[0]) if assigned == ids else ''
+                        raise llm.StreamInterrupted('large request cut off', partial)
+                    if attempts[scope] == 1 or (outcome == 'exhausted' and assigned == ['C-flow']):
+                        if outcome == 'expired':
+                            self.left = 0
+                        raise llm.StreamInterrupted('single request cut off')
+                    return SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+                        message=SimpleNamespace(content=HEADER + declaration(assigned[0])))])
+                self.create.side_effect = answer
+                with patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), patch.object(llm, 'MAX_RETRIES', 0):
+                    result = self.generate(tree)
+                expected = ids if outcome == 'recovered' else ['A-flow', 'B-flow', 'D-flow'] if outcome == 'exhausted' else ['A-flow']
+                files = acceptance.suite(self.out)
+                listed = [sid for name in sorted(files) for sid in acceptance.TEST.findall(files[name])]
+                self.assertEqual(listed, expected)
+                self.assertEqual(result['listed'], len(expected))
+                self.assertEqual(result.get('unlisted', []), [sid for sid in ids if sid not in expected])
+                self.assertEqual(self.create.call_count, 3 if outcome == 'expired' else 8)
+                self.assertEqual([scope for scope, _ in requests[:3]], [ids, ids[1:3], ['B-flow']])
+                if outcome != 'expired':
+                    self.assertEqual([mode for _, mode in requests],
+                        ['enabled', 'enabled', 'enabled', 'disabled', 'enabled', 'disabled', 'enabled', 'disabled'])
+                self.assertFalse(list((self.out / '.arcgen/e2e').glob('*.spec.ts')))
 
 
 if __name__ == '__main__':

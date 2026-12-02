@@ -8654,3 +8654,45 @@ left untouched. The fixed d4877ce workers and their archived kits are unchanged;
 GitHub is still generating and Sheet still waits for its serial slot. The goal
 is now active after the user's resume, and the existing completion watcher is
 alive. No fresh generation, online submission, package or caffeinate was started.
+
+### 2026-12-02 - Keep shrinking interrupted test-writing scopes
+
+The fixed GitHub worker finished writing its own tests: 87 of 100 source
+scenarios listed in 12,871.9 seconds of background work. Its generation report
+attributes every missing scenario to terminal transport/capacity failures:
+nine singleton scopes and two two-scenario scopes account for the 13 missing
+scenarios. These are missing generated tests, not failed application tests or
+an independent pass rate. The app is still building, and Sheet is still queued.
+
+Inspection found that a scenario split was allowed only once. Even a still
+splittable child stopped after its next capacity failure. It also selected the
+existing singleton recovery retry by the original requirement's scenario count,
+so a split singleton did not get the retry available to a standalone singleton.
+
+Capacity recovery now keeps shrinking only the missing IDs until a request is
+indivisible. Nested fragment paths distinguish every child without overwriting
+previously validated output. A qualifying non-short singleton gets the existing
+one recovery retry without thinking, regardless of how it was formed. Successful
+first requests and the direct short-draft policy are unchanged. This does not
+add a second full-batch rewrite or retry source-validation failures. The request
+window still applies to every request, including nested and internal retries.
+
+Validation: 75 model-client, request-window and acceptance coverage checks passed
+in 0.18s. Six TypeScript/Playwright listing integration tests passed in 21.92s.
+The new neutral four-scenario control preserves a completed first declaration,
+splits a failing two-scenario child, and exercises successful singleton recovery,
+exhausted retries, and window expiry. It verifies exact retained source order,
+unique files, no tests left on disk, reported missing IDs, thinking restoration,
+and eight provider calls on recovery/exhaustion versus three on expiry. These
+are fake-provider tests with real compilation/listing, not paid benchmark runs.
+
+Read-only audit found no blocker, benchmark-specific behavior or grading change.
+No gain on the 13 missing live scenarios is claimed: the running d4877ce kits
+and their test suites remain unchanged. No new generation, upload or zip was
+started, and the user's browse edits remain untouched.
+
+During this round the user explicitly requested ten hours of caffeinate,
+overriding the earlier instruction not to start it. PID 20989 was started with
+-i -s -t 36000, and ps/pmset confirmed its sleep-prevention assertions. Display
+sleep remains allowed; expiry is approximately 2026-12-02 19:50:57 -08:00.
+The existing completion monitor remains active, and no duplicate was started.

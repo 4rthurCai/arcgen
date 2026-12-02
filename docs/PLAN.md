@@ -2,6 +2,15 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+After a test-writing capacity failure, keep shrinking the still-missing
+scenario set until it is indivisible. Apply the existing singleton direct
+recovery retry to the assigned scope, including split requests. Preserve
+completed tests, source order, unique fragment paths, validation and the
+request window; verify bounded failure and recovery on neutral scenarios.
+The fixed GitHub generation produced 87/100 own scenarios, with all 13
+missing scenarios attributed to transport interruptions. This is generation
+coverage, not an application score. Do not modify either running kit.
+
 Stop admitting new background test-writing model requests once the existing
 build reserve begins. Keep received responses and validated declarations,
 including interrupted prefixes; cover queued groups, model/internal retries,
