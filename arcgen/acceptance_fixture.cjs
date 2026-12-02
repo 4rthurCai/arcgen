@@ -566,21 +566,29 @@ async function chooseOptionByLabel(field, label) {
     return;
   }
   if (type !== 'combobox') throw new Error('Selection requires a select element or a combobox.');
-  if (await field.getAttribute('aria-expanded') !== 'true') await field.click();
-  await expect(field).toHaveAttribute('aria-expanded', 'true');
   const options = {name:label, exact:true};
   let choice = field.getByRole('listbox').getByRole('option', options);
-  const linked = await field.evaluate(el => ['aria-controls', 'aria-owns'].flatMap(attr =>
-    (el.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map(id => '#' + CSS.escape(id))).join(','));
-  if (linked) {
-    const handle = await field.elementHandle();
-    try {
+  // A modal listbox can hide its trigger from the accessibility tree while open.
+  const handle = await field.elementHandle();
+  try {
+    if (await handle.getAttribute('aria-expanded') !== 'true') await field.click();
+    const readPopup = el => el.isConnected ? {
+      expanded:el.getAttribute('aria-expanded'),
+      linked:['aria-controls','aria-owns'].flatMap(attr => (el.getAttribute(attr) || '').split(/\s+/)
+        .filter(Boolean).map(id => '#' + CSS.escape(id))).join(','),
+    } : null;
+    let owner;
+    await expect.poll(async () => {
+      owner = await handle.evaluate(readPopup) ?? await field.evaluate(readPopup);
+      return owner?.expanded;
+    }).toBe('true');
+    if (owner.linked) {
       const frame = await handle.ownerFrame();
       if (!frame) throw new Error('The combobox was detached before its popup opened.');
-      const popup = frame.locator(linked).and(frame.getByRole('listbox'));
+      const popup = frame.locator(owner.linked).and(frame.getByRole('listbox'));
       choice = choice.or(popup.getByRole('option', options));
-    } finally { await handle.dispose(); }
-  }
+    }
+  } finally { await handle.dispose(); }
   await choice.filter({visible:true}).click();
 }
 

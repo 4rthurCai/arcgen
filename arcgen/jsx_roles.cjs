@@ -30,7 +30,7 @@ function inspect(filename) {
   const source = fs.readFileSync(filename, 'utf8');
   const sf = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const variables = new Map(), copyImports = new Set(), routerLinks = new Set(), imports = new Map(), elements = [];
-  const modalBindings = new Map();
+  const widgetBindings = new Map();
   const tagOf = node => node.openingElement || node;
   const tagName = node => tagOf(node).tagName.getText(sf);
   let stateChecker;
@@ -110,19 +110,26 @@ function inspect(filename) {
         if ((x.propertyName || x.name).text === 'Link'
             && sourcePath.replace(/\.tsx$/, '') === path.join(root, 'frontend/src/lib/router'))
           routerLinks.add(x.name.text);
-        if ((x.propertyName || x.name).text === 'ModalDialog' && !x.isTypeOnly && !node.importClause.isTypeOnly
-            && sourcePath.replace(/\.tsx$/, '') === path.join(root, 'frontend/src/lib/dialog'))
-          modalBindings.set(x.name.text, x);
+        if (!x.isTypeOnly && !node.importClause.isTypeOnly) {
+          const modulePath = sourcePath.replace(/\.tsx$/, '');
+          const symbol = (x.propertyName || x.name).text;
+          if (symbol === 'ModalDialog' && modulePath === path.join(root, 'frontend/src/lib/dialog'))
+            widgetBindings.set(x.name.text, {binding:x, role:'dialog'});
+          if (symbol === 'ChoiceField' && modulePath === path.join(root, 'frontend/src/lib/choice'))
+            widgetBindings.set(x.name.text, {binding:x, role:'combobox'});
+        }
       }
     }
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) elements.push(node);
     ts.forEachChild(node, visit);
   }
   visit(sf);
-  function isModalDialog(node) {
-    const binding = modalBindings.get(tagName(node));
-    return binding && checker().getSymbolAtLocation(tagOf(node).tagName)?.declarations?.includes(binding);
+  function widgetRole(node) {
+    const widget = widgetBindings.get(tagName(node));
+    if (widget && checker().getSymbolAtLocation(tagOf(node).tagName)?.declarations?.includes(widget.binding))
+      return widget.role;
   }
+  const isModalDialog = node => widgetRole(node) === 'dialog';
   function role(node) {
     const explicit = attribute(node, 'role')[0];
     if (explicit && explicit !== UNKNOWN) return explicit;
@@ -136,7 +143,8 @@ function inspect(filename) {
     if (tag === 'textarea') return 'textbox';
     if (tag === 'select') return attribute(node, 'multiple').length ? 'listbox' : 'combobox';
     if (tag === 'section' && (attribute(node, 'aria-label').length || attribute(node, 'aria-labelledby').length)) return 'region';
-    if (tag === 'dialog' || isModalDialog(node)) return 'dialog';
+    if (tag === 'dialog') return 'dialog';
+    if (widgetBindings.has(tag)) return widgetRole(node) ?? null;
     if (/^h[1-6]$/.test(tag)) return 'heading';
     return ({img:'img',option:'option',nav:'navigation',main:'main'})[tag] || null;
   }
@@ -153,7 +161,7 @@ function inspect(filename) {
       return out;
     }
     const tag = tagName(node);
-    if (['input', 'textarea', 'select'].includes(tag)) {
+    if (['input', 'textarea', 'select'].includes(tag) || widgetRole(node) === 'combobox') {
       const id = attribute(node, 'id')[0];
       const label = elements.find(e => tagName(e) === 'label' && id && attribute(e, 'htmlFor').includes(id));
       if (label) return children(label);

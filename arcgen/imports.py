@@ -42,6 +42,7 @@ LIB_SYMBOLS = {
     "react": ("useState", "useEffect", "useRef", "useMemo", "useCallback", "useId", "useReducer", "useContext"),
     "lib/router": ("Link", "navigate", "useParams", "useSearchParams", "useLocation"),
     "lib/dialog": ("ModalDialog",),
+    "lib/choice": ("ChoiceField",),
     "lib/api": ("api", "useDataVersion"),
     "lib/source-copy": ("uiText",),
 }

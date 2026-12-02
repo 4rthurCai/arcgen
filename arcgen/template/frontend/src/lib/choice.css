@@ -1,0 +1,24 @@
+@layer base {
+  :where([data-choice-field]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+    border: 1px solid currentColor;
+    border-radius: 0.25em;
+    padding: 0.15em 0.45em;
+  }
+  :where([data-choice-popup]) {
+    z-index: 1;
+    overflow: auto;
+    min-width: var(--radix-select-trigger-width);
+    max-height: var(--radix-select-content-available-height);
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid currentColor;
+    border-radius: 0.25em;
+  }
+  :where([data-choice-popup] [role="option"]) { padding: 0.25em 0.65em; }
+  :where([data-choice-popup] [data-highlighted]) { background: Highlight; color: HighlightText; }
+  :where([data-choice-popup] [data-disabled]) { color: GrayText; }
+}

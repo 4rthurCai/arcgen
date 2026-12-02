@@ -11,6 +11,11 @@ and Sheet upstream benchmarks locally and follow both independent evaluations
 through to their results. Attempt an online submission only when the same
 revision passes at least 90 of 100 tests on each benchmark. Track tokens
 and cost and preserve the BookStack and Keep full-pass baselines.
+Evaluate a reusable select-only popup for applications that call for
+in-page choices. Test form submission, touch, keyboard search, and Escape
+inside a modal on an unrelated shipment form. An optional component may
+use the pinned @radix-ui/react-select 2.3.8 dependency if the clean scaffold
+still installs offline and applications using native fields build as before.
 Compare complete and partial removal of an annotated range, and a rule
 whose location is fixed independently of its members. Check undo/redo.
 Exercise a real save that completes on the server while its user switches

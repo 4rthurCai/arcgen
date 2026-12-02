@@ -126,6 +126,7 @@ import { Link as NavLink } from "../lib/router";
 import { useSearchParams as readQuery } from "../lib/router";
 import { useEffect as effect, useState as state } from "react";
 import { ModalDialog as Overlay } from "../lib/dialog";
+import { ChoiceField as Picker } from "../lib/choice";
 function Panels() {
   const params = readQuery();
   const selected = params.get("panel");
@@ -154,6 +155,7 @@ export default function Probe({marked}) { return <>
   <h2 id="dialog-title">Confirm removal</h2>
   <div role="dialog" aria-labelledby="dialog-title" />
   <Overlay aria-label="Review changes" />
+  <label htmlFor="dock">Receiving dock</label><Picker id="dock" options={["North", "South"]} />
   <Overlay role="alertdialog" aria-label="Discard changes" />
   <div aria-hidden="true"><button>Invisible action</button></div>
   <div role="status">Text-only notice</div>
@@ -172,6 +174,7 @@ export default function Probe({marked}) { return <>
                 return {e['role'] for e in evidence if name in e['names']}
             self.assertIn('link', roles('Create Group'))
             self.assertEqual(roles('Review changes'), {'dialog'})
+            self.assertEqual([e['role'] for e in evidence if e['tag'] == 'Picker' and 'Receiving dock' in e['names']], ['combobox'])
             self.assertEqual(roles('Discard changes'), {'alertdialog'})
             self.assertNotIn('dialog', roles('Shadowed surface'))
             self.assertNotIn('button', roles('Create Group'))

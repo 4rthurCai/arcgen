@@ -7874,3 +7874,14 @@ after an unauthenticated probe received HTTP 405. The actual turn dispatcher
 executed just the completed call. A two-writer test covered a simulated
 5.5-hour outage with a third request waiting and verified the remaining
 deadline. The transport and turn tests used no model credentials or tokens.
+
+### 2026-12-01 - Verify field-scoped in-page selection
+
+The optional ChoiceField provides a keyboard-operable popup for a select-only
+field. Required fields use native constraint validation. An explicit empty
+option also keeps its native value. A shipment form exercised overlapping
+option names in two fields, Escape inside a modal, required-field focus,
+form serialization, and reset through real Chromium. An earlier invocation
+pointed to a missing temporary Playwright installation. With the pinned
+runner installed from the local cache, all 14 selected scaffold, fixture,
+browser and compilation checks passed. This did not generate a benchmark app.
