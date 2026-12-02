@@ -7935,3 +7935,23 @@ Server-side readback of the edited setting agreed across implementations.
 Build and test instructions now carry the previous action's observable state
 into the next step. All 42 acceptance coverage, context and generation tests
 passed. No score or savings are attributed to this guidance yet.
+
+### 2026-12-01 - Keep an optional empty value selectable inside the popup
+
+An optional picker can expose a real empty value in its own list. Internal
+option keys use a reversible prefix. FormData receives the original string.
+The neutral shipment form verified clearing, a literal colon value, exclusion
+of a disabled or removed option, initial options that load later, a validation
+mode change, cancelled reset and restoring the original default. An initial
+replay exposed browser microtasks running before a bubbling reset listener
+could cancel the reset. The component now waits for the event and browser
+default action before applying the reset. Both browser regressions passed.
+
+Two temporary copies of the frozen 77474c2 Sheet used the same pivot component
+and dataset with separate databases. A source-compatible integration swapped
+only the picker implementation. In the older version a native selector could
+clear a value but opened no in-page option. The candidate exposed four scoped
+choices. Five actual pointer selections and three saves/refreshes preserved
+the row and measure fields. Clearing and restoring the column changed the
+grouped values 8 and 4 to one total of 12 and back. No independent score was
+computed for either edited copy.

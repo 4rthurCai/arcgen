@@ -41,8 +41,8 @@ state on the actual interactive element. Choose native HTML semantics where the 
 In an ARIA menu, expose commands as menu items. A persistent choice exposes its current state on the
 control itself (checked checkbox, selected option or pressed toggle), including when its picker reopens.
 For an in-page single-choice popup, ChoiceField from src/lib/choice takes options (strings or {value,label,disabled?}),
-value or defaultValue, and onValueChange. Label its trigger. Required fields and empty option values use a native
-select. Keep the value controlled when options change. Use a native select for a native picker.
+value or defaultValue, and onValueChange. Label its trigger. An empty option can clear the selection.
+Required fields use native validation. Use a native select for a native picker.
 For a modal, mount ModalDialog from src/lib/dialog.tsx while open, name it with aria-label or aria-labelledby,
 and clear its open state in onClose. Prevent onCancel for a required close confirmation. Keep modeless surfaces modeless.
 When a transient menu opens a destination, dismiss that menu after navigation succeeds.

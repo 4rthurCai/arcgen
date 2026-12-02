@@ -2,6 +2,10 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Test a popup where clearing an optional field is a real selectable value.
+Check exact submitted values, placeholders, disabled records, dynamic option
+lists and form reset on neutral data, including colliding-looking values.
+
 Compare verification after a settings change in the existing session with
 a helper that signs out before verifying. Exercise success, rejection and a
 workflow that explicitly signs out. Verify that the second submission occurs.

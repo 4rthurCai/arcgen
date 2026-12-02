@@ -18,12 +18,23 @@ import {ModalDialog} from '../lib/dialog';
 const depots = [{value:'fen',label:'Fenwick'}, {value:'fel',label:'Felixstowe'}, {value:'lake',label:'Lakeport'}];
 export default function HomePage() {
   const [open, show] = useState(false), [saved, save] = useState('');
+  const [allowNone, clearable] = useState(true), [held, hold] = useState(false);
+  const [loaded, load] = useState(false), [mandatory, requireCarrier] = useState(false);
+  const [keep, cancelReset] = useState(false);
   return <><button onClick={() => show(true)}>Edit shipment</button>{open &&
     <ModalDialog aria-label="Shipment" onClose={() => show(false)}>
-      <form onSubmit={e => {e.preventDefault(); save(Array.from(new FormData(e.currentTarget).values()).join('/'));}}>
+      <form onReset={e => {if (keep) e.preventDefault()}} onSubmit={e => {e.preventDefault(); save(Array.from(new FormData(e.currentTarget).values()).join('/'));}}>
         <label htmlFor="origin">Origin</label><ChoiceField id="origin" name="origin" options={depots} defaultValue="lake" />
         <ChoiceField aria-label="Destination" name="dest" options={depots} defaultValue="lake" />
-        <ChoiceField aria-label="Carrier" name="carrier" defaultValue="post" options={[{value:'',label:'Unassigned'},'post']} />
+        <ChoiceField aria-label="Carrier" name="carrier" defaultValue="post" required={mandatory} placeholder="Select carrier"
+          options={loaded ? [...(allowNone ? [{value:'',label:'Unassigned'}] : []), {value:':',label:'Courier'}, 'post'] : []} />
+        <button type="button" onClick={() => load(true)}>Load carriers</button>
+        <button type="button" onClick={() => requireCarrier(value => !value)}>Toggle required</button>
+        <button type="button" onClick={() => cancelReset(value => !value)}>Toggle reset lock</button>
+        <button type="button" onClick={() => clearable(value => !value)}>Toggle optional carrier</button>
+        <ChoiceField aria-label="Insurance" name="insurance" value={held ? 'held' : undefined}
+          placeholder="Choose insurance" options={[{value:'held',label:'On hold',disabled:true}, 'insured']} />
+        <button type="button" onClick={() => hold(true)}>Hold insurance</button>
         <ChoiceField aria-label="Service" name="service" options={['Express','Local']} required placeholder="Choose service" />
         <button>Save</button><button type="reset">Reset</button><output>{saved}</output>
       </form>
@@ -38,14 +49,36 @@ test('shipment picker', async ({page}) => {
   await field('Destination').click(); await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(field('Destination')).toBeFocused();
-  await chooseOptionByLabel(field('Carrier'), 'Unassigned');
+  await page.getByRole('button',{name:'Load carriers'}).click();
+  await expectSelectedLabel(field('Carrier'), 'post');
+  await field('Carrier').click();
+  const clear = page.getByRole('option',{name:'Unassigned',exact:true});
+  await expect(clear).toBeVisible(); await clear.click();
+  await expectSelectedLabel(field('Carrier'), 'Unassigned');
   await page.getByRole('button',{name:'Save'}).click();
   await expect(field('Service')).toBeFocused();
   await expect(page.getByRole('status')).toBeEmpty();
   await chooseOptionByLabel(field('Service'), 'Local');
   await page.getByRole('button',{name:'Save'}).click();
+  await expect(page.getByRole('status')).toHaveText('fen/lake///Local');
+  await page.getByRole('button',{name:'Toggle optional carrier'}).click();
+  await page.getByRole('button',{name:'Save'}).click();
   await expect(page.getByRole('status')).toHaveText('fen/lake//Local');
-  await page.getByRole('button',{name:'Reset'}).click();
+  await chooseOptionByLabel(field('Carrier'), 'Courier');
+  await page.getByRole('button',{name:'Toggle required'}).click();
+  await expect(field('Carrier')).toHaveValue(':');
+  await chooseOptionByLabel(field('Carrier'), 'post');
+  await page.getByRole('button',{name:'Toggle required'}).click();
+  await expectSelectedLabel(field('Carrier'), 'post');
+  await chooseOptionByLabel(field('Carrier'), 'Courier');
+  await page.getByRole('button',{name:'Toggle reset lock'}).click();
+  await page.getByRole('button',{name:'Reset',exact:true}).click();
+  await expectSelectedLabel(field('Carrier'), 'Courier');
+  await page.getByRole('button',{name:'Toggle reset lock'}).click();
+  await page.getByRole('button',{name:'Hold insurance'}).click();
+  await page.getByRole('button',{name:'Save'}).click();
+  await expect(page.getByRole('status')).toHaveText('fen/lake/:/Local');
+  await page.getByRole('button',{name:'Reset',exact:true}).click();
   await expectSelectedLabel(field('Origin'), 'Lakeport');
   await expectSelectedLabel(field('Carrier'), 'post');
 });"""
