@@ -20,7 +20,7 @@ export default function HomePage() {
   const [open, show] = useState(false), [saved, save] = useState('');
   const [allowNone, clearable] = useState(true), [held, hold] = useState(false);
   const [loaded, load] = useState(false), [mandatory, requireCarrier] = useState(false);
-  const [keep, cancelReset] = useState(false);
+  const [keep, cancelReset] = useState(false), [reference, saveReference] = useState('');
   return <><button onClick={() => show(true)}>Edit shipment</button>{open &&
     <ModalDialog aria-label="Shipment" onClose={() => show(false)}>
       <form onReset={e => {if (keep) e.preventDefault()}} onSubmit={e => {e.preventDefault(); save(Array.from(new FormData(e.currentTarget).values()).join('/'));}}>
@@ -36,8 +36,13 @@ export default function HomePage() {
           placeholder="Choose insurance" options={[{value:'held',label:'On hold',disabled:true}, 'insured']} />
         <button type="button" onClick={() => hold(true)}>Hold insurance</button>
         <ChoiceField aria-label="Service" name="service" options={['Express','Local']} required placeholder="Choose service" />
+        <ChoiceField aria-label="Document" name="document" form="dispatch" defaultValue="Draft" options={['Draft','Final']} />
         <button>Save</button><button type="reset">Reset</button><output>{saved}</output>
       </form>
+      <form id="dispatch" onReset={e => {if (keep) e.preventDefault()}} onSubmit={e => {
+        e.preventDefault(); saveReference(String(new FormData(e.currentTarget).get('document')));
+      }}><button>Read document</button><button type="reset">Reset document</button></form>
+      <span>{reference}</span>
     </ModalDialog>}</>;
 }"""
         spec = """import {test,expect,chooseOptionByLabel,expectSelectedLabel} from '../harness/acceptance_fixture.cjs';
@@ -78,9 +83,23 @@ test('shipment picker', async ({page}) => {
   await page.getByRole('button',{name:'Hold insurance'}).click();
   await page.getByRole('button',{name:'Save'}).click();
   await expect(page.getByRole('status')).toHaveText('fen/lake/:/Local');
+  await chooseOptionByLabel(field('Document'), 'Final');
   await page.getByRole('button',{name:'Reset',exact:true}).click();
   await expectSelectedLabel(field('Origin'), 'Lakeport');
   await expectSelectedLabel(field('Carrier'), 'post');
+  await expectSelectedLabel(field('Document'), 'Final');
+  const readDocument = async () => {
+    await page.getByRole('button',{name:'Read document'}).click();
+    return page.locator('#dispatch + span').innerText();
+  };
+  expect(await readDocument()).toBe('Final');
+  await page.getByRole('button',{name:'Toggle reset lock'}).click();
+  await page.getByRole('button',{name:'Reset document'}).click();
+  expect(await readDocument()).toBe('Final');
+  await page.getByRole('button',{name:'Toggle reset lock'}).click();
+  await page.getByRole('button',{name:'Reset document'}).click();
+  await expectSelectedLabel(field('Document'), 'Draft');
+  expect(await readDocument()).toBe('Draft');
 });"""
         with TemporaryDirectory() as directory:
             out = Path(directory)

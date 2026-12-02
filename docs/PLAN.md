@@ -2,6 +2,9 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Exercise a popup assigned to an external form. Submit and reset both its
+explicit owner and its surrounding form, including a cancelled reset.
+
 Follow links for records whose parent may have more than one source-defined
 type. Check each destination and its visible collection as owner and visitor.
 

@@ -7993,3 +7993,20 @@ record's type and identity when resolving links and destination permissions.
 All 25 build-context, free-mode and split-generation tests passed. The
 experiment found a missing product path. It does not explain the 41
 independent first failures observed on the home page.
+
+### 2026-12-01 - Associate an external form with the option trigger
+
+An optional field physically inside one form and explicitly assigned to
+another already submitted its value to the right form. The browser assigned
+its trigger to the surrounding form. Resetting that unrelated form changed
+the value, and cancelling a reset on the intended owner still cleared it.
+Two identically labelled choices with distinct raw values reproduced the
+reset independently of option identity.
+
+The trigger now receives the same form attribute as the submitted input,
+so its reset handling and Radix observe the same owner. Chromium verified
+that an unrelated reset and a cancelled owner reset retained the selection,
+the real FormData contained that value, and an accepted owner reset restored
+the initial selection. The shipment form regression passed after a fresh
+install, typecheck and build. The frozen Sheet pickers use enclosing forms
+or ordinary controls, so no benchmark gain is attributed to this case.

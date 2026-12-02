@@ -66,7 +66,7 @@ export function ChoiceField({ options, value, defaultValue, onValueChange, name,
     onValueChange={key => change(key ? key.slice(1) : undefined)}>
     {name && <input type="hidden" name={name} form={form} value={selected?.value ?? ""}
       disabled={disabled || selected?.disabled || (raw !== undefined && !selected)} />}
-    <Select.Trigger {...field} ref={setControl} data-choice-field="">
+    <Select.Trigger {...field} form={form} ref={setControl} data-choice-field="">
       <Select.Value placeholder={placeholder}>{selected?.label ?? placeholder}</Select.Value><Select.Icon />
     </Select.Trigger>
     <Select.Content position="popper" sideOffset={2} collisionPadding={4} data-choice-popup="">
