@@ -8352,3 +8352,19 @@ to the removed output paths can be recovered from this Trash folder.
 The live generator and both queued workers remain present. The latest model
 attempt reached build step 85 and was cut off after 339 seconds; bounded
 backoff remains active. No extra generation or model request was started.
+
+### 2026-12-02 - Check upstream revisions before changing evaluation assumptions
+
+The public upstream main is 82d4d5ada7e345e2f9346347473c8491ee50934e
+(2026-12-01). Fetched commit objects and limited history without checking out
+files. GitHub and Sheet were removed by ae43d45 on 2026-11-29; their trees in
+its parent exactly match the pinned 4ea079a trees, respectively
+9f29e616319a1801f58357d2020a0b93bc55b8c2 and
+70255d30be32f5cedcc4b258a3ecf529b3a30d1d. No newer corrected version of either
+task was found between the pinned revision and that removal.
+
+The persisted clone HEAD remains 4ea079aba16900d122b2eb1396eec573fc542f18.
+Both queued manifests still pin d4877ce35bb0 and that original upstream.
+No evaluator, requirements, queue or application was changed. This confirms
+that updating to current main cannot supply corrected GitHub/Sheet checks;
+the previously identified evaluator discrepancies remain separately reported.
