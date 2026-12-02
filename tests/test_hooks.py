@@ -142,7 +142,55 @@ class RuleTest(unittest.TestCase):
                 self.assertEqual(first + second, [finding])
                 self.assertEqual(bool(first), initial is copied)
                 self.assertEqual(scan.call_count, 3)
-                self.assertFalse(scan.call_args.kwargs['review_feedback'])
+                self.assertTrue(scan.call_args.kwargs['review_feedback'])  # unused slots can report later issues
+
+    def test_new_feedback_shares_a_bounded_allowance_across_hooks(self):
+        first = 'Editor.tsx:12 and :35 render {notice} in page text and dialog text'
+        moved = first.replace(':12 and :35', ':20 and :43')
+        others = [f'Page{index}.tsx:5 copies a URL query into view after rendering' for index in range(4)]
+        hooks = self.hooks('repair')
+        current = {'statuses': {}, 'feedback_review': [first]}
+        with patch.object(contract, 'check', side_effect=lambda *args, **kwargs: dict(current)) as scan:
+            self.assertEqual(hooks.before_model(), [first])
+            current['feedback_review'] = [moved, others[0]]
+            self.state.revision += 1
+            hooks.turn_end()
+            self.assertEqual(hooks.before_model(), [others[0]])
+            # Stop-time review uses the same allowance as next-turn feedback.
+            current['feedback_review'] = [moved, *others[:2]]
+            self.state.revision += 1
+            self.assertEqual(hook_rules.declared_pairs(hooks.context, 'finish').block, others[1])
+            current['feedback_review'] = [moved, *others]
+            self.state.revision += 1
+            hooks.turn_end()
+            self.assertEqual(hooks.before_model(), [others[2]])
+            self.state.revision += 1
+            hooks.turn_end()
+            self.assertFalse(scan.call_args.kwargs['review_feedback'])
+            self.assertEqual(hooks.before_model(), [])
+            self.assertIsNone(hook_rules.declared_pairs(hooks.context, 'finish'))
+            self.assertEqual(len(hooks.context.memory['feedback_review_sent']), 4)
+            # A fresh phase may review the same source evidence again.
+            fresh = self.hooks('build')
+            self.assertEqual(fresh.before_model(), ['\n'.join([moved, *others[:3]])])
+
+    def test_separate_small_batches_use_all_six_review_slots(self):
+        hooks = self.hooks('repair')
+        current = {'statuses': {}}
+        with patch.object(contract, 'check', side_effect=lambda *args, **kwargs: dict(current)), \
+                patch.object(contract, 'named_record_scopes', return_value={'records': {}}):
+            for index in range(6):
+                key = 'feedback_review' if index < 4 else 'record_review'
+                finding = f'View{index}.tsx:1 distinct finding'
+                current[key] = [finding]
+                self.state.revision += 1
+                hooks.turn_end()
+                self.assertEqual(hooks.before_model(), [finding])
+            self.assertEqual(hooks.counts['dialog_feedback'], 6)
+            self.state.revision += 1
+            current['record_review'] = ['Extra.tsx:1 beyond the phase limit']
+            hooks.turn_end()
+            self.assertEqual(hooks.before_model(), [])
 
     def test_record_review_and_alert_review_can_arrive_on_different_edits(self):
         hooks = self.hooks('repair')

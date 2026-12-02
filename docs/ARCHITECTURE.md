@@ -128,7 +128,7 @@ gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），�
 |---|---|---|---|
 | before_model | budget_notice | 两者，1 次 | 预算用到 75% 时提醒先补缺失功能或最大失败组 |
 | before_model | names_baseline | 两者（无 spec） | 阶段开始时记下已经存在的声明角色/名称（只观察） |
-| before_model | dialog_feedback | 两者（无 spec），每类每阶段 1 次 | JSX 扫描报告页面与弹窗重复显示的错误，或需求明确要求命名记录、页面却只输出文本的集合 |
+| before_model | dialog_feedback | 两者（无 spec），每阶段最多 4 条反馈、2 条记录提示 | 复用 JSX 扫描，按已发送的诊断去重；后续修改可使用剩余额度，移动行号不会重复发送。结束前的提示共用额度 |
 | before_tool | shell_policy（gate） | 两者 | 拒绝 `.arcgen`、`/proc`、新 npm 包、watch/dev 服务器 |
 | before_tool | tests_after_build | build | 构建阶段不跑 UI 测试 |
 | after_tool | track_build / track_full_run | — | 记录最近一次成功构建和全量测试（只观察） |

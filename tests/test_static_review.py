@@ -9,11 +9,56 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from arcgen import contract, free_scaffold
+from arcgen.agent_tools import Tools
+from arcgen import hook_rules
+from arcgen.hooks import Context, Hooks
 from arcgen.requirements import Requirement, Tree
 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for browser evidence')
 class StaticReviewTest(unittest.TestCase):
+    def test_later_file_findings_reach_the_same_phase(self):
+        modules = os.getenv('ARC_TEST_APP_MODULES')
+        if not modules:
+            self.skipTest('provide cached ARC_TEST_APP_MODULES')
+        with TemporaryDirectory() as directory:
+            app = Path(directory)
+            (app / 'node_modules').symlink_to(Path(modules).resolve())
+            pages = app / 'frontend/src/pages'
+            pages.mkdir(parents=True)
+            menu = pages / 'Menu.tsx'
+            menu.write_text('export function Menu() { return <div role="menu"><button>Export</button></div>; }')
+            tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'Dispatch', '', None)})
+            session = Tools(app, {'free': True}, tree, {}, lambda: 1000)
+            hooks = Hooks([hook for hook in hook_rules.default_hooks()
+                if hook.name in ('names_baseline', 'kept_names', 'dialog_feedback')], Context(session, 'build'))
+            first = hooks.before_model()
+            self.assertEqual(len(first), 1)
+            self.assertIn('plain button directly inside an ARIA menu', first[0])
+            query = pages / 'Editor.tsx'
+            query.write_text('''
+import {useState, useEffect} from 'react';
+import {useSearchParams} from '../lib/router';
+export function Editor() {
+  const params = useSearchParams();
+  const selected = params.get('panel') ?? 'incoming';
+  const [panel, setPanel] = useState(selected);
+  useEffect(() => setPanel(selected), [selected]);
+  return <>{panel === 'incoming' ? <form><input /></form> : <div>Outgoing</div>}</>;
+}
+''')
+            session.revision += 1
+            hooks.turn_end()
+            second = hooks.before_model()
+            self.assertEqual(len(second), 1)
+            self.assertIn('Editor.tsx:8 copies a URL query', second[0])
+            # Moving either unchanged defect does not spend another review slot.
+            for path in (menu, query):
+                path.write_text('\n\n' + path.read_text())
+            session.revision += 1
+            hooks.turn_end()
+            self.assertEqual(hooks.before_model(), [])
+
     def test_helper_navigation_tabs_and_known_picker_keep_their_source_location(self):
         modules = os.getenv('ARC_TEST_APP_MODULES')
         harness = os.getenv('ARC_TEST_HARNESS')

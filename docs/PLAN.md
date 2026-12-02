@@ -2,6 +2,13 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Keep the existing per-phase review allowance while delivering newly introduced
+issues after an earlier singleton finding. Deduplicate messages by issue rather
+than disabling a whole category after its first message. Share the allowance
+between next-turn and stop-time feedback, ignore mere line-number shifts, and
+reuse the existing post-edit scans. Verify caps and phase reset without adding
+standalone scans, automatic repairs or benchmark-specific rules.
+
 Reconcile the shared picker guidance with the form-validation default. Test
 native validation with an explicit form opt-in and application validation with
 the default, preserving existing validation assertions. Required business data

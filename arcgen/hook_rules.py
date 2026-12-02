@@ -14,6 +14,7 @@ BUILD_EVERY_WRITES = 8
 BUDGET_NOTICE = .75
 PAIR_LINES = 30
 SEED_LINES = 40
+REVIEW_LIMITS = {'feedback_review': 4, 'record_review': 2}
 
 
 def budget_notice(ctx):
@@ -183,8 +184,8 @@ def _names_state(ctx) -> dict | None:
     if 'record_scopes' not in ctx.memory:
         ctx.memory['record_scopes'] = contract.named_record_scopes(ctx.state.tree)
     report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree,
-        review_feedback=not ctx.memory.get('feedback_reviewed'),
-        record_scopes={} if ctx.memory.get('record_reviewed') else ctx.memory['record_scopes'])
+        review_feedback=_review_remaining(ctx, 'feedback_review'),
+        record_scopes=ctx.memory['record_scopes'] if _review_remaining(ctx, 'record_review') else {})
     ctx.memory['feedback_findings'] = {key: report.get(key) for key in ('feedback_review', 'record_review')}
     statuses = report.get('statuses')
     if statuses is None:
@@ -201,12 +202,22 @@ def names_baseline(ctx):
         _names_state(ctx)
 
 
+def _review_remaining(ctx, key):
+    return len(ctx.memory.get(key + '_sent', ())) < REVIEW_LIMITS[key]
+
+
 def _feedback_note(ctx, report):
     notes = []
-    for key, sent, limit in [('feedback_review', 'feedback_reviewed', 4), ('record_review', 'record_reviewed', 2)]:
-        if report.get(key) and not ctx.memory.get(sent):
-            ctx.memory[sent] = True
-            notes.extend(report[key][:limit])
+    for key, limit in REVIEW_LIMITS.items():
+        sent = ctx.memory.setdefault(key + '_sent', set())
+        for finding in report.get(key) or []:
+            if len(sent) >= limit:
+                break
+            # Moving an unchanged finding down the file must not spend another slot.
+            identity = re.sub(r'^(.+?\.[jt]sx?):\d+(?: and :\d+)?(?= )', r'\1', finding)
+            if identity not in sent:
+                sent.add(identity)
+                notes.append(finding)
     return '\n'.join(notes)
 
 
@@ -300,7 +311,7 @@ def default_hooks() -> list[Hook]:
     return [
         Hook('before_model', 'budget_notice', budget_notice, limit=1),
         Hook('before_model', 'names_baseline', names_baseline),
-        Hook('before_model', 'dialog_feedback', dialog_feedback, limit=2),
+        Hook('before_model', 'dialog_feedback', dialog_feedback, limit=sum(REVIEW_LIMITS.values())),
         Hook('before_model', 'inherited_runtime_names', inherited_runtime_names, phases=repair),
         Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
         Hook('before_tool', 'tests_after_build', tests_after_build, tools=REPAIR_ONLY_TOOLS, phases=build),

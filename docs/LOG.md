@@ -8943,3 +8943,39 @@ Independent audit found no blocker or benchmark-specific logic; its suggestion
 to explicitly name the native select rendering was incorporated. No paid model
 call, frozen-app mutation, new benchmark generation or upload was performed.
 The existing Sheet repair and completion watcher continue.
+
+### 2026-12-02 - Keep unused review slots available for later edits
+
+Review of the lifecycle hooks found that sending one feedback message marked the
+entire category complete for that phase. All menu, copied-query-view and duplicate
+dialog findings share that category. A first singleton therefore prevented a new
+problem from using the other three existing slots. Role/name scanning continued,
+and stop-time scanning could still find the issue, but the same sent flag hid it.
+This is proven by hook behavior and neutral source reproduction. It is not claimed
+as the cause of d487's missing query warning: that scanner already missed the
+defaulted query syntax, and its trace has no first feedback send establishing
+that the old category flag had been exhausted.
+
+The hooks now keep phase-local sent patterns with the existing cumulative limits
+of four feedback and two record messages. Next-request and stop-time review use
+the same sets. The before-model hook can act up to six times, so singleton batches
+cannot consume its invocation allowance before the message allowance. Existing
+post-edit/name scans request specialized feedback while slots remain; no new
+standalone scan or automatic app repair was added. This can add work inside an
+existing scan, but it does not increase the maximum diagnostic lines sent.
+
+Fingerprints omit leading source line numbers. Moving an unchanged finding does
+not repeat it. Identical diagnostic wording in the same file can consequently
+coalesce distinct sites; this remains an advisory pattern summary rather than a
+per-defect completeness claim. A structured owner identity would be needed to
+distinguish all such sites without repeating messages on line shifts.
+
+Validation: 40 hook/contract checks passed in 0.71s; six real TypeScript/browser
+checks passed in 9.24s. A source integration first reports a menu-role problem,
+then adds a file with a deferred query view in the same phase and receives the
+new diagnostic; moving both files' lines produces no repeat. Other controls
+verify duplicate-plus-new batches, all six singleton slots, shared stop-time
+allowance, exhausted scanning and a fresh phase. Logs have no sk- prefix and
+diff checks pass. Independent audit found no blocker or benchmark-specific logic.
+The running Sheet kit and app remain unchanged. No paid run, package or upload
+was started in this round.
