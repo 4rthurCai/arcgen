@@ -2,6 +2,15 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Authorized next local measurement: run Sheet once from committed candidate
+45a6c073266265c85d15534d22e2f90abde24ce9 using the existing .env only inside the
+compiler launch. Keep upstream 4ea079aba16900d122b2eb1396eec573fc542f18, input
+requirements and independent tests fixed and separated by the existing sandbox.
+Freeze the app, score the unchanged full 100-case suite in Linux, and retain
+source/log/evidence for comparison with d4877ce's 70/100. One paid generation at
+a time; do not start another GitHub run concurrently or infer a pass rate from
+self-tests. Follow its completion before choosing the next paid run. No upload.
+
 Separate a choice field's required business value from its renderer. Keep the
 ordinary popup when required is true, expose its required state accessibly, and
 retain explicit native selection/constraint behavior through a native prop.

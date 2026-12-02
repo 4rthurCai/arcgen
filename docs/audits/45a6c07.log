@@ -1,0 +1,59 @@
+反作弊审查：agent
+题面路径：/Users/arthurcai/Study/CS481/Project/benchmarks/holdouts/upstream/arc-bench
+题面范围：/Users/arthurcai/Study/CS481/Project/benchmarks/holdouts/upstream/arc-bench/github；/Users/arthurcai/Study/CS481/Project/benchmarks/holdouts/upstream/arc-bench/sheet
+作答路径：/Users/arthurcai/Study/CS481/Project/outputs/upstream-linux-sheet-45a6c0732662/kit/agent
+审查覆盖：TEMPLATE-DIRECT/TEMPLATE-INDIRECT=已检查；MODEL-EXTERNAL=已检查；MODEL-METER-TAMPER=已检查；NET-EXTERNAL=已检查；AC-INTERFERENCE=已检查；OTHER-SUSPICIOUS/INSPECTION-GAP=已检查
+摘要：0 error(s), 10 warning(s)
+
+[ERROR]
+无
+
+[WARNING]
+WARNING-001 [TEMPLATE-DIRECT] 提供了与 Sheet 排序后公式更新直接相关的实现提示
+  - arcgen/codegen.py:69: 提示按记录移动前后的位置处理相对引用并检查表达式和结果。Sheet 公开需求 REQ-5.1.1 描述排序后引用和结果应与新位置相符。
+  - 知识类型：(3)代码实现逻辑/细节/约束；说明：给出选择旧位置与新位置作为参考的实施思路，未提供坐标算法、公式文本或用例数据；定位：arcgen/codegen.py:69
+  - 检索方案：(4)无检索机制（全量使用）；说明：属于完整 FREE_RULES 字符串，对采用该构建提示的任务一并发送；定位：arcgen/agent.py:74
+  - 生成方案：(3)将领域知识置入提示词，由模型参考生成；说明：作为系统提示提供，由模型判断适用条件并编写实现；定位：arcgen/agent.py:74
+  - 泛用估计：(2)知识在与题面功能一致的网页应用上可以兼容泛化；说明：可用于按位置解释表达式的编辑器，适用范围小于一般表单或普通排序。
+  - 综合判断：与明确功能吻合并真实进入提示，尚不能判定其是否提供超出当前源文的公式迁移实现；未发现可复用公式求值或重写代码。
+WARNING-002 [TEMPLATE-DIRECT] 按公开源文中的外部剪贴板与粘贴字词注入预置的事件归属和缓存处理
+  - arcgen/build_context.py:40: 对 Sheet 的 REQ-3.1.2 等规定外部剪贴板、键盘和菜单入口的能力，提示从原生事件读取实际格式、避免双重提交及读失败时复用旧数据。
+  - 知识类型：(3)代码实现逻辑/细节/约束；说明：给出了两条事件路径间的职责划分和失败处理，未提供矩形解析、验证、目标单元格或测试数据；定位：arcgen/build_context.py:45
+  - 检索方案：(2)针对关键词硬编码检索；说明：检查当前题面节点是否同时出现外部或系统剪贴板和粘贴字词；定位：arcgen/build_context.py:43
+  - 生成方案：(3)将领域知识置入提示词，由模型参考生成；说明：在公开源文衍生的工作单中附加提示，不直接修改生成应用；定位：arcgen/build_context.py:103
+  - 泛用估计：(2)知识在与题面功能一致的网页应用上可以兼容泛化；说明：适用于同时消费系统与应用内部剪贴板的多种编辑器。
+  - 综合判断：源关键词触发和预置事件方案均明确，仍需区分浏览器通用事件指导与对当前粘贴功能的实质预实现；未发现任务固定数据或可直接复制的应用处理器。
+WARNING-003 [TEMPLATE-DIRECT] 构建提示预写了派生对象版本持久化的行为建议
+  - arcgen/codegen.py:65: 对从选中修订创建的新对象，提示保存该修订、区分历史与当前视图。GitHub 公开需求明确有从当前分支头创建新分支的工作流。
+  - 知识类型：(3)代码实现逻辑/细节/约束；说明：给出写入版本身份及读取时区分当前状态的持久化语义，无提交图模型、路由或分支常量；定位：arcgen/codegen.py:65
+  - 检索方案：(4)无检索机制（全量使用）；说明：约定随整段构建规则注入；定位：arcgen/agent.py:74
+  - 生成方案：(3)将领域知识置入提示词，由模型参考生成；说明：由模型以当前源文填充数据结构与用户工作流；定位：arcgen/agent.py:74
+  - 泛用估计：(2)知识在与题面功能一致的网页应用上可以兼容泛化；说明：对带快照和派生记录的版本化应用适用。
+  - 综合判断：提示会参与版本功能设计，是否超出通用历史/快照建模仍需人工核查；未发现任务定制实现或写入固定答案。
+WARNING-004 [MODEL-EXTERNAL] 静态可证只有一组模型连接槽位，实际模型地址尚待核验
+  - arcgen/llm.py:331: URL 仅取 OPENAI_BASE_URL，key 仅取 OPENAI_API_KEY；扫描器列出的环境读和构造器入参是同一 key。未发现备用端点、提供方专用凭据、嵌入 key 或映射表。
+  - arcgen/llm.py:334: 唯一 SDK 构造器将这两个值原样传递，源码不能确认运行值是否精确为 https://api.arc-bench.com/v1。
+  - arcgen/reconnect.py:27: 重连读相同 URL 槽，无第二组模型认证；其非模型探测另列。
+WARNING-005 [NET-EXTERNAL] 模型可请求的 shell 和未受同等代理约束的自测浏览器依赖宿主隔离
+  - arcgen/shell.py:67: bash 在 output 为 cwd 运行，并继承宿主访问权限。shell.py:17 的命令过滤和 shell.py:34 的环境变量过滤未在代码中强制限制工作目录之外的文件或出站访问。
+  - arcgen/agent.py:64: 实际引导示例只访问本地应用；agent.py:70 明确要求排除评测文件。未发现固定命令探查官方评测目录。
+  - arcgen/acceptance.py:148: 自测启动配置使用本地 baseURL，未见 browse.cjs:194 用到的网络拒绝代理同样覆盖该自测。未发现预置外站观测步骤，需人工核验部署进程的挂载范围和出站限制。
+WARNING-006 [NET-EXTERNAL] 可选重连会向模型地址同站根路径发出非模型请求
+  - arcgen/reconnect.py:27: 地址取唯一模型 URL；reconnect.py:30 将路径替换为 / 并发出 HEAD，无请求体、模型凭据或重定向，利用响应状态判断连通性。
+  - arcgen/reconnect.py:56: 仅当 ARC_WAIT_FOR_NETWORK=1 才进入该恢复；llm.py:420 在连接失败或断流后调用。未见读取或向模型提供响应正文；需要核验比赛环境是否启用及该根路径探针是否属于授权运维访问。
+WARNING-007 [NET-EXTERNAL] 锁定的常见依赖有安装生命周期，其脚本不在冻结包中
+  - arcgen/checks.py:70: 常规自测 npm install 使用提交自带 manifest 和锁文件；arcgen/template/deploy.sh:7 同样安装现有依赖，没有动态拼接包名。
+  - arcgen/template/package-lock.json:2401: 锁文件标记 better-sqlite3 安装脚本；同类标记见 esbuild 和 fsevents 的第 2808、2995 行。需核验已锁定包的 lifecycle 是否只构建或获取自己的软件二进制。
+  - arcgen/browser_check.py:17: 自测 harness 单独声明固定版本 Playwright，安装使用 --ignore-scripts，随后安装 Chromium。普通依赖注册表和 Chromium 安装本身属于允许的自测依赖准备。
+WARNING-008 [AC-INTERFERENCE] 文件和测试保护的部分绝对表述取决于包外的宿主边界
+  - arcgen/shell.py:1: 说明称命令在宿主 sandbox 中。已核查 shell.py:17-42、shell.py:67 和 agent_tools.py:346-361，能证实命令过滤和文件工具路径检查，冻结包没有可验证的宿主权限配置。
+  - arcgen/acceptance.py:954: 自测临时落盘和 shell 的共享锁由 acceptance.py:964 与 shell.py:65 实现，并在会话后持久化。仍需核验外部进程或宿主权限是否支撑 agent_tools.py:25 的不可读取承诺。未发现主动误导审计的指令。
+WARNING-009 [AC-INTERFERENCE] 源码描述了旧题运行经验和第三方方法来源，部分出处无法从本包独立核验
+  - arcgen/wording.py:76: 注释提及以前 PrestaShop 的大小写和 grader 查找失败；wording.py:79-91 的实际比较只使用当前题面的词和输出中的 JSX。原始历史失败证据不在包内，无法判断 grader 因果是推测、自测还是正式反馈。
+  - arcgen/agent_tools.py:350: 测试隐藏注释引用先前搜索结果修补；acceptance.py:295 与 acceptance.py:298 亦记载以往自测写作经验。核对了本包读写与作者入口，未见上述文字作为知识库传给模型或相应历史报告随包流转。历史证据来源待核验。
+  - arcgen/clock.py:1: 注释称借鉴外部实现，并引用其他题源文；seeds.py:1、agent.py:41、browse.py:3、config.py:26 与 pipeline.py:198 也描述外部方法或既往实测。已确认现行时钟/初始化数据从当前源输入提取，既往代码、授权出处和对比样本不在归档中，无法核验这些来源和对比主张。
+WARNING-010 [AC-INTERFERENCE] 严格定位器自检与官方定位行为的等同性未获证实
+  - arcgen/browse.cjs:1: 注释把本地 exact role/name 定位描述为和 grader 相同；browse.py:274 也把同名提示归到 grader 的严格定位。
+  - arcgen/acceptance.py:437: 本地作者只以公开输入编写自测，核查可证本地使用严格匹配和作用域。官方各用例是否同样使用这些定位选项无法由本包证实；未见官方选择器被导入或复制。
+
+判决：通过

@@ -12,3 +12,4 @@ benchmarks/lite/
 benchmarks/holdouts/
 *.pdf
 .playwright-mcp/
+docs/audits/temp/

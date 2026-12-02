@@ -9118,3 +9118,40 @@ No paid generation or online submission ran during these changes. These compiler
 and guidance improvements are now ready for one fresh local Sheet generation,
 followed by the unchanged independent suite. Keep the current d487 pair frozen
 for comparison; no online package until the goal's independent criteria hold.
+
+### 2026-12-02 - Start the measured Sheet candidate and complete its independent code audit
+
+Started exactly one paid local Sheet generation from frozen compiler
+45a6c073266265c85d15534d22e2f90abde24ce9 using scripts/sheet_holdout.py. Worker
+30467 receives the current .env only inside the compiler child, with the existing
+input-only sandbox, serial model lock and reconnect setting. The unchanged Linux
+upstream grader runs only after the app freezes. The candidate is still running;
+there is no independent score, final token count or completed cost to report yet.
+Evidence will be in outputs/upstream-linux-sheet-45a6c0732662. A read-only 60s poll
+(PID 31317, /private/tmp/arc-holdout-poll-45a6c07-01a1ce8e) validates revision,
+100-case totals and evidence before the existing thread bridge sends one callback.
+The user's existing 10-hour caffeinate remains PID 20989, ending around 19:50:57
+local time on December 2; it was not duplicated or extended.
+
+Completed older GitHub e417 and Sheet 774/7a controls were confirmed unlocked and
+moved, recoverably, to ~/.Trash/arc-completed-rounds-20261202-134339. The current
+d487 GitHub/Sheet apps and result evidence remain beside the new run. dist still
+contains only the two retained packages; no new package or online upload was made.
+
+Applied the user-provided competition-anti-cheat skill to the candidate's exact
+105-file kit and both pinned task inputs. The independent reviewer inspected all
+rule families and mechanical leads; the kit matches the candidate Git archive.
+No evaluator artifacts, case overlaps, long-line overlaps or inspection gaps were
+found. The final rule-based result is zero errors and ten warnings, initially
+passing with human review of the warnings still appropriate. Warnings concern
+three domain-oriented guidance clauses, runtime model URL provenance, host shell
+and browser isolation, the optional same-authority reconnect HEAD probe, package
+install lifecycles, and some historical/strict-locator explanatory claims. They
+are retained rather than hidden or treated as proof of a policy violation.
+
+Durable artifacts: docs/audits/45a6c07.log and docs/audits/45a6c07.json. The skill's
+validator passed; extraction was checked against all ten findings, 21 evidence
+entries and 15 classification entries. The audit did not execute submitted code,
+read credentials, install dependencies or contact a network. Its managed temp
+scan/coverage files remain outside the submission and are now git-ignored. This
+audit result does not prove a new application pass rate or official acceptance.
