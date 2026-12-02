@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Reconcile the GitHub Compare diagnosis with the root state policy: comparison
+state is produced through public selection/comparison, so the generic creation
+page's default pair is not a source violation by itself. Preserve the measured
+UI observations and the confirmed issue-number defect; treat the named Compare
+entry's reachability as unverified. Correct earlier claims of two confirmed
+omissions before proposing further implementation changes. Do not prescribe a
+seeded comparison or fixed default to satisfy the independent helper.
+
 While GitHub 8caf00f runs, investigate reentrant mutable state in the existing
 backend source review. A read-only neutral forward-reference probe on the frozen
 Sheet engine loses the outer expression after nested evaluation; reversing the
@@ -44,9 +52,10 @@ field and the immutable raw report; retain paging and exact scenario identity.
 Verify bounded first-page access and lossless continuation with large evidence.
 Do not change tests, scores, the active frozen candidate or its report files.
 
-Verify the two source-backed GitHub omissions through the frozen application's
-public UI in a temporary, fresh-database deployment: issue-number navigation and
-the prepared comparison entry/initial inputs. Keep the app archive and grader
+Verify GitHub's issue-number navigation and comparison-entry reachability through
+the frozen application's public UI in a temporary, fresh-database deployment.
+Current comparison state follows the root's public-UI setup policy; a generic
+page's default pair is not the specified existing comparison. Keep the app archive and grader
 unchanged; record observations only, not an adjusted independent score. Do not
 add a home-page shortcut requirement to accommodate the independent helper.
 
@@ -382,7 +391,9 @@ Check repeated controls on frozen pages against source actions that explicitly
 select a position. Verify that choosing a record leaves its child locator strict.
 Pair the frozen GitHub app's own and independent verdicts by source scenario.
 Locate divergence before changing navigation. Reproduce publicly specified
-alternate actions and prepared workflow inputs on their owning views.
+alternate actions and workflow entries on their owning views, establishing
+transient inputs through public UI unless the source explicitly requires them
+as startup state.
 Verify that the local grader reaches its own deployment on the assigned
 nonzero port. Replay the frozen local GitHub 9cebb25 archive once on
 Linux for a same-app comparison with its existing macOS result.

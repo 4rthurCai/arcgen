@@ -6988,14 +6988,14 @@ navigation through the repository reached both lists and all 14 distinct
 tested record titles. These observations do not establish a need for
 immediate rendering or a flat list of records on Home.
 
-Two of the 26 scenarios explicitly start with an existing comparison entry.
-The generated self-tests opened the new form, selected both inputs and
-ran the comparison themselves. This passed while leaving the specified
-prepared entry untested. In the frozen app the starting form had two
+Two of the 26 scenarios start with a valid comparison entry. The generated
+self-tests selected both inputs and ran the comparison through the public UI.
+The root state policy permits this setup; it does not establish whether the
+separately named entry is reachable. In the frozen app the starting form had two
 possible non-default branches. Selecting inputs alone produced no result.
 Requesting comparison produced the actual file difference or an empty
-result for identical inputs. A source-provided entry can carry inputs;
-the result still comes from the application's normal operation.
+result for identical inputs. The earlier inference that this setup masked a
+required initial default was withdrawn on December 2 after root-policy review.
 
 Separately, the public GitHub source says either the number or the title
 opens an issue. A real click on its number left the list displayed; its
@@ -9067,10 +9067,10 @@ navigation first blockers include 40 on Home, 38 of which seek Issues, PRs,
 Compare or their record titles. The upstream helper searches the current page,
 then Home, without following the repository path described by the source. The
 frozen app has repository-scoped navigation and record routes. Copying every
-record title to Home has no source justification. Separately, the source asks for
-clickable issue numbers and a prepared comparison entry retaining its branches;
-the frozen app misses those behaviors, while its own tests choose the branches
-again. These are real future investigation targets, not 38 claimed recoveries.
+record title to Home has no source justification. Separately, clickable issue
+numbers are missing. The named comparison entry's reachability needs investigation;
+choosing its branches through the public comparison UI is legitimate setup under
+the root policy, not proof of an incorrect default. These are not 38 claimed recoveries.
 
 ### 2026-12-02 - Separate required choice semantics from native rendering
 
@@ -9183,11 +9183,11 @@ signed provenance guarantee or byte identity of an image referenced only by tag.
 
 The new Sheet 45a6c07 evaluation remains active and unchanged, with its existing
 terminal callback bridge. No concurrent generation, new archive or upload was
-started. The two confirmed GitHub source omissions (number navigation and prepared
-comparison inputs) remain evidence for future work; their independent traces stop
-before those behaviors, so no recovered score is asserted.
+started. The confirmed GitHub number-navigation omission and the unverified named
+comparison entry remain evidence for future work; the generic page's initial
+comparison pair is not a proven source violation. No recovered score is asserted.
 
-### 2026-12-02 - Observe the two GitHub source omissions in the frozen app
+### 2026-12-02 - Observe GitHub number navigation and comparison entry
 
 Rebuilt a temporary copy of the d487 GitHub archive with cached Node 24 modules
 and started a fresh local database, then used Chromium through only the app's
@@ -9200,18 +9200,17 @@ visible row; clicking its title opened /repos/acme-demo/acme-docs/issues/1 and
 showed the exact detail heading. After signing in through the source's contributor
 form, the repository and Pull requests page each had zero exact Compare links.
 The ordinary New pull request path opened Base main and Compare draft-feature,
-then reached the creation form without changing that pair. The prepared entry
-specified by REQ-6.2.3-01 is feature-search into main. This confirms the source
-omission, but does not turn the generic New path into the missing prepared entry
-or establish that every possible route was inspected.
+then reached the creation form without changing that pair. REQ-6.2.3-01 uses a
+valid feature-search into main comparison, but the root says comparison state is
+produced through public UI. The generic route has no prescribed default pair.
+These observations leave the named entry's reachability unverified and do not
+establish that every possible route was inspected.
 
 Evidence: /private/tmp/arc-github-source-flow-gzz3du9l/observations.json and
 source-flow.zip, with probe.cjs and build/server logs. These are observed behavior,
 not a replacement grader or a revised score. GitHub's independent result remains
-41/100. The source instructions already call for existing workflow entries and
-inputs; a future authoring improvement should explicitly observe supplied initial
-values before helper actions can mask them, without forcing arbitrary Given
-browser state to be application startup data.
+41/100. Public comparison setup must remain distinct from an explicitly required
+initial default. No startup branch pair should be inferred from this observation.
 
 The active 45a Sheet build and smoke passed; its initial own suite is 85/100 and
 repair is running. This is not its independent result. The worker, watcher and
@@ -9328,11 +9327,11 @@ The existing review-thread callback bridge was assigned to send one terminal
 follow-up to this conversation. The requested caffeinate remains PID 20989,
 ending around 19:50:57 local time; it was not duplicated or extended.
 
-The source review reconfirmed two GitHub omissions: the prepared comparison
-default selects the first non-main branch, and the issue number is not clickable.
-Own tests mask the former by reselecting inputs and cover only the title for the
-latter. These are genuine source gaps, but their independent traces first fail
-on home navigation. The frozen data includes an issue and pull request with the
+The source review reconfirmed that the issue number is not clickable and its
+own test covers only the title. A proposed second omission based on comparison
+defaults was withdrawn after checking the root policy: selecting the valid pair
+through UI is legitimate setup. Named-entry reachability remains unverified.
+Independent traces first fail on home navigation. The frozen data includes an issue and pull request with the
 same title, while the independent helper uses an untyped first exact title match.
 Flattening records onto Home is not a source-backed solution to that ambiguity.
 No new duplicate prompt rule or app shortcut was added from those observations.
@@ -9377,3 +9376,26 @@ then found no blocker or task-specific logic.
 The active 8caf00f GitHub kit is unchanged and continues generating. This advisory
 will be available to a subsequent committed candidate, not injected into the
 running one. No second paid run, package, upload or browser tab was started.
+
+### 2026-12-02 - Correct the comparison-default interpretation
+
+Rechecked the public GitHub root policy against the prior Compare probe. The
+root explicitly says current comparison state is produced through public branch
+selection and comparison. REQ-6.2.2 provides that workflow. REQ-6.2.3-01 requires
+a valid specified pair as its Given, but does not prescribe the generic New pull
+request page's default pair. Own tests can legitimately establish that state by
+selecting the branches and computing the comparison.
+
+Withdrawn the prior claim that selecting draft-feature initially proves a source
+omission masked by self-test setup. The observed default and absence of an exact
+Compare link in the inspected views remain facts; the named entry's complete
+reachability remains unverified. The issue-number navigation omission remains
+independently confirmed. Earlier LOG passages and PLAN wording now distinguish
+those conclusions. Independent review agrees. No fixed comparison inputs,
+seeded transient state, new prompt rule or application change was introduced.
+
+The active GitHub worker 77304, poll 78159 and caffeinate 20989 were revalidated
+as live OS processes. The worker was still building at step 68 with recent model
+and tool activity; no independent result existed. This is a verified running
+measurement, not a stalled or completed evaluation. The frozen candidate and
+all evaluation inputs remain unchanged.
