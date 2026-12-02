@@ -442,6 +442,11 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         'Derive the expected value from the source or the visible selected value. Also check any specified feedback.')
     external_pastes = {sid: action for node in tree.nodes.values()
                        for sid, action in acceptance_drafts.external_pastes(node).items()}
+    if external_pastes or copy_scenarios:
+        system += ('\nUse ControlOrMeta for ordinary OS copy/cut/paste shortcuts so the host browser performs '
+            'its real default action. A literal Control shortcut on macOS can run an app handler without '
+            'the native paste event. Preserve tests of explicitly platform-specific modifier-key behavior. '
+            'Keep keyboard and menu paths distinct when the source requires both.')
     if external_pastes:
         system += ('\nWhen setup leaves the input method open and the target supports external paste, '
             'you may import pasteExternalText and await pasteExternalText(page, text) on the focused control. '

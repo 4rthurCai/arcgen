@@ -2,6 +2,14 @@
 
 ## 0. Current instruction (time for repair, 2026-11-12)
 
+Verify real OS clipboard gestures on both macOS and Linux. Replace the existing
+source-triggered paste advice with one-owner-per-gesture guidance; preserve
+ordinary editable controls and conditional shortcut interception. Ask test
+authors to use platform-aware ordinary shortcuts without rewriting explicit
+modifier-key contracts. Keep native event, structured copy/cut, external override
+and single-undo controls as offline evidence. Do not add a broad two-listener
+static stop rule or count all HTTP requests as duplicate business changes.
+
 Current frozen-pair outcome (2026-12-02): d4877ce GitHub is 41/100 independently
 (87/87 authored scenarios); Sheet is 70/100 independently (98/100 authored).
 Both workers and the completion watcher have finished. Preserve these apps and

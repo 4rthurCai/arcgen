@@ -9023,3 +9023,51 @@ The official independent result remains 70/100. These findings authorize the
 next neutral clipboard and required-picker investigation, not another upload.
 The completion watcher exited normally after both callbacks. No frozen app,
 benchmark suite, paid generation or package was changed in this round.
+
+### 2026-12-02 - Expose real clipboard gestures across local and grading hosts
+
+The completed Sheet traces show five regressions from one physical paste causing
+two business writes. The own suites contain five direct Control+V/v calls and run
+on macOS; independent grading runs in Linux. A neutral page using the same
+Playwright 1.57.0 and Chromium 143.0.7499.4 on both hosts proves the distinction:
+Control+V/v produces only a trusted keydown on macOS, but a trusted keydown and
+paste on Linux. ControlOrMeta+V/v produces one trusted paste on either host. This
+explains a way local tests can miss duplicate handling; it does not establish
+that changing a shortcut alone recovers all five independent scenarios.
+
+Replaced the existing source-triggered build advice. OS clipboard surfaces use
+the native paste event's current payload/formats as authority and apply the
+operation once. A cached internal copy or identical plain text does not establish
+ownership after external replacement. Ordinary editors retain their own event
+handling. Only an independently owned internal-only shortcut may consume early;
+menu operations read current data and cannot fall back to stale state after a
+failed read. Acceptance writers receive a platform-aware shortcut note only for
+relevant copy/external-paste source scenarios. Explicit platform-specific key
+contracts and separate keyboard/menu paths remain. No authored tests are rewritten.
+
+Persisted the neutral card experiment in tests/clipboard_routing.cjs and its
+opt-in Python runner. Six copy/cut and external-replacement combinations (including
+identical visible text) prove the negative control makes two changes and one Undo
+cannot restore the state. Single native-event handling preserves structured data,
+cut source identity and complete Undo. Textarea/contenteditable receive normal
+paste with no card mutation; menu external replacements apply once. The test does
+not establish internal rich-data menu fidelity, failed clipboard-read recovery,
+IME behavior or a complete generated application. Linux execution uses only a
+cached browser image, read-only script/dependency mounts and --network=none.
+
+Validation: both browser hosts and seven build-context checks passed together,
+nine checks in 4.33s, no model calls. The matched-version preliminary comparison
+is saved in /private/tmp/arc-clipboard-events.hDNe0D/{mac,linux}.jsonl; the committed
+regression also passed with the existing local 1.64.1 harness and Linux 1.57.0.
+Independent audit found no blocking semantic or anti-cheat issue after tightening
+the clipboard ownership wording. No frozen app/suite, package or upload changed.
+
+Read-only GitHub navigation review further separates evidence from score: 46
+navigation first blockers include 40 on Home, 38 of which seek Issues, PRs,
+Compare or their record titles. The upstream helper searches the current page,
+then Home, without following the repository path described by the source. The
+frozen app has repository-scoped navigation and record routes. Copying every
+record title to Home has no source justification. Separately, the source asks for
+clickable issue numbers and a prepared comparison entry retaining its branches;
+the frozen app misses those behaviors, while its own tests choose the branches
+again. These are real future investigation targets, not 38 claimed recoveries.

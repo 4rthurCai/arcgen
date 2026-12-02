@@ -42,7 +42,14 @@ def clipboard_context(tree):
         text = requirements.ui_passage(node.text.split('Seed prerequisites')[0])
         if (re.search(r'\b(?:external|system|OS) clipboard\b', text, re.I)
                 and re.search(r'\bpaste\b', text, re.I)):
-            return '\nFor custom keyboard paste, read ClipboardEvent.clipboardData in the native paste handler.'
+            return ('\nOn surfaces accepting OS clipboard data, consume keyboard paste once through the native '
+                'paste handler. ClipboardEvent.clipboardData and its formats determine the current payload; '
+                'cached internal data or equal plain text alone cannot establish ownership after external '
+                'replacement. Do not also commit from Ctrl/Meta+V keydown. Only an independently owned '
+                'internal-only shortcut may commit early and synchronously preventDefault on its handled branch. '
+                'Keep ordinary inputs, contenteditable, composition and already-handled events with their editor. '
+                'Menu paste reads current clipboard data, including required structured formats, before using '
+                'the same business operation; a failed read must not reuse stale data.')
     return ''
 
 
