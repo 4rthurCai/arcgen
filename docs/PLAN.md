@@ -67,9 +67,22 @@ known requirement/image references per step. Its plain-role annotation is also
 deterministic, not an LLM normalization pass. Borrow structure and traceability;
 do not copy role inference or keyword folding that drops metadata. Inspection
 and limits are recorded in LOG. No evidence yet attributes a specific benchmark
-failure to the missing references. Duplicate explicit step IDs, exotic YAML
-mapping keys and seed-summary repeated dataset keys remain separate audit scope;
-this round does not claim a universally lossless DSL parser.
+failure to the missing references. The follow-up below closes explicit step-ID
+and repeated seed-declaration losses. Exotic YAML mapping keys and other
+unexamined forms remain audit scope; this is not a universally lossless parser.
+
+The second DSL round preserves numeric step IDs, including zero, before keyword
+grouping and rendering. Duplicate normalized IDs are rejected with both source
+positions within a scenario; reuse across scenarios is legal. Invalid scalar
+types receive located errors, and reference values retain their original types.
+Seed extraction now processes every declaration in order instead of overwriting
+earlier occurrences of one dataset name within a Given. The existing merge policy
+retains records and exposes conflicting values using the complete collection's
+paths. Compact seed references still require a complete, unambiguous declaration.
+Twenty-eight focused checks plus four author/evidence regressions pass, with
+independent review. Both retained 100-scenario inputs have unchanged parsed trees,
+source prompts and seed values/conflicts; only the conflict heading is broadened
+from between scenarios to across declarations. No active kit edit or score gain.
 
 Opt-in phase artifacts are now implemented with ARC_PHASE_ARTIFACTS=1, default
 off. Capture before-feedback only after app build/smoke and writer completion;

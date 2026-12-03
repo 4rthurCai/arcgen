@@ -10695,3 +10695,58 @@ build step 40 wrote Layout.tsx after two connection errors, at log t=16402.9s.
 No frozen archive or independent grade yet. No new paid generation, grader run,
 package, upload or caffeinate; the active kit, retained baselines and two dist
 packages remain unchanged. The larger goal is active and unachieved.
+
+
+### 2026-12-03 - Preserve step identities and repeated seed declarations
+
+The previous goal turn made concrete progress: e0953f7 is committed/pushed and
+the worktree was clean. Revalidated the existing Sheet process handles: worker
+73608, compiler 73806 and monitor 74696 remained live at worker elapsed 5:33:37.
+The same generation remained at build 40 with no independent result. Continue
+PLAN's source-fidelity audit without editing that kit or starting another run.
+
+Neutral probes found that keyword steps with numeric ID zero lost the ID to
+anonymous generation, while clause-map steps omitted zero from rendering.
+Numeric 7 and string "7" rendered alike but evidence lookup selected only the
+string step. Explicit duplicates were ambiguous and a list ID failed without a
+source location. Preflight now validates string/integer step IDs excluding bool,
+rejects duplicates after normalization within each scenario and reports both
+locations. Loading copies/normalizes IDs before keyword grouping; zero survives,
+anonymous IDs still reserve explicit names, and reuse across scenarios remains
+legal. References keep their source types and order. This does not impose a new
+global step namespace or solve every possible identifier syntax.
+
+A separate neutral Given containing two supplies declarations lost the first
+record entirely; repeated limits silently took the last value without recording
+a conflict. Extraction now iterates every seed declaration in source order and
+uses the existing merge policy against the complete startup collection. The
+compatibility in_given helper also merges repeated names, optionally collecting
+conflicts. Source identity collection reads all declarations. Compact pointers
+still require a complete matching dataset with a unique declaration; they cannot
+stand for one half of a merged dataset. The conflict heading now says across
+declarations, since conflicts need not span scenarios. Original source text is
+unchanged and the existing merge policy is not presented as universally lossless.
+
+Twenty-eight focused controls pass in 0.053s
+(/private/tmp/arc-source-declarations-controls.log), including both source step
+formats, numeric zero, duplicate normalized IDs, invalid types/locations,
+cross-scenario reuse, evidence lookup, record preservation, conflicting values,
+global collection indices and incomplete-reference rejection. Four existing
+author/evidence regressions also pass. The initial selection used CoverageTest
+rather than UnitTest for the reference-context check: two valid tests passed
+with one selector error. The corrected selection then skipped that class's
+Node-gated check while passing the source-evidence pairing check in 0.007s.
+The reference check was finally enabled explicitly and passed; this particular
+method is pure Python and performs no Node installation. These logs retain the
+selector error, skip and correction separately under
+/private/tmp/arc-source-declarations-{author-controls,evidence-controls,reference-control}.log.
+No browser install or model calls.
+
+A read-only comparison against HEAD's archived compiler for both retained public
+100-scenario inputs confirms identical parsed tree, source prompt and extracted
+seed/conflict hashes. Startup summaries match after replacing only the old
+conflict heading with the new one. This demonstrates compatibility on those
+inputs, not an independent score or unseen-task improvement. Independent review
+found no blocker or benchmark-dependent behavior and did not rerun the controls.
+No new generation, scoring, package, upload or caffeinate; retain the two dist
+packages and all current evidence. The full goal remains active.

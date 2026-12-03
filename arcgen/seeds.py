@@ -33,14 +33,22 @@ def _entries(text):
         offset += len(line)
 
 
-def in_given(text: str) -> dict:
-    """The JSON datasets a Given clause lists under its seed prerequisites."""
-    found = {}
+def given_entries(text: str):
+    """Every JSON dataset declaration in source order, including repeated names."""
     for _, match in _entries(text):
         try:
-            found[match[1].strip()] = json.loads(match[2])
+            value = json.loads(match[2])
         except ValueError:
             continue
+        yield match[1].strip(), value
+
+
+def in_given(text: str, *, conflicts=None) -> dict:
+    """Merge all datasets in one Given with the same policy as cross-scenario seeds."""
+    found = {}
+    conflicts = [] if conflicts is None else conflicts
+    for key, value in given_entries(text):
+        found[key] = merge(found[key], value, key, conflicts) if key in found else value
     return found
 
 
@@ -115,7 +123,7 @@ def extract(tree) -> tuple[dict, list[dict]]:
         for scenario in node.scenarios:
             for step in scenario.get("steps") or []:
                 given = str(step.get("Given", step.get("given")) or "")
-                for key, value in in_given(given).items():
+                for key, value in given_entries(given):
                     merged[key] = merge(merged[key], value, key, conflicts) if key in merged else value
     return merged, conflicts
 
@@ -151,7 +159,7 @@ def _startup_refs(tree, merged, seed_refs):
         if not isinstance(sid, str) or ids[sid] != 1 or not re.fullmatch(r'[\w.-]{1,120}', sid):
             continue
         given = str(step.get('Given', step.get('given')) or '')
-        for name, value in in_given(given).items():
+        for name, value in given_entries(given):
             if name not in pending or _compact(value) != values[name]:
                 continue
             if sum(m[1].strip() == name for _, m in _entries(given)) == 1:
@@ -185,7 +193,7 @@ def render(tree, *, seed_refs=None) -> str:
     if text:
         lines.append(text)
     if conflicts:
-        lines.append("Values that differ between scenarios (read those scenarios and make each one possible):")
+        lines.append("Values that differ across seed declarations (read their source clauses and make each one possible):")
         lines += [f"- {item['path']}: {json.dumps(item['values'], ensure_ascii=False)[:300]}" for item in conflicts[:30]]
     return "\n".join(lines)
 

@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from arcgen import build_context, requirement_ids, requirements
+from arcgen.agent_tools import _source_step
 
 
 class RequirementFidelityTest(unittest.TestCase):
@@ -95,6 +96,42 @@ class RequirementFidelityTest(unittest.TestCase):
             {'id': 'S-step-2', 'Then': 'The desk appears.'}]}]})
         steps = tree.nodes['R'].scenarios[0]['steps']
         self.assertEqual([step['id'] for step in steps], ['S-step-1', 'S-step-2-2', 'S-step-2'])
+
+    def test_numeric_step_ids_survive_rendering_and_evidence_lookup_in_both_formats(self):
+        for keyword in (False, True):
+            with self.subTest(keyword=keyword):
+                steps = [dict(id=i, keyword='Then', content=f'Record {i} is visible.') if keyword else
+                         dict(id=i, Then=f'Record {i} is visible.') for i in (0, 7)]
+                steps[0]['references'] = [7, '7', {'target': 0}]
+                tree = self.load({'id': 'R', 'scenarios': [{'id': 'S', 'steps': steps}]})
+                self.assertEqual([s['id'] for s in tree.nodes['R'].scenarios[0]['steps']], ['0', '7'])
+                self.assertIn('  Step 0\n', requirements.prompt(tree))
+                for i in (0, 7):
+                    self.assertEqual(_source_step(tree, 'S scenario', f'{i}: check')['Then'], f'Record {i} is visible.')
+                self.assertEqual(tree.nodes['R'].scenarios[0]['steps'][0]['references'], [7, '7', {'target': 0}])
+
+    def test_normalized_step_collisions_report_both_source_positions(self):
+        for pair in ((7, '7'), ('same', 'same'), (0, '0')):
+            for keyword in (False, True):
+                with self.subTest(pair=pair, keyword=keyword):
+                    steps = [dict(id=i, keyword='Then', content='Visible.') if keyword else
+                             dict(id=i, Then='Visible.') for i in pair]
+                    with self.assertRaises(ValueError) as error:
+                        self.load({'id': 'R', 'scenarios': [{'id': 'S', 'steps': steps}]})
+                    self.assertIn('Duplicate step ID', str(error.exception))
+                    self.assertIn('root.scenarios[0].steps[1]', str(error.exception))
+                    self.assertIn('first declared at root.scenarios[0].steps[0]', str(error.exception))
+
+    def test_step_identity_scope_is_the_scenario_and_invalid_types_have_locations(self):
+        tree = self.load({'id': 'R', 'scenarios': [
+            {'id': 'A', 'steps': [{'id': 0, 'Then': 'First result.'}]},
+            {'id': 'B', 'steps': [{'id': '0', 'Then': 'Second result.'}]}]})
+        self.assertEqual(_source_step(tree, 'A scenario', '0')['Then'], 'First result.')
+        self.assertEqual(_source_step(tree, 'B scenario', '0')['Then'], 'Second result.')
+        for value in ([], {}, True, False, 0.5):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError,
+                    r'Step ID at root.scenarios\[0\].steps\[0\] must be a string or integer'):
+                self.load({'scenarios': [{'steps': [{'id': value, 'keyword': 'Then', 'content': 'Visible.'}]}]})
 
     def test_duplicate_requirement_ids_report_both_locations_before_building_tree(self):
         for document in ({'id': 'R', 'children': [{'id': 'X'}, {'id': 'X'}]},

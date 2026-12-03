@@ -71,7 +71,7 @@ def existing_record_values(tree: Tree) -> dict[str, str]:
             for step in scenario.get('steps') or []:
                 given = str(step.get('Given', step.get('given')) or '')
                 origin = scenario.get('id') or node.id
-                for records in seeds.in_given(given).values():
+                for _, records in seeds.given_entries(given):
                     for value in seeds.identities(records):
                         values.setdefault(value, origin)
                 for clause in re.split(r'(?<=[.!?])\s+|;\s*', given.split('Seed prerequisites')[0]):
@@ -252,6 +252,9 @@ def load(directory: Path) -> Tree:
             else:
                 scenario['id'] = str(scenario['id'])
             if scenario.get('steps'):
+                scenario['steps'] = [dict(step, id=str(step['id']))
+                    if step.get('id') is not None and step['id'] != '' else dict(step)
+                    for step in scenario['steps']]
                 scenario['steps'] = _keyword_steps(scenario)
     return tree
 

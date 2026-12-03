@@ -87,6 +87,50 @@ class SeedsTest(unittest.TestCase):
         self.assertIn('catalog.items[0].price: [5, 6]', text)
         self.assertIn(text, build_context.render_free(tree(), {}))
 
+    def test_repeated_dataset_names_retain_records_and_conflicts_in_source_order(self):
+        given = ('Seed prerequisites:\n'
+            '- supplies: [{"name":"Canvas","quantity":2}]\n'
+            '- supplies: [{"name":"Brush","quantity":3}]\n'
+            '- supplies: [{"name":"Canvas","quantity":5,"ready":true}]\n'
+            '- limits: {"max":4}\n- limits: {"max":9}\n')
+        t = Tree('R', {'R': Requirement('R', 'Studio', '', None, scenarios=[
+            {'id':'S', 'steps':[{'id':'P', 'Given':given}]}])})
+        merged, conflicts = seeds.extract(t)
+        self.assertEqual(merged, {'supplies': [{'name':'Canvas','quantity':2,'ready':True},
+            {'name':'Brush','quantity':3}], 'limits': {'max':4}})
+        self.assertEqual(conflicts, [{'path':'supplies[0].quantity', 'values':[2,5]},
+                                    {'path':'limits.max', 'values':[4,9]}])
+        local_conflicts = []
+        self.assertEqual(seeds.in_given(given, conflicts=local_conflicts), merged)
+        self.assertEqual(local_conflicts, conflicts)
+        self.assertEqual(requirements.existing_record_values(t), {'Canvas':'S', 'Brush':'S'})
+        rendered = build_context.render_free(t, {})
+        self.assertIn(given.strip(), rendered)
+        self.assertIn('supplies[0].quantity: [2, 5]', rendered)
+        self.assertIn('limits.max: [4, 9]', rendered)
+
+    def test_repeated_dataset_conflict_paths_use_the_complete_startup_collection(self):
+        t = Tree('R', {'R': Requirement('R', 'Studio', '', None, scenarios=[
+            {'id':'A', 'steps':[{'Given':'Seed prerequisites:\n- items: [{"name":"Canvas","count":1}]\n'}]},
+            {'id':'B', 'steps':[{'Given':'Seed prerequisites:\n- items: [{"name":"Brush","count":2}]\n'
+                '- items: [{"name":"Brush","count":3}]\n'}]}])})
+        merged, conflicts = seeds.extract(t)
+        self.assertEqual([r['name'] for r in merged['items']], ['Canvas','Brush'])
+        self.assertEqual(conflicts, [{'path':'items[1].count', 'values':[2,3]}])
+
+    def test_merged_repeated_dataset_cannot_point_to_one_partial_declaration(self):
+        first = [{'id':1, 'name':'Canvas', 'notes':'texture ' * 80}]
+        second = [{'id':2, 'name':'Brush', 'notes':'handle ' * 80}]
+        given = 'Seed prerequisites:\n- supplies: ' + json.dumps(first) + '\n- supplies: ' + json.dumps(second)
+        t = Tree('R', {'R': Requirement('R', 'Studio', '', None, scenarios=[
+            {'id':'S', 'steps':[{'id':'P', 'Given':given}]}])})
+        refs = {}
+        requirements.prompt(t, seed_refs=refs)
+        text = seeds.render(t, seed_refs=refs)
+        self.assertNotIn('Given in P', text)
+        self.assertIn('"name":"Canvas"', text)
+        self.assertIn('"name":"Brush"', text)
+
     def test_startup_references_resolve_only_to_complete_named_datasets(self):
         t = tree()
         first, second = [s['steps'][0] for s in t.nodes['ROOT'].scenarios]
