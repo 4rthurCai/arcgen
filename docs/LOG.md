@@ -9743,3 +9743,42 @@ these checks ran. It is isolated from this work and 41b608f, and has no independ
 score yet. No paid call or new full suite was started for this round, no package
 was created, and no upload was made. Keep the two frozen controls and the live run;
 the three user browse files remain untouched and unstaged.
+
+### 2026-12-02 - Identify test owners in saved-report search results
+
+The live Sheet repair's own trace records search for `"passed": false` in saved
+evidence 020.txt. Its twelve returned matches contained only line numbers and
+the false flags, leaving the agent to page through the report again to recover
+test identities. By repair step 40 it had made 40 read_file, nine search and one
+shell calls before its first edit at step 41. This does not prove all those
+reads were unnecessary, but the missing ownership in the search result is a
+concrete navigability problem independent of the benchmark's content.
+
+Added test-title annotations to matches inside canonical saved result-shaped
+JSON. The detection requires integer passed/total and dictionary tests/errors;
+it is a format check, not a declaration that a report or outcome is trustworthy.
+Plain text, ordinary JSON, and unsupported layouts retain the original raw
+search behavior. Matching text, the twelve-result cap, file scope and displayed
+line numbers remain unchanged. A title is JSON-escaped on one line and explicitly
+truncated beyond 220 characters. The report bytes and per-case read API are not
+changed. Parsing is lazy on the first actual match in each file.
+
+The independent review caught two gaps in the first draft: a pretty-printed
+ordinary tests mapping also needed a negative control, and Unicode line
+separators in JSON string keys must not be confused with JSON's LF formatting.
+Both are now covered. Ownership is determined on physical JSON lines then mapped
+to the existing splitlines/wrapped display coordinates. The 12 focused search,
+spill and per-case evidence tests passed in 0.051s; the log is
+/private/tmp/arc-report-search-controls.log. A read-only sample of the live saved
+100-case report found 16 failed flags and could label all first twelve matches
+in 0.004546s, with identical evidence bytes before and after. No output, source
+or input of that running candidate was changed.
+Final independent review found no remaining blocker in ownership, Unicode
+handling, pagination, read boundaries or the bounded result format.
+
+This enables direct case lookup without reconstructing a test's identity from
+raw JSON pagination. A reduction in model calls, tokens or repair time has not
+been measured. It adds no prompt rule, model call, dependency, grader change,
+package or online upload. Keep following the same isolated Sheet run before
+selecting the next generation; preserve the frozen controls and user's browse
+changes.

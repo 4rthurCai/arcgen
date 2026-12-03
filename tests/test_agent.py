@@ -499,6 +499,39 @@ class ToolsTest(unittest.TestCase):
         self.assertIn('Narrow', result)
         self.assertLess(len(result), 4000)
 
+    def test_report_search_names_the_test_without_changing_its_line(self):
+        titles = ('CASE-A rejected update', 'CASE-B quote " and : inside\n title',
+                  'CASE-C unicode\u2028paragraph\u2029next\u0085line')
+        report = {'passed': 0, 'total': len(titles), 'tests': {title: {'passed': False, 'aria': 'x' * 1200 + 'needle', 'error': 'E'}
+            for title in titles}, 'errors': {'E': 'needle after all tests'}}
+        content = json.dumps(report, ensure_ascii=False, indent=2)
+        path = self.state.write_spill(content)
+        search = self.state.search('"passed": false', path)
+        for title in titles:
+            self.assertIn('[test ' + json.dumps(title) + ']', search)
+            evidence = self.state.read_file(path, scenario=title)
+            self.assertIn('"passed": false', evidence)
+            self.assertIn('needle after all tests', evidence)
+        for line in search.splitlines():
+            location = int(line.split(':', 2)[1])
+            self.assertIn('"passed": false', self.state.read_file(path, offset=location - 1, limit=1))
+        matched = self.state.search('needle', path).splitlines()
+        self.assertEqual(len(matched), len(titles) + 1)
+        self.assertIn('[test ', matched[1])
+        self.assertNotIn('[test ', matched[-1])
+        location = int(matched[1].split(':', 2)[1])
+        self.assertIn('needle', self.state.read_file(path, offset=location - 1, limit=1))
+        self.assertEqual((self.out / path).read_text(), content)
+
+    def test_report_search_does_not_infer_owners_from_ordinary_json(self):
+        for body in ('plain "passed": false', json.dumps({'tests': {'case': {'passed': False}}}),
+                json.dumps({'tests': {'case': {'passed': False}}}, indent=2),
+                json.dumps({'nested': {'tests': {'case': {'passed': False}}}}, indent=2),
+                json.dumps({'tests': ['passed', False]}, indent=2)):
+            with self.subTest(body=body):
+                path = self.state.write_spill(body)
+                self.assertNotIn('[test ', self.state.search('passed', path))
+
     def test_writes_report_typecheck_while_the_build_is_broken(self):
         self.assertNotIn('Typecheck', self.state.write_file('frontend/src/pages/A.tsx','x'))  # build was fine
         self.state.latest = {**result(), 'build_error':'tsc failed'}

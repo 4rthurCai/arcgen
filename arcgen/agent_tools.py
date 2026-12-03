@@ -199,6 +199,40 @@ def _scenario_evidence(content, scenario, tree):
     return json.dumps(evidence, ensure_ascii=False, indent=2)
 
 
+def _report_test_lines(content):
+    """Annotate canonical saved-report lines with their exact owning test title."""
+    if '\n  "tests": {' not in content:
+        return {}
+    try:
+        report = json.loads(content)
+    except ValueError:
+        return {}
+    if (not isinstance(report, dict) or not isinstance(report.get('tests'), dict)
+            or not isinstance(report.get('errors'), dict)
+            or any(type(report.get(key)) is not int for key in ('passed', 'total'))
+            or content != json.dumps(report, ensure_ascii=False, indent=2)):
+        return {}
+    starts = {'    ' + json.dumps(title, ensure_ascii=False) + ': ' + opening: title
+        for title, row in report['tests'].items() if isinstance(row, dict)
+        for opening in ('{', '{}')}
+    owners, inside, title, index = {}, False, None, 0
+    # JSON uses LF for formatting. Other Unicode line separators inside a key
+    # belong to that title, but read_file still counts them as displayed lines.
+    for line in content.split('\n'):
+        displayed = max(1, len(line.splitlines()))
+        if line == '  "tests": {':
+            inside = True
+        elif inside and line.startswith('  }'):
+            break
+        elif inside:
+            if line.startswith('    "'):
+                title = starts.get(line.rstrip(','))
+            if title is not None:
+                owners.update((offset, title) for offset in range(index, index + displayed))
+        index += displayed
+    return owners
+
+
 SCHEMA = [{'type':'function', 'function':{'name':name, 'description':description, 'parameters':{
     'type':'object', 'properties':{k:{'type':v} for k,v in params.items()}, 'required':required,
     'additionalProperties':False}}} for name,(description,params,required) in PARAMS.items()]
@@ -438,16 +472,23 @@ class Tools:
             if target.is_symlink() or not target.is_file():
                 continue
             searched += 1
+            content = self.path(relative).read_text(encoding='utf-8')
+            owners = None
             line_number = 1
-            for line in self.path(relative).read_text(encoding='utf-8').splitlines():
+            for index, line in enumerate(content.splitlines()):
                 match = regex.search(line)
                 if match:
                     if len(matches) == 12:
                         return '\n'.join([*matches, 'More matches. Narrow the file glob or expression.'])
+                    if owners is None:
+                        owners = _report_test_lines(content)
                     start = max(0, match.start() - 40)
                     excerpt = line[start:start + 180]
                     location = line_number + min(match.start(), max(0, len(line) - 1)) // SPILL_LINE
-                    matches.append(f'{relative}:{location}: ' + ('...' if start else '') + excerpt
+                    title = owners.get(index)
+                    owner = ('[test ' + json.dumps(title[:220])
+                        + ('...' if len(title) > 220 else '') + '] ') if title is not None else ''
+                    matches.append(f'{relative}:{location}: ' + owner + ('...' if start else '') + excerpt
                                    + ('...' if start + len(excerpt) < len(line) else ''))
                 line_number += max(1, (len(line) + SPILL_LINE - 1) // SPILL_LINE)
         if not searched:

@@ -71,6 +71,14 @@ keyboard/reload regressions pass (33 Python tests). The active d6afd4d kit remai
 unchanged; neither this change nor 41b608f has a fresh independent score. Do not
 replace the running candidate or project a gain from these controls.
 
+The live repair also exposed a diagnostic lookup cost: searching the evidence
+for failed flags returned line numbers without test identities. Search now adds
+the owning test title for canonical result-shaped JSON, keeping raw matches,
+wrapped line numbers and the 12-result limit unchanged. Neutral controls cover
+ordinary JSON fallback, Unicode titles and direct case lookup. This is bounded
+report navigation, not a test edit or a measured reduction in model tokens; it
+also stays outside the active candidate.
+
 The unsupported automatic merging of multiline visibility assertions has been
 removed on main, with offline draft/browser controls passing. "Shows both lines"
 does not establish that both belong in one DOM value. Original authored checks
