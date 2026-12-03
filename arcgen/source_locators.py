@@ -14,7 +14,6 @@ ID = r"""\s*(['"])([^'"\n]+)\1\s*"""
 ROLE = re.compile(r'\.(?:bySource|getBySource)\s*\(' + ID + r'\)')
 TEXT = re.compile(r'\bsourceText\(' + ID + r'\)')
 STRINGS_COMMENTS = re.compile(r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`""")
-LITERAL_TEXT = re.compile(r"""getByText\(\s*(['"])([^'"\\\n]+)\1\s*(?:,\s*\{\s*exact\s*:\s*(?:true|false)\s*\}\s*)?\)""")
 TEST_TITLE = re.compile(r"""^\s*test\(\s*['"`]([^\s'"`]+)\s""", re.M)
 # Prefer an explicitly named owner when a test already scopes its role call to it.
 CHAIN = r'\s*\.\s*$'
@@ -28,14 +27,8 @@ VISIBLE_ROLE = re.compile(locators.CALL.pattern + VISIBLE_BEFORE_CLICK)
 VISIBLE_ID = re.compile(ROLE.pattern + VISIBLE_BEFORE_CLICK)
 
 
-def scenario_spellings(tree):
-    return {s['id']: '\n'.join(str(v).split('Seed prerequisites')[0] for step in s.get('steps', [])
-            for k, v in step.items() if k.lower() in {'given', 'when', 'then'})
-        for node in tree.nodes.values() for s in node.scenarios if 'id' in s}
-
-
-def compile_test(text, entries, scenarios, outcomes=None, file_inputs=None):
-    """Resolve explicit source IDs; ordinary role calls retain their authored filters and scope."""
+def compile_test(text, entries, outcomes=None, file_inputs=None):
+    """Resolve explicit source IDs; ordinary locators retain their authored names and scope."""
     ordinary = {}
     for cid, p in entries.items():
         if 'role' in p and 'scope' not in p:
@@ -140,25 +133,11 @@ def compile_test(text, entries, scenarios, outcomes=None, file_inputs=None):
             call = role_call(owner) + '.' + call
         return '.' + marked(call, cid, m)
 
-    def literal_text(m):
-        # Restore outer brackets only with independent scenario evidence. A bare code can be valid elsewhere.
-        written = m[2]
-        source = scenarios.get(scenario_at(m.start()), '')
-        if not source or written in {p['name'] for p in entries.values()}:
-            return m[0]
-        candidates = {p['name'] for p in entries.values() if 'role' not in p and
-            p['name'] in source and (p['name'][0], p['name'][-1]) in {('(', ')'), ('[', ']')}
-            and p['name'][1:-1] == written}
-        if len(candidates) == 1:
-            return f'getByText({json.dumps(candidates.pop())}, {{exact: true}})'
-        return m[0]
-
     spans = list(STRINGS_COMMENTS.finditer(text))
     starts = [m.start() for m in spans]
     edits = []
     for pattern, expand in ((locators.CALL, replace_call), (ROLE, replace_id),
-            (TEXT, lambda m: json.dumps(file_inputs[m[2]] if file_inputs and m[2] in file_inputs else entry(m[2])['name'])),
-            (LITERAL_TEXT, literal_text)):
+            (TEXT, lambda m: json.dumps(file_inputs[m[2]] if file_inputs and m[2] in file_inputs else entry(m[2])['name']))):
         for match in pattern.finditer(text):
             i = bisect_right(starts, match.start()) - 1
             if i >= 0 and spans[i].end() > match.start():

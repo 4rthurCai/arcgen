@@ -61,7 +61,7 @@ class SourceCopyTest(unittest.TestCase):
         self.assertEqual(set(wording.names(tree)), {'Ready!'})
         entries = source_copy.catalog(tree)
         self.assertEqual([p['name'] for p in entries.values()], ['Ready!'])
-        compiled = source_locators.compile_test('sourceText("UPLOAD:file")', entries, {}, file_inputs={'UPLOAD:file': values[0]})
+        compiled = source_locators.compile_test('sourceText("UPLOAD:file")', entries, file_inputs={'UPLOAD:file': values[0]})
         self.assertEqual(json.loads(compiled).encode(), payload.encode())
 
     def test_author_index_groups_only_identical_role_spelling_and_parent(self):
@@ -86,9 +86,8 @@ class SourceCopyTest(unittest.TestCase):
             with self.subTest(options=options):
                 call = "page.getByRole('img', {" + options + "})"
                 text = "test('S image', async ({page}) => { await expect(" + call + ").toBeVisible(); });"
-                self.assertEqual(source_locators.compile_test(text, entries,
-                    {'S': 'The North Star logo is visible.'}), text)
-        explicit = source_locators.compile_test("page.bySource('R:1')", entries, {})
+                self.assertEqual(source_locators.compile_test(text, entries), text)
+        explicit = source_locators.compile_test("page.bySource('R:1')", entries)
         self.assertIn('name: "North Star logo", exact: true', explicit)
 
     def test_menu_inspection_needs_the_same_entry_in_the_outcome(self):
@@ -313,7 +312,7 @@ class SourceCopyTest(unittest.TestCase):
         chained = 'getByRole("toolbar", {name: "Review tools", exact: true}).getByRole("button"'
         def compile_body(body, sid='A'):
             return source_locators.compile_test("test('" + sid + " review', async ({page}) => {\n" + body + "});",
-                entries, {}, outcomes)
+                entries, outcomes=outcomes)
         for options in ["name:'Archive'", "name:'Archive',exact:true", 'name:/Archive/i']:
             call = "getByRole('button', {" + options + "})"
             result = compile_body(check + '  await page.' + call + '.click();\n')
@@ -376,7 +375,7 @@ class SourceCopyTest(unittest.TestCase):
 
     def test_only_explicit_source_ids_resolve_location_and_case(self):
         entries = source_copy.catalog(source())
-        compile_test = lambda s: source_locators.compile_test(s, entries, {'S': 'Open My Items.'})
+        compile_test = lambda s: source_locators.compile_test(s, entries)
         tail = "getByRole('link', {name:'My items'}).click()"
         owner = "page.getByRole('navigation', {name:'Account'})."
         for query in (owner + tail,
@@ -415,9 +414,10 @@ class SourceCopyTest(unittest.TestCase):
         entries = source_copy.catalog(tree)
         self.assertTrue(any(p.get('role') == 'link' and p['name'] == 'My items' for p in entries.values()))
         query = """test('S flow', async ({page}) => {\n  await page.getByText('+12').click();\n})"""
-        compiled = source_locators.compile_test(query, entries, source_locators.scenario_spellings(tree))
-        self.assertIn('getByText("(+12)", {exact: true})', compiled)
-        self.assertEqual(source_locators.compile_test(query, entries, {}), query)
+        self.assertEqual(source_locators.compile_test(query, entries), query)
+        cid = next(k for k, p in entries.items() if p['name'] == '(+12)')
+        explicit = query.replace("getByText('+12')", f"getByText(sourceText('{cid}'), {{exact:true}})")
+        self.assertIn('getByText("(+12)", {exact:true})', source_locators.compile_test(explicit, entries))
         with TemporaryDirectory() as folder:
             out = Path(folder)
             path = out / source_copy.APP_PATH
@@ -530,7 +530,7 @@ class SourceBrowserTest(unittest.TestCase):
             "scope => scope.getByRole('listitem'), item => item, ['B9', 'A2'], {ordered:true})"))
         src = "import {test,expect,expectTextToken,expectExactText,expectRecordSet} from '../harness/acceptance_fixture.cjs';\n" + '\n'.join(
             f"test('{case} mutation', async ({{page}}) => {{ await page.goto('/'); {body}; }});" for case, body in cases)
-        compiled = source_locators.compile_test(src, entries, {})
+        compiled = source_locators.compile_test(src, entries)
         with TemporaryDirectory() as folder:
             out = Path(folder)
             shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)

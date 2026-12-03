@@ -24,13 +24,13 @@ class LocatorTest(unittest.TestCase):
                 "name:' Archive ',exact:true"]:
             call = "getByRole('button', {" + options + "})"
             text = 'async function actions(page) { return page.' + call + '; }'
-            self.assertEqual(source_locators.compile_test(text, entries, {}), text)
+            self.assertEqual(source_locators.compile_test(text, entries), text)
 
     def test_exact_source_names_gain_only_diagnostic_annotations(self):
         entries = {'R:1': {'name':'Archive','role':'button'}, 'R:2': {'name':'ARCHIVE','role':'button'}}
         for name in ('Archive', 'ARCHIVE'):
             text = "page.getByRole('button', { name: '" + name + "', exact: true })"
-            compiled = source_locators.compile_test(text, entries, {})
+            compiled = source_locators.compile_test(text, entries)
             self.assertTrue(compiled.startswith(text + '.describe('), compiled)
             self.assertIn('button ' + name, compiled)
 

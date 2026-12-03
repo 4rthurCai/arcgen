@@ -10006,3 +10006,38 @@ single terminal monitor; no duplicate generation, timer extension or online
 submission was started. The next measured action is to validate and compare that
 result when complete. No additional offline tests were needed for this read-only
 inspection. Later assertion fixes e50043b and 4c06327 are outside its kit.
+
+
+### 2026-12-02 - Preserve ordinary literal-text matching
+
+A follow-up read-only audit confirmed that getByText('E42', {exact:true}) could
+be rewritten to getByText('[E42]', {exact:true}) whenever the source catalog and
+scenario mention the bracketed form. This changes both the literal observation
+and default substring matching; the original exact option and assertion polarity
+were ignored. Explicit sourceText expansion is a different, authored choice.
+
+Six neutral cases through normal mocked-author generation, listing and Chromium
+reproduced one false pass (a forbidden bare code inside a view) and three false
+failures (valid longer paragraphs containing that code). Every case also checked
+the bracketed status outside the view using explicit sourceText. The old check
+failed in 16.362s: /private/tmp/arc-literal-observation-before.log.
+
+Removed only the ordinary literal target rewrite and its now-unused source-prose
+index. Explicit source IDs, literal expansion and scenario outcome bindings stay.
+The first edit also removed the scenario map used for cut-off file ordering and
+unlisted reporting; focused regressions caught the NameError. Replaced those
+uses with an ordered ID-only map, retaining duplicate-ID insertion-order behavior.
+The corrected 53 locator/source-copy/author controls passed in 0.184s. The same
+six browser cases now produce four valid passes and two intended count failures
+in 9.754s, with the emitted ordinary filters preserved and explicit sourceText
+expanded. Logs: /private/tmp/arc-literal-source-controls.log and
+/private/tmp/arc-literal-observation-after.log. Independent review found no blocker;
+redundant old empty positional arguments in tests were removed as it suggested.
+
+No paid model call, new helper, scoring adjustment, app patch or online submission
+was made in this round. The active Sheet kit remains 80c8438. Its authoritative
+generation.started timestamp is 18:45:10 PST December 2, correcting the prior
+approximate 18:48 entry; PLAN now uses that timestamp. The worker was confirmed
+live at the start of this turn and continuing build/acceptance work. Keep waiting
+for its one independent result and compare by case identity, not self-test score.
+The user's three browse files, retained outputs and two dist packages are intact.

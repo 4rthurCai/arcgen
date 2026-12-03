@@ -481,7 +481,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         if pair.get('note'):
             item += ' - ' + pair['note']
         pairs_by_owner.setdefault(pair['requirement'], []).append((cid, item))
-    scenarios = source_locators.scenario_spellings(tree)
+    scenario_ids = dict.fromkeys(s['id'] for node in tree.nodes.values() for s in node.scenarios if 'id' in s)
     listed_by_file = {}
     system += '\nSource IDs (ID role/text spelling [parent], | more IDs):\n' + source_copy.test_index(entries)
 
@@ -512,7 +512,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         def compile_source(body):
             normalized = acceptance_drafts.source_text_arguments(output, body, app_install)
-            compiled = source_locators.compile_test(normalized, entries, scenarios, outcomes, file_inputs=file_inputs)
+            compiled = source_locators.compile_test(normalized, entries, outcomes=outcomes, file_inputs=file_inputs)
             if normalized != body:
                 acceptance_drafts.verify_source_text(output, compiled)
             return compiled
@@ -627,7 +627,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             # position, before ordinary and split files in Playwright's run order.
             suffix = ''
             if completed and not in_place:
-                position = next(index for index, sid in enumerate(scenarios) if sid in completed)
+                position = next(index for index, sid in enumerate(scenario_ids) if sid in completed)
                 suffix = f'!cut{position:06d}'
             path = output / '.arcgen/e2e' / (basename + suffix + '.spec.ts')
             target = output / '.arcgen' / f'{path.stem}-list.json'
@@ -962,7 +962,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     report = {'groups': result, 'scenarios': sum(v['scenarios'] for v in result.values()),
         'listed': sum(v['listed'] for v in result.values()), 'seconds': round(time.monotonic() - started, 1)}
     if report['listed'] < report['scenarios']:
-        report['unlisted'] = sorted(scenarios.keys() - listed_ids)
+        report['unlisted'] = sorted(scenario_ids.keys() - listed_ids)
     log.info(f"acceptance tests ready: {report['listed']} of {report['scenarios']} scenarios in {report['seconds']:.0f}s")
     (output / '.arcgen/acceptance-generation.json').write_text(json.dumps(report, indent=2))
     return report

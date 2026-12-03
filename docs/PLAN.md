@@ -73,7 +73,7 @@ measurement. Launch command (the launcher alone loads .env in its compiler child
 
 `.venv/bin/python scripts/sheet_holdout.py --task sheet --revision 80c8438525624c4175fa72c0481185edd387db26`
 
-Running worker PID 73608, started December 2 at about 18:48 PST. Result will be
+Running worker PID 73608, started December 2 at 18:45:10 PST. Result will be
 outputs/upstream-linux-sheet-80c843852562/result.json. Manifest matches the exact
 selected compiler, pinned upstream and 100-scenario input. At selection
 the global generation lock was free, both retained runs were terminal and the
@@ -114,6 +114,15 @@ regressions or source violations before selecting another generation; do not
 repeat the same unchanged grading or infer gains from neutral controls. Keep
 GitHub source conflicts separate from product omissions and add no task-specific
 default records or shortcuts. No second paid run while Sheet is active.
+The follow-up integrity audit reproduced ordinary getByText bracket completion
+changing a literal exact bare-code absence assertion into the wrapped source
+code. Six neutral browser cases found one false pass and three false failures.
+The ordinary target rewrite is removed, while explicit sourceText expansion
+remains. The unchanged six-case control now gives four valid passes and two
+expected count failures in 9.754s; 53 related controls passed in 0.184s. The
+initial removal also removed a scenario map used by cut-off recovery/reporting;
+regressions caught that, and an ordered ID-only map now preserves those uses.
+Independent review found no blocker. The active kit remains unchanged.
 The new diagnostic can expose the three real creation failures and the later
 observation fixes preserve authors' assertions; only a fresh generation can
 measure their combined effect. Do not add more rules based on hypothetical
