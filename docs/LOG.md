@@ -9433,3 +9433,24 @@ model token use. Both files are export-ignored with docs/.
 The active GitHub worker and read-only poll remain live. No duplicate generation,
 extra browser run, package or upload was started. The user's three browse files
 remain untouched. The previous ten-hour caffeinate was not extended.
+
+### 2026-12-02 - Check upstream availability without changing the comparator
+
+Queried the public repository's main ref and inspected it in a separate temporary
+shared clone. The newer head is 82d4d5ada7e345e2f9346347473c8491ee50934e,
+dated December 1, compared with our November 9 pin 4ea079a. Its tree contains
+no GitHub or Sheet paths; the diff deletes their 111 files, including both
+requirements, reference images and tests. The newer README lists only the six
+regular tasks. This is not an available corrected GitHub/Sheet suite. The reason
+for removing those tasks, and the current online evaluator's revision, are not
+established by this check.
+
+Kept the persistent benchmarks/holdouts/upstream checkout at 4ea079a with a clean
+worktree; its data and the active run's kit were not changed. The pinned source
+still supports comparable local evaluation, but its score does not establish
+exact compatibility with the current platform. No benchmark was substituted,
+no generation/evaluation started, and no local result was reclassified.
+
+The same live GitHub worker reached repair after a 77/100 initial own suite;
+the later full own suite reached 84/100. These are in-progress own scores, not
+the independent result. The terminal callback remains on the original worker.

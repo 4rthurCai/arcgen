@@ -48,6 +48,12 @@ launcher. Keep upstream 4ea079aba16900d122b2eb1396eec573fc542f18 and the full
 100-case independent suite fixed and outside the compiler sandbox. Freeze each
 app before Linux grading. No new paid run or online upload while this one runs.
 
+Upstream version check on December 2 found main at
+82d4d5ada7e345e2f9346347473c8491ee50934e (December 1). Its tree removes both
+GitHub and Sheet rather than supplying revised public suites. Keep the complete
+persistent 4ea079a checkout and frozen kits. Do not imply their scores prove
+compatibility with the current online evaluator or silently change the pin.
+
 The release goal is >=90/100 independently on both GitHub and Sheet from the
 same candidate, then an online attempt. Preserve BookStack 35/35 and Keep 33/33
 from platform submission 78 (agent-e739dbf.zip). Minimize unnecessary runs,
