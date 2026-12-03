@@ -213,6 +213,12 @@ remaining writers. The generation report records recovered IDs separately from e
   nothing about the platform proxy, which cuts requests at about 180 s.
 - Local scoring: `uv run python scripts/evaluate.py --app <out> --tests input/tests --seed benchmarks/catalog-filter/seed.py`
   (that seed script is a no-op; the app seeds itself).
+- Local comparison preparation: `scripts/sheet_holdout.py --task ... --revision ...` accepts
+  `--web-profile full|core-guidance|core-feedback|core` and `--phase-artifacts` only for a pair selected in PLAN.
+  Non-default experiments use free single-agent mode. Explicit selections override those settings in the compiler
+  child only; worker arguments, kit/frozen/result metadata and directory suffixes retain the selection. Frozen
+  grading inherits its original configuration. Captured phase availability and observed profile confirmation are
+  separate from requested flags, build success and independent scores. Missing evidence never establishes a pair.
 
 ## Rules
 

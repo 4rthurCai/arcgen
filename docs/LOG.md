@@ -10514,3 +10514,64 @@ leave the in-progress launcher changes for a later round. The old Sheet process
 was confirmed live at elapsed 4:25:39, with no result yet; its kit is untouched.
 No new generation, scoring, package, upload or caffeinate extension. Preserve the
 two dist zips and retained evidence. These tool checks do not prove score gains.
+
+
+### 2026-12-02 - Carry explicit experiment settings through the local launcher
+
+The previously pending browse operations were committed/pushed as 41fbbeb after
+the user's question and successful review. This next round implements the PLAN's
+launcher/identity preparation, without starting a fresh generation or evaluator.
+Added --web-profile and --phase-artifacts to the pinned local task launcher. Each
+non-default selection gets a distinct suffix, including full-with-capture, while
+the ordinary default keeps its previous path. Detached workers receive explicit
+arguments. Kit, frozen app and independent result metadata preserve selections;
+verification rejects configuration mismatches. Frozen-only grading inherits its
+configuration and cannot be relabeled by profile flags. Old metadata without the
+new fields is recognized as the historical default, not positive observation.
+
+The compiler child still alone sources .env. The launcher passes only validated,
+non-secret profile/capture overrides after that load, and changed experiments
+fix ARC_SPEC=0 and ARC_SINGLE_AGENT=1 for the Web-only pair. Parent/grader
+environments receive no credentials or ARC configuration. The existing noclobber
+generation marker and global single-generation lock remain; the kit is verified
+again after acquiring the lock. Missing compiler support files are rejected
+before dependency preparation. Presence checks are capability screening, not
+proof of model behavior: frozen metadata also records actual module/repair
+profile reports. A non-full run lacking its build label is rejected. Historical
+full without a label stays explicitly unreported rather than confirmed.
+
+Independent review identified a gap between requested and observed capture.
+Frozen/results now summarize actual phase availability independently of the flag:
+not_requested, absent, partial, complete, unavailable or invalid. Each captured
+boundary needs its own manifest, expected boundary label and matching archive
+hash; missing recorder output never becomes a complete pair. Availability can
+be complete while build/smoke fail, and those facts remain separately recorded.
+Reads are bounded, reject links/out-of-root paths and nonregular files, and do
+not extract archives. The review caught that opening a zero-size FIFO could
+block final freeze; regular-file checks and FIFO controls now cover that case.
+This is an availability inventory, not validation of every source/provenance
+field or tar member. The future phase grader must perform those validations and
+must never silently use the final archive in place of a missing first build.
+
+Nine no-model controls pass in 0.185s
+(/private/tmp/arc-holdout-profile-controls.log). They include real bash child
+execution with dummy credentials and conflicting fixture settings, literal
+argument preservation, no repeated launch past the marker, isolated parent/grader
+environment, detached parent/worker identities, frozen inheritance and forbidden
+overrides, saved-result separation, observed compiler labels and absent/partial/
+failed-build/corrupt/link/FIFO phase evidence. The initial fixture accidentally
+embedded its own dummy key in the python -c argument and failed its no-key-in-
+arguments assertion; moving the probe into a fixture file fixed the test setup.
+No real .env was read, no API request or dependency installation was made.
+CLI --help and git diff --check also pass. Tests use synthetic reports and
+archive bytes; no model outcome or real phase score is claimed.
+
+The previous goal turn made progress by committing the reversible profile; this
+turn both resolves the old browse changes and prepares executable experiment
+selection. At the final live check, Sheet worker 73608, compiler 73806 and monitor
+74696 remained running at worker elapsed 4:36:55. Its build 36 successfully ran
+npm run build after writing pivot.ts and route registration. No independent result
+yet. The original kit/monitor are unchanged. Shared own-suite basis and phase
+grading are still pending before the selected paid pair; no new model run,
+grade, package, upload or caffeinate extension. Keep the two dist packages,
+retained frozen evidence and active output unchanged.

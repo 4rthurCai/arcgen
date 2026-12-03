@@ -84,8 +84,9 @@ distinct from successful byte capture. Thirteen no-model controls/regressions
 pass, with independent review. These filesystem checks detect ordinary edits,
 not atomic reads against adversarial concurrent mutation. No historical first
 build has been reconstructed and no new independent grade has been obtained.
-Before the planned A/B pair, still prepare the explicit launcher/profile choice,
-distinct attempt identities and shared own-suite comparison basis. Do not turn
+Before the planned A/B pair, still prepare the shared own-suite comparison basis
+and independent phase grading. Explicit launcher/profile choices and distinct
+configuration identities are now implemented below. Do not turn
 this on in the active Sheet kit or launch a new generation while it runs.
 
 The reversible free-mode-only profile is now implemented with two
@@ -107,9 +108,24 @@ toggling optional record/menu feedback. Effective and requested profiles are
 recorded separately, including spec-mode fallback. The guidance experiment's
 build system prompt is 6,658 rather than 10,856 characters, not a measured full
 prompt token or score saving. Independent review found no blocker; its two minor
-provenance and delimiter findings were fixed and checked. Launcher selection,
-distinct attempt identities, shared own-suite basis and phase grading remain
-pending. No paid pair is selected or started by preparing the switches.
+provenance and delimiter findings were fixed and checked. No paid pair is selected
+or started by preparing the switches.
+
+The local launcher now accepts explicit --web-profile and --phase-artifacts
+selections. It gives each configuration a distinct directory, forwards settings
+to detached workers and records them in kit/frozen/result metadata. Changed
+experiments use free single-agent mode; the child alone loads credentials and
+explicit flags override the corresponding .env values. Frozen scoring inherits
+the recorded configuration and refuses an override. Legacy default paths remain.
+Requested capture is distinct from observed absent/partial/complete/unavailable/
+invalid evidence. Complete means two captured archives with matching byte hashes,
+not a successful build, valid application or full phase-provenance validation.
+Observed profile labels are separately confirmed or unreported. Nine no-model
+launcher controls pass, including real bash with dummy configuration, detached
+argument propagation, default/frozen identity and corrupt/missing/nonregular
+artifact checks. Independent review's evidence-status and nonregular-file findings
+were fixed. Still prepare a shared own-suite basis and independent phase grading
+before selecting the serial pair. The running Sheet kit remains unchanged.
 
 The user's question about three long-standing unstaged browse files prompted a
 separate review. Their existing changes support empty fill and scoped/unscoped

@@ -15,6 +15,7 @@ import tempfile
 import time
 
 from evaluate import free_port, run_command, stop_process, test_results, wait_ready
+from holdout_profile import Experiment, PROFILES, compiler_launch, phase_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / 'outputs/sheet-holdout'
@@ -26,6 +27,7 @@ AGENT = '0a300e17f04292e505f73495b040107459bb1fa3'
 BENCH = '4ea079aba16900d122b2eb1396eec573fc542f18'
 EXPECTED = 100
 TASK = 'sheet'
+EXPERIMENT = Experiment()
 UPSTREAM = ROOT / 'benchmarks/holdouts/upstream'
 LINUX_IMAGE = 'mcr.microsoft.com/playwright:v1.57.0-noble'
 
@@ -72,9 +74,11 @@ def prepare(upstream):
     files = kit_files()
     if files.keys() != expected_files:
         raise RuntimeError('The prepared kit contains files outside the pinned Git trees')
+    EXPERIMENT.verify_release(KIT / 'agent')
     subprocess.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], cwd=KIT / 'grader',
                    env=environment(), check=True)
-    save(KIT / 'manifest.json', dict(agent=AGENT, upstream=BENCH, task=TASK, files=files))
+    save(KIT / 'manifest.json', dict(agent=AGENT, upstream=BENCH, task=TASK,
+                                   experiment=EXPERIMENT.metadata(), files=files))
     verify_kit()
 
 
@@ -90,8 +94,11 @@ def verify_kit():
     manifest = json.loads((KIT / 'manifest.json').read_text())
     if (manifest['agent'], manifest['upstream'], manifest.get('task', 'sheet')) != (AGENT, BENCH, TASK):
         raise RuntimeError('Prepared kit revision mismatch')
+    if Experiment.from_record(manifest) != EXPERIMENT:
+        raise RuntimeError('Prepared kit experiment mismatch')
     if kit_files() != manifest['files']:
         raise RuntimeError('Prepared release, requirements, or scoring files changed')
+    EXPERIMENT.verify_release(KIT / 'agent')
     if not (NODE / 'node').is_file() or not (ROOT / '.venv/bin/python').is_file():
         raise RuntimeError('Node 24 or the project Python environment is missing')
     if json.loads((KIT / 'grader/node_modules/@playwright/test/package.json').read_text())['version'] != '1.57.0':
@@ -128,11 +135,8 @@ def generate():
     profile = sandbox(APP)
     subprocess.run([*profile, python, '-c', 'import openai, yaml'], cwd=APP, env=environment(), check=True)
     # Source credentials only in the compiler subprocess. They never enter the parent or grader.
-    launch = ['bash', '-c', 'set -ea; source "$1"; shift; : "${OPENAI_API_KEY:?}" "${OPENAI_BASE_URL:?}"; '
-              'unset all_proxy ALL_PROXY; export ARC_ASSUME_PREFIX_CACHE=1 ARC_WAIT_FOR_NETWORK=1; '
-              'set -C; : > "$1"; shift; exec "$@"', 'sheet', str(ROOT / '.env'),
-              str(RUN / 'generation.started'), *profile, python,
-              '-u', str(KIT / 'agent/main.py'), str(KIT / 'requirements'), '--output-dir', str(APP)]
+    launch = compiler_launch(ROOT / '.env', RUN / 'generation.started', [*profile, python,
+              '-u', str(KIT / 'agent/main.py'), str(KIT / 'requirements'), '--output-dir', str(APP)], EXPERIMENT)
     print(f'Generating {TASK} from the requirements. Progress: generation.log', flush=True)
     with (RUN / 'generation.log').open('a') as log:
         subprocess.run(launch, cwd=APP, env=environment(), stdout=log, stderr=subprocess.STDOUT, check=True)
@@ -144,6 +148,7 @@ def freeze():
     if report['usage']['calls'] <= report['usage']['failed']:
         raise RuntimeError('No model call succeeded. Inspect generation.log before authorizing another generation.')
     own = report['stages'].get('agent', {})
+    observed = EXPERIMENT.observed_profiles(report)
     tar_path = RUN / 'app.tar.gz'
     with tarfile.open(tar_path, 'w:gz') as out:
         for path in sorted(APP.iterdir()):
@@ -151,6 +156,9 @@ def freeze():
                 out.add(path, arcname=path.name)
     final = report['stages'].get('final', {})
     save(RUN / 'frozen.json', dict(agent=AGENT, upstream=BENCH, task=TASK, app_sha256=data_hash(tar_path),
+         experiment=EXPERIMENT.metadata(), observed_web_profiles=observed,
+         web_profile_confirmation='confirmed' if 'modules' in observed else 'unreported',
+         phase_artifacts=phase_evidence(APP, report, EXPERIMENT.phase_artifacts),
          build_exit=final.get('build_exit'), smoke_ok=(final.get('smoke') or {}).get('ok'),
          self_passed=own.get('after'), self_total=own.get('total'), self_listed=report['stages'].get(
              'acceptance_generation', {}).get('listed'), generation_seconds=report['elapsed'], usage=report['usage']))
@@ -192,6 +200,8 @@ def score(tests, expected, *, diagnostic=False, frozen_run=None):
     archive = source / 'app.tar.gz'
     if (frozen['agent'], frozen['upstream']) != (AGENT, BENCH) or data_hash(archive) != frozen['app_sha256']:
         raise RuntimeError('Frozen app hash mismatch')
+    if Experiment.from_record(frozen) != EXPERIMENT:
+        raise RuntimeError('Frozen app experiment mismatch')
     with tempfile.TemporaryDirectory(prefix='grade-', dir=RUN) as temporary:
         work = Path(temporary)
         app = work / 'app'
@@ -263,6 +273,8 @@ def completed(diagnostic, frozen_run=None):
         pinned = (summary.get('agent'), summary.get('upstream'), summary.get('task'), summary.get('image'))
         if pinned != (AGENT, BENCH, TASK, LINUX_IMAGE):
             raise RuntimeError('Saved result belongs to a different release or grader')
+        if Experiment.from_record(summary) != EXPERIMENT:
+            raise RuntimeError('Saved result belongs to a different experiment')
         if frozen_run and summary.get('app_sha256') != json.loads((frozen_run / 'frozen.json').read_text())['app_sha256']:
             raise RuntimeError('Saved result belongs to a different frozen app')
     return True
@@ -285,6 +297,7 @@ def work(diagnostic=False, frozen_run=None):
                 raise RuntimeError('An earlier generation was interrupted. No second paid run was started.')
             with (RUN.parent / '.local-generation.lock').open('a') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
+                verify_kit()
                 generate()
         freeze()
     if not diagnostic and (RUN / 'grading.started').exists():
@@ -293,7 +306,7 @@ def work(diagnostic=False, frozen_run=None):
 
 
 def main():
-    global RUN, KIT, APP, AGENT, TASK
+    global RUN, KIT, APP, AGENT, TASK, EXPERIMENT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task', choices=('github', 'sheet'), help='Use the local Linux grader and retain failure evidence')
     parser.add_argument('--revision', help='Compiler commit for --task (default: HEAD or the frozen release)')
@@ -301,9 +314,14 @@ def main():
     parser.add_argument('--prepare', type=Path, metavar='UPSTREAM', help='Only prepare the pinned kit')
     parser.add_argument('--worker', type=int, help=argparse.SUPPRESS)
     parser.add_argument('--keep-awake', action='store_true', help='Keep the Mac awake while this worker runs')
+    parser.add_argument('--web-profile', choices=PROFILES, help='Explicit free-mode experiment profile (default: full)')
+    parser.add_argument('--phase-artifacts', action='store_true', help='Save before/after repair source in free single-agent mode')
     args = parser.parse_args()
     if args.frozen and (not args.task or args.prepare):
         parser.error('--frozen requires --task and is separate from --prepare')
+    if (args.web_profile is not None or args.phase_artifacts) and (not args.task or args.frozen):
+        parser.error('Experiment selections require --task and cannot override --frozen provenance')
+    EXPERIMENT = Experiment(args.web_profile or 'full', args.phase_artifacts)
     if args.task:
         TASK = args.task
         revision = args.revision or 'HEAD'
@@ -311,6 +329,7 @@ def main():
         if args.frozen:
             args.frozen = args.frozen.resolve()
             frozen = json.loads((args.frozen / 'frozen.json').read_text())
+            EXPERIMENT = Experiment.from_record(frozen)
             provenance = frozen
             if 'task' not in provenance:
                 source_info = args.frozen / 'source.json'
@@ -330,7 +349,7 @@ def main():
                                          revision + '^{commit}'], text=True).strip()
         if args.frozen and (frozen['agent'] != AGENT or data_hash(args.frozen / 'app.tar.gz') != frozen['app_sha256']):
             parser.error('Frozen app revision or archive hash mismatch')
-        RUN = ROOT / 'outputs' / f'upstream-linux-{TASK}-{AGENT[:12]}{suffix}'
+        RUN = ROOT / 'outputs' / f'upstream-linux-{TASK}-{AGENT[:12]}{EXPERIMENT.suffix()}{suffix}'
         KIT, APP = RUN / 'kit', RUN / 'app'
     elif args.revision:
         parser.error('--revision requires --task')
@@ -357,6 +376,8 @@ def main():
             scope = ['--task', TASK, '--revision', AGENT] if args.task else []
             if args.frozen:
                 scope.extend(['--frozen', str(args.frozen)])
+            elif args.task:
+                scope.extend(EXPERIMENT.worker_args())
             worker = subprocess.Popen([str(ROOT / '.venv/bin/python'), __file__, *scope, '--worker', str(lock.fileno())],
                 pass_fds=(lock.fileno(),), env=environment(), start_new_session=True,
                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
