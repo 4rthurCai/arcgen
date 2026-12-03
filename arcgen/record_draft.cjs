@@ -63,22 +63,6 @@ module.exports = function normalize(ts, file, sources, {fixtureName, declaration
         if (!entry || !entry.roles.every(role => role === 'button' || role === 'link')) return;
         edits.push([call.expression.name.getStart(file), call.end, 'toBeTabReachable()']);
     }
-    function checkLimit(block, source) {
-        for (let i = 1; i < block.statements.length; i++) {
-            const count = awaited(block.statements[i - 1]), visible = awaited(block.statements[i]);
-            const broad = assertion(count, 'toHaveCount'), specific = assertion(visible, 'toBeVisible');
-            if (!broad || count.arguments.length !== 1 || count.arguments[0].getText(file) !== '1'
-                    || !specific || visible.arguments.length) continue;
-            const target = broad.arguments[0];
-            const all = members(constant(target), source, false);
-            const one = members(specific.arguments[0], source, true);
-            if (!all || !one || all.scope !== one.scope || all.roles.join(',') !== one.roles.join(',')) continue;
-            // Wait for the actual member first. A temporarily empty list is always under its limit.
-            const limit = broad.expression.getText(file) + '.poll(() => ' + target.getText(file) +
-                '.count()).toBeLessThanOrEqual(' + source.limit + ')';
-            edits.push([count.getStart(file), count.end, visible.getText(file)], [visible.getStart(file), visible.end, limit]);
-        }
-    }
     function hasOneReload(body) {
         let count = 0;
         function visit(node) {
@@ -130,14 +114,14 @@ module.exports = function normalize(ts, file, sources, {fixtureName, declaration
         const test = ts.isExpressionStatement(statement) && statement.expression;
         if (!test || !ts.isCallExpression(test) || fixtureName(test.expression) !== 'test') continue;
         const id = literal(test.arguments[0])?.split(/\s/, 1)[0];
-        const counts = sources.counts[id], tab = sources.tab[id];
+        const tab = sources.tab[id];
         const run = test.arguments[1];
         const named = sources.named?.[id];
         if (!run || !ts.isArrowFunction(run) || !ts.isBlock(run.body)) continue;
         if (named) require('./named_count_draft.cjs')(ts, file, run, named,
             {constant, declaration, exactName, fixtureName, literal, method}, edits);
         const reload = sources.reloads?.[id] && hasOneReload(run.body) && sources.reloads[id];
-        if (!counts && !tab && !reload) continue;
+        if (!tab && !reload) continue;
         if (reload) checkReload(run.body, reload, run);
         for (const statement of run.body.statements) {
             const call = awaited(statement);
@@ -147,7 +131,6 @@ module.exports = function normalize(ts, file, sources, {fixtureName, declaration
             if (!callback || !ts.isArrowFunction(callback) || !ts.isBlock(callback.body)) continue;
             if (reload) checkReload(callback.body, reload, run);
             if (!title) continue;
-            if (counts?.[title[1]]) checkLimit(callback.body, counts[title[1]]);
             if (tab?.[title[1]] && statement === run.body.statements.at(-1)) checkKeyboard(callback.body, tab[title[1]]);
         }
     }

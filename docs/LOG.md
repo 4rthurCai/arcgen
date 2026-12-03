@@ -9591,3 +9591,108 @@ Completed-run locks and the generation lock were checked before moving anything;
 reinstallable dependencies were removed. No package or online upload was made.
 The user's three browse files remain untouched; the original caffeinate deadline
 was not extended. The goal remains active and its 90/100 qualification is unmet.
+
+### 2026-12-02 - Evaluate obligation evidence and select a fresh Sheet measurement
+
+The previous goal turn made progress: it completed the 56/100 GitHub comparison,
+measured the 89/100 Sheet renderer control and fixed a verified local wrapper
+shutdown problem. Revalidated main at d6afd4d and its three unrelated dirty browse
+files before this round. No unfinished generation was inferred from old PIDs.
+
+The reviewer created six new short source/test pairs in instrumentation, inventory
+and course scheduling, with separate human answers; the auditor checked the
+cases before the calls. These are not renamed versions of the previous answers.
+The model saw only one source/test pair per fresh request, never the sealed
+answers, application code, graders or scores. This time the requested output
+maps each explicit source obligation to action and observation evidence rather
+than supplying one holistic verdict. Cases SHA256 is
+52f50d84332368dd3a348bfed1612df1d21032a5e4b596046c482aee79ab4d27;
+sealed answers SHA256 is
+29ac7b6bc80ed96bfe46a5b4db215e733f779f3ab79b9711e1b6ce82d40d1c63.
+
+All six calls completed without retries or failures in 22.056s, using 3551
+uncached input tokens and 2588 output tokens (6139 total, no reported reasoning
+or cache hits). The three planted substantive findings were identified: cancel
+was not followed by reload/reopen/readback, the destination value was only checked
+before a rejected transfer, and an exported stored-precision value was wrongly
+asserted as its rounded display value. The three permitted alternatives had no
+substantive false defect report. This is a small controlled probe, not a score
+estimate or a demonstrated improvement in freshly authored tests.
+
+Only four replies meet the full requested evidence schema. The other two omit
+check_quotes on action-only rows despite correctly identifying their separate
+missing-outcome rows. No retry or imputation converted them into valid replies.
+Some entries also label source-given setup facts observed without a test
+observation: navigating to a balance does not independently prove its reference
+load, and a run page does not establish hidden stored precision. Optional order,
+timing, newline and expressly permitted refresh are not extra requirements.
+The prompt, inputs, sealed answers and raw outputs are retained in
+docs/audits/obligation-review-20261202.json.
+
+Do not introduce a production review gate or edit accepted tests from these
+outputs. Existing author instructions already cover scoped action/outcome and
+persistence checks. The system reviewer identified a separate local-source
+replay hypothesis: ordinary assignments name scenarios and references while the
+full GWT lives in the shared prefix; a singleton fallback repeats short clauses.
+That design precedent is not measured causal evidence, and it was not implemented
+or paid-tested in this round. Requirement-description behavior outside an assigned
+scenario must not be forced into that scenario just to claim coverage.
+
+Selected committed d6afd4dfe95d43e3db36c89e6f09d955de237655 for one fresh Sheet
+measurement. The general selection-author guard has not had a fresh Sheet score;
+the 13-gain single-renderer control justifies this bounded generation. The
+candidate also includes the reentrant-state advisory and removal of unsafe
+multiline assertion merging, whose effect is not projected as a pass gain.
+The source and full 100-case grader remain pinned at 4ea079a and separate from
+the compiler sandbox. The production defaults are unchanged by either review
+experiment; the user-owned browse edits will not enter the committed kit.
+
+The selected Sheet worker started as PID 30132. A direct OS process check confirmed
+it alive, and its run log entered generation. The system-review thread started
+one read-only 60-second poll, PID 31374, under
+/private/tmp/arc-holdout-poll-d6afd4d-01a1ce8e/. That thread owns one verified
+terminal callback. The initial generation/kit was not restarted or edited. It
+later reached build step 35 with recent model and file activity; this is a running
+measurement, not an own or independent score. Existing caffeinate PID 20989 is
+still the original ten-hour request and was not extended.
+
+### 2026-12-02 - Preserve exact authored counts across unrelated record bounds
+
+The parallel source-fidelity audit reported two potential normalizer problems.
+The first involved changing an explicit tabindex assertion into Tab reachability.
+Review of the actual caller showed that generate's full-source guard disables
+that path whenever the source declares tabindex or a specified keyboard protocol.
+The auditor's direct function call had bypassed that guard. The auditor withdrew
+the production-defect interpretation; no keyboard change was made.
+
+The second problem reproduced through the full author/compile/list path. A neutral
+source declares Activity records as listitems and separately requires exactly one
+project action button. Its scenario also says one record for the selected project
+and at most three records overall. An authored exact button-count assertion,
+followed by visibility of the selected project's named button, was replaced with
+a button-count upper bound of three. Matching the two locator roles established
+neither that they represented the source's records nor that the exact constraint
+was invalid. The pre-fix pipeline test listed all four scenarios but failed its
+preservation assertion: emitted code contained the unsupported <=3 check.
+
+Removed collection_limits and checkLimit rather than extending a negative-word
+list or silently changing the assertion in another way. Authored record limits
+and identity counts remain available through normal Playwright assertions; the
+compiler no longer relaxes an exact count from this inferred binding. Existing
+source instructions and keyboard, named-record and reload behavior remain. No
+prompt, model call, benchmark name, runtime answer or dependency was added.
+
+The normal author pipeline now retains both exact control assertions in one
+simulated-author response and lists all four scenarios. Real Chromium accepts
+one-button/two-record controls and authored per-identity/aggregate bounds; it
+rejects the extra distinct button and four-record overflow on their respective
+original assertions. This regression passed in 9.117s. The 27 offline coverage
+checks passed in 0.092s. Four affected keyboard, reload, named-record and authored
+collection-bound controls passed in 32.317s with cached Node/Chromium. Logs are
+/private/tmp/arc-count-evidence-{before,after}.log, /private/tmp/arc-count-coverage.log
+and /private/tmp/arc-record-controls.log. Independent audit found no blocker.
+
+The active Sheet kit remains d6afd4d and does not include this later fix. Do not
+attribute its future score to this change or cancel its measurement to inject
+it. No new package or online upload was created; the two frozen controls and
+active run are retained, and the user's browse files remain separate.

@@ -155,7 +155,7 @@ class CoverageTest(unittest.TestCase):
                     if scenarios[0]['id'] in {ids[group] for group in failed}:
                         raise KeyError('synthetic missing field')
                     return {}
-                with self.subTest(failed=failed), patch.object(acceptance_drafts, 'collection_limits', side_effect=prepare), \
+                with self.subTest(failed=failed), patch.object(acceptance_drafts, 'sequential_steps', side_effect=prepare), \
                         patch.object(llm, 'ask_text', side_effect=author), patch.object(acceptance, 'command', side_effect=listing):
                     report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}), workers=2)
                     self.assertEqual(report, json.loads((out / '.arcgen/acceptance-generation.json').read_text()))
@@ -964,7 +964,7 @@ test('flow', async ({page}) => { await page.goto('/'); });"""
                     (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
-            normalize = lambda text: acceptance_drafts.normalize_records(out, text, {}, keyboard)
+            normalize = lambda text: acceptance_drafts.normalize_records(out, text, keyboard=keyboard)
             checked = normalize(original)
             self.assertEqual(checked.count('toBeTabReachable()'), len(cases))
             for other in (original.replace('END Then', 'END Given'), original.replace("name:'Atlas'", "name:'Other'"),
@@ -1004,7 +1004,7 @@ test('S saved entry', async ({page}) => {
             status, output = checks.npm_install(out, waits=())
             self.assertEqual(status, 0, output)
             def normalize(text):
-                return acceptance_drafts.normalize_records(out, text, {}, reloads=source)
+                return acceptance_drafts.normalize_records(out, text, reloads=source)
             checked = normalize(code)
             self.assertIn('await page.reload();\nawait page.getByRole("region", {name: "My items", exact: true})', checked)
             self.assertEqual(normalize(checked), checked)
@@ -1065,7 +1065,7 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
             def normalize(text):
-                return acceptance_drafts.normalize_records(out, text, {}, named_counts=sources)
+                return acceptance_drafts.normalize_records(out, text, named_counts=sources)
             checked = normalize(original)
             self.assertEqual(checked.count(' = await arcCaptureCount('), 3)
             self.assertEqual(checked.count('captureNamedCount as arcCaptureCount'), 1)
@@ -1081,18 +1081,8 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
             self.assertIn('Object.is equality', result['errors'][result['tests']['PENDING']['error']])
 
     def test_collection_limit_and_named_member_are_independent(self):
-        then = 'Activity shows exactly one record for the selected project and at most 3 records overall.'
         cases = {'VALID': ['North', 'South'], 'DUPLICATE': ['North', 'North'],
             'ABSENT': ['South'], 'OVER': ['North', 'South', 'East', 'West'], 'LATE': ['North', 'South', 'East', 'West']}
-        scenarios = [{'id': sid, 'steps': [{'id': 'SEE', 'Given': 'North is selected.', 'Then': then}]} for sid in cases]
-        limits = acceptance_drafts.collection_limits(scenarios)
-        self.assertEqual(set(limits), set(cases))
-        reversed_step = {'id': 'SEE', 'Then': '"Queue" has at most four entries in total and one item per project.'}
-        reversed_limits = acceptance_drafts.collection_limits([{'id': 'FLOW', 'steps': [reversed_step]}])
-        self.assertEqual(reversed_limits['FLOW']['SEE']['limit'], 4)
-        self.assertEqual(reversed_limits['FLOW']['SEE']['scope'], 'Queue')
-        self.assertFalse(acceptance_drafts.collection_limits([{'id': 'Only', 'steps': [
-            {'id': 'SEE', 'Then': 'Activity shows exactly one record.'}]}]))
         head = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
         def body(sid, names):
             content = '<section aria-label="Activity">' + ''.join(f'<button>{n}</button>' for n in names) + '</section>'
@@ -1105,8 +1095,8 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
               await test.step('SEE Then', async () => {{
                 const area = page.getByRole('region', {{name:'Activity',exact:true}});
                 const entries = area.getByRole('button');
-                await expect(entries).toHaveCount(1);
-                await expect(area.getByRole('button', {{name:'North',exact:true}})).toBeVisible();
+                await expect(area.getByRole('button', {{name:'North',exact:true}})).toHaveCount(1);
+                await expect.poll(() => entries.count()).toBeLessThanOrEqual(3);
               }});
             }});\n"""
         with TemporaryDirectory() as directory:
@@ -1120,19 +1110,14 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
                     (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
             else:
                 self.assertTrue(browser_check.install(out)['ok'])
-            normalize = lambda text: acceptance_drafts.normalize_records(out, text, limits)
+            normalize = lambda text: acceptance_drafts.normalize_records(out, text)
             original = head + ''.join(body(sid, names) for sid, names in cases.items())
             corrected = normalize(original)
-            self.assertEqual(corrected.count('toBeLessThanOrEqual(3)'), len(cases))
-            self.assertEqual(normalize(corrected), corrected)
-            for other in (original.replace('SEE Then', 'SEE When'), original.replace("name:'Activity'", "name:'Archive'"),
-                    original.replace("name:'North'", "name:'Nor'"), original.replace("getByRole('button',", "getByRole('link',"),
-                    original.replace('await expect(entries)', 'await expect(entries.first())')):
-                self.assertEqual(normalize(other), other)
+            self.assertEqual(corrected, original)
             with acceptance.on_disk(out, {'limits.spec.ts': corrected}):
                 result = acceptance._report(out, 'bounds', [], SimpleNamespace(log_tail=lambda: ''), {}, time.monotonic() + 60)
             self.assertEqual({sid for sid, row in result['tests'].items() if row['passed']}, {'VALID'}, result)
-            for sid, reason in [('DUPLICATE', 'strict mode'), ('ABSENT', 'toBeVisible'),
+            for sid, reason in [('DUPLICATE', 'toHaveCount'), ('ABSENT', 'toHaveCount'),
                     ('OVER', 'toBeLessThanOrEqual'), ('LATE', 'toBeLessThanOrEqual')]:
                 self.assertIn(reason, result['errors'][result['tests'][sid]['error']])
 

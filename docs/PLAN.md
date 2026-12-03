@@ -26,17 +26,40 @@ unexercised second record entry. No production review gate or test edits were
 introduced. Inputs, sealed answers, prompt and outputs are retained in
 docs/audits/source-review-20261202.json. Do not rerun or tune against these answers.
 
-Next investigate explicit per-obligation evidence rather than a holistic
-"looks consistent" judgment. Before any model call, have the reviewer prepare
-and seal a fresh neutral set across at least two domains and have the auditor
-check its ambiguity and valid alternatives. Use only source and authored code,
-with matched action/observation evidence or an explicit unknown for each claim.
-Allow at most six calls, 1200 output tokens and 45 seconds each, no retries or
-automatic test changes; load .env only in that experiment's subprocess and
-serialize with the generation lock. Preserve all original assertions. Report
-false alarms as well as misses. If it still cannot distinguish missing behavior
-from valid alternatives, stop this review approach rather than expanding it.
-No new paid application generation or online submission is selected yet.
+The fresh per-obligation experiment completed six calls in 22.056s and used
+6139 tokens. All three deliberately planted substantive defects were found,
+with no substantive false alarm on three permitted alternatives. Only four
+responses satisfy the full evidence schema; two omit an empty check list, and
+some setup facts are mislabeled as observed. Retain the raw evidence in
+docs/audits/obligation-review-20261202.json. Do not add automatic test changes,
+a review gate, more review calls or another prompt-tuning experiment now.
+The authors already receive action/outcome guidance. Local source replay in
+the assignment would be a separate unmeasured hypothesis, not this result.
+
+Next run one fresh local Sheet generation and full pinned independent Linux
+evaluation of committed candidate d6afd4dfe95d43e3db36c89e6f09d955de237655.
+Use scripts/sheet_holdout.py --task sheet --revision <that exact hash>.
+Expected output is outputs/upstream-linux-sheet-d6afd4dfe95d. It includes the
+already-tested general selection author guard, reentrant-state advisory and
+removal of unsupported multiline rewriting. Only the first has a measured
+renderer-control rationale; do not project 89/100 onto a fresh generation.
+The latest wrapper removes only health-probe video, preserving the pinned
+grader and scenario artifacts. The user's three browse edits are excluded.
+Verify a live worker after launch, keep one read-only monitor, and follow to
+the actual independent result. Do not duplicate or resume by starting a new
+generation after a polling timeout. No online upload is authorized by this score.
+The live worker is PID 30132 and the single 60-second read-only poll is PID 31374,
+with status at /private/tmp/arc-holdout-poll-d6afd4d-01a1ce8e/status.json.
+The system-review thread owns the terminal callback. Revalidate these handles;
+do not treat the PID numbers or lock file alone as proof of a running process.
+
+The count rewrite counterexample was reproduced through normal acceptance
+author/compile/list. Removed the automatic exact-count-to-upper-bound replacement
+on main, preserving authored constraints. Neutral browser controls reject extra
+commands and too many records while valid variants pass; 27 coverage and four
+record regressions pass. This fix is not in the running candidate. The separate
+keyboard claim was withdrawn because the real full-source guard already prevents
+its alleged rewrite. Follow the live measurement before choosing another run.
 
 The unsupported automatic merging of multiline visibility assertions has been
 removed on main, with offline draft/browser controls passing. "Shows both lines"
@@ -82,8 +105,7 @@ Keep these diagnostic boundaries:
   probe finding, not an independently scored failure. fea0526 adds an advisory
   only; do not claim measured recovery or edit the frozen application.
 
-After the bounded source review, select the next committed candidate and
-record that round here before starting the next local measurement. The user
+The next committed candidate and measurement are selected above. The user
 allows paid GitHub/Sheet runs and prioritizes their correctness over budget.
 Run one generation at a time, with .env loaded only inside the existing isolated
 launcher. Keep upstream 4ea079aba16900d122b2eb1396eec573fc542f18 and the full

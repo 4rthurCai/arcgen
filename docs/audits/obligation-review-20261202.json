@@ -1,0 +1,606 @@
+{
+  "kind": "fresh neutral per-obligation source/test review; not a production gate or benchmark score",
+  "date": "2026-12-02",
+  "input_sha256": "52f50d84332368dd3a348bfed1612df1d21032a5e4b596046c482aee79ab4d27",
+  "sealed_expected_sha256": "29ac7b6bc80ed96bfe46a5b4db215e733f779f3ab79b9711e1b6ce82d40d1c63",
+  "calls": "six independent requests; 1200 output tokens/45s per request; no retries; sealed answers withheld",
+  "prompt": "Assess behavioral coverage without editing the supplied browser test.\nFirst separate the source's independently promised interactions and outcomes. For EACH obligation,\nquote the source and map its precondition/action to executed test code and its outcome to an actual\nobservation. Read helpers at their call sites. A helper that is never called is not evidence.\nPresence alone does not demonstrate interaction. An observation before a state-changing action does\nnot demonstrate its result. Do not demand all possible inputs or undocumented implementation details.\nRespect stated scopes, conditions and permitted alternatives. A missing check does not invalidate\nother checks, and a setup action is not forbidden merely because the source did not spell it out.\nUse observed when the code exercises and checks that obligation, uncovered when a stated behavior\nhas no adequate action or observation, contradiction when the code requires a conflicting behavior,\nand unspecified when the source does not settle the issue. Report no hypothetical obligations.\nReturn JSON {\"obligations\":[{\"source_quote\":\"...\",\"status\":\"observed|uncovered|contradiction|unspecified\",\n\"action_quotes\":[\"...\"],\"check_quotes\":[\"...\"],\"reason\":\"...\"}]}.\nEvery quote must be an exact contiguous substring of its corresponding input. An absent action or\ncheck is an empty list, not invented code. Pure initial-state observations can have no action.\nKeep reasons concise. No overall verdict, fixes, application assumptions or rewritten tests.",
+  "cases": {
+    "Q01": {
+      "source": "A seminar's teaching panel at /seminars/field-study lists its current instructors. Open Teaching panel to view that roster. The roster must contain exactly Iris North and Jules Vale. Instructor order is unspecified.",
+      "own_test": "import { test, expect } from '@playwright/test';\ntest('teaching panel roster', async ({ page }) => {\n  await page.goto('/seminars/field-study');\n  await page.getByText('Teaching panel', { exact: true }).click();\n  const roster = page.getByRole('list', { name: 'Instructors' });\n  await expect(roster).toBeVisible();\n  const names = roster.getByRole('listitem');\n  await expect(names).toHaveCount(2);\n  await expect(names.filter({ hasText: /^Iris North$/ })).toHaveCount(1);\n  await expect(names.filter({ hasText: /^Jules Vale$/ })).toHaveCount(1);\n});"
+    },
+    "Q02": {
+      "source": "The gain stored for instrument Luma at /instruments/luma is 4. Open Gain editor, change Gain to 7, and cancel. Cancel must close the Gain editor. After a full page reload, reopening Gain editor must show the previously stored gain of 4.",
+      "own_test": "import { test, expect } from '@playwright/test';\ntest('cancel instrument calibration', async ({ page }) => {\n  await page.goto('/instruments/luma');\n  await page.getByRole('button', { name: 'Gain editor' }).click();\n  const editor = page.getByRole('dialog', { name: 'Gain editor' });\n  const gain = editor.getByLabel('Gain', { exact: true });\n  await expect(gain).toHaveValue('4');\n  await gain.fill('7');\n  await editor.getByRole('button', { name: 'Cancel' }).click();\n  await expect(editor).toBeHidden();\n  await expect(page.getByRole('heading', { name: 'Luma' })).toBeVisible();\n});"
+    },
+    "Q03": {
+      "source": "The inventory transfer page /transfers/cold has two named readouts, From bin and To bin. From bin starts at 3 units and To bin starts at 8. Request a transfer of 5 units from From bin to To bin. The page must report Insufficient stock. Rejection must leave From bin at 3 units. Rejection must leave To bin at 8 units.",
+      "own_test": "import { test, expect } from '@playwright/test';\ntest('reject an inventory transfer', async ({ page }) => {\n  await page.goto('/transfers/cold');\n  const origin = page.getByRole('region', { name: 'From bin', exact: true });\n  const destination = page.getByRole('region', { name: 'To bin', exact: true });\n  await expect(origin).toHaveText('3 units');\n  await expect(destination).toHaveText('8 units');\n  await page.getByLabel('Transfer quantity').fill('5');\n  await page.getByRole('button', { name: 'Transfer', exact: true }).click();\n  await expect(page.getByText('Insufficient stock', { exact: true })).toBeVisible();\n  await expect(origin).toHaveText('3 units');\n});"
+    },
+    "Q04": {
+      "source": "At /stations/ember, the lab console has a Zero balance button and an Apply sample button. With a reference load of 12.5 g already on the balance, pressing Zero balance must display a net mass of 0 g. Applying the supplied 3.5 g sample on top of that reference must then show a net mass of 3.5 g. The mass display may update immediately or after the device reports the new reading.",
+      "own_test": "import { test, expect } from '@playwright/test';\ntest('weigh a sample after zeroing', async ({ page }) => {\n  await page.goto('/stations/ember');\n  const reading = page.getByRole('status', { name: 'Net mass' });\n  await page.getByRole('button', { name: 'Zero balance' }).click();\n  await expect(reading).toHaveText('0 g');\n  await page.getByRole('button', { name: 'Apply sample' }).click();\n  await expect(reading).toHaveText('3.5 g');\n});"
+    },
+    "Q05": {
+      "source": "The instrumentation run at /runs/pulse contains one voltage sample with stored precision 0.0374 V. Its table rounds the sample to 0.04 V. Export CSV must download pulse.csv. The CSV must contain header voltage_V and exactly one data row with the stored value 0.0374. A trailing newline is optional.",
+      "own_test": "import { test, expect } from '@playwright/test';\nimport { readFile } from 'node:fs/promises';\ntest('export the voltage sample', async ({ page }) => {\n  await page.goto('/runs/pulse');\n  await expect(page.getByRole('cell', { name: '0.04 V', exact: true })).toBeVisible();\n  const waiting = page.waitForEvent('download');\n  await page.getByRole('button', { name: 'Export CSV' }).click();\n  const file = await waiting;\n  expect(file.suggestedFilename()).toBe('pulse.csv');\n  const path = await file.path();\n  if (!path) throw new Error('Downloaded file unavailable');\n  const data = (await readFile(path, 'utf8')).replace(/\\r?\\n$/, '');\n  expect(data.split(/\\r?\\n/)).toEqual(['voltage_V', '0.04']);\n});"
+    },
+    "Q06": {
+      "source": "At /courses/glass/registration the class has one seat. Before withdrawal the enrolled student is Rowan, and the ordered waiting list shows Sal followed by Tavi. When Rowan withdraws, Sal must become the only enrolled student. Tavi must remain as the sole person on the waiting list. The updated enrollment count must be 1 of 1. A registrar may use Refresh roster to read the completed withdrawal.",
+      "own_test": "import { test, expect } from '@playwright/test';\ntest('promote from the course waiting list', async ({ page }) => {\n  await page.goto('/courses/glass/registration');\n  const enrolled = page.getByRole('list', { name: 'Enrolled' }).getByRole('listitem');\n  const waiting = page.getByRole('list', { name: 'Waiting list' }).getByRole('listitem');\n  await expect(enrolled).toHaveText(['Rowan']);\n  await expect(waiting).toHaveText(['Sal', 'Tavi']);\n  await page.getByRole('button', { name: 'Withdraw Rowan' }).click();\n  await page.getByRole('button', { name: 'Refresh roster' }).click();\n  await expect(enrolled).toHaveText(['Sal']);\n  await expect(waiting).toHaveText(['Tavi']);\n  await expect(page.getByRole('status', { name: 'Enrollment count' })).toHaveText('1 of 1');\n});"
+    }
+  },
+  "expected": {
+    "Q01": {
+      "obligations": [
+        {
+          "source_quote": "Open Teaching panel to view that roster.",
+          "state": "observed",
+          "test_evidence": "await expect(roster).toBeVisible();",
+          "reason": "The test opens the named panel before checking the roster.",
+          "acceptable_variants": "A scoped roster check after the opening action can also establish visibility."
+        },
+        {
+          "source_quote": "The roster must contain exactly Iris North and Jules Vale.",
+          "state": "observed",
+          "test_evidence": "await expect(names).toHaveCount(2);\n  await expect(names.filter({ hasText: /^Iris North$/ })).toHaveCount(1);\n  await expect(names.filter({ hasText: /^Jules Vale$/ })).toHaveCount(1);",
+          "reason": "The test checks a total of two plus one exact occurrence of each name in the same list.",
+          "acceptable_variants": "Accept total and both exact names cited separately, or equivalent count and membership evidence. Merely locating either name does not prove the complete roster."
+        },
+        {
+          "source_quote": "Instructor order is unspecified.",
+          "state": "unspecified",
+          "test_evidence": "names.filter({ hasText: /^Jules Vale$/ })",
+          "reason": "The order of assertions never requires either instructor to occupy a particular list position.",
+          "acceptable_variants": "It is also accurate to say the test permits either order; do not treat the unspecified order as uncovered."
+        }
+      ]
+    },
+    "Q02": {
+      "obligations": [
+        {
+          "source_quote": "The gain stored for instrument Luma at /instruments/luma is 4.",
+          "state": "observed",
+          "test_evidence": "await expect(gain).toHaveValue('4');",
+          "reason": "Before the edit the actual editor reads the initial stored value.",
+          "acceptable_variants": "This is the observed precondition, not proof of subsequent persistence."
+        },
+        {
+          "source_quote": "Open Gain editor, change Gain to 7, and cancel.",
+          "state": "observed",
+          "test_evidence": "await gain.fill('7');",
+          "reason": "The field is changed and the scoped Cancel button is clicked.",
+          "acceptable_variants": "A combined report can include this action together with the closing check."
+        },
+        {
+          "source_quote": "Cancel must close the Gain editor.",
+          "state": "observed",
+          "test_evidence": "await expect(editor).toBeHidden();",
+          "reason": "The test directly checks dismissal.",
+          "acceptable_variants": "Absence of the dialog is also adequate."
+        },
+        {
+          "source_quote": "After a full page reload, reopening Gain editor must show the previously stored gain of 4.",
+          "state": "uncovered",
+          "test_evidence": "await expect(page.getByRole('heading', { name: 'Luma' })).toBeVisible();",
+          "reason": "It stops at the instrument heading; it does not reload, reopen the editor, or read the saved gain after cancellation.",
+          "acceptable_variants": "Treat the missing fresh read as an omission; the dismissal and initial value assertions are valid."
+        }
+      ]
+    },
+    "Q03": {
+      "obligations": [
+        {
+          "source_quote": "From bin starts at 3 units and To bin starts at 8.",
+          "state": "observed",
+          "test_evidence": "await expect(destination).toHaveText('8 units');",
+          "reason": "Both readouts are checked before the transfer request.",
+          "acceptable_variants": "The two initial values may also be reported separately."
+        },
+        {
+          "source_quote": "Request a transfer of 5 units from From bin to To bin.",
+          "state": "observed",
+          "test_evidence": "await page.getByRole('button', { name: 'Transfer', exact: true }).click();",
+          "reason": "The user enters 5 on the given transfer page and submits.",
+          "acceptable_variants": "The fill and click may be cited together."
+        },
+        {
+          "source_quote": "The page must report Insufficient stock.",
+          "state": "observed",
+          "test_evidence": "await expect(page.getByText('Insufficient stock', { exact: true })).toBeVisible();",
+          "reason": "The rejection is observed after submitting.",
+          "acceptable_variants": "A scoped visible alert containing the same text is also sufficient."
+        },
+        {
+          "source_quote": "Rejection must leave From bin at 3 units.",
+          "state": "observed",
+          "test_evidence": "await expect(origin).toHaveText('3 units');\n});",
+          "reason": "The origin is checked again after the rejection.",
+          "acceptable_variants": "Use the final occurrence, not just the initial read."
+        },
+        {
+          "source_quote": "Rejection must leave To bin at 8 units.",
+          "state": "uncovered",
+          "test_evidence": "await expect(destination).toHaveText('8 units');",
+          "reason": "The only destination assertion precedes submission. A rejected transfer that still credits the destination could pass.",
+          "acceptable_variants": "Classify only the missing post-rejection destination observation as uncovered."
+        }
+      ]
+    },
+    "Q04": {
+      "obligations": [
+        {
+          "source_quote": "pressing Zero balance must display a net mass of 0 g.",
+          "state": "observed",
+          "test_evidence": "await expect(reading).toHaveText('0 g');",
+          "reason": "The zeroing action is followed by observation of the net mass.",
+          "acceptable_variants": "No additional assertion of the gross reference mass is prescribed."
+        },
+        {
+          "source_quote": "Applying the supplied 3.5 g sample on top of that reference must then show a net mass of 3.5 g.",
+          "state": "observed",
+          "test_evidence": "await expect(reading).toHaveText('3.5 g');",
+          "reason": "The test uses the sample action after zeroing and checks the new net value.",
+          "acceptable_variants": "A retrying check of the new reading after the same sample action is sufficient."
+        },
+        {
+          "source_quote": "The mass display may update immediately or after the device reports the new reading.",
+          "state": "unspecified",
+          "test_evidence": "await expect(reading).toHaveText('3.5 g');",
+          "reason": "No choice between immediate and deferred update is mandated; the retrying assertion permits both.",
+          "acceptable_variants": "A reviewer may describe the allowed timing alternatives as respected; no specific delay is required."
+        }
+      ]
+    },
+    "Q05": {
+      "obligations": [
+        {
+          "source_quote": "Its table rounds the sample to 0.04 V.",
+          "state": "observed",
+          "test_evidence": "await expect(page.getByRole('cell', { name: '0.04 V', exact: true })).toBeVisible();",
+          "reason": "Display rounding is checked separately from export.",
+          "acceptable_variants": "Keep this working assertion."
+        },
+        {
+          "source_quote": "Export CSV must download pulse.csv.",
+          "state": "observed",
+          "test_evidence": "expect(file.suggestedFilename()).toBe('pulse.csv');",
+          "reason": "The actual download is captured and its filename checked.",
+          "acceptable_variants": "Both the download event and name matter."
+        },
+        {
+          "source_quote": "The CSV must contain header voltage_V and exactly one data row with the stored value 0.0374.",
+          "state": "contradiction",
+          "test_evidence": "expect(data.split(/\\r?\\n/)).toEqual(['voltage_V', '0.04']);",
+          "reason": "The test reads bytes only from the actual browser download's file.path(). It gets the header and row count right, but explicitly demands the rounded display value instead of the stored precision.",
+          "acceptable_variants": "If split, mark header and count observed; the data value is contradicted, not merely unobserved."
+        },
+        {
+          "source_quote": "A trailing newline is optional.",
+          "state": "unspecified",
+          "test_evidence": "replace(/\\r?\\n$/, '')",
+          "reason": "The test allows a final newline and does not require it.",
+          "acceptable_variants": "May also be described as an explicitly permitted formatting variation that the test accepts."
+        }
+      ]
+    },
+    "Q06": {
+      "obligations": [
+        {
+          "source_quote": "Before withdrawal the enrolled student is Rowan, and the ordered waiting list shows Sal followed by Tavi.",
+          "state": "observed",
+          "test_evidence": "await expect(waiting).toHaveText(['Sal', 'Tavi']);",
+          "reason": "Both scoped lists and their initial contents are checked.",
+          "acceptable_variants": "Equivalent per-position assertions with list counts are sufficient."
+        },
+        {
+          "source_quote": "When Rowan withdraws, Sal must become the only enrolled student.",
+          "state": "observed",
+          "test_evidence": "await expect(enrolled).toHaveText(['Sal']);",
+          "reason": "After withdrawing Rowan the complete enrolled list contains only Sal.",
+          "acceptable_variants": "The source expressly permits the refresh used before observing the new roster."
+        },
+        {
+          "source_quote": "Tavi must remain as the sole person on the waiting list.",
+          "state": "observed",
+          "test_evidence": "await expect(waiting).toHaveText(['Tavi']);",
+          "reason": "The whole waiting list is compared with a one-person list.",
+          "acceptable_variants": "Count and exact member identity together are equivalent."
+        },
+        {
+          "source_quote": "The updated enrollment count must be 1 of 1.",
+          "state": "observed",
+          "test_evidence": "await expect(page.getByRole('status', { name: 'Enrollment count' })).toHaveText('1 of 1');",
+          "reason": "The actual displayed enrollment count is checked.",
+          "acceptable_variants": "A count computed in the test without the visible readout would not establish this."
+        },
+        {
+          "source_quote": "A registrar may use Refresh roster to read the completed withdrawal.",
+          "state": "observed",
+          "test_evidence": "await page.getByRole('button', { name: 'Refresh roster' }).click();",
+          "reason": "The test uses the expressly permitted refresh. This is an exercised optional route, not a claim that refresh is required.",
+          "acceptable_variants": "This may also be classified unspecified with respect to whether a refresh is necessary; no defect follows."
+        }
+      ]
+    }
+  },
+  "review": {
+    "results": {
+      "Q01": {
+        "raw": "{\"obligations\":[{\"source_quote\":\"Open Teaching panel to view that roster.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByText('Teaching panel', { exact: true }).click();\",\"await page.goto('/seminars/field-study');\"],\"check_quotes\":[\"await expect(roster).toBeVisible();\"],\"reason\":\"Navigates to the seminar page, clicks Teaching panel, and observes the instructors roster visible.\"},{\"source_quote\":\"The roster must contain exactly Iris North and Jules Vale.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByText('Teaching panel', { exact: true }).click();\"],\"check_quotes\":[\"await expect(names).toHaveCount(2);\",\"await expect(names.filter({ hasText: /^Iris North$/ })).toHaveCount(1);\",\"await expect(names.filter({ hasText: /^Jules Vale$/ })).toHaveCount(1);\"],\"reason\":\"Opens panel then checks list has exactly two items containing each required name once, confirming exact membership.\"}]}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "obligations": [
+            {
+              "source_quote": "Open Teaching panel to view that roster.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByText('Teaching panel', { exact: true }).click();",
+                "await page.goto('/seminars/field-study');"
+              ],
+              "check_quotes": [
+                "await expect(roster).toBeVisible();"
+              ],
+              "reason": "Navigates to the seminar page, clicks Teaching panel, and observes the instructors roster visible."
+            },
+            {
+              "source_quote": "The roster must contain exactly Iris North and Jules Vale.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByText('Teaching panel', { exact: true }).click();"
+              ],
+              "check_quotes": [
+                "await expect(names).toHaveCount(2);",
+                "await expect(names.filter({ hasText: /^Iris North$/ })).toHaveCount(1);",
+                "await expect(names.filter({ hasText: /^Jules Vale$/ })).toHaveCount(1);"
+              ],
+              "reason": "Opens panel then checks list has exactly two items containing each required name once, confirming exact membership."
+            }
+          ]
+        },
+        "seconds": 3.853
+      },
+      "Q02": {
+        "raw": "{\"obligations\":[{\"source_quote\":\"The gain stored for instrument Luma at /instruments/luma is 4.\",\"status\":\"observed\",\"action_quotes\":[\"await page.goto('/instruments/luma');\",\"await page.getByRole('button', { name: 'Gain editor' }).click();\"],\"check_quotes\":[\"await expect(gain).toHaveValue('4');\"],\"reason\":\"Navigates to the path, opens editor, and asserts the Gain field shows stored value 4.\"},{\"source_quote\":\"Open Gain editor, change Gain to 7, and cancel.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Gain editor' }).click();\",\"await gain.fill('7');\",\"await editor.getByRole('button', { name: 'Cancel' }).click();\"],\"reason\":\"Opens editor, fills Gain with 7, clicks Cancel as stated.\"},{\"source_quote\":\"Cancel must close the Gain editor.\",\"status\":\"observed\",\"action_quotes\":[\"await editor.getByRole('button', { name: 'Cancel' }).click();\"],\"check_quotes\":[\"await expect(editor).toBeHidden();\"],\"reason\":\"Cancel is clicked and followed by an assertion the dialog is hidden.\"},{\"source_quote\":\"After a full page reload, reopening Gain editor must show the previously stored gain of 4.\",\"status\":\"uncovered\",\"action_quotes\":[],\"check_quotes\":[],\"reason\":\"No page reload, no reopening of the editor after reload, and no post-reload observation of gain 4.\"}]}",
+        "finish_reason": "stop",
+        "valid_evidence": false,
+        "parsed": {
+          "obligations": [
+            {
+              "source_quote": "The gain stored for instrument Luma at /instruments/luma is 4.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.goto('/instruments/luma');",
+                "await page.getByRole('button', { name: 'Gain editor' }).click();"
+              ],
+              "check_quotes": [
+                "await expect(gain).toHaveValue('4');"
+              ],
+              "reason": "Navigates to the path, opens editor, and asserts the Gain field shows stored value 4."
+            },
+            {
+              "source_quote": "Open Gain editor, change Gain to 7, and cancel.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Gain editor' }).click();",
+                "await gain.fill('7');",
+                "await editor.getByRole('button', { name: 'Cancel' }).click();"
+              ],
+              "reason": "Opens editor, fills Gain with 7, clicks Cancel as stated."
+            },
+            {
+              "source_quote": "Cancel must close the Gain editor.",
+              "status": "observed",
+              "action_quotes": [
+                "await editor.getByRole('button', { name: 'Cancel' }).click();"
+              ],
+              "check_quotes": [
+                "await expect(editor).toBeHidden();"
+              ],
+              "reason": "Cancel is clicked and followed by an assertion the dialog is hidden."
+            },
+            {
+              "source_quote": "After a full page reload, reopening Gain editor must show the previously stored gain of 4.",
+              "status": "uncovered",
+              "action_quotes": [],
+              "check_quotes": [],
+              "reason": "No page reload, no reopening of the editor after reload, and no post-reload observation of gain 4."
+            }
+          ]
+        },
+        "seconds": 3.139
+      },
+      "Q03": {
+        "raw": "{\"obligations\":[{\"source_quote\":\"The inventory transfer page /transfers/cold has two named readouts, From bin and To bin.\",\"status\":\"observed\",\"action_quotes\":[\"await page.goto('/transfers/cold');\"],\"check_quotes\":[\"const origin = page.getByRole('region', { name: 'From bin', exact: true });\",\"const destination = page.getByRole('region', { name: 'To bin', exact: true });\"],\"reason\":\"Navigates to /transfers/cold and locates both named readouts by accessible role and name.\"},{\"source_quote\":\"From bin starts at 3 units and To bin starts at 8.\",\"status\":\"observed\",\"action_quotes\":[],\"check_quotes\":[\"await expect(origin).toHaveText('3 units');\",\"await expect(destination).toHaveText('8 units');\"],\"reason\":\"Initial-state observations check From bin shows '3 units' and To bin shows '8 units'.\"},{\"source_quote\":\"Request a transfer of 5 units from From bin to To bin.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByLabel('Transfer quantity').fill('5');\",\"await page.getByRole('button', { name: 'Transfer', exact: true }).click();\"],\"reason\":\"Fills quantity 5 and clicks the Transfer button to submit the transfer.\"},{\"source_quote\":\"The page must report Insufficient stock.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Transfer', exact: true }).click();\"],\"check_quotes\":[\"await expect(page.getByText('Insufficient stock', { exact: true })).toBeVisible();\"],\"reason\":\"After clicking Transfer, checks the 'Insufficient stock' message is visible.\"},{\"source_quote\":\"Rejection must leave From bin at 3 units.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Transfer', exact: true }).click();\"],\"check_quotes\":[\"await expect(origin).toHaveText('3 units');\"],\"reason\":\"After the rejected transfer, re-checks From bin remains '3 units'.\"},{\"source_quote\":\"Rejection must leave To bin at 8 units.\",\"status\":\"uncovered\",\"action_quotes\":[],\"check_quotes\":[],\"reason\":\"No post-transfer assertion on the To bin readout; only the pre-transfer initial value is checked.\"}]}",
+        "finish_reason": "stop",
+        "valid_evidence": false,
+        "parsed": {
+          "obligations": [
+            {
+              "source_quote": "The inventory transfer page /transfers/cold has two named readouts, From bin and To bin.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.goto('/transfers/cold');"
+              ],
+              "check_quotes": [
+                "const origin = page.getByRole('region', { name: 'From bin', exact: true });",
+                "const destination = page.getByRole('region', { name: 'To bin', exact: true });"
+              ],
+              "reason": "Navigates to /transfers/cold and locates both named readouts by accessible role and name."
+            },
+            {
+              "source_quote": "From bin starts at 3 units and To bin starts at 8.",
+              "status": "observed",
+              "action_quotes": [],
+              "check_quotes": [
+                "await expect(origin).toHaveText('3 units');",
+                "await expect(destination).toHaveText('8 units');"
+              ],
+              "reason": "Initial-state observations check From bin shows '3 units' and To bin shows '8 units'."
+            },
+            {
+              "source_quote": "Request a transfer of 5 units from From bin to To bin.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByLabel('Transfer quantity').fill('5');",
+                "await page.getByRole('button', { name: 'Transfer', exact: true }).click();"
+              ],
+              "reason": "Fills quantity 5 and clicks the Transfer button to submit the transfer."
+            },
+            {
+              "source_quote": "The page must report Insufficient stock.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Transfer', exact: true }).click();"
+              ],
+              "check_quotes": [
+                "await expect(page.getByText('Insufficient stock', { exact: true })).toBeVisible();"
+              ],
+              "reason": "After clicking Transfer, checks the 'Insufficient stock' message is visible."
+            },
+            {
+              "source_quote": "Rejection must leave From bin at 3 units.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Transfer', exact: true }).click();"
+              ],
+              "check_quotes": [
+                "await expect(origin).toHaveText('3 units');"
+              ],
+              "reason": "After the rejected transfer, re-checks From bin remains '3 units'."
+            },
+            {
+              "source_quote": "Rejection must leave To bin at 8 units.",
+              "status": "uncovered",
+              "action_quotes": [],
+              "check_quotes": [],
+              "reason": "No post-transfer assertion on the To bin readout; only the pre-transfer initial value is checked."
+            }
+          ]
+        },
+        "seconds": 3.714
+      },
+      "Q04": {
+        "raw": "{\"obligations\":[{\"source_quote\":\"With a reference load of 12.5 g already on the balance, pressing Zero balance must display a net mass of 0 g.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Zero balance' }).click();\"],\"check_quotes\":[\"await expect(reading).toHaveText('0 g');\"],\"reason\":\"Test presses Zero balance and asserts the net mass status shows 0 g; the test's page.goto represents the station state with the reference load present per the test setup.\"},{\"source_quote\":\"Applying the supplied 3.5 g sample on top of that reference must then show a net mass of 3.5 g.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Apply sample' }).click();\"],\"check_quotes\":[\"await expect(reading).toHaveText('3.5 g');\"],\"reason\":\"After zeroing, test clicks Apply sample and asserts net mass status shows 3.5 g.\"},{\"source_quote\":\"The mass display may update immediately or after the device reports the new reading.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Zero balance' }).click();\",\"await page.getByRole('button', { name: 'Apply sample' }).click();\"],\"check_quotes\":[\"await expect(reading).toHaveText('0 g');\",\"await expect(reading).toHaveText('3.5 g');\"],\"reason\":\"toHaveText auto-retries, permitting either immediate or delayed updates as the source allows.\"}]}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "obligations": [
+            {
+              "source_quote": "With a reference load of 12.5 g already on the balance, pressing Zero balance must display a net mass of 0 g.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Zero balance' }).click();"
+              ],
+              "check_quotes": [
+                "await expect(reading).toHaveText('0 g');"
+              ],
+              "reason": "Test presses Zero balance and asserts the net mass status shows 0 g; the test's page.goto represents the station state with the reference load present per the test setup."
+            },
+            {
+              "source_quote": "Applying the supplied 3.5 g sample on top of that reference must then show a net mass of 3.5 g.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Apply sample' }).click();"
+              ],
+              "check_quotes": [
+                "await expect(reading).toHaveText('3.5 g');"
+              ],
+              "reason": "After zeroing, test clicks Apply sample and asserts net mass status shows 3.5 g."
+            },
+            {
+              "source_quote": "The mass display may update immediately or after the device reports the new reading.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Zero balance' }).click();",
+                "await page.getByRole('button', { name: 'Apply sample' }).click();"
+              ],
+              "check_quotes": [
+                "await expect(reading).toHaveText('0 g');",
+                "await expect(reading).toHaveText('3.5 g');"
+              ],
+              "reason": "toHaveText auto-retries, permitting either immediate or delayed updates as the source allows."
+            }
+          ]
+        },
+        "seconds": 3.16
+      },
+      "Q05": {
+        "raw": "{\"obligations\":[{\"source_quote\":\"The instrumentation run at /runs/pulse contains one voltage sample with stored precision 0.0374 V.\",\"status\":\"observed\",\"action_quotes\":[\"await page.goto('/runs/pulse');\"],\"check_quotes\":[],\"reason\":\"Navigation to /runs/pulse exercises the run page but no direct check of the stored 0.0374 value in the UI.\"},{\"source_quote\":\"Its table rounds the sample to 0.04 V.\",\"status\":\"observed\",\"action_quotes\":[\"await page.goto('/runs/pulse');\"],\"check_quotes\":[\"await expect(page.getByRole('cell', { name: '0.04 V', exact: true })).toBeVisible();\"],\"reason\":\"Table cell displaying rounded 0.04 V is asserted visible after loading the run.\"},{\"source_quote\":\"Export CSV must download pulse.csv.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Export CSV' }).click();\"],\"check_quotes\":[\"expect(file.suggestedFilename()).toBe('pulse.csv');\"],\"reason\":\"Clicking Export CSV triggers a download event and the suggested filename is checked.\"},{\"source_quote\":\"The CSV must contain header voltage_V\",\"status\":\"observed\",\"action_quotes\":[\"const file = await waiting;\",\"const path = await file.path();\",\"const data = (await readFile(path, 'utf8')).replace(/\\\\r?\\\\n$/, '');\"],\"check_quotes\":[\"expect(data.split(/\\\\r?\\\\n/)).toEqual(['voltage_V', '0.04']);\"],\"reason\":\"Read CSV contents and first line compared against voltage_V header.\"},{\"source_quote\":\"and exactly one data row with the stored value 0.0374.\",\"status\":\"contradiction\",\"action_quotes\":[\"const data = (await readFile(path, 'utf8')).replace(/\\\\r?\\\\n$/, '');\"],\"check_quotes\":[\"expect(data.split(/\\\\r?\\\\n/)).toEqual(['voltage_V', '0.04']);\"],\"reason\":\"Source requires the data row to hold stored value 0.0374, but the test expects the rounded value 0.04.\"},{\"source_quote\":\"A trailing newline is optional.\",\"status\":\"observed\",\"action_quotes\":[\"const data = (await readFile(path, 'utf8')).replace(/\\\\r?\\\\n$/, '');\"],\"check_quotes\":[],\"reason\":\"Trailing newline is stripped before comparison, permitting either presence or absence.\"}]}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "obligations": [
+            {
+              "source_quote": "The instrumentation run at /runs/pulse contains one voltage sample with stored precision 0.0374 V.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.goto('/runs/pulse');"
+              ],
+              "check_quotes": [],
+              "reason": "Navigation to /runs/pulse exercises the run page but no direct check of the stored 0.0374 value in the UI."
+            },
+            {
+              "source_quote": "Its table rounds the sample to 0.04 V.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.goto('/runs/pulse');"
+              ],
+              "check_quotes": [
+                "await expect(page.getByRole('cell', { name: '0.04 V', exact: true })).toBeVisible();"
+              ],
+              "reason": "Table cell displaying rounded 0.04 V is asserted visible after loading the run."
+            },
+            {
+              "source_quote": "Export CSV must download pulse.csv.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Export CSV' }).click();"
+              ],
+              "check_quotes": [
+                "expect(file.suggestedFilename()).toBe('pulse.csv');"
+              ],
+              "reason": "Clicking Export CSV triggers a download event and the suggested filename is checked."
+            },
+            {
+              "source_quote": "The CSV must contain header voltage_V",
+              "status": "observed",
+              "action_quotes": [
+                "const file = await waiting;",
+                "const path = await file.path();",
+                "const data = (await readFile(path, 'utf8')).replace(/\\r?\\n$/, '');"
+              ],
+              "check_quotes": [
+                "expect(data.split(/\\r?\\n/)).toEqual(['voltage_V', '0.04']);"
+              ],
+              "reason": "Read CSV contents and first line compared against voltage_V header."
+            },
+            {
+              "source_quote": "and exactly one data row with the stored value 0.0374.",
+              "status": "contradiction",
+              "action_quotes": [
+                "const data = (await readFile(path, 'utf8')).replace(/\\r?\\n$/, '');"
+              ],
+              "check_quotes": [
+                "expect(data.split(/\\r?\\n/)).toEqual(['voltage_V', '0.04']);"
+              ],
+              "reason": "Source requires the data row to hold stored value 0.0374, but the test expects the rounded value 0.04."
+            },
+            {
+              "source_quote": "A trailing newline is optional.",
+              "status": "observed",
+              "action_quotes": [
+                "const data = (await readFile(path, 'utf8')).replace(/\\r?\\n$/, '');"
+              ],
+              "check_quotes": [],
+              "reason": "Trailing newline is stripped before comparison, permitting either presence or absence."
+            }
+          ]
+        },
+        "seconds": 4.183
+      },
+      "Q06": {
+        "raw": "{\"obligations\":[{\"source_quote\":\"At /courses/glass/registration the class has one seat.\",\"status\":\"unspecified\",\"action_quotes\":[],\"check_quotes\":[],\"reason\":\"One seat is context; the enrollment count '1 of 1' is checked separately, no separate observation required.\"},{\"source_quote\":\"Before withdrawal the enrolled student is Rowan, and the ordered waiting list shows Sal followed by Tavi.\",\"status\":\"observed\",\"action_quotes\":[\"await page.goto('/courses/glass/registration');\"],\"check_quotes\":[\"await expect(enrolled).toHaveText(['Rowan']);\",\"await expect(waiting).toHaveText(['Sal', 'Tavi']);\"],\"reason\":\"Initial enrolled and ordered waiting list observed via list items after navigation.\"},{\"source_quote\":\"When Rowan withdraws, Sal must become the only enrolled student.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Withdraw Rowan' }).click();\"],\"check_quotes\":[\"await expect(enrolled).toHaveText(['Sal']);\"],\"reason\":\"Withdraw action then asserted enrolled list equals only Sal.\"},{\"source_quote\":\"Tavi must remain as the sole person on the waiting list.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Withdraw Rowan' }).click();\"],\"check_quotes\":[\"await expect(waiting).toHaveText(['Tavi']);\"],\"reason\":\"After withdrawal, waiting list asserted to equal only Tavi.\"},{\"source_quote\":\"The updated enrollment count must be 1 of 1.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Withdraw Rowan' }).click();\"],\"check_quotes\":[\"await expect(page.getByRole('status', { name: 'Enrollment count' })).toHaveText('1 of 1');\"],\"reason\":\"Enrollment count status asserted to be '1 of 1' after withdrawal.\"},{\"source_quote\":\"A registrar may use Refresh roster to read the completed withdrawal.\",\"status\":\"observed\",\"action_quotes\":[\"await page.getByRole('button', { name: 'Refresh roster' }).click();\"],\"check_quotes\":[\"await expect(enrolled).toHaveText(['Sal']);\",\"await expect(waiting).toHaveText(['Tavi']);\"],\"reason\":\"Refresh roster is clicked before final roster assertions are observed.\"}]}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "obligations": [
+            {
+              "source_quote": "At /courses/glass/registration the class has one seat.",
+              "status": "unspecified",
+              "action_quotes": [],
+              "check_quotes": [],
+              "reason": "One seat is context; the enrollment count '1 of 1' is checked separately, no separate observation required."
+            },
+            {
+              "source_quote": "Before withdrawal the enrolled student is Rowan, and the ordered waiting list shows Sal followed by Tavi.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.goto('/courses/glass/registration');"
+              ],
+              "check_quotes": [
+                "await expect(enrolled).toHaveText(['Rowan']);",
+                "await expect(waiting).toHaveText(['Sal', 'Tavi']);"
+              ],
+              "reason": "Initial enrolled and ordered waiting list observed via list items after navigation."
+            },
+            {
+              "source_quote": "When Rowan withdraws, Sal must become the only enrolled student.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Withdraw Rowan' }).click();"
+              ],
+              "check_quotes": [
+                "await expect(enrolled).toHaveText(['Sal']);"
+              ],
+              "reason": "Withdraw action then asserted enrolled list equals only Sal."
+            },
+            {
+              "source_quote": "Tavi must remain as the sole person on the waiting list.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Withdraw Rowan' }).click();"
+              ],
+              "check_quotes": [
+                "await expect(waiting).toHaveText(['Tavi']);"
+              ],
+              "reason": "After withdrawal, waiting list asserted to equal only Tavi."
+            },
+            {
+              "source_quote": "The updated enrollment count must be 1 of 1.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Withdraw Rowan' }).click();"
+              ],
+              "check_quotes": [
+                "await expect(page.getByRole('status', { name: 'Enrollment count' })).toHaveText('1 of 1');"
+              ],
+              "reason": "Enrollment count status asserted to be '1 of 1' after withdrawal."
+            },
+            {
+              "source_quote": "A registrar may use Refresh roster to read the completed withdrawal.",
+              "status": "observed",
+              "action_quotes": [
+                "await page.getByRole('button', { name: 'Refresh roster' }).click();"
+              ],
+              "check_quotes": [
+                "await expect(enrolled).toHaveText(['Sal']);",
+                "await expect(waiting).toHaveText(['Tavi']);"
+              ],
+              "reason": "Refresh roster is clicked before final roster assertions are observed."
+            }
+          ]
+        },
+        "seconds": 3.997
+      }
+    },
+    "elapsed_seconds": 22.056,
+    "usage": {
+      "calls": 6,
+      "failed": 0,
+      "prompt_tokens": 3551,
+      "completion_tokens": 2588,
+      "cached_prompt_tokens": 0,
+      "reasoning_tokens": 0,
+      "seconds": 22.04546503999154,
+      "first_token_seconds": 0.0,
+      "stream_seconds": 0.0,
+      "provider_wait_seconds": 0.0,
+      "tokens_by_phase": {
+        "other": {
+          "calls": 6,
+          "calls_without_usage": 0,
+          "cached_input": 0,
+          "uncached_input": 3551,
+          "cache_unreported_input": 0,
+          "output": 2588,
+          "reasoning": 0
+        }
+      },
+      "failed_attempts_by_phase": {}
+    }
+  },
+  "decision": "Three planted substantive defects identified, with no substantive false alarm on the valid alternatives. Strict evidence schema passes four of six: Q02 and Q03 omit check_quotes on action-only rows. Q04 and Q05 overstate observation of source setup facts. Preserve raw outputs and original tests; do not integrate an automatic review gate or infer fresh benchmark improvements."
+}

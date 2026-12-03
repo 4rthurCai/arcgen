@@ -19,33 +19,6 @@ def sequential_steps(scenarios):
     return selected
 
 
-def collection_limits(scenarios):
-    """A unique visited/selected identity and a separate total limit in the same outcome."""
-    result = {}
-    numbers = dict(zip('zero one two three four five six seven eight nine ten'.split(), range(11)))
-    member = (r'(?:exactly one (?:entry|record|item) for (?:that|the|each) [\w -]+?'
-              r'|(?:exactly )?one (?:entry|record|item) per [\w -]+?)')
-    bound = r'(?:no more than|at most|up to) (?P<number>\w+) (?:records|items|entries)(?: in total| overall)?'
-    join = r'(?:,? with the (?:region|list|collection) containing|,? and) '
-    for scenario in scenarios:
-        for raw in scenario.get('steps') or []:
-            step = {k.lower(): str(v) for k, v in raw.items()}
-            then = step.get('then', '')
-            collection = re.fullmatch(r'([^,;.]+?) (?:contains|shows|lists|displays|has) (.+?)\.?', then, re.I)
-            if not collection or not step.get('id') or re.search(r'\b(?:if|unless|otherwise|except)\b', then, re.I):
-                continue
-            quantities = collection[2]
-            match = re.fullmatch(member + join + bound, quantities, re.I) or re.fullmatch(bound + join + member, quantities, re.I)
-            if not match:
-                continue
-            number = match['number'].lower()
-            limit = int(number) if re.fullmatch(r'[0-9]{1,4}', number) else numbers.get(number, 0)
-            if limit > 1:
-                result.setdefault(scenario['id'], {})[step['id']] = {
-                    'scope': collection[1].strip('"'), 'limit': limit, 'given': seeds.HEADER.split(step.get('given', ''), 1)[0]}
-    return result
-
-
 def keyboard_records(node):
     """Only ordinary record actions in one named collection, with no prescribed markup or key sequence."""
     text = node.text
@@ -124,14 +97,13 @@ def reload_scopes(node):
     return result
 
 
-def normalize_records(output, text, limits, keyboard=None, named_counts=None, reloads=None):
-    counts = limits if 'toHaveCount' in text else {}
+def normalize_records(output, text, keyboard=None, named_counts=None, reloads=None):
     tab = (keyboard or {}) if 'tabindex' in text.lower() else {}
     named = (named_counts or {}) if 'getByText' in text and '.count(' in text else {}
     reloads = (reloads or {}) if '.reload(' in text else {}
-    if not any(sid in text for sid in (*counts, *tab, *named, *reloads)) or not (output / 'node_modules/typescript').is_dir():
+    if not any(sid in text for sid in (*tab, *named, *reloads)) or not (output / 'node_modules/typescript').is_dir():
         return text
-    return _normalize(output, text, {'counts': counts, 'tab': tab, 'named': named, 'reloads': reloads}, '--record')
+    return _normalize(output, text, {'tab': tab, 'named': named, 'reloads': reloads}, '--record')
 
 
 def fixture_test_import(output, text, app_install):

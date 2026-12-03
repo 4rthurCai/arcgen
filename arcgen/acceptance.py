@@ -495,7 +495,6 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         local = [s for n in nodes for s in n.scenarios if s['id'] in ids]
         if after_cutoff:
             draft_steps = _short_draft_steps(local, small_task=scenario_count <= config.SMALL_TASK_SCENARIOS)
-        limits = acceptance_drafts.collection_limits(local)
         named_counts = {sid: source for node in nodes for sid, source in acceptance_drafts.named_count_sources(node).items()
             if sid in ids}
         reloads = {sid: scope for node in nodes for sid, scope in acceptance_drafts.reload_scopes(node).items()
@@ -588,7 +587,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 raise RuntimeError('Playwright unavailable')
             if app_install is not None:
                 app_install.result()  # test bodies need the app's TypeScript installation
-            text = acceptance_drafts.normalize_records(output, text, limits, keyboard, named_counts, reloads)
+            text = acceptance_drafts.normalize_records(output, text, keyboard, named_counts, reloads)
             if 'selectOption' in text:
                 native_labels = (test_parts(text) or {}).get('labelSelections', [])
                 if native_labels:
