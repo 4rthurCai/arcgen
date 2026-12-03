@@ -10844,3 +10844,49 @@ keeping the same-candidate >=90/100 target and submission gate unchanged.
 
 No production code edit, new model run, scoring, package, upload or caffeinate.
 Retain the active kit and current frozen evidence; the full goal remains active.
+
+
+### 2026-12-03 - Connect phase scoring outputs to strict result comparison
+
+The preceding runtime investigation committed/pushed a03e200. Confirmed the same
+Sheet worker/compiler/monitor handles live at worker elapsed 6:09:01; generation
+was still at build 45, with no independent result. Checked the prepared scoring
+and comparison paths while waiting, without changing the active kit.
+
+Found and reproduced an integration gap: grade_phase stages frozen.json and
+app.tar.gz under the scoring run's phase-input directory, while compare_results
+unconditionally looked for both at the run root. A neutral valid phase-shaped
+fixture therefore raised FileNotFoundError before it could compare outcomes.
+External --frozen regrades use a separate input directory too. Fixed the reader
+to select phase-input for declared phase identities, the root for ordinary
+results, or an explicitly supplied frozen directory. CLI flags --before-frozen
+and --after-frozen support the latter; missing phase input never falls back to
+a final archive or another directory.
+
+Retain all complete-suite, case membership, requirement/grader manifest, archive
+hash and contained-evidence checks. Normalize legacy absent experiment metadata
+through the existing Experiment class and compare result/frozen/kit choices.
+Phase results require valid matching stage, attempt, manifest hash and provenance
+identifiers; identical app bytes are not sufficient. The result must preserve
+the frozen basis verbatim. Descriptions read own scores/usage/build basis from
+that validated frozen input and show phase, requested experiment, observed and
+effective profiles, source attempt and whole-compilation totals separately.
+Different stages and experiment arms may still be compared intentionally.
+The plain summary explicitly labels the requested profile, not a confirmed one.
+
+Thirteen no-model comparison controls pass in 0.180s
+(/private/tmp/arc-phase-comparison-controls.log). New controls cover phase case
+gains/regressions, stage/profile/usage labels, changed identity with identical
+archive bytes, missing/invalid phase identity, no final fallback, explicit
+external-source CLI selection, changed archive/kit experiment and incomplete
+reports. The first test run had one expected-path assertion mismatch because
+macOS resolves /var to /private/var; normalizing the fixture expectation fixed
+that test, without changing source selection. CLI --help and diff checks pass.
+Read-only validation of actual retained GitHub 8caf and Sheet d6af reports still
+returns 56/100 and 85/100 with their original usage. Neither app was rerun.
+Independent audit found no blocker; it reviewed code without rerunning controls.
+
+This local analysis path is excluded from submitted packages. No new model run,
+independent evaluation, zip, upload or caffeinate. Actual phase scoring remains
+unmeasured until the planned completed candidate exists. The full goal remains
+active and unachieved; retained evidence and dist packages are unchanged.

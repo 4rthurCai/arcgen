@@ -163,6 +163,19 @@ source. Sixteen no-model recorder/launcher controls pass with independent review
 real Docker phase scoring remains unmeasured until a selected completed candidate
 exists. This path is local-only and excluded from submission packages.
 
+The comparison reader now supports those staged phase inputs as well:
+`scripts/compare_results.py <before-run> <after-run> --expected 100 --json`
+selects phase-input only for declared phase results and the run root for ordinary
+results. External frozen regrades require --before-frozen/--after-frozen; there
+is no inferred external path or final-app fallback. The reader checks the phase,
+attempt, manifest/provenance identifiers, copied frozen metadata and selected
+experiment alongside archive, kit and full-case evidence. It reports stage,
+requested/observed/effective profiles and phase-versus-whole-compilation usage
+separately; requested/default profile is not proof of observation. Thirteen
+neutral controls pass with independent review. Retained 56/100 and 85/100 reports
+still validate unchanged. This fixes result analysis plumbing, not a measured
+application gain or an actual phase evaluation.
+
 For the first minimal screen, use section 0's explicit-confound option rather
 than adding a new test-authoring mode: keep the author prompts, source, fixtures,
 compiler, model and limits fixed, but allow each arm's independent own-suite

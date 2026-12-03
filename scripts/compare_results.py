@@ -7,8 +7,18 @@ import json
 from pathlib import Path
 import re
 
+if __package__:
+    from .holdout_profile import Experiment
+else:
+    from holdout_profile import Experiment
+
 
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
+PHASE_IDENTITY = ('phase', 'source_attempt', 'phase_manifest_sha256', 'phase_provenance')
+
+
+def hex_value(value, size):
+    return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{' + str(size) + '}', value) is not None
 
 
 def read_json(path):
@@ -52,12 +62,15 @@ def case_rows(report):
     return rows
 
 
-def load_run(directory, expected):
+def load_run(directory, expected, *, frozen_directory=None):
     if expected <= 0:
         raise ValueError('Expected full-suite count must be positive')
     directory = Path(directory).resolve()
     result = read_json(directory / 'result.json')
-    frozen = read_json(directory / 'frozen.json')
+    phase = any(key in result for key in PHASE_IDENTITY)
+    source = Path(frozen_directory).resolve() if frozen_directory is not None else (
+        directory / 'phase-input' if phase else directory)
+    frozen = read_json(source / 'frozen.json')
     manifest = read_json(directory / 'kit/manifest.json')
     for field in ('agent', 'upstream', 'task', 'app_sha256'):
         if not result.get(field) or result[field] != frozen.get(field):
@@ -65,7 +78,26 @@ def load_run(directory, expected):
     for field in ('agent', 'upstream', 'task'):
         if result[field] != manifest.get(field):
             raise ValueError('Result/kit mismatch: ' + field)
-    if digest(directory / 'app.tar.gz') != result['app_sha256']:
+    experiment = Experiment.from_record(result)
+    if experiment != Experiment.from_record(frozen) or experiment != Experiment.from_record(manifest):
+        raise ValueError('Result/frozen/kit experiment mismatch')
+    if phase or any(key in frozen for key in PHASE_IDENTITY):
+        provenance = frozen.get('phase_provenance')
+        if (not all(key in result and key in frozen for key in PHASE_IDENTITY)
+                or frozen['phase'] not in ('before-feedback', 'after-repair')
+                or not experiment.phase_artifacts
+                or not hex_value(frozen['source_attempt'], 32)
+                or not hex_value(frozen['phase_manifest_sha256'], 64)
+                or not isinstance(provenance, dict)
+                or set(provenance) != {'source', 'compiler', 'config', 'own_tests'}
+                or any(not hex_value(value, 64) for value in provenance.values())):
+            raise ValueError('Missing or invalid phase identity')
+    # score() copies this basis verbatim, adding only grader outcomes. Do not
+    # accept a changed phase/attempt or report-only usage/profile/build claim.
+    for field, value in frozen.items():
+        if field not in result or result[field] != value:
+            raise ValueError('Result/frozen metadata mismatch: ' + field)
+    if digest(source / 'app.tar.gz') != result['app_sha256']:
         raise ValueError('Frozen application archive changed')
     kit = directory / 'kit'
     inputs = {key: value for key, value in manifest['files'].items()
@@ -94,15 +126,21 @@ def load_run(directory, expected):
             or abs(result['pass_percent'] - 100 * passed / len(rows)) > 1e-6
             or not result.get('image')):
         raise ValueError('Incomplete report or inconsistent score')
-    return dict(path=str(directory), result=result, rows=rows, inputs=inputs)
+    return dict(path=str(directory), frozen_path=str(source), frozen=frozen, result=result, rows=rows, inputs=inputs)
 
 
 def describe(run):
     result = run['result']
-    usage = result.get('usage') or {}
-    return {**{k: result.get(k) for k in ('agent', 'passed', 'total', 'self_passed', 'self_total',
-            'self_listed', 'generation_seconds', 'grading_seconds')},
-        'path': run['path'], 'input_tokens': usage.get('prompt_tokens'),
+    frozen = run['frozen']
+    usage = frozen.get('usage') or {}
+    runtime = frozen.get('runtime_config') or {}
+    return {**{k: result.get(k) for k in ('agent', 'passed', 'total', 'grading_seconds')},
+        **{k: frozen.get(k) for k in ('self_passed', 'self_total', 'self_listed', 'generation_seconds',
+            'source_attempt', 'phase_manifest_sha256', 'phase_provenance', 'compilation_total')},
+        'phase': frozen.get('phase', 'final'), 'experiment': Experiment.from_record(frozen).metadata(),
+        'observed_web_profiles': frozen.get('observed_web_profiles'),
+        'effective_web_profile': runtime.get('WEB_PROFILE'),
+        'path': run['path'], 'frozen_path': run['frozen_path'], 'input_tokens': usage.get('prompt_tokens'),
         'cached_input_tokens': usage.get('cached_prompt_tokens'),
         'output_tokens': usage.get('completion_tokens'), 'failed_calls': usage.get('failed')}
 
@@ -132,19 +170,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('before', type=Path)
     parser.add_argument('after', type=Path)
+    parser.add_argument('--before-frozen', type=Path, help='Explicit frozen input for an external regrade')
+    parser.add_argument('--after-frozen', type=Path, help='Explicit frozen input for an external regrade')
     parser.add_argument('--expected', type=int, required=True,
                         help='Known complete suite size, independent of these result files')
     parser.add_argument('--json', action='store_true', help='Print structured evidence to stdout')
     args = parser.parse_args()
     try:
-        comparison = compare(load_run(args.before, args.expected), load_run(args.after, args.expected))
+        comparison = compare(load_run(args.before, args.expected, frozen_directory=args.before_frozen),
+                             load_run(args.after, args.expected, frozen_directory=args.after_frozen))
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(2, f'Cannot compare: {error}\n')
     if args.json:
         print(json.dumps(comparison, ensure_ascii=False, indent=2))
         return
     old, new = comparison['before'], comparison['after']
-    print(f"{comparison['task']}: {old['passed']}/{old['total']} -> {new['passed']}/{new['total']}")
+    print(f"{comparison['task']}: {old['passed']}/{old['total']} [{old['phase']}, requested="
+          f"{old['experiment']['web_profile']}] -> {new['passed']}/{new['total']} "
+          f"[{new['phase']}, requested={new['experiment']['web_profile']}]")
     print(', '.join(f'{key}={value}' for key, value in comparison['counts'].items()))
     for group in ('gained', 'regressed', 'still_failing'):
         for row in comparison['cases'][group]:
