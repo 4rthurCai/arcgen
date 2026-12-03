@@ -26,8 +26,8 @@ superscript switch tab table tablist tabpanel term textbox time timer toolbar to
 treeitem
 """.split())
 LOCATORS = ROLES | {'placeholder', 'label', 'text'}
-SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <name> | fill <label> = <value> | fill <role|placeholder> "
-    "<name> = <value> | select <label> = <option> | check <role> <name> | press <key> | "
+SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <name> | fill [role|placeholder] <name> = [value] "
+    "(empty clears) | select <label> = <option> | check/uncheck <role> <name> | press <key> | "
     "drag <role> <name> to <role> <name> | paste <JSON string> | reload | expect-value <field> = <value> | "
     "expect-aria-selected <role> <name> = true|false | expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "expect-selected-label combobox <name> = <displayed option label> | "
@@ -86,13 +86,15 @@ def parse(steps: str) -> list[dict]:
             role, name, action = match.groups()
             op, _, rest = action.strip().partition(' ')
             op = op.lower()
-            if role not in ROLES or op not in {'click', 'check', 'expect', 'observe', 'fill', 'select',
+            if role not in ROLES or op not in {'click', 'check', 'uncheck', 'expect', 'observe', 'fill', 'select',
                                                'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value',
                                                'expect-aria-selected', 'expect-contains', 'expect-selected-label', 'expect-hidden', 'upload'}:
                 raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
             scope = {'role': role}
             if name is not None:
                 scope['name'] = name[1:-1] if name.startswith("'") else _name(name)
+        if op == "fill" and rest.endswith(" ="):
+            rest += " "  # A trimmed empty assignment still has the same delimiter as a nonempty one.
         if op == 'reload' and not rest:
             parsed.append({'line': line, 'op': op})
         elif op == 'hold-get' and re.fullmatch(r'/(?!/)[^\s\\#]*', rest):
@@ -163,8 +165,8 @@ def parse(steps: str) -> list[dict]:
             left, value = rest.split(" = ", 1)
             by, name = _target(left, "label")
             parsed.append({"line": line, "op": op, "by": by, "name": name, "value": _name(value)})
-        elif op in {"click", "dblclick", "right-click", "check", "expect", "expect-hidden", "observe"} and rest.strip():
-            by, name = _target(rest, "label" if op == "check" else "text")
+        elif op in {"click", "dblclick", "right-click", "check", "uncheck", "expect", "expect-hidden", "observe"} and rest.strip():
+            by, name = _target(rest, "label" if op in {"check", "uncheck"} else "text")
             parsed.append({"line": line, "op": op, "by": by, "name": name})
         else:
             raise ValueError(f"Cannot read step {line!r}; {SYNTAX}")

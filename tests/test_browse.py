@@ -21,6 +21,10 @@ class BrowseTest(unittest.TestCase):
             ('click', 'text', 'Sign in', None), ('press', None, None, 'Enter')])
         named = browse.parse('within region "Draft :: actions" :: fill label = review :: approve')[0]
         self.assertEqual((named['scope'], named['value']), ({'role':'region','name':'Draft :: actions'}, 'review :: approve'))
+        for source in ('fill Search =', 'within region "Filters" :: fill textbox Search =   ', 'fill Search = ""'):
+            self.assertEqual(browse.parse(source)[0]['value'], '')
+        self.assertEqual(browse.parse('fill Formula = a = b =')[0]['value'], 'a = b =')
+        self.assertEqual(browse.parse('uncheck Available')[0]['by'], 'label')
         self.assertEqual(len(browse.parse('\n\n'.join(['press Tab'] * 40))), 40)
         with self.assertRaisesRegex(ValueError, 'Received 41 steps'):
             browse.parse('\n'.join(['press Tab'] * 41))
@@ -76,7 +80,13 @@ createServer((req, res) => {
   if (req.url.startsWith('/api/')) return res.end('ok');
   res.setHeader('Content-Type', 'text/html');
   res.end(`<header><button id="open">Open</button></header>
-    <section aria-label="Other actions"><button>Open</button></section><main></main><script>
+    <section aria-label="Other actions"><button>Open</button><input aria-label="Filter" value="draft">
+    <input type="checkbox" aria-label="Available" checked><output></output></section><main></main><script>
+    const filter = document.querySelector('[aria-label="Filter"]');
+    const available = document.querySelector('[aria-label="Available"]');
+    const report = () => document.querySelector('output').textContent =
+      filter.value === '' && !available.checked ? 'Filters cleared' : 'Filters active';
+    filter.oninput = available.onchange = report;
     const main = document.querySelector('main');
     document.querySelector('#open').onclick = async () => {
       await fetch('/api/stage');
@@ -92,9 +102,12 @@ createServer((req, res) => {
 }).listen(process.env.PORT, function () { console.log('Application listening at http://localhost:' + this.address().port); });""")
             tree = Tree('R', {'R': Requirement('R', 'Drafts', '', None)})
             steps = browse.parse('goto /\nwithin region "Other actions" :: expect button Open\n'
+                'fill Filter =\nwithin region "Other actions" :: uncheck checkbox Available\nuncheck Available\n'
+                'expect text Filters cleared\n'
                 'within banner :: click button Open\nobserve button Save\nexpect button Save\n'
                 'observe button Save\nclick button Save\nexpect text Conflict\nclick button Retry\nexpect text Saved')
             text = browse.run(output, tree, steps)
+            self.assertIn('ok   expect text Filters cleared', text, text)
             self.assertIn('observe button Save -> hidden or absent\nok   expect button Save\n'
                 'ok   observe button Save -> visible', text, text)
             self.assertIn('FAIL expect text Saved', text)

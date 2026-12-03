@@ -10485,3 +10485,32 @@ packages and frozen evidence remain; keep the active output untouched. Launcher
 selection, distinct experiment identities, a shared own-suite basis and phase
 grading still precede a selected paid pair. Exclude the user's three browse-file
 changes from this round's commit.
+
+
+### 2026-12-02 - Verify and include the previously unstaged browse operations
+
+The profile round was committed/pushed as e33e1ca. The user asked why browse.py,
+browse.cjs and test_browse.py remained uncommitted. They predated these rounds;
+their author was not established. Earlier rounds left them separate to avoid
+silently bundling unreviewed changes, but repeatedly deferring review was not
+useful. Reviewed the exact existing diff and retained it without modification.
+
+The diff accepts an empty fill assignment as clearing the field and adds scoped
+and unscoped uncheck through Playwright's existing strict exact target. Nonempty
+values containing a trailing equals sign remain intact. Syntax documentation and
+tests accompany both operations. No new source inference, benchmark answer,
+locator relaxation, filesystem access or assertion substitution was introduced.
+
+All five test_browse checks pass in 25.286s using cached Chromium and the existing
+harness (/private/tmp/arc-browse-pending-controls.log), with no model call or
+dependency install. The real browser verifies clearing a nonempty field and
+unchecking a checked control, as well as existing visibility and failure evidence.
+Independent read-only review found no blocker. The second, unscoped uncheck acts
+on an already cleared checkbox and proves idempotence rather than a second
+independent state transition; scoped uncheck supplies that transition evidence.
+
+Include these three reviewed files and this documentation in their own commit;
+leave the in-progress launcher changes for a later round. The old Sheet process
+was confirmed live at elapsed 4:25:39, with no result yet; its kit is untouched.
+No new generation, scoring, package, upload or caffeinate extension. Preserve the
+two dist zips and retained evidence. These tool checks do not prove score gains.

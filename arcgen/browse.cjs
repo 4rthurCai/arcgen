@@ -100,6 +100,7 @@ async function act(page, step) {
   if (step.op === 'fill') return target.fill(step.value);
   if (step.op === 'select') return chooseOptionByLabel(target, step.value);
   if (step.op === 'check') return target.check();
+  if (step.op === 'uncheck') return target.uncheck();
   if (step.op === 'observe') return target.isVisible();
   return target.waitFor({state: 'visible'});  // expect
 }

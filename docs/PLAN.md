@@ -111,6 +111,13 @@ provenance and delimiter findings were fixed and checked. Launcher selection,
 distinct attempt identities, shared own-suite basis and phase grading remain
 pending. No paid pair is selected or started by preparing the switches.
 
+The user's question about three long-standing unstaged browse files prompted a
+separate review. Their existing changes support empty fill and scoped/unscoped
+uncheck through the same exact locators. Five no-model checks pass in 25.286s,
+including real cached Chromium interaction; independent static review found no
+blocker. Retain these generic tool operations in a separate commit. Their origin
+is only known to predate the current rounds. No active kit changes or score claim.
+
 The user also requested a later comparison with CMU's WebArena. Its official
 [repository](https://github.com/web-arena-x/webarena) describes operating existing
 self-hosted websites through browser observations/actions, with environment
