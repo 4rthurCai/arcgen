@@ -2,6 +2,75 @@
 
 ## 0. Current instruction (2026-12-02)
 
+The user has expanded the goal: improve a lightweight requirement-to-website
+agent's general generation ability AND obtain verifiable benchmark scores.
+Prioritize lossless DSL semantics, complete first builds and repairs that remain
+faithful to requirements. Retain the >=90/100 GitHub/Sheet release target,
+BookStack/Keep full-pass baseline and cost constraints. GitHub and Sheet are now
+development/regression tasks, not evidence of generalization to unseen tasks.
+The design direction in [WEB_AGENT_GENERALIZATION_PROPOSAL.md](WEB_AGENT_GENERALIZATION_PROPOSAL.md)
+is adopted for investigation, not treated as already proven or implemented.
+
+Current execution order:
+1. Continue the one active Sheet evaluation below without changing its kit.
+   While waiting, audit DSL load/normalization/rendering against original source
+   and cirno's implementation. Fix demonstrated information loss with neutral
+   structural tests; do not add business rules simply to fit the existing tasks.
+2. Locate losses by phase from retained evidence. GitHub 8caf's build took
+   183 turns/1920.7s, then repair 89 turns/1264.5s. Its own tests rose 77 to 100,
+   but only the final independent 56/100 is known. The initial pulls.ts write at
+   build turn 22 exactly matches the final file, including the incomplete merge;
+   the unsupported default-branch fallback was added at repair turn 84. Thus
+   both first-build omissions and repair drift exist. There is no complete
+   frozen pre-repair app in either retained baseline; do not invent an earlier
+   independent score or treat reconstructed fragments as a complete checkpoint.
+3. Prepare opt-in, bounded phase artifacts before the next paired experiment:
+   exact app bytes before the first acceptance feedback and after repair, with
+   source/config/compiler/test hashes, phase usage/timing and a clear stage label.
+   Exclude credentials, dependencies and evaluator files; keep acceptance tests
+   hidden from the app session. Save failures as failures, not successful builds.
+   Use neutral controls to verify collection is behavior-neutral and resumable.
+4. Design a reversible Web-only ablation profile alongside the unchanged default.
+   Start by explicitly listing optional business guidance/heuristic feedback to
+   omit; preserve deployment, key/test isolation, original source, core file/shell/
+   browser tools, build diagnostics and honest assertion semantics. Do not relax
+   tool restrictions without evidence of a legitimate blocked operation. No
+   forced global spec, new runtime dependency or wholesale harness replacement.
+5. After the current result is verified and the profile/artifacts are tested,
+   select and log a minimal serial GitHub A/B pair before launching. Fix model,
+   input/screenshots, dependencies, budget basis, grader and environment; use
+   the same frozen source-only own suite or explicitly report the resulting
+   confound. Independently grade frozen phase artifacts without feeding those
+   results to generation. One pair screens direction, not statistical proof.
+   Restore/remove mechanism groups separately before attributing the effect;
+   only meaningful differences justify limited repetition or Sheet cross-check.
+6. Promote only changes supported by independent outcomes and source fidelity,
+   tracking first-build quality, repair gains/regressions, cached/uncached/output
+   tokens and retries separately. Maintain one local generation at a time. The
+   same-candidate >=90/100 on both tasks remains the gate before online submission;
+   narrow controls and familiar-task gains do not establish unseen-task quality.
+
+The first DSL fidelity round is complete and outside the active Sheet kit.
+Original step references and uninterpreted fields now reach both build inputs;
+keyword grouping preserves metadata scope on both sides. Explicit requirement
+and scenario IDs are preflighted before anonymous names; duplicates, cyclic or
+malformed containers and untrackable whitespace scenario IDs report source
+locations. Thirty-two focused checks and three author-context regressions pass.
+Read-only comparison of the two retained public inputs leaves the parsed trees
+unchanged and restores all 227 GitHub / 270 Sheet step reference entries. Prompt
+characters increase 6.3% / 15.0%; this is necessary source content, not a measured
+token or score improvement. The uncontrolled full-discovery attempt was stopped
+at a browser dependency install and is not a successful regression run.
+
+cirno at 1b73b9f likewise normalizes structure deterministically and renders
+known requirement/image references per step. Its plain-role annotation is also
+deterministic, not an LLM normalization pass. Borrow structure and traceability;
+do not copy role inference or keyword folding that drops metadata. Inspection
+and limits are recorded in LOG. No evidence yet attributes a specific benchmark
+failure to the missing references. Duplicate explicit step IDs, exotic YAML
+mapping keys and seed-summary repeated dataset keys remain separate audit scope;
+this round does not claim a universally lossless DSL parser.
+
 Sheet candidate d6afd4dfe95d43e3db36c89e6f09d955de237655 completed at
 85/100 independent and 91/100 own, with all 100 own scenarios listed. The worker,
 monitor and Linux grader exited. Result: outputs/upstream-linux-sheet-d6afd4dfe95d/result.json.

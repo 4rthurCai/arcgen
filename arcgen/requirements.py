@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 
 import yaml
 
-from arcgen import seeds
+from arcgen import requirement_ids, seeds
 
 
 @dataclass
@@ -153,6 +153,7 @@ def _keyword_steps(scenario):
         return steps
     groups = []
     current = {}
+    scoped = False
     roles = ('Given', 'When', 'Then')
     previous = ''
     for step in steps:
@@ -160,14 +161,16 @@ def _keyword_steps(scenario):
         role = previous if keyword in ('And', 'But') else keyword
         if role not in roles or 'content' not in step:
             current = {}
+            scoped = False
             previous = ''
             groups.append(step)
             continue
-        # A repeated Then remains a distinct outcome. Start a new group on an
-        # explicit source boundary too, so its ID and references keep their scope.
+        # Metadata belongs to its original clause, not adjacent clauses. Keep
+        # boundaries on both sides; ordinary clauses may still form one group.
         metadata = {k: v for k, v in step.items() if k not in ('keyword', 'content')}
-        if not current or metadata or roles.index(role) <= roles.index(previous):
+        if not current or scoped or metadata or roles.index(role) <= roles.index(previous):
             current = {**metadata}
+            scoped = bool(metadata)
             groups.append(current)
         current[role] = step['content']
         previous = role
@@ -218,17 +221,19 @@ def load(directory: Path) -> Tree:
     root = yaml.safe_load((directory / "requirements.yaml").read_text(encoding="utf-8-sig"))
     if not isinstance(root, dict):
         raise ValueError("requirements.yaml must contain a requirement object")
+    reserved, used = requirement_ids.source_ids(root)
     nodes: dict[str, Requirement] = {}
 
     def visit(node: dict, parent: str | None) -> str:
-        rid = str(node.get("id") or f"REQ-{len(nodes) + 1}")
+        explicit = node.get('id')
+        rid = str(explicit) if explicit is not None and explicit != '' else _unused_id(f'REQ-{len(nodes) + 1}', reserved)
         description = node.get("description") or {}
         text = description.get("text", "") if isinstance(description, dict) else str(description)
         images = description.get("image") or [] if isinstance(description, dict) else []
         declared = [image for image in images if isinstance(image, dict) and image.get("reference")]
         requirement = Requirement(rid, str(node.get("name", "")), str(text).strip(), parent,
             _markdown_images(directory, str(text), declared),
-            [scenario for scenario in node.get("scenarios") or [] if isinstance(scenario, dict)])
+            [dict(scenario) for scenario in node.get("scenarios") or []])
         nodes[rid] = requirement
         dependencies = node.get("dependencies")
         if isinstance(dependencies, list):
@@ -239,12 +244,13 @@ def load(directory: Path) -> Tree:
     tree = Tree(visit(root, None), nodes)
     # The suite uses the first word of each test title as its scenario identity.
     # Reserve explicit IDs across the whole tree before naming anonymous scenarios.
-    used = {s['id'] for node in nodes.values() for s in node.scenarios if s.get('id')}
     for node in nodes.values():
         for position, scenario in enumerate(node.scenarios, 1):
-            if not scenario.get('id'):
+            if scenario.get('id') is None or scenario.get('id') == '':
                 base = re.sub(r'[^\w.-]', '_', f'SCN-{node.id}-{position}')
                 scenario['id'] = _unused_id(base, used)
+            else:
+                scenario['id'] = str(scenario['id'])
             if scenario.get('steps'):
                 scenario['steps'] = _keyword_steps(scenario)
     return tree
@@ -306,8 +312,15 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
                 for step in scenario.get("steps") or []:
                     if step.get("id"):
                         lines.append(f"  Step {step['id']}")
-                    for key, value in _clauses(step):
+                    clauses = list(_clauses(step))
+                    for key, value in clauses:
                         lines.append(f"  {key}: {value}")
+                    handled = {key if key in step else key.lower() for key, _ in clauses}
+                    extra = {key: value for key, value in step.items() if key not in handled | {'id', 'references'}}
+                    if extra:
+                        lines.append('  Uninterpreted fields: ' + json.dumps(extra, ensure_ascii=False, default=str))
+                    if 'references' in step:
+                        lines.append('  References: ' + json.dumps(step['references'], ensure_ascii=False, default=str))
         lines.append("")
     return "\n".join(lines).strip() + "\n"
 

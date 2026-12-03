@@ -10283,3 +10283,73 @@ whether the model adopts the guidance and are not an independent benchmark gain.
 No paid call, additional generation, package, upload or new dependency was added.
 The active Sheet kit, retained baseline artifacts and user's browse edits remain
 unchanged. Continue its original worker; do not restart from an observation wait.
+
+
+### 2026-12-02 - Adopt the dual goal and preserve DSL references and boundaries
+
+The user replaced the old score-only goal with simultaneous source-faithful
+web generation and verifiable high scores. PLAN section 0 now adopts the
+user-authored WEB_AGENT_GENERALIZATION_PROPOSAL.md as an investigation direction.
+GitHub/Sheet are development and regression tasks, not unseen generalization
+proof. Keep their >=90/100 release target, prior full-pass baselines and cost
+accounting. The proposal itself is retained unchanged. A minimal profile and
+phase snapshots are planned, not implemented or evaluated by this round.
+
+Inspected cirno read-only at 1b73b9f8714f2f48e83042d663a6e6690d386631:
+[spec.py](https://github.com/kkoishichan/cirno/blob/1b73b9f8714f2f48e83042d663a6e6690d386631/cirno/spec.py)
+normalizes the requirement tree and keyword/content clauses, includes parent
+context and renders known requirement/image references per step as Builds on.
+[plainroles.py](https://github.com/kkoishichan/cirno/blob/1b73b9f8714f2f48e83042d663a6e6690d386631/cirno/plainroles.py)
+uses deterministic text annotation, including inferred menu roles. This is not
+an LLM normalization pass. Its keyword folding can discard original step
+metadata and treats unrecognized keywords as the previous role. We do not copy
+those behaviors or its task-specific profiles. Local checkout is at
+/private/tmp/arc-cirno-dsl-review; no package install or cirno agent run occurred.
+
+Our loader already had deterministic normalization. The confirmed gap was that
+step references survived in the tree but were not rendered for the builder.
+Unknown keyword/content and extension fields could likewise disappear from the
+rendered work order. Render now preserves original reference values/types/order
+and uninterpreted fields in their source step, without resolving unknown types
+into invented requirements. Keyword groups retain boundaries on both sides of
+clauses carrying source metadata. Audit caught the initial one-sided boundary
+which incorrectly expanded a Given reference to the following When/Then; the
+new control reproduces and prevents this scope widening. Ordinary metadata-free
+Given/When/Then grouping remains compatible.
+
+The new small requirement_ids module reserves explicit requirement/scenario IDs
+before generating anonymous ones. Duplicates are rejected with both source
+locations rather than overwriting nodes; numeric IDs normalize consistently,
+including zero. Invalid container members and cyclic requirement trees fail at
+their source location instead of disappearing. Scenario IDs containing whitespace
+are rejected because the existing suite identity is the first test-title word.
+The two identity namespaces remain separate. This is not a full schema validator;
+duplicate explicit step IDs and non-JSON YAML mapping keys remain outside scope.
+A separate seed-summary repeated-key issue is recorded for later investigation;
+original Given source still contains both occurrences.
+
+Validation: the initial six fidelity controls failed on old behavior (five
+failures and two errors across subcases). After the boundary correction, 32
+focused tests pass in 0.196s and three selected acceptance/source-context tests
+pass in 0.025s. Evidence: /private/tmp/arc-dsl-fidelity-after.log and
+/private/tmp/arc-dsl-fidelity-author-regression.log. Independent final review
+found no blocker for this scope. One broad unittest discovery attempt without
+cached browser environment was interrupted in its own process group while
+browser_check.install was running; its initial FEFE and KeyboardInterrupt are
+not a passing suite. No paid model run was started by these controls. Use bounded
+relevant checks and cached tool paths, not default discovery for this round.
+
+No-model comparison against the retained original public requirement inputs
+confirms unchanged parsed trees: all 227 references in 126 GitHub steps and all
+270 references in 96 Sheet steps appear in source order in the new prompt.
+Old prompts included zero reference lines. Prompt characters rise from 161310
+to 171496 (GitHub) and 70028 to 80542 (Sheet), about 6.3% and 15.0%. These are
+characters, not billed tokens. Evidence:
+/private/tmp/arc-dsl-fidelity-public-inputs.json. There is no new independent
+score and no claim that this alone explains the score gap.
+
+The original Sheet 80c8438 worker remains in build, last observed through turn 28
+writing structure.ts, with no generation.done or independent result. Its kit and
+monitor are unchanged. No second generation, scoring rerun, upload, new zip or
+caffeinate extension. Keep the two dist packages and existing frozen evidence;
+do not clean the active job or stage the user's three browse-file changes.

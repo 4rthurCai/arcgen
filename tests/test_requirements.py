@@ -98,6 +98,7 @@ class RequirementsFormatTest(unittest.TestCase):
             mixed = load(folder, {'id': 'EX', 'steps': [explicit, source_steps[2],
                 {'id': 'EX-step-3', 'Then': 'First legacy check.'}, source_steps[3]]})
             self.assertEqual(mixed.nodes['Queue'].scenarios[0]['steps'], [
-                {'id': 'retained', 'references': ['Queue'], 'When': 'Save.', 'Then': 'Both items appear.'},
+                {'id': 'retained', 'references': ['Queue'], 'When': 'Save.'},
+                {'id': 'EX-step-2', 'Then': 'Both items appear.'},
                 {'id': 'EX-step-3', 'Then': 'First legacy check.'},
-                {'id': 'EX-step-3-2', 'Then': 'The total is two.'}])
+                {'id': 'EX-step-4', 'Then': 'The total is two.'}])

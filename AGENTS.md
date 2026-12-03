@@ -29,7 +29,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 |---|---|
 | `config.py` | model, reasoning effort (low by default; `ARC_AGENT_REASONING=high` for the app session), worker counts, token budgets, a 720-min safety ceiling instead of a schedule (env overrides `ARC_*`) |
 | `llm.py` | shared client; JSON, file blocks and function calls; usage totals; trace; provider compatibility |
-| `requirements.py` | requirement tree loading and prompt rendering. Shared seed values and long repeated prose have one verbatim definition. Each occurrence keeps its position and scenario clause |
+| `requirements.py` / `requirement_ids.py` | requirement tree loading and prompt rendering. Reserve explicit requirement/scenario IDs before anonymous ones; reject duplicate identities and malformed/cyclic containers with source locations. Render original step references and uninterpreted step fields; metadata-bearing keyword clauses retain both boundaries. Shared seed values and long repeated prose have one verbatim definition, keeping each occurrence's position and scenario clause |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached |
 | `contract.py` / `jsx_roles.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks |
 | `navigation.py` | source navigation placement, shared Layout ownership and bindings on every page |
