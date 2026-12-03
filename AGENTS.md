@@ -170,6 +170,10 @@ extra attempts, and a spec stage that still fails gets one fresh try after a 60 
 A broken stream keeps the text it delivered; file-generating calls save its complete file blocks before
 shrinking, so only missing files are requested again.
 Acceptance tests are written in units of at most 8 scenarios and split per requirement after a 502.
+Numbered capacity splits share one extra validation-feedback allowance per original unit. Only a
+complete rejected draft may reserve it; ordinary request-window checks still govern admission.
+Retain verified top-level declarations and ask only for missing IDs when they can be partitioned.
+Capped replies and safe grouped subsets retain the existing salvage behavior without spending it.
 Capacity-failed scenario sets keep splitting until indivisible, with distinct nested fragment
 paths. Only still-missing scenarios are requested. A non-short singleton uses the same one
 no-thinking recovery retry whether originally standalone or produced by a split.

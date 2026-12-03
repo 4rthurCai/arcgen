@@ -170,6 +170,17 @@ rejected for .evaluate; inspect the eventual generation report before claiming
 complete own coverage. Runtime log seconds omit the observed sleep/clock pause;
 record the wall interval separately from report.json elapsed. No rerun is selected.
 
+The authoring report is now complete at t=4392.9: 92/100 listed in 4343s.
+Three filtering/sorting cases and five pivot cases were dropped after invalid
+capacity-split drafts. Both children had only one validation attempt, so logged
+"repairing" feedback was never sent. A later, unmeasured compiler fix now permits
+one extra complete-draft validation feedback across all numbered capacity-split
+descendants of each original unit. It preserves checked declarations, request
+window limits, validators, capped-prefix retention and safe grouped subsets.
+The allowance is per root unit, not per recursive branch; a reserved-allowance
+report flag is not evidence of a model call. This is outside the running kit.
+Keep following the original worker; these are authoring counts, not pass rates.
+
 ## 1. Evidence and workflow
 
 Record each round in [LOG.md](LOG.md), with the candidate, checks, observed

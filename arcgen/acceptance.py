@@ -489,7 +489,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     keyboard = {} if re.search(r'tabindex|roving|arrow keys?|aria-activedescendant', source, re.I) else {
         sid: steps for node in tree.nodes.values() for sid, steps in acceptance_drafts.keyboard_records(node).items()}
 
-    def one(unit, draft_steps, ids, binding_hint='', part_number=None, *, after_cutoff=False):
+    def one(unit, draft_steps, ids, binding_hint='', part_number=None, *, after_cutoff=False, split_repairs):
         group, node_ids = unit
         nodes = [tree.nodes[rid] for rid in node_ids]
         if not ids:
@@ -507,7 +507,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         if part_number is not None:
             basename += f'~{part_number}'  # '~' cannot occur in a sanitized requirement name.
             group += f'.part{part_number}'
-        attempts = 1 if part_number is not None else 2
+        repair_split = part_number is not None and after_cutoff and split_repairs[0] > 0
+        attempts = 1 if part_number is not None and not repair_split else 2
         removed, attempt = [], [0]
 
         def compile_source(body):
@@ -543,7 +544,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             text = container_root(text)
             found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
             grouped_subset = False
-            if found and can_drop:
+            # Grouped callbacks cannot use the top-level scoped merge below.
+            # Preserve their existing safe-subset path even with feedback available.
+            if found and (can_drop or (repair_split and completed is None
+                    and re.search(r'\btest\s*\.\s*describe\s*\(', text))):
                 kept = without_bypasses(text)
                 if not kept and re.search(r'\btest\s*\.\s*describe\s*\(', text):
                     if app_install is not None:
@@ -737,7 +741,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 return validate(text, direct=direct)
             except ValueError as error:
                 affected = error.affected if isinstance(error, acceptance_drafts.InvalidScenarios) else set()
-                if (not affected and (part_number is not None or attempt[0] != 1)) or len(ids) < 2:
+                if (not affected and (attempt[0] != 1 or (part_number is not None and not repair_split))) or len(ids) < 2:
                     raise
                 parts = test_parts(text)
                 if not parts:
@@ -760,11 +764,33 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     return len(kept)
                 raise acceptance_drafts.ScopedRetry(parts, kept, pending, error) from error
 
+        def bounded_validation(parse, *args):
+            try:
+                return parse(*args)
+            except (ValueError, acceptance_drafts.ScopedRetry) as error:
+                if repair_split and attempt[0] < attempts:
+                    # Descendants run sequentially within one unit. Only a rejected
+                    # complete draft spends its shared extra feedback request.
+                    request_window.check()
+                    split_repairs[0] -= 1
+                    log.record('acceptance_split_validation_retry', group=group, error=str(error)[:1200])
+                raise
+
+        def capped_attempt(text, can_retry):
+            if not repair_split:
+                return validate_capped(text, can_retry)
+            try:
+                return validate_capped(text, False)
+            except ValueError as error:
+                # The extra allowance is for complete rejected drafts, not a
+                # second request at the same output limit. Keep any checked prefix.
+                raise llm.ModelError(str(error)) from error
+
         def split_scenarios(reason, pending, hint=''):
             middle = (len(pending) + 1) // 2
             parts = {f'{group}.part{index}': one(unit, draft_steps, half, hint,
                 f'{part_number}.{index}' if part_number is not None else index,
-                after_cutoff=isinstance(reason, llm.CapacityError))
+                after_cutoff=isinstance(reason, llm.CapacityError), split_repairs=split_repairs)
                 for index, half in enumerate((pending[:middle], pending[middle:]), 1) if half}
             count = len(ids) - len(pending) + sum(part['listed'] for part in parts.values())
             return {'scenarios': len(ids), 'listed': count,
@@ -788,9 +814,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         owners = [rid for rid in node_ids if tree.nodes[rid].scenarios]
         try:
             # A unit that cannot be split retries a broken stream once instead of losing its tests (local Lite REQ-2).
-            count = llm.ask_text(system, assignment(ids), f'acceptance:{group}', validate_attempt, attempts=attempts,
+            count = llm.ask_text(system, assignment(ids), f'acceptance:{group}',
+                lambda text: bounded_validation(validate_attempt, text), attempts=attempts,
                 parse_direct=(lambda text: validate_attempt(text, direct=True)) if direct_first else None,
-                parse_capped=validate_capped,
+                parse_capped=capped_attempt,
                 thinking=not (after_cutoff and draft_steps),
                 slow_retries=int(not draft_steps and len(ids) == 1))
             return {'scenarios': len(ids), 'listed': count, **({'removed': removed} if removed else {})}
@@ -895,7 +922,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             pending = [sid for sid in ids if sid not in recovered]
             if pending and (isinstance(error, llm.DirectDraftLimit) or (error.direct_draft and len(ids) == 1)):
                 # One reasoned retry gets only the scenarios still missing from the capped draft.
-                part = one(unit, draft_steps, pending, part_number=1)
+                part = one(unit, draft_steps, pending, part_number=1, split_repairs=split_repairs)
                 return {'scenarios': len(ids), 'listed': len(recovered) + part['listed'],
                     'parts': {group + '.part1': part}, **details}
             if not pending or len(ids) < 2:
@@ -908,7 +935,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             for rid in owners:
                 missing = [s for s in tree.nodes[rid].scenarios if s['id'] in pending]
                 if missing:
-                    parts[rid] = first_draft((rid, [rid]), missing)
+                    parts[rid] = first_draft((rid, [rid]), missing, split_repairs)
             return {'scenarios': len(ids), 'listed': len(recovered) + sum(part['listed'] for part in parts.values()),
                 'split_after': str(error)[:300], 'parts': parts, **details}
         except Exception as error:  # invalid groups must not block deployment
@@ -920,22 +947,25 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 return split_scenarios(binding, ids, hint)
             return {'scenarios': len(ids), 'listed': 0, 'dropped': str(error)}
 
-    def first_draft(unit, scoped):
+    def first_draft(unit, scoped, split_repairs):
         draft_steps = _short_draft_steps(scoped, small_task=scenario_count <= config.SMALL_TASK_SCENARIOS)
-        outcome = one(unit, draft_steps, [s['id'] for s in scoped])
+        outcome = one(unit, draft_steps, [s['id'] for s in scoped], split_repairs=split_repairs)
         if draft_steps:
             outcome['first_draft'] = 'direct'
         return outcome
 
     def logged(unit):
         scoped = [s for rid in unit[1] for s in tree.nodes[rid].scenarios]
+        split_repairs = [1]  # One validation-feedback request shared by this unit's capacity splits.
         with request_window.scope(remaining):
             try:
                 request_window.check()
-                outcome = first_draft(unit, scoped)
+                outcome = first_draft(unit, scoped, split_repairs)
             except request_window.Closed as error:
                 outcome = {'scenarios': len(scoped), 'listed': 0, 'request_window_closed': True,
                     'dropped': str(error)}
+        if not split_repairs[0]:
+            outcome['split_validation_retry_reserved'] = True
         problem = outcome.get('dropped') or outcome.get('split_after')
         log.info(f"tests written for {unit[0]}: {outcome['listed']} of {outcome['scenarios']} scenarios"
             + (f" ({'dropped' if outcome.get('dropped') else 'split'}: {log.one_line(problem, 160)})" if problem else ''))

@@ -10071,3 +10071,49 @@ No frozen.json, grading.started or result.json existed. Keep the one run active
 and follow its complete independent result; associate that result with 80c8438,
 not the later assertion fixes. No package, upload or additional test was made
 in this observational round, and no running output was cleaned or modified.
+
+
+### 2026-12-02 - Bounded validation feedback after capacity splitting
+
+The running 80c8438 kit finished authoring at t=4392.9 with 92/100 listed in
+4343s. Its saved acceptance-generation.json identifies three REQ-5.1.1 cases
+and five REQ-5.3.1 cases dropped after their respective split responses were
+rejected for .evaluate and nonliteral scenario titles. These are authoring
+counts, not passed tests. The worker is still building; no independent result
+exists. The active frozen compiler kit was not modified or restarted.
+
+Read-only audit traced both drops to the explicit attempts=1 limit on numbered
+parts. ask_text constructed correction feedback and logged "repairing" but had
+no remaining loop iteration. The later compiler now shares one extra complete
+validation-feedback request across all numbered capacity-split descendants of
+each original unit. Siblings and recursive descendants share the allowance;
+different units own separate state. Existing request-window checks remain in
+force. A report flag records allowance reservation, not an actual API call.
+Checked top-level declarations are retained and only missing IDs requested when
+partitioning is safe. Unsupported dynamic titles are not inferred, forbidden
+operations remain rejected, and no assertions or expected outcomes are changed.
+
+Neutral mocked transport responses use the real TypeScript and Playwright
+listing path with cached dependencies. Before the fix, all three new controls
+exposed missing feedback/retention differences (log:
+/private/tmp/arc-split-validation-before.log). After the first implementation,
+the two main controls passed in 16.957s. Review then found that capped replies
+could incorrectly spend the allowance. They now retain their checked prefix
+without additional same-scope feedback. Complete invalid siblings can use the
+remaining allowance. The expanded window, coverage and split controls passed:
+38 tests in 65.610s, /private/tmp/arc-split-validation-regression.log.
+
+Review also found a retention regression in mixed grouped callbacks. A new
+control reproduced losing a valid sibling when the request window closed, then
+verified retention after reusing the existing grouped-subset path. That path
+still preserves setup, checks forbidden imports/operations and requires exact
+scenario IDs plus TypeScript compilation/listing. It consumes no feedback
+allowance. The new control and original grouped safety controls passed, two
+tests in 8.104s, /private/tmp/arc-split-group-regression.log. Across those runs,
+40 distinct checks passed. Independent final review found no blocker; the
+grouped branch is restricted to ordinary validation, not retained-prefix calls.
+
+No new paid run, app edit, independent grading, package or upload was performed.
+No claimed benchmark gain: actual model adoption remains unmeasured. Retain
+the two dist packages, completed baselines, active output and user's three
+browse files. Continue the original worker to a verified full independent result.

@@ -1357,7 +1357,8 @@ test('flow', async ({page}) => { await page.goto('/'); });"""
                 return SimpleNamespace(message=SimpleNamespace(content=code), finish_reason='stop')
             with patch.object(llm, '_complete', side_effect=respond):
                 report = acceptance.generate(tree, out, SimpleNamespace(result=lambda: {'ok': True}))
-            self.assertEqual(calls, ['acceptance:R #1', 'acceptance:R.part1 #1', 'acceptance:R.part2 #1'])
+            self.assertEqual(calls, ['acceptance:R #1', 'acceptance:R.part1 #1',
+                'acceptance:R.part2 #1', 'acceptance:R.part2 #2'])
             self.assertEqual((report['listed'], report['scenarios']), (3, 5), report)
             self.assertIn('node:fs', report['groups']['R']['parts']['R.part2']['dropped'])
             self.assertIn('node:path', report['groups']['R']['parts']['R.part2']['dropped'])

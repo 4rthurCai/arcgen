@@ -185,6 +185,152 @@ class AcceptanceWindowTest(unittest.TestCase):
                         ['enabled', 'enabled', 'enabled', 'disabled', 'enabled', 'disabled', 'enabled', 'disabled'])
                 self.assertFalse(list((self.out / '.arcgen/e2e').glob('*.spec.ts')))
 
+    def test_split_validation_feedback_is_shared_across_descendants(self):
+        ids = list('ABCD')
+        step = {'id': 'VIEW', 'Given': 'At home', 'When': 'Read status', 'Then': 'Ready is visible'}
+        tree = Tree('R', {'R': Requirement('R', 'Workspace', '', None,
+            scenarios=[{'id': sid, 'steps': [step]} for sid in ids])})
+        def body(sid):
+            return declaration(sid).replace("  await expect", "  await test.step('VIEW', async () => { await expect").replace(
+                '.toBeVisible();', '.toBeVisible(); });')
+        for invalid in ('evaluate', 'title', 'nested'):
+            with self.subTest(invalid=invalid):
+                self.left = 100
+                self.create.reset_mock()
+                requests = []
+                def answer(**kwargs):
+                    messages = kwargs['messages']
+                    assigned = ast.literal_eval(messages[1]['content'].split('scenario IDs: ', 1)[1].splitlines()[0])
+                    requests.append(assigned)
+                    if assigned == ids or invalid == 'nested' and assigned == ids[:2]:
+                        raise llm.StreamInterrupted('capacity control')
+                    if len(messages) == 4:
+                        self.assertIn('rejected', messages[-1]['content'])
+                        source = HEADER + ''.join(body(sid) for sid in assigned)
+                    else:
+                        source = HEADER + ''.join(body(sid) for sid in assigned)
+                        if invalid == 'title':
+                            source = source.replace("test('", "test(String('").replace(" shows status',", " shows status'),")
+                        else:
+                            source = source.replace('await expect(', 'await page.evaluate(() => 1); await expect(')
+                    return SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+                        message=SimpleNamespace(content=source))])
+                self.create.side_effect = answer
+                with patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), patch.object(llm, 'MAX_RETRIES', 0):
+                    result = self.generate(tree)
+                expected = ['A'] if invalid == 'nested' else ids[:2]
+                self.assertEqual(result['listed'], len(expected), result)
+                self.assertEqual(result['unlisted'], [sid for sid in ids if sid not in expected])
+                self.assertTrue(result['groups']['R']['split_validation_retry_reserved'])
+                self.assertEqual(requests, [ids, ids[:2], ['A'], ['A'], ['B'], ids[2:]] if invalid == 'nested'
+                    else [ids, ids[:2], ids[:2], ids[2:]])
+                self.assertFalse(any('page.evaluate' in source for source in acceptance.suite(self.out).values()))
+
+    def test_split_feedback_preserves_checked_bodies_and_stops_at_window(self):
+        ids = list('ABCD')
+        tree = Tree('R', {'R': Requirement('R', 'Workspace', '', None,
+            scenarios=[{'id': sid} for sid in ids])})
+        for expired in (False, True):
+            with self.subTest(expired=expired):
+                self.left = 100
+                self.create.reset_mock()
+                requests = []
+                def answer(**kwargs):
+                    messages = kwargs['messages']
+                    assigned = ast.literal_eval(messages[1]['content'].split('scenario IDs: ', 1)[1].splitlines()[0])
+                    requests.append(assigned)
+                    if assigned == ids:
+                        raise llm.StreamInterrupted('capacity control')
+                    if assigned == ids[:2]:
+                        source = HEADER + declaration('A') + declaration('B').replace(
+                            'await expect(', 'await page.evaluate(() => 1); await expect(')
+                        if expired:
+                            self.left = 0
+                    else:
+                        self.assertEqual(len(messages), 2)
+                        if assigned == ['B']:
+                            self.assertIn('already passed compilation and listing', messages[1]['content'])
+                            self.assertNotIn("test('A shows status'", messages[1]['content'])
+                        source = HEADER + ''.join(declaration(sid) for sid in assigned)
+                    return SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason='stop',
+                        message=SimpleNamespace(content=source))])
+                self.create.side_effect = answer
+                with patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), patch.object(llm, 'MAX_RETRIES', 0):
+                    result = self.generate(tree)
+                self.assertEqual(requests, [ids, ids[:2]] if expired else [ids, ids[:2], ['B'], ids[2:]])
+                self.assertEqual(result['listed'], 1 if expired else 4, result)
+                self.assertEqual(result.get('unlisted', []), ids[1:] if expired else [])
+                compiled = '\n'.join(acceptance.suite(self.out).values())
+                self.assertIn(declaration('A').split('// end-test')[0].strip(), compiled)
+                self.assertNotIn('page.evaluate', compiled)
+                if expired:
+                    self.assertNotIn('split_validation_retry_reserved', result['groups']['R'])
+                    self.assertTrue(result['groups']['R']['parts']['R.part1']['request_window_closed'])
+                else:
+                    self.assertEqual(result['groups']['R']['parts']['R.part1']['reused'], ['A'])
+
+    def test_capped_split_retains_prefix_without_spending_validation_feedback(self):
+        ids = list('ABCD')
+        tree = Tree('R', {'R': Requirement('R', 'Workspace', '', None,
+            scenarios=[{'id': sid} for sid in ids])})
+        for prefix in ('', declaration('A')):
+            with self.subTest(prefix=bool(prefix)):
+                self.left = 100
+                self.create.reset_mock()
+                requests = []
+                def answer(**kwargs):
+                    messages = kwargs['messages']
+                    assigned = ast.literal_eval(messages[1]['content'].split('scenario IDs: ', 1)[1].splitlines()[0])
+                    requests.append(assigned)
+                    if assigned == ids:
+                        raise llm.StreamInterrupted('capacity control')
+                    finish = 'stop'
+                    if assigned == ids[:2]:
+                        source, finish = HEADER + prefix + "test('B cut', async ({page}) => {", 'length'
+                    else:
+                        source = HEADER + ''.join(declaration(sid) for sid in assigned)
+                        if len(messages) == 2:
+                            source = source.replace('await expect(', 'await page.evaluate(() => 1); await expect(')
+                    return SimpleNamespace(usage=None, choices=[SimpleNamespace(finish_reason=finish,
+                        message=SimpleNamespace(content=source))])
+                self.create.side_effect = answer
+                with patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), patch.object(llm, 'MAX_RETRIES', 0):
+                    result = self.generate(tree)
+                self.assertEqual(requests, [ids, ids[:2], ids[2:], ids[2:]])
+                self.assertEqual(result['listed'], 3 if prefix else 2, result)
+                self.assertEqual(result['unlisted'], ['B'] if prefix else ids[:2])
+                if prefix:
+                    self.assertIn(prefix.split('// end-test')[0].strip(), '\n'.join(acceptance.suite(self.out).values()))
+
+    def test_split_keeps_grouped_safe_sibling_when_window_closes(self):
+        ids = list('ABCD')
+        tree = Tree('R', {'R': Requirement('R', 'Workspace', '', None,
+            scenarios=[{'id': sid} for sid in ids])})
+        source = HEADER + """test.describe('Workspace', () => {
+  const label = 'Ready';
+  test.beforeEach(async ({page}) => { await page.goto('/'); });
+  test.describe('Status', () => {
+    test('A read', async ({page}) => { await expect(page.getByText(label)).toBeVisible(); });
+    test('B edit', async ({page}) => { await page.evaluate(() => 1); });
+  });
+});"""
+        def answer(**kwargs):
+            if self.create.call_count == 1:
+                raise llm.StreamInterrupted('capacity control')
+            return self.completed(source)
+        self.create.side_effect = answer
+        with patch.object(llm, 'QUICK_FAILURE_SECONDS', 0), patch.object(llm, 'MAX_RETRIES', 0):
+            result = self.generate(tree)
+        self.assertEqual(self.create.call_count, 2)
+        self.assertEqual(result['listed'], 1, result)
+        self.assertEqual(result['unlisted'], ids[1:])
+        self.assertNotIn('split_validation_retry_reserved', result['groups']['R'])
+        compiled, = acceptance.suite(self.out).values()
+        self.assertIn("const label = 'Ready';", compiled)
+        self.assertIn("test.beforeEach", compiled)
+        self.assertIn("test.describe('Status'", compiled)
+        self.assertNotIn('page.evaluate', compiled)
+
 
 if __name__ == '__main__':
     unittest.main()
