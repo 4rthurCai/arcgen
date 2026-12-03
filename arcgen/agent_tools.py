@@ -327,12 +327,38 @@ def _visible_rejections(failing):
                 continue
             message = (body.get('error') or body.get('message')) if isinstance(body, dict) else None
             if isinstance(message, str) and (message := ' '.join(message.split())) and message in snapshot:
-                groups.setdefault((method, endpoint.path, status, message), set()).add(title)
-    repeated = sorted(groups.items(), key=lambda item: -len(item[1]))
-    return [f'{method} {path} returned HTTP {status} and the page still displayed {message[:240]!r} '
-            f'in {len(titles)} failing scenarios. Check the rejected action and its prerequisites. '
-            f'Examples: {", ".join(sorted(titles)[:2])}'
-            for (method, path, status, message), titles in repeated[:3] if len(titles) >= 2]
+                core = (method, status, message)
+                scopes = [('path', endpoint.path)]
+                action = test.get('failed_operation') or {}
+                error_id = test.get('error')
+                if (type(error_id) in (str, int) and error_id != ''
+                        and all(isinstance(action.get(key), str) and action[key]
+                                for key in ('operation', 'target'))):
+                    # The same observed browser failure can follow requests to different
+                    # records. Keep concrete endpoints; do not guess an ID or route schema.
+                    scopes.append(('failure', error_id, action['operation'], action['target']))
+                for scope in scopes:
+                    groups.setdefault((core, scope), set()).add((title, endpoint.path))
+    repeated = sorted(groups.items(), key=lambda item: (
+        -len({title for title, _ in item[1]}), -len(item[1])))
+    lines, shown = [], {}
+    for (core, _), observations in repeated:
+        titles = {title for title, _ in observations}
+        if len(titles) < 2 or any(observations <= group for group in shown.get(core, ())):
+            continue
+        paths = sorted({path for _, path in observations})
+        method, status, message = core
+        endpoints = paths[0] if len(paths) == 1 else 'requests to ' + ', '.join(
+            log.one_line(path, 160) for path in paths[:2]) + (
+            f' and {len(paths) - 2} other endpoint(s)' if len(paths) > 2 else '')
+        lines.append(f'{method} {endpoints} returned HTTP {status} and the page still displayed {message[:240]!r} '
+            f'in {len(titles)} failing scenarios. Check whether the source expects this rejection, '
+            'and inspect its action and prerequisites. '
+            f'Examples: {", ".join(sorted(titles)[:2])}')
+        shown.setdefault(core, []).append(observations)
+        if len(lines) == 3:
+            break
+    return lines
 
 
 def _failing_prerequisites(tree, failing):

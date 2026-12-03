@@ -9782,3 +9782,81 @@ been measured. It adds no prompt rule, model call, dependency, grader change,
 package or online upload. Keep following the same isolated Sheet run before
 selecting the next generation; preserve the frozen controls and user's browse
 changes.
+
+### 2026-12-02 - Sheet d6afd4d independent result and rejected-action context
+
+Candidate d6afd4dfe95d43e3db36c89e6f09d955de237655 completed 85/100 independent,
+91/100 own, with 100 own scenarios listed. Generation took 3123.9s and Linux
+grading 258.3s. There were 213 model calls and zero failed calls: 21,820,657 input
+(21,241,088 cached; 579,569 uncached), 383,975 output including 241,959 reasoning,
+22,204,632 total. No authoritative billed CNY is available. Compared with the
+previous fresh Sheet's 35,043,172 tokens, total usage is about 36.6% lower; the
+change in score cannot be attributed to one mechanism from a fresh generation.
+
+Result, manifest, full case membership and frozen archive passed compare_results
+validation. The archive SHA is
+f2240b06c26848d4c30beb1059312126b65a261a960ab1d8f2dbf1eda6d3eb6d.
+The complete evidence is outputs/upstream-linux-sheet-d6afd4dfe95d/evaluation-gmh4srru/independent.json.
+The validated comparison is /private/tmp/arc-sheet-d6afd4d-comparison.json:
+12 gains, three regressions, 12 common failures, 73 common passes against 45a6c07's
+76/100. The single-renderer product control remains 89/100, not a fresh compiler
+score. Worker 30132, monitor 31374 and container a60652b4bb9e exited; the monitor
+sent its terminal callback once. No second generation or online upload was started.
+
+All three regressions are one real lifecycle defect. New creation immediately
+computes a default numeric aggregation; text-valued defaults cause HTTP 400 before
+the result worksheet exists. Public source requires creation first, with numeric
+validation at Apply. The old product created a result before configuring it.
+Independent traces confirm the rejected POSTs, not merely the later timeout.
+All three own cases also failed in every run, but their visibility check matched
+a same-name editor already inside the creation dialog. They continued filling
+fields and eventually timed out on Apply, further from the original rejection.
+
+The existing visible-rejection diagnostic then missed the shared evidence:
+endpoint paths include each test's distinct new record ID, so exact-path groups
+all had one case. It now retains that grouping and additionally groups identical
+visible response messages and method/status within the exact same reported
+failed operation and error ID. No route shape or record ID is guessed. Concrete
+endpoint examples remain visible, duplicates are removed, and only a single
+larger displayed group may suppress a contained group. At most three hints are
+shown. The hint asks first whether the source expects rejection; co-occurrence
+does not prove causality or a defect.
+
+Neutral controls cover different records, errors, operations and targets,
+expected/passing rejection, recovered views, duplicate events, missing evidence,
+other origins and a shared exact endpoint crossing two larger groups. The last
+control was added after review caught overly broad union-based deduplication.
+Thirteen related tool regressions passed in 0.049s, recorded at
+/private/tmp/arc-rejection-context-controls.log. Final independent review found
+no blocker. Replaying the unchanged final own report produces one hint for the
+three cases instead of zero. This changes feedback only; no app, assertion,
+independent test or recorded score changed. Its fresh-generation effect is unknown.
+
+The continued source audit corrected two provisional product diagnoses. The undo
+trace does show the second workbook retained, contrary to scenario 07's literal
+Then; however this conflicts with current-workbook reverse-order undo and scenario
+01's explicit cell-write undo/redo. There is no declared creation/edit transaction.
+Treat this as source conflict rather than implementing count-dependent deletion.
+For sorting after filtering, the own test samples coordinates once while a POST
+updates asynchronously. All six attached failure snapshots already show the
+correct visible order. The independent helper never reaches sorting because it
+requires a hidden cell; later reload/clear behavior remains unverified in the
+own scenario. Do not alter sorting to accommodate these observations.
+
+Other persistent first blockers are retained as failures: metadata demanded inside
+a link, four case-sensitive feedback mismatches against source wording, a different
+numeric-validation sentence, unchanged-formula change detection, an unfinished
+cycle before its second input, a different date operator plus conflicting filter
+conditions, and an extra filter dialog. No corrected or hypothetical pass rate is
+claimed. The next bounded offline action is a neutral asynchronous-observation
+control before changing author guidance. Current GitHub remains 56/100; the release
+goal is unmet. Keep the three frozen controls during analysis and the two existing
+dist packages. User browse changes remain untouched.
+
+After the source/trace comparison finished, rechecked all three worker locks and
+terminal results. Moved the superseded 45a6c07 Sheet, including the manual 89/100
+renderer control, recoverably to
+/Users/arthurcai/.Trash/arc-completed-rounds-20261202-1826/upstream-linux-sheet-45a6c0732662.
+Removed the terminal new Sheet's kit/grader/node_modules. Outputs now retain only
+the current frozen Sheet and GitHub controls; source archives, grader inputs and
+reports remain intact. The two dist packages are unchanged.

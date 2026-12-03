@@ -433,6 +433,48 @@ class ToolsTest(unittest.TestCase):
         self.assertNotIn('private', digest)
         self.assertNotIn('returned HTTP', self.state.digest({'tests':{'one':failed}}))
 
+    def test_same_failed_operation_links_rejections_on_distinct_records(self):
+        def failed(record):
+            error = {'method':'POST', 'url':f'http://shop/api/orders/{record}/submit?secret=omit',
+                'status':422, 'body':json.dumps({'error':'Select a variant.', 'detail':'private payload'})}
+            return {'passed':False, 'url':f'http://shop/orders/{record}', 'error':'E',
+                'aria':'- alert: Select a variant.', 'apiErrors':[error, error],
+                'failed_operation':{'operation':'Click', 'target':"getByRole('button', {name:'Confirm'})"}}
+        first, second, third = [failed(record) for record in ('alpha', 'beta', 'gamma')]
+        def digest(rows):
+            return self.state.digest({'tests':rows, 'errors':{'E':'Timed out waiting for the next action'}})
+        result = digest({'CASE-A':first, 'CASE-B':second, 'CASE-C':third})
+        self.assertEqual(result.count('page still displayed'), 1)
+        self.assertIn('POST requests to /api/orders/alpha/submit, /api/orders/beta/submit and 1 other endpoint(s)', result)
+        self.assertIn('in 3 failing scenarios', result)
+        self.assertNotIn('private', result)
+        self.assertNotIn('secret=', result)
+        for changed in ({**second, 'error':'OTHER'}, {**second, 'failed_operation':{}},
+                {**second, 'failed_operation':{'operation':'Click', 'target':'another control'}},
+                {**second, 'failed_operation':{'operation':'Fill', 'target':first['failed_operation']['target']}},
+                {**second, 'aria':'Recovered'}, {**second, 'passed':True},
+                {**second, 'url':'http://other/orders/beta'}):
+            with self.subTest(changed=changed):
+                self.assertNotIn('returned HTTP', digest({'CASE-A':first, 'CASE-B':changed}))
+        self.assertNotIn('returned HTTP', digest({'CASE-A':first}))
+        # Exact-endpoint evidence still groups across distinct downstream failures.
+        second['apiErrors'] = first['apiErrors']
+        second['error'] = 'OTHER'
+        self.assertIn('POST /api/orders/alpha/submit returned HTTP', digest({'CASE-A':first, 'CASE-B':second}))
+
+    def test_separate_failure_groups_do_not_hide_a_shared_exact_endpoint(self):
+        rows = {}
+        for group, endpoints in (('F1', ('z-shared', 'a', 'b')), ('F2', ('z-shared', 'c', 'd'))):
+            for endpoint in endpoints:
+                rows[group + '-' + endpoint] = {'passed':False, 'url':'http://app/work', 'error':group,
+                    'failed_operation':{'operation':'Click', 'target':'next action'}, 'aria':'- alert: Not ready.',
+                    'apiErrors':[{'method':'POST', 'url':'http://app/api/' + endpoint, 'status':409,
+                                  'body':'{"error":"Not ready."}'}]}
+        result = self.state.digest({'tests':rows})
+        self.assertEqual(result.count('page still displayed'), 3)
+        self.assertIn('POST /api/z-shared returned HTTP 409', result)
+        self.assertIn('Check whether the source expects this rejection', result)
+
     def test_absolute_path_inside_output_is_accepted(self):
         absolute = f'{self.state.output}/frontend/src/pages/A.tsx'
         self.assertIn('original', self.state.read_file(absolute))

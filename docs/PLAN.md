@@ -2,152 +2,97 @@
 
 ## 0. Current instruction (2026-12-02)
 
-GitHub candidate 8caf00fadcea0cc09f5357244b594fa84a7ac22a completed at
-56/100 independent and 100/100 own. Its worker and poll have exited. The
-validated 100-case comparison with d4877ce has 18 gains, 3 regressions and
-41 common failures. Preserve outputs/upstream-linux-github-8caf00fadcea.
+Sheet candidate d6afd4dfe95d43e3db36c89e6f09d955de237655 completed at
+85/100 independent and 91/100 own, with all 100 own scenarios listed. The worker,
+monitor and Linux grader exited. Result: outputs/upstream-linux-sheet-d6afd4dfe95d/result.json.
+The frozen app hash is f2240b06c26848d4c30beb1059312126b65a261a960ab1d8f2dbf1eda6d3eb6d.
+Manifest, full 100-case report and archive validation passed. Compared with the
+76/100 Sheet 45a6c07 control, there are 12 gains, 3 regressions, 12 common failures
+and 73 common passes. The no-model single-renderer control remains 89/100 and is
+not a compiler score. Do not substitute it for either fresh result.
 
-The no-model Sheet product control completed 89/100 (13 gains, no regressions).
-Only Rule type's renderer changed on a copy of 45a6c07; original source,
-archive and all 100 independent tests remain unchanged. Both renderers passed
-selection/save/reopen probes, with pointer and keyboard selection checked on
-the popup. Evidence is outputs/upstream-linux-sheet-45a6c0732662/controls/rule-choice.
-The source permits both renderers, so this is neither a new compiler score nor
-proof that native markup violates the source. Do not repeat this experiment.
+Generation took 3123.9s; independent grading took 258.3s. Usage was 213 calls,
+zero failed calls, 21,820,657 input (21,241,088 cached), 383,975 output including
+241,959 reasoning, 22,204,632 total. No authoritative billed CNY is available.
+GitHub's retained 8caf00f result remains 56/100 independent and 100/100 own.
+The same-candidate two-task release target has not been reached; do not upload.
 
-A health-probe video encoder kept the wrapper alive after the complete report.
-The connectivity probe now omits video; the upstream scenario artifacts remain
-unchanged. Cached Linux checks confirm normal/failed runner exits and a failed
-health check. No additional full suite is needed for this wrapper-only fix.
+Confirmed new Sheet findings:
+- Three regressions (pivot scenarios 3/5/9) reject Create with HTTP 400 because
+  the new app eagerly computes a default numeric aggregation. Public source
+  requires creation first and validation when Apply is used. All three fail in
+  every own run too. An existing same-name editor in the creation dialog lets
+  the own test continue until Apply, so its final timeout hides the earlier
+  rejected creation. Preserve the independent and own failures as recorded.
+- The final own report's three visible identical rejections produced no shared
+  diagnostic because exact endpoint paths contain distinct generated record IDs.
+  The generic diagnostic now also groups the same visible response and HTTP
+  method/status within one reported failed operation and error group. It retains
+  concrete endpoints and asks whether the source expects rejection. Thirteen
+  controls and independent review passed; a read-only replay changes zero hints
+  to one covering these three cases. This is not a measured score gain.
+- Undo does not satisfy scenario 07's literal requirement that the newly created
+  second workbook disappear, but that conflicts with the node's reverse-order
+  cell-edit semantics and scenario 01's explicit Undo/Redo behavior. The trace
+  shows the latest cell write undone, not creation. No grouping of creation and
+  first edit is declared. Keep this as a source conflict, separate from the
+  unsupported global link count; do not invent record-count-dependent undo.
+- Filtering then sorting's own order failure sampled bounding boxes once while
+  an async mutation was updating the view. All six failure snapshots already
+  show the correct order. The independent helper stopped even earlier while
+  seeking a filtered-out cell; selection requests preserved the complete range.
+  Neither justifies changing the sort algorithm. Later reload/clear steps remain
+  unverified by this scenario because it stopped at the stale coordinate check.
 
-Six bounded neutral source-only review calls completed in 15.89s with 4360 total
-tokens. They found two of three planted substantive defects but missed the
-unexercised second record entry. No production review gate or test edits were
-introduced. Inputs, sealed answers, prompt and outputs are retained in
-docs/audits/source-review-20261202.json. Do not rerun or tune against these answers.
+Other common independent blockers remain source/helper differences: timestamp
+sought inside a link instead of its record; four case-sensitive feedback regexes
+against exact source wording; an alternate numeric-error phrase; reentering an
+already-present formula while demanding a value change; expecting a nonempty
+first reference before completing the cycle; a different date-operator name plus
+an internally inconsistent filter scenario; and an extra filter dialog after a
+successful source filter. Keep all of them failed. Do not change products or
+expected outputs merely to satisfy these unsupported paths. Distinguish the
+observed first blocked operation from any separately verified product omission.
 
-The fresh per-obligation experiment completed six calls in 22.056s and used
-6139 tokens. All three deliberately planted substantive defects were found,
-with no substantive false alarm on three permitted alternatives. Only four
-responses satisfy the full evidence schema; two omit an empty check list, and
-some setup facts are mislabeled as observed. Retain the raw evidence in
-docs/audits/obligation-review-20261202.json. Do not add automatic test changes,
-a review gate, more review calls or another prompt-tuning experiment now.
-The authors already receive action/outcome guidance. Local source replay in
-the assignment would be a separate unmeasured hypothesis, not this result.
+Next validate asynchronous observation authoring with a small no-model neutral
+list control: stable visibility while order changes after a delayed operation,
+plus a broken implementation that never reorders. Distinguish single sampled
+coordinates from a retry that freshly reads both positions and preserves the
+same expected order. Inspect existing author guidance before adding any. Keep
+explicit immediate observations and source timing intact; do not rewrite tests
+or add sleeps. No additional paid
+generation is selected yet. Choose one committed candidate and update this
+section with its explicit command only after the evidence supports the next
+measurement. The user authorizes local paid GitHub/Sheet generations and favors
+correctness over budget for these tasks; do not ask again for that authorization.
+Run one generation at a time with .env loaded only by the isolated launcher.
+Do not repeat full grading of an unchanged frozen app or start online testing.
 
-Next run one fresh local Sheet generation and full pinned independent Linux
-evaluation of committed candidate d6afd4dfe95d43e3db36c89e6f09d955de237655.
-Use scripts/sheet_holdout.py --task sheet --revision <that exact hash>.
-Expected output is outputs/upstream-linux-sheet-d6afd4dfe95d. It includes the
-already-tested general selection author guard, reentrant-state advisory and
-removal of unsupported multiline rewriting. Only the first has a measured
-renderer-control rationale; do not project 89/100 onto a fresh generation.
-The latest wrapper removes only health-probe video, preserving the pinned
-grader and scenario artifacts. The user's three browse edits are excluded.
-Verify a live worker after launch, keep one read-only monitor, and follow to
-the actual independent result. Do not duplicate or resume by starting a new
-generation after a polling timeout. No online upload is authorized by this score.
-The live worker is PID 30132 and the single 60-second read-only poll is PID 31374,
-with status at /private/tmp/arc-holdout-poll-d6afd4d-01a1ce8e/status.json.
-The system-review thread owns the terminal callback. Revalidate these handles;
-do not treat the PID numbers or lock file alone as proof of a running process.
+Main has later general fixes that are NOT in d6afd4d's measured kit:
+41b608f preserves exact counts; e96afb0 removes inferred record-count/frame
+observations; 953c432 identifies owning tests in saved-report search matches.
+Their neutral controls pass, but no independent pass gain is measured for them.
+The source-only review experiments are closed: do not add an automatic test
+rewriter, review gate, more review calls or prompt-tuning against their answers.
 
-The count rewrite counterexample was reproduced through normal acceptance
-author/compile/list. Removed the automatic exact-count-to-upper-bound replacement
-on main, preserving authored constraints. Neutral browser controls reject extra
-commands and too many records while valid variants pass; 27 coverage and four
-record regressions pass. This fix is not in the running candidate. The separate
-keyboard claim was withdrawn because the real full-source guard already prevents
-its alleged rewrite. Follow the live measurement before choosing another run.
+Keep upstream 4ea079aba16900d122b2eb1396eec573fc542f18 and the full 100-case
+independent suites frozen outside the compiler sandbox. The public December 1
+main removed GitHub/Sheet rather than correcting their suites. The pinned local
+score does not prove compatibility with the current online evaluator.
 
-Two further normalizer defects reproduced through normal author/compile/list and
-Chromium on neutral examples. Reload's injected top-level region wait rejected a
-correct iframe collection. Named-count rewriting accepted missing displayed text
-because the role-based record count stayed constant. Removed both inferred
-observations and their unused helper, preserving authored scopes and counts.
-The new controls, previous exact-count control, coverage checks and explicit
-keyboard/reload regressions pass (33 Python tests). The active d6afd4d kit remains
-unchanged; neither this change nor 41b608f has a fresh independent score. Do not
-replace the running candidate or project a gain from these controls.
+Goal: >=90/100 independently on both GitHub and Sheet from the same candidate,
+then an online attempt. Preserve BookStack 35/35 and Keep 33/33 platform baselines
+from submission 78, agent-e739dbf.zip; don't guarantee future behavior from narrow
+controls. Minimize unnecessary generations, uploads and tokens. Log actual usage,
+time and independent score, keeping self-tests and source controls separate.
 
-The live repair also exposed a diagnostic lookup cost: searching the evidence
-for failed flags returned line numbers without test identities. Search now adds
-the owning test title for canonical result-shaped JSON, keeping raw matches,
-wrapped line numbers and the 12-result limit unchanged. Neutral controls cover
-ordinary JSON fallback, Unicode titles and direct case lookup. This is bounded
-report navigation, not a test edit or a measured reduction in model tokens; it
-also stays outside the active candidate.
-
-The unsupported automatic merging of multiline visibility assertions has been
-removed on main, with offline draft/browser controls passing. "Shows both lines"
-does not establish that both belong in one DOM value. Original authored checks
-and exact multiline author guidance remain. This is not in the completed 8caf00f
-kit; it establishes assertion fidelity, not a measured score improvement. A
-future Keep author can still choose a wrong split-line observation, so retain
-the measured baseline and verify future outcomes rather than guaranteeing them.
-
-The comparison used scripts/compare_results.py with the frozen d4877ce GitHub
-41/100 control. Continue inspecting the source, generated app and
-first failed operation before assigning a cause. Distinguish application defects,
-authored-test errors, source ambiguity and independent-helper assumptions. Keep
-the original tests and scores. Do not move controls or invent defaults solely to
-satisfy an evaluator's unsupported path. Fix confirmed defects in the compiler
-through general mechanisms and unrelated positive/negative controls.
-
-The current Sheet control is 45a6c073266265c85d15534d22e2f90abde24ce9:
-76/100 independent and 94/100 own, up from 70/100 independent at d4877ce.
-Twelve regressions followed a native-control substitution demanded by an authored
-label-only selectOption call. Candidate 8caf00f rejects this unsupported authoring
-assumption before repair; its independent effect has not been measured yet.
-The later fea0526 reentrant-state advisory is not in the completed 8caf00f kit.
-
-Keep these diagnostic boundaries:
-- GitHub issue-number navigation is a confirmed source omission in both apps.
-  Its generic comparison-page default is not a violation: the root requires
-  comparison state to be built through public UI. Named Compare-entry
-  reachability remains unverified. Do not seed a fixed comparison state.
-- Twenty-two PR-related failures stop at repository-scoped targets sought on
-  Home. Seven owner-route traces see loading before existing navigation mounts.
-  Two regressions reject valid unquoted empty-result wording. Do not turn
-  these into fixed Home shortcuts, required labels or access-check bypasses.
-  Password self-tests verify changed credentials after signing out; independent
-  traces stop before reauthentication in the retained session. Neither proves
-  failed credential logic or a source requirement to force logout.
-- Sheet's authored filter tests demand controls before creation and check a
-  status value in the region column. Its pivot-insertion test inserts outside
-  the selected source range. These do not justify changing application behavior.
-  An executed-assertion reporter cannot expose a later unexecuted contradiction;
-  existing evidence is sufficient, so do not add that diagnostic now.
-- The frozen Sheet engine's nested-expression state overwrite is a real neutral
-  probe finding, not an independently scored failure. fea0526 adds an advisory
-  only; do not claim measured recovery or edit the frozen application.
-
-The next committed candidate and measurement are selected above. The user
-allows paid GitHub/Sheet runs and prioritizes their correctness over budget.
-Run one generation at a time, with .env loaded only inside the existing isolated
-launcher. Keep upstream 4ea079aba16900d122b2eb1396eec573fc542f18 and the full
-100-case independent suite fixed and outside the compiler sandbox. Freeze each
-app before Linux grading. Do not overlap paid generations.
-
-Upstream version check on December 2 found main at
-82d4d5ada7e345e2f9346347473c8491ee50934e (December 1). Its tree removes both
-GitHub and Sheet rather than supplying revised public suites. Keep the complete
-persistent 4ea079a checkout and frozen kits. Do not imply their scores prove
-compatibility with the current online evaluator or silently change the pin.
-
-The release goal is >=90/100 independently on both GitHub and Sheet from the
-same candidate, then an online attempt. Preserve BookStack 35/35 and Keep 33/33
-from platform submission 78 (agent-e739dbf.zip). Minimize unnecessary runs,
-submission slots and token use; report actual usage and time, distinguishing
-budget estimates from charged CNY. Continue code review and independent audit.
-
-Do not overwrite or stage the user's dirty browse.py, browse.cjs and
-test_browse.py changes. Keep dist's current and last platform-verified packages
-only; no new package is justified yet. Retain current frozen controls and the
-active run; move obsolete runs recoverably to Trash and remove reinstallable
-dependencies only after their workers finish. The requested caffeinate PID 20989
-expires about 19:50:57 PST on December 2; do not extend or duplicate it.
+Do not edit or stage the user's browse.py, browse.cjs or test_browse.py changes.
+Retain the new frozen Sheet and the frozen GitHub control. The superseded Sheet
+45a6c07, including its 89/100 renderer control, is recoverable at
+/Users/arthurcai/.Trash/arc-completed-rounds-20261202-1826/upstream-linux-sheet-45a6c0732662.
+Only completed-run reinstallable dependencies were removed. Keep dist's two packages (105bd58 and platform-verified
+e739dbf); no new package is justified yet. The original caffeinate PID 20989
+expires about 19:50:57 PST December 2; do not extend or duplicate it.
 
 ## 1. Evidence and workflow
 
