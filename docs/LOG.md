@@ -10794,3 +10794,53 @@ complete DSL validation or an independent score improvement.
 No new paid generation, grading, package, upload or caffeinate. Active Sheet kit
 and outputs are untouched; retained evidence and the two dist packages remain.
 The dual generalization/high-score goal remains active and unachieved.
+
+
+### 2026-12-03 - Measure active-run slowdown before interpreting candidate quality
+
+The preceding YAML round committed/pushed 2e37953 with a clean worktree. Worker
+73608, compiler 73806 and monitor 74696 were revalidated live at worker elapsed
+5:56:33. Active Sheet progressed to build 45 (CreateWorkbookPage.tsx) at log
+t=18603.4s. No frozen result or independent score. This round investigates the
+observed slow/interrupted requests rather than adding another compiler rule.
+
+Read-only aggregation of completed build model_call entries and logged failure/
+retry durations gives the following snapshot. Output includes reported reasoning
+tokens. Rates divide reported output by request duration minus first-delta time;
+they include subsequent gaps and usage trailers, not just server decoding.
+
+| Run / completed build requests | Calls | Request seconds | First-delta seconds | Reported output | Output/s after first delta |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GitHub 8caf, whole build | 183 | 1481.2 | 889.0 | 160666 | 271.32 |
+| Sheet d6af, whole build | 102 | 1222.2 | 522.6 | 132940 | 190.02 |
+| Sheet 80c8438, completed so far | 34 | 8302.1 | 956.0 | 40389 | 5.50 |
+| Sheet 80c8438, last ten completed | 10 | 3455.7 | 373.2 | 6689 | 2.17 |
+
+All report the deepseek-flash model alias. Current last-ten input cache fraction
+is 98.83%, versus 85.75% across all completed build requests so far. Eleven final
+failed build requests have 9934s of logged durations; separate quick retries have
+115.4s logged request time and 5.8s logged backoff. This is not a complete billed
+usage calculation: failed streams can lack token usage, in-flight work is absent,
+and reconnect replays are not all represented by these final-error log lines.
+Do not estimate a paid cost or a final pass rate from these partial counts.
+
+Code review confirms TURN_IDLE_SECONDS=240 limits idle I/O; _collect does not
+apply a whole-response deadline, so receiving occasional chunks can exceed 240s.
+The shared confirmed reconnect wait is subtracted by pipeline.remaining. Initial
+failures/probes, rate/backoff waits and slow active requests still consume phase
+time. Build reserves 1800s from the safety ceiling when admitting the next turn;
+that is not an absolute cancellation of an already streaming response. No new
+defect was demonstrated and incomplete tool arguments remain undispatched.
+Independent review verified these interpretations and supplied arithmetic,
+without touching the run. No new tests were needed for this read-only diagnosis.
+
+The request path dominates this snapshot; cache availability and short retry
+backoff do not explain its elapsed time. The observation does not identify key
+balance, a specific provider cause or a guidance-quality effect. Preserve this
+candidate's eventual independent score. The next A/B must record runtime and
+phase termination differences before drawing a guidance conclusion; model alias
+alone does not control service conditions. PLAN now records that confound, while
+keeping the same-candidate >=90/100 target and submission gate unchanged.
+
+No production code edit, new model run, scoring, package, upload or caffeinate.
+Retain the active kit and current frozen evidence; the full goal remains active.

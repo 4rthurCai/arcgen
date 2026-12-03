@@ -177,6 +177,21 @@ Tentatively compare full versus core-guidance with phase capture in both, leavin
 heuristic feedback identical. Select and log exact commits/commands only after
 the active Sheet result is verified; no pair has been launched by this preparation.
 
+Runtime is also a measured confound for that screen. At active Sheet build 45,
+the last ten completed build requests delivered 6,689 reported output tokens in
+3,082.5 seconds after first delta (2.17 tokens/s), with 98.83% cache hits. The prior
+Sheet build averaged 190.02 tokens/s on this same measurement. Eleven final
+failed build requests already consumed 9,934 logged seconds. These rates include
+stream gaps/trailers; they are not server decoding speed or evidence about key
+balance. The 240-second request setting is an idle-I/O timeout, not a total
+request deadline. Confirmed reconnect wait is excluded from the safety clock;
+slow active streams are not. Keep the active candidate/result and record these
+conditions, rather than dropping an inconvenient outcome or restarting it.
+For the later pair, record comparable request rates, first-delta times, failures,
+retries and phase termination reasons alongside scores. A large runtime mismatch
+prevents a clean guidance-effect attribution even with the same model alias and
+input. This is a measurement qualification, not a new score or release exemption.
+
 The user's question about three long-standing unstaged browse files prompted a
 separate review. Their existing changes support empty fill and scoped/unscoped
 uncheck through the same exact locators. Five no-model checks pass in 25.286s,
