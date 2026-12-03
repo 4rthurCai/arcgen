@@ -61,6 +61,16 @@ record regressions pass. This fix is not in the running candidate. The separate
 keyboard claim was withdrawn because the real full-source guard already prevents
 its alleged rewrite. Follow the live measurement before choosing another run.
 
+Two further normalizer defects reproduced through normal author/compile/list and
+Chromium on neutral examples. Reload's injected top-level region wait rejected a
+correct iframe collection. Named-count rewriting accepted missing displayed text
+because the role-based record count stayed constant. Removed both inferred
+observations and their unused helper, preserving authored scopes and counts.
+The new controls, previous exact-count control, coverage checks and explicit
+keyboard/reload regressions pass (33 Python tests). The active d6afd4d kit remains
+unchanged; neither this change nor 41b608f has a fresh independent score. Do not
+replace the running candidate or project a gain from these controls.
+
 The unsupported automatic merging of multiline visibility assertions has been
 removed on main, with offline draft/browser controls passing. "Shows both lines"
 does not establish that both belong in one DOM value. Original authored checks

@@ -1,4 +1,4 @@
-// Correct record assertions only when their scope, roles and exact identity agree with the source.
+// Ordinary keyboard reachability does not require an explicit tabindex on native controls.
 module.exports = function normalize(ts, file, sources, {fixtureName, declaration}) {
     function constant(node) {
         const decl = node && declaration(node);
@@ -63,73 +63,20 @@ module.exports = function normalize(ts, file, sources, {fixtureName, declaration
         if (!entry || !entry.roles.every(role => role === 'button' || role === 'link')) return;
         edits.push([call.expression.name.getStart(file), call.end, 'toBeTabReachable()']);
     }
-    function hasOneReload(body) {
-        let count = 0;
-        function visit(node) {
-            if (method(node, 'reload')) count++;
-            if (count < 2) ts.forEachChild(node, visit);
-        }
-        visit(body);
-        return count === 1;
-    }
-    function checkReload(block, source, run) {
-        // Require the same fixture page for the return action and reload.
-        const bare = node => method(node, 'describe') ? node.expression.expression : node;
-        function usesPage(node, page) {
-            node = bare(node);
-            if (method(node, 'getByRole')) return usesPage(node.expression.expression, page);
-            if (ts.isIdentifier(node)) return declaration(node) === declaration(page);
-            if (!ts.isCallExpression(node) || node.arguments.length !== 1
-                    || declaration(node.arguments[0]) !== declaration(page)) return false;
-            const helper = declaration(node.expression);
-            if (!helper || !ts.isFunctionDeclaration(helper) || helper.parameters.length !== 1
-                    || helper.body?.statements.length !== 1) return false;
-            const statement = helper.body.statements[0];
-            const region = ts.isReturnStatement(statement) && bare(statement.expression);
-            return method(region, 'getByRole') && literal(region.arguments[0]) === 'navigation'
-                && declaration(region.expression.expression) === helper.parameters[0];
-        }
-        for (const [index, statement] of block.statements.entries()) {
-            const call = awaited(statement);
-            if (!method(call, 'reload') || call.arguments.length) continue;
-            const page = call.expression.expression, binding = declaration(page);
-            if (!binding || !ts.isBindingElement(binding) || binding.parent.parent !== run.parameters[0]
-                    || (binding.propertyName || binding.name).getText(file) !== 'page') continue;
-            let before = index - 1;
-            while (before >= 0 && assertion(awaited(block.statements[before]), 'toBeVisible')) before--;
-            const click = before >= 0 && awaited(block.statements[before]);
-            if (!method(click, 'click') || click.arguments.length) continue;
-            const target = bare(click.expression.expression);
-            if (!method(target, 'getByRole') || exactName(target.arguments[1]) !== source.view
-                    || !['button','link','tab','menuitem'].includes(literal(target.arguments[0]))
-                    || !usesPage(target.expression.expression, page)) continue;
-            const [name, role] = source.scope;
-            const check = 'await ' + page.getText(file) + '.getByRole(' + JSON.stringify(role) +
-                ', {name: ' + JSON.stringify(name) + ', exact: true}).waitFor({state: "visible"});';
-            if (!file.text.slice(statement.end).trimStart().startsWith(check))
-                edits.push([statement.end, statement.end, '\n' + check]);
-        }
-    }
     for (const statement of file.statements) {
         const test = ts.isExpressionStatement(statement) && statement.expression;
         if (!test || !ts.isCallExpression(test) || fixtureName(test.expression) !== 'test') continue;
         const id = literal(test.arguments[0])?.split(/\s/, 1)[0];
         const tab = sources.tab[id];
         const run = test.arguments[1];
-        const named = sources.named?.[id];
         if (!run || !ts.isArrowFunction(run) || !ts.isBlock(run.body)) continue;
-        if (named) require('./named_count_draft.cjs')(ts, file, run, named,
-            {constant, declaration, exactName, fixtureName, literal, method}, edits);
-        const reload = sources.reloads?.[id] && hasOneReload(run.body) && sources.reloads[id];
-        if (!tab && !reload) continue;
-        if (reload) checkReload(run.body, reload, run);
+        if (!tab) continue;
         for (const statement of run.body.statements) {
             const call = awaited(statement);
             if (!method(call, 'step') || fixtureName(call.expression.expression) !== 'test') continue;
             const title = literal(call.arguments[0])?.match(/^(\S+)\s+Then\b/i);
             const callback = call.arguments[1];
             if (!callback || !ts.isArrowFunction(callback) || !ts.isBlock(callback.body)) continue;
-            if (reload) checkReload(callback.body, reload, run);
             if (!title) continue;
             if (tab?.[title[1]] && statement === run.body.statements.at(-1)) checkKeyboard(callback.body, tab[title[1]]);
         }

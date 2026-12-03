@@ -9696,3 +9696,50 @@ The active Sheet kit remains d6afd4d and does not include this later fix. Do not
 attribute its future score to this change or cancel its measurement to inject
 it. No new package or online upload was created; the two frozen controls and
 active run are retained, and the user's browse files remain separate.
+
+### 2026-12-02 - Preserve authored observation objects and frame scopes
+
+The follow-up audit identified two more automatic assertion transformations.
+Both reached the normal acceptance.generate pipeline independently of its
+full-source keyboard guard. Confirmed them using newly authored neutral source
+and one simulated author response per unit, followed by the real validation,
+compilation, Playwright listing and Chromium execution. No benchmark source,
+grader or generated product was modified.
+
+For a saved-map archive, the source allows an embedded frame or the main document
+and the scenario names its placement. Both authored tests return Home, reload,
+open the saved record in the correct archive and verify the details there. The
+old normalizer inserted a top-level page region wait in both. The main-document
+control passed, while the correct frame version failed at that inserted wait.
+The recorded first failed operation confirms the scope mismatch.
+
+For a queue, the source separately preserves named listitem records and displayed
+title/reference text beginning with a common prefix after a rejected edit. The
+author snapshots the visible text count before and after the rejected result.
+The old rewrite inferred a record count from the helper's name and prefix. It
+accepted removal of one reference text because both listitems remained, despite
+the authored observation changing from four texts to three. The intact control
+passed and a removed-record control failed, isolating the observation substitution
+without a timing race. Pre-fix logs show both defects in 8.991s at
+/private/tmp/arc-observation-before.log.
+
+Removed named_count_sources, reload_scopes, their AST transformations and the
+unadvertised captureNamedCount sampler. No inference-based replacement was added.
+Original author assertions, expectNamedRecordSet, expectAcrossReload and the
+requirement-driven navigation reload evidence remain. Replaced tests that merely
+expected those rewrites with tests/test_observation_preservation.py, which covers
+correct frame/top-level variants and intact/missing-text/missing-record controls.
+The earlier exact-count preservation regression still passes. These three Python
+tests ran in 13.945s; 27 coverage tests passed in 0.092s; three existing keyboard,
+reload-contract and real flow-replay controls passed in 34.076s. Logs are
+/private/tmp/arc-observation-{after,coverage,controls}.log. Independent audit found
+no remaining call sites, source-semantic or anti-cheat blocker.
+
+This removes unsupported automatic changes, not every possible author mistake:
+an author can still choose an inadequate collection locator or readiness check.
+No fresh performance claim follows from the neutral controls. The live Sheet
+d6afd4d run completed its build in 1449s and entered acceptance processing while
+these checks ran. It is isolated from this work and 41b608f, and has no independent
+score yet. No paid call or new full suite was started for this round, no package
+was created, and no upload was made. Keep the two frozen controls and the live run;
+the three user browse files remain untouched and unstaged.

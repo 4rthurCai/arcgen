@@ -44,66 +44,11 @@ def keyboard_records(node):
     return result
 
 
-def named_count_sources(node):
-    """Bind an unchanged record count to the collection's own declared roles and name prefix."""
-    contracts = []
-    role_names = {'rows': 'row', 'listitems': 'listitem', 'groups': 'group', 'articles': 'article',
-        'options': 'option', 'treeitems': 'treeitem'}
-    for name, role in set(contract.PAIR.findall(node.text)):
-        if role not in {'region', 'group', 'list', 'table', 'grid'}:
-            continue
-        pattern = (r'(?:^|[.\n]\s*)' + re.escape(name) + r' records (?:may be|are) ([\w ,]+?) named '
-            r'["“]([\w -]+ )<[^<>"\n]+>["”](?=\.(?:\s|$)|\n|$)')
-        for match in re.finditer(pattern, node.text):
-            words = re.split(r',\s*(?:or\s+)?|\s+or\s+', match[1])
-            if all(word in role_names for word in words):
-                contracts.append({'scope': name, 'scopeRole': role, 'prefix': match[2],
-                    'roles': sorted({role_names[word] for word in words})})
-    if len(contracts) != 1:
-        return {}
-    source = contracts[0]
-    count = r'(?:the list|' + re.escape(source['scope']) + r') count (?:is|remains|stays) unchanged\b'
-    result = {}
-    for scenario in node.scenarios:
-        for step in scenario.get('steps') or []:
-            outcome = str(step.get('Then', ''))
-            if (scenario.get('id') and re.search(count, outcome, re.I)
-                    and not re.search(r'\b(?:if|unless|otherwise|either|may|might)\b', outcome, re.I)):
-                result[scenario['id']] = source
-    return result
-
-
-def reload_scopes(node):
-    """A direct selection inside a named collection on the view the user just reloaded."""
-    result = {}
-    collections = {(name, role.lower()) for name, role in contract.PAIR.findall(node.text)
-        if role.lower() in {'region', 'list', 'table', 'group', 'navigation'}}
-    for scenario in node.scenarios:
-        steps = scenario.get('steps') or []
-        if len(steps) != 1 or not scenario.get('id'):
-            continue
-        when = ' '.join(str(steps[0].get('When', '')).split())
-        if len(re.findall(r'\breload\b', when, re.I)) != 1 or re.search(
-                r'\b(?:if|unless|optionally|may|or|without|instead)\b', when, re.I):
-            continue
-        move = re.search(r'(?:^|[.;]\s*)return (?:to )?["“]?([\w -]+?)["”]?,\s*reload,\s*'
-            r'(?:select|choose|activate|open|click) (?:that|the saved|the new) (?:entry|item|record) '
-            r'(?:from|in|inside) (?:the )?', when, re.I)
-        if move:
-            scopes = [(name, role) for name, role in collections if re.match(
-                r'["“]?' + re.escape(name) + r'["”]?(?=[.,;]|$| and | then )', when[move.end():])]
-            if len(scopes) == 1:
-                result[scenario['id']] = {'view': move[1], 'scope': scopes[0]}
-    return result
-
-
-def normalize_records(output, text, keyboard=None, named_counts=None, reloads=None):
+def normalize_records(output, text, keyboard=None):
     tab = (keyboard or {}) if 'tabindex' in text.lower() else {}
-    named = (named_counts or {}) if 'getByText' in text and '.count(' in text else {}
-    reloads = (reloads or {}) if '.reload(' in text else {}
-    if not any(sid in text for sid in (*tab, *named, *reloads)) or not (output / 'node_modules/typescript').is_dir():
+    if not any(sid in text for sid in tab) or not (output / 'node_modules/typescript').is_dir():
         return text
-    return _normalize(output, text, {'tab': tab, 'named': named, 'reloads': reloads}, '--record')
+    return _normalize(output, text, {'tab': tab}, '--record')
 
 
 def fixture_test_import(output, text, app_install):
