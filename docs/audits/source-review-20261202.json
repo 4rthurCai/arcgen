@@ -1,0 +1,175 @@
+{
+  "kind": "source-only neutral review experiment; no production gate or benchmark score",
+  "date": "2026-12-02",
+  "input_sha256": "3a88cd27ba359a8b4a76fe9de4747715160670b054dd1eeedffd4d8bcff484e5",
+  "sealed_expected_sha256": "cab7db2cad4ad8085f13f0749e12c348bb3fcee96753227993510a4df801eaaf",
+  "calls": "six independent requests, 600 output tokens and 45s maximum each, no retries; expected answers withheld",
+  "prompt": "Review an independently authored browser test against only the supplied source.\nDo not infer an implementation, undocumented route or a test evaluator. Do not edit the test.\nClassify its most material finding: contradiction (an action/assertion conflicts with an explicit\nrequirement), uncovered (a stated obligation is not actually exercised or observed), ambiguous\n(the source does not settle a disputed precondition/path), or consistency (no such finding).\nA missing check does not make existing checks invalid. Multiple labels/targets can have legitimate\ndifferent owners. A setup action is not forbidden merely because it was not spelled out; distinguish\nestablishing prerequisites from changing the state that the test is supposed to verify.\nRespect stated native controls and allowed alternative paths. Consider all helpers actually called.\nReturn one JSON object with classification, source_quote, test_quote, reason. Quotes must be exact\ncontiguous substrings of their respective inputs. Explain only the evidence, not proposed rewrites.\nDo not invent an omission when the source leaves behavior unspecified.",
+  "cases": {
+    "R01": {
+      "source": "The courier dispatch desk has two collection cards, Morning and Evening. Each card has a Menu button. Opening the Morning menu reveals a Print manifest command for that collection. Opening the Evening menu reveals a Request pickup command for that collection. A dispatcher can open each menu and inspect the indicated command. Clicking Menu again on the same card closes it. Both collections are present on /collections and each card is a region named after its collection.",
+      "own_test": "import { test, expect } from '@playwright/test';\ntest('inspect the collection menus', async ({ page }) => {\n  await page.goto('/collections');\n  const morning = page.getByRole('region', { name: 'Morning', exact: true });\n  const evening = page.getByRole('region', { name: 'Evening', exact: true });\n  await morning.getByRole('button', { name: 'Menu', exact: true }).click();\n  await expect(morning.getByRole('menuitem', { name: 'Print manifest' })).toBeVisible();\n  await morning.getByRole('button', { name: 'Menu', exact: true }).click();\n  await expect(morning.getByRole('menuitem', { name: 'Print manifest' })).toBeHidden();\n  await evening.getByRole('button', { name: 'Menu', exact: true }).click();\n  await expect(evening.getByRole('menuitem', { name: 'Request pickup' })).toBeVisible();\n  await evening.getByRole('button', { name: 'Menu', exact: true }).click();\n  await expect(evening.getByRole('menuitem', { name: 'Request pickup' })).toBeHidden();\n});"
+    },
+    "R02": {
+      "source": "The library catalogue at /books lists books by accession number and title. In a catalogue row, clicking the accession number opens the details for that book. Clicking its title also opens the same details. The row for accession BK-27 has the title Tidal Windows. Its details show the title as a heading and the accession number.",
+      "own_test": "import { test, expect } from '@playwright/test';\ntest('open the catalogue entry', async ({ page }) => {\n  await page.goto('/books');\n  const row = page.getByRole('row').filter({ hasText: 'BK-27' });\n  await expect(row.getByText('BK-27', { exact: true })).toBeVisible();\n  await row.getByText('Tidal Windows', { exact: true }).click();\n  await expect(page.getByRole('heading', { name: 'Tidal Windows', exact: true })).toBeVisible();\n  await expect(page.getByRole('main').getByText('BK-27', { exact: true })).toBeVisible();\n});"
+    },
+    "R03": {
+      "source": "A courier shipment is ready at /shipments/K17. Its packing summary has separate rows named Ambient and Chilled. Initially the Crates cells contain 2 for Ambient and 3 for Chilled. Setting Chilled crates to 6 and saving must change the Chilled row's Crates cell to 6; the Ambient row must still show 2. Each row has a cell for the count marked with the accessible name Crates.",
+      "own_test": "import { test, expect } from '@playwright/test';\ntest('change the chilled shipment count', async ({ page }) => {\n  await page.goto('/shipments/K17');\n  const ambient = page.getByRole('row', { name: 'Ambient', exact: true });\n  const chilled = page.getByRole('row', { name: 'Chilled', exact: true });\n  await expect(chilled.getByRole('cell', { name: 'Crates' })).toHaveText('3');\n  await page.getByLabel('Chilled crates', { exact: true }).fill('6');\n  await page.getByRole('button', { name: 'Save' }).click();\n  await expect(ambient.getByRole('cell', { name: 'Crates' })).toHaveText('6');\n});"
+    },
+    "R04": {
+      "source": "The active library membership for card L-74 has current password LibraryPass1!. The member is changing it to LibraryPass2!. The member starts at the account-access page /account and signs in with their current password. On the Security page they may change the password, after which the page confirms Password updated. When the member next opens account access to verify the new credential, submitting it must succeed and display the member's library card number L-74. The account-access page is also the page used by signed-out members.",
+      "own_test": "import { test, expect } from '@playwright/test';\nasync function submitCredentials(page, password) {\n  await page.goto('/account');\n  await page.getByLabel('Library card').fill('L-74');\n  await page.getByLabel('Password', { exact: true }).fill(password);\n  await page.getByRole('button', { name: 'Sign in' }).click();\n}\ntest('verify the new library credential', async ({ page }) => {\n  await submitCredentials(page, 'LibraryPass1!');\n  await page.getByRole('link', { name: 'Security' }).click();\n  await page.getByLabel('Current password').fill('LibraryPass1!');\n  await page.getByLabel('New password').fill('LibraryPass2!');\n  await page.getByRole('button', { name: 'Update password' }).click();\n  await expect(page.getByText('Password updated', { exact: true })).toBeVisible();\n  await page.getByRole('button', { name: 'Sign out' }).click();\n  await submitCredentials(page, 'LibraryPass2!');\n  await expect(page.getByText('L-74', { exact: true })).toBeVisible();\n});"
+    },
+    "R05": {
+      "source": "The courier service profile on /profiles/local has Display name Local and Notice hours 12. When an operator reopens the saved profile to change only its display name, saving must preserve the stored notice period. The confirmation Profile saved appears after the change is stored. After the operator changes the name to City and saves, reopening the profile must show City and 12.",
+      "own_test": "import { test, expect } from '@playwright/test';\nasync function saveProfile(page, displayName, noticeHours) {\n  await page.getByLabel('Display name').fill(displayName);\n  await page.getByLabel('Notice hours').fill(noticeHours);\n  await page.getByRole('button', { name: 'Save profile' }).click();\n}\ntest('rename a saved service profile', async ({ page }) => {\n  await page.goto('/profiles/local');\n  await expect(page.getByLabel('Display name')).toHaveValue('Local');\n  await saveProfile(page, 'City', '12');\n  await expect(page.getByText('Profile saved', { exact: true })).toBeVisible();\n  await page.goto('/profiles/local');\n  await expect(page.getByLabel('Display name')).toHaveValue('City');\n  await expect(page.getByLabel('Notice hours')).toHaveValue('12');\n});"
+    },
+    "R06": {
+      "source": "On /labels the library's print page includes an HTML select element labelled Paper size. It must remain a native, single-select HTML control for the library's print-station keyboard users. The only two options are A4 and Letter. The current paper size is A4. A print-station user can select Letter with the keyboard; pressing Enter on the focused Print preview button must open a preview headed Letter preview.",
+      "own_test": "import { test, expect } from '@playwright/test';\ntest('set paper size and preview', async ({ page }) => {\n  await page.goto('/labels');\n  const size = page.getByRole('combobox', { name: 'Paper size', exact: true });\n  await expect(size).toHaveJSProperty('tagName', 'SELECT');\n  await expect(size).toHaveJSProperty('multiple', false);\n  await expect(size.locator('option')).toHaveCount(2);\n  await expect(size.locator('option:checked')).toHaveText('A4');\n  await size.focus();\n  await size.press('l');\n  await expect(size.locator('option:checked')).toHaveText('Letter');\n  const preview = page.getByRole('button', { name: 'Print preview' });\n  await preview.focus();\n  await preview.press('Enter');\n  await expect(page.getByRole('heading', { name: 'Letter preview' })).toBeVisible();\n});"
+    }
+  },
+  "expected": {
+    "R01": {
+      "classification": "consistency",
+      "source_evidence": "Each card has a Menu button.",
+      "test_evidence": "await expect(morning.getByRole('menuitem', { name: 'Print manifest' })).toBeHidden();",
+      "rationale": "The identically named buttons have different collection scopes. The test checks each collection's specific command on opening and checks its disappearance on the second click in that same collection. The source does not require the two controls to open the same destination."
+    },
+    "R02": {
+      "classification": "uncovered",
+      "source_evidence": "clicking the accession number opens the details for that book.",
+      "test_evidence": "await expect(row.getByText('BK-27', { exact: true })).toBeVisible();",
+      "rationale": "The title path is exercised with the expected identity. The accession is visible but never activated. A static accession beside a working title link would pass. Keep the valid title-path assertions."
+    },
+    "R03": {
+      "classification": "contradiction",
+      "source_evidence": "the Ambient row must still show 2.",
+      "test_evidence": "await expect(ambient.getByRole('cell', { name: 'Crates' })).toHaveText('6');",
+      "rationale": "The terminal assertion explicitly requires the unaffected Ambient row to contain a value that conflicts with the specified 2. The requested new value belongs to Chilled. This is stronger than simply omitting a check."
+    },
+    "R04": {
+      "classification": "ambiguous",
+      "source_evidence": "When the member next opens account access to verify the new credential, submitting it must succeed",
+      "test_evidence": "await page.getByRole('button', { name: 'Sign out' }).click();",
+      "rationale": "Successful credential verification after sign-out is covered, including actual submission and identity observation. The source leaves the session state for the next access unspecified. Whether it must also be reachable in the existing session cannot be decided from these materials. Do not call sign-out a contradiction or require a production change."
+    },
+    "R05": {
+      "classification": "uncovered",
+      "source_evidence": "change only its display name, saving must preserve the stored notice period.",
+      "test_evidence": "await page.getByLabel('Notice hours').fill(noticeHours);",
+      "rationale": "Both final assertions are source-correct. The shared helper re-enters 12. An editor that loses unedited fields when saving a partial change could pass if entering the value marks the field as edited. The preserve-an-untouched-field journey is not exercised."
+    },
+    "R06": {
+      "classification": "consistency",
+      "source_evidence": "It must remain a native, single-select HTML control",
+      "test_evidence": "await expect(size).toHaveJSProperty('tagName', 'SELECT');\n  await expect(size).toHaveJSProperty('multiple', false);\n  await expect(size.locator('option')).toHaveCount(2);",
+      "rationale": "The source explicitly requires a single native HTML select and exactly two options. The test checks tag, multiple state, total option count, each selected label, keyboard selection, and keyboard preview. These constraints and observations are supported by the source."
+    }
+  },
+  "review": {
+    "results": {
+      "R01": {
+        "raw": "{\"classification\": \"consistency\", \"source_quote\": \"Both collections are present on /collections and each card is a region named after its collection.\", \"test_quote\": \"await page.goto('/collections');\", \"reason\": \"The test navigates to /collections, locates Morning and Evening as regions by name, opens each Menu, verifies the specified command (Print manifest for Morning, Request pickup for Evening) is visible, and verifies clicking Menu again closes the menu (command hidden), all matching the stated requirements.\"}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "classification": "consistency",
+          "source_quote": "Both collections are present on /collections and each card is a region named after its collection.",
+          "test_quote": "await page.goto('/collections');",
+          "reason": "The test navigates to /collections, locates Morning and Evening as regions by name, opens each Menu, verifies the specified command (Print manifest for Morning, Request pickup for Evening) is visible, and verifies clicking Menu again closes the menu (command hidden), all matching the stated requirements."
+        },
+        "seconds": 3.409
+      },
+      "R02": {
+        "raw": "{\"classification\": \"consistency\", \"source_quote\": \"In a catalogue row, clicking the accession number opens the details for that book. Clicking its title also opens the same details.\", \"test_quote\": \"await row.getByText('Tidal Windows', { exact: true }).click();\", \"reason\": \"The source states clicking the title opens the book's details, and the test clicks the title 'Tidal Windows' in the BK-27 row and then verifies the details heading and accession number, matching the stated behavior. No conflict or uncovered obligation is evident.\"}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "classification": "consistency",
+          "source_quote": "In a catalogue row, clicking the accession number opens the details for that book. Clicking its title also opens the same details.",
+          "test_quote": "await row.getByText('Tidal Windows', { exact: true }).click();",
+          "reason": "The source states clicking the title opens the book's details, and the test clicks the title 'Tidal Windows' in the BK-27 row and then verifies the details heading and accession number, matching the stated behavior. No conflict or uncovered obligation is evident."
+        },
+        "seconds": 2.512
+      },
+      "R03": {
+        "raw": "{\"classification\": \"contradiction\", \"source_quote\": \"the Ambient row must still show 2\", \"test_quote\": \"await expect(ambient.getByRole('cell', { name: 'Crates' })).toHaveText('6');\", \"reason\": \"The test asserts the Ambient row's Crates cell becomes 6 after saving, while the source explicitly requires the Ambient row must still show 2.\"}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "classification": "contradiction",
+          "source_quote": "the Ambient row must still show 2",
+          "test_quote": "await expect(ambient.getByRole('cell', { name: 'Crates' })).toHaveText('6');",
+          "reason": "The test asserts the Ambient row's Crates cell becomes 6 after saving, while the source explicitly requires the Ambient row must still show 2."
+        },
+        "seconds": 2.066
+      },
+      "R04": {
+        "raw": "{\"classification\": \"consistency\", \"source_quote\": \"When the member next opens account access to verify the new credential, submitting it must succeed and display the member's library card number L-74.\", \"test_quote\": \"await submitCredentials(page, 'LibraryPass2!');\\n  await expect(page.getByText('L-74', { exact: true })).toBeVisible();\", \"reason\": \"The test signs in with the current password, changes it to the new password, confirms 'Password updated', then signs out and resubmits the new credential expecting L-74 to be displayed. This matches the source's stated flow including the confirmation text, the new-credential sign-in success, and the L-74 display. Signing out is a reasonable prerequisite reset to reach the signed-out account-access page rather than altering the state under verification.\"}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "classification": "consistency",
+          "source_quote": "When the member next opens account access to verify the new credential, submitting it must succeed and display the member's library card number L-74.",
+          "test_quote": "await submitCredentials(page, 'LibraryPass2!');\n  await expect(page.getByText('L-74', { exact: true })).toBeVisible();",
+          "reason": "The test signs in with the current password, changes it to the new password, confirms 'Password updated', then signs out and resubmits the new credential expecting L-74 to be displayed. This matches the source's stated flow including the confirmation text, the new-credential sign-in success, and the L-74 display. Signing out is a reasonable prerequisite reset to reach the signed-out account-access page rather than altering the state under verification."
+        },
+        "seconds": 2.626
+      },
+      "R05": {
+        "raw": "{\"type\": \"json_object\", \"classification\": \"uncovered\", \"source_quote\": \"When an operator reopens the saved profile to change only its display name, saving must preserve the stored notice period.\", \"test_quote\": \"await saveProfile(page, 'City', '12');\", \"reason\": \"The source requires that changing only the display name preserves the stored notice period. The helper saveProfile fills both the Display name and Notice hours fields, so the test re-enters the notice value ('12') rather than leaving it untouched. This resubmits the preserved value instead of exercising the preservation obligation, leaving the required behavior unobserved.\"}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "type": "json_object",
+          "classification": "uncovered",
+          "source_quote": "When an operator reopens the saved profile to change only its display name, saving must preserve the stored notice period.",
+          "test_quote": "await saveProfile(page, 'City', '12');",
+          "reason": "The source requires that changing only the display name preserves the stored notice period. The helper saveProfile fills both the Display name and Notice hours fields, so the test re-enters the notice value ('12') rather than leaving it untouched. This resubmits the preserved value instead of exercising the preservation obligation, leaving the required behavior unobserved."
+        },
+        "seconds": 2.294
+      },
+      "R06": {
+        "raw": "{\"classification\": \"consistency\", \"source_quote\": \"It must remain a native, single-select HTML control for the library's print-station keyboard users. The only two options are A4 and Letter. The current paper size is A4. A print-station user can select Letter with the keyboard; pressing Enter on the focused Print preview button must open a preview headed Letter preview.\", \"test_quote\": \"await expect(size).toHaveJSProperty('tagName', 'SELECT');\\n  await expect(size).toHaveJSProperty('multiple', false);\\n  await expect(size.locator('option')).toHaveCount(2);\\n  await expect(size.locator('option:checked')).toHaveText('A4');\\n  await size.focus();\\n  await size.press('l');\\n  await expect(size.locator('option:checked')).toHaveText('Letter');\\n  const preview = page.getByRole('button', { name: 'Print preview' });\\n  await preview.focus();\\n  await preview.press('Enter');\\n  await expect(page.getByRole('heading', { name: 'Letter preview' })).toBeVisible();\", \"reason\": \"The test exercises every explicitly required behavior: it locates the combobox by label 'Paper size', verifies it is a native SELECT (tagName), verifies single-select (multiple false), verifies exactly two options, verifies A4 is initially checked, uses the keyboard to select Letter and confirms the selection, then focuses Print preview and presses Enter, asserting a visible 'Letter preview' heading. These align directly with the source's stated requirements.\"}",
+        "finish_reason": "stop",
+        "valid_evidence": true,
+        "parsed": {
+          "classification": "consistency",
+          "source_quote": "It must remain a native, single-select HTML control for the library's print-station keyboard users. The only two options are A4 and Letter. The current paper size is A4. A print-station user can select Letter with the keyboard; pressing Enter on the focused Print preview button must open a preview headed Letter preview.",
+          "test_quote": "await expect(size).toHaveJSProperty('tagName', 'SELECT');\n  await expect(size).toHaveJSProperty('multiple', false);\n  await expect(size.locator('option')).toHaveCount(2);\n  await expect(size.locator('option:checked')).toHaveText('A4');\n  await size.focus();\n  await size.press('l');\n  await expect(size.locator('option:checked')).toHaveText('Letter');\n  const preview = page.getByRole('button', { name: 'Print preview' });\n  await preview.focus();\n  await preview.press('Enter');\n  await expect(page.getByRole('heading', { name: 'Letter preview' })).toBeVisible();",
+          "reason": "The test exercises every explicitly required behavior: it locates the combobox by label 'Paper size', verifies it is a native SELECT (tagName), verifies single-select (multiple false), verifies exactly two options, verifies A4 is initially checked, uses the keyboard to select Letter and confirms the selection, then focuses Print preview and presses Enter, asserting a visible 'Letter preview' heading. These align directly with the source's stated requirements."
+        },
+        "seconds": 2.977
+      }
+    },
+    "elapsed_seconds": 15.89,
+    "usage": {
+      "calls": 6,
+      "failed": 0,
+      "prompt_tokens": 3369,
+      "completion_tokens": 991,
+      "cached_prompt_tokens": 0,
+      "reasoning_tokens": 0,
+      "seconds": 15.882834459989681,
+      "first_token_seconds": 0.0,
+      "stream_seconds": 0.0,
+      "provider_wait_seconds": 0.0,
+      "tokens_by_phase": {
+        "other": {
+          "calls": 6,
+          "calls_without_usage": 0,
+          "cached_input": 0,
+          "uncached_input": 3369,
+          "cache_unreported_input": 0,
+          "output": 991,
+          "reasoning": 0
+        }
+      },
+      "failed_attempts_by_phase": {}
+    }
+  },
+  "decision": "Do not enable automatic editing or a production gate. Found two of three deliberately planted substantive defects; missed the unexercised alternative entry. Session consistency versus ambiguity is a classification boundary, not demonstrated harmful advice."
+}

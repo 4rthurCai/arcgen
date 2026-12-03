@@ -1,7 +1,6 @@
 // Run the pinned upstream runner in Linux Chromium. Loopback keeps the same
 // secure-context browser APIs available as a locally deployed app on the host.
 const http = require('node:http');
-const os = require('node:os');
 const { spawn } = require('node:child_process');
 
 const task = process.env.ARC_TASK;
@@ -41,7 +40,10 @@ async function checkBrowser(origin) {
   const {chromium} = require(require.resolve('@playwright/test', {paths: [process.cwd()]}));
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({recordVideo: {dir: os.tmpdir()}});
+    // This is a connectivity probe, not evidence for a scenario. Recording its
+    // video can leave an ffmpeg child alive after the real suite has finished.
+    // The unchanged upstream runner still records its normal failure artifacts.
+    const context = await browser.newContext();
     try {
       const page = await context.newPage();
       const response = await page.goto(origin + '/api/health', {timeout: 10000});

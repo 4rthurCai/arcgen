@@ -9490,3 +9490,104 @@ unsafe inference is not proof of score preservation on a new stochastic build.
 The platform-verified baseline is retained. The current GitHub 8caf00f kit, its
 ongoing repair, and all frozen independent tests remain unchanged; no additional
 paid generation, package or online submission was started.
+
+### 2026-12-02 - Complete GitHub comparison and isolate the Sheet renderer effect
+
+GitHub 8caf00fadcea completed at 56/100 independent, 100/100 own and 100 listed.
+Generation took 3350.1s and Linux grading 171.4s. All 315 model calls succeeded:
+46,624,340 input tokens (45,958,656 reported cached), 340,363 output including
+154,668 reasoning, 46,964,703 total. No authoritative billed CNY was returned.
+The frozen app hash is c8a319447db2e99f031d5c749fe728c5a646e6e2004197b89ccf617238afcc91.
+The full comparison validated both input manifests, archives and 100 case IDs:
+18 gains, 3 regressions, 41 common failures and 38 common passes versus d4877ce.
+The worker and terminal poll exited; this is no longer an in-progress score.
+
+Source/trace review separates first blockers from product defects. Twenty-two
+PR-related failures seek repository-scoped targets on Home; four issue-list or
+creation flows also stop before repository discovery. Seven owner-route traces
+inspect navigation while metadata is pending. Two search regressions reject a
+valid unquoted no-results message. Three strict-mode failures involve legitimate
+record statuses, timeline text or a source-required native selector; one case
+raises the grader's undefined uniqueAccount before its flow. These observations
+do not justify Home shortcuts, a fixed comparison pair, alternate source labels
+or removal of the native requirement. The issue number remains a real omitted
+click path in both apps. Credential tests after sign-out establish changed
+credentials work; traces retaining the session stop at discovery before the
+second login. Neither proves failed password validation or mandates auto-logout.
+No frozen app or independent test was edited to improve these scores.
+
+The predeclared Sheet control changed only DataDialogs.tsx's Rule type chooser
+from native select back to the existing ChoiceField, preserving choices, label,
+value, change handler and all business behavior. Original file membership and
+hashes, unchanged inputs and a fresh database were checked. The full pinned
+Linux suite passed 89/100, with 13 gains, zero regressions, zero skips/flaky cases
+and 11 common failures. Its test report duration is 207.157s. Frozen 45a remains
+76/100; the control is a modified product experiment, not a generated candidate.
+Its app hash is cf58d5c0d2da0209cb4563556180ea1729ae15eea4d67188b819660d71882097.
+Evidence, archive, one-field diff, comparison and public probes are retained at
+outputs/upstream-linux-sheet-45a6c0732662/controls/rule-choice/.
+
+Both renderers passed ordinary selection, conditional fields, save and reopened
+values after reload. The popup also passed pointer and keyboard selection.
+Initial supplementary probe failures were probe errors: a native Enter submitted
+the form, native ArrowUp did not select in this environment, exact whole-button
+text included a decorative arrow, and rapid popup keys preceded option focus.
+The final popup probe waits for visible focus and checks its visible label;
+native keyboard support was not established by this control. These exploratory
+failures did not cause app or independent-test changes. The source permits both
+renderers; the measured gain does not prove the authored-test guard will produce
+the same choices in a fresh generation.
+
+The complete report was already written when the local wrapper remained alive.
+A process snapshot identified the health-check ffmpeg process writing its unused
+video under /tmp, with the scenario runner gone. It ignored TERM; stopping that
+one encoder with KILL allowed the wrapper to return the expected failed-suite
+status and finish validation. Recorded grading_seconds=489.6 includes this
+teardown delay and manual diagnosis; it is not the actual test execution time.
+Removed video capture only from the connectivity probe in upstream_grader.cjs.
+The pinned runner and its normal scenario video/artifact settings are unchanged.
+
+A cached Linux integration test uses the real browser probe and a stub child
+runner to verify exit 0, exit 1, and rejection of an HTTP 503 without starting
+that child. All three controls passed in 5.410s. The initial test fixture lacked
+a nested mount point under its read-only kit and failed before execution; that
+fixture was corrected. Syntax checks passed, and default unittest discovery
+skips this explicit opt-in Docker test. This checks shutdown and invocation
+boundaries, not a deterministic reproduction of every old encoder hang or a
+rerun of benchmark scenarios. Independent audit found no blocker.
+
+### 2026-12-02 - Reject automatic semantic review after a small blind experiment
+
+Prepared six original library/logistics source-and-own-test samples. The reviewer
+sealed human classifications separately, and the auditor checked negative cases
+before any request. Missing menu-close and option-count assertions in two negative
+fixtures were completed before resealing. These are new neutral examples, not
+frozen benchmark test modifications. Each fresh model call received only one
+source/test pair and a common review prompt, no expected answers, app, grader or
+score. Calls were serialized under the local generation lock with credentials
+loaded only in the subprocess; there were six calls, no retries and no failures.
+
+The experiment took 15.89s: 3369 uncached input and 991 output tokens, 4360 total,
+with no reported reasoning or cache hits. Every output quoted actual source and
+code. It identified the wrong-record assertion and a helper that refilled a field
+whose untouched value should persist. It missed the separately promised second
+clickable record identifier, even while quoting both entry requirements. The
+session example was called consistent rather than ambiguous, but its reasoning
+correctly preserved the allowed sign-out path; this label difference alone is
+not harmful advice. Legitimate scoped menus and an explicitly native control
+were not rejected. Do not present a six-example label match as benchmark accuracy.
+
+This evidence is insufficient for a production gate or automatic test edits.
+Kept the review read-only; no additional model calls were added to generation.
+The reproducible neutral inputs, sealed labels, prompt and outputs are in
+docs/audits/source-review-20261202.json. The next bounded experiment may require
+explicit action/observation evidence for each source obligation on fresh sealed
+examples; the present answers must not become prompt examples or a tuning loop.
+
+Cleanup retained the latest GitHub and Sheet runs plus the Sheet control evidence.
+The old GitHub 41 control moved recoverably to
+~/.Trash/arc-completed-rounds-20261202-1650/upstream-linux-github-d4877ce35bb0/.
+Completed-run locks and the generation lock were checked before moving anything;
+reinstallable dependencies were removed. No package or online upload was made.
+The user's three browse files remain untouched; the original caffeinate deadline
+was not extended. The goal remains active and its 90/100 qualification is unmet.
