@@ -96,6 +96,17 @@ also parse identically. These are read-only source controls, not new benchmark
 runs. Null text and non-string extension keys remain separate input-schema audit
 scope; do not equate this check with complete DSL validation or a score gain.
 
+The reference-index audit found a separate downstream shape mismatch: raw step
+references survive rendering, but the author assignment iterated a scalar string
+character by character and crashed on a non-iterable extension value. Derived
+lookup now accepts one complete reference string or string entries in a list;
+opaque values remain verbatim in the full source and do not create bindings.
+Exact reference syntax, existing-target checks, order/deduplication and scoped
+dependency fallback remain. Twenty-one focused DSL/author-context checks pass,
+with independent review. Retained GitHub/Sheet trees, model source, work orders
+and author reference assignments hash identically before and after. The active
+Sheet kit is unchanged; this input-compatibility fix has no measured score gain.
+
 Opt-in phase artifacts are now implemented with ARC_PHASE_ARTIFACTS=1, default
 off. Capture before-feedback only after app build/smoke and writer completion;
 capture after-repair after selected-source restoration and final checks. Each

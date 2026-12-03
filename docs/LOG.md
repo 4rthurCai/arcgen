@@ -10890,3 +10890,41 @@ This local analysis path is excluded from submitted packages. No new model run,
 independent evaluation, zip, upload or caffeinate. Actual phase scoring remains
 unmeasured until the planned completed candidate exists. The full goal remains
 active and unachieved; retained evidence and dist packages are unchanged.
+
+
+### 2026-12-03 - Keep reference shapes intact through author assignment
+
+The preceding phase comparison round is committed/pushed as 9dafa2b. Continued
+the PLAN's DSL audit while the same Sheet worker/compiler/monitor handles were
+confirmed live. The independent reviewer reproduced a downstream mismatch:
+requirements.load/render preserve raw step references, but the author assignment
+helper iterated a scalar string character by character, losing its reference and
+potentially emitting a different dependency hint. Non-iterable reference values
+such as a positive number raised TypeError. Mapping keys could be misread as
+links. This is independent of generated application code or benchmark answers.
+
+referenced_requirements now treats a scalar string as one candidate, examines
+only strings in a reference list, and leaves other shapes uninterpreted. A
+candidate must still exactly match the existing reference notation and name an
+existing requirement. Ordered deduplication, per-step scope and dependency
+fallback remain unchanged. The raw value stays intact in the original tree and
+both model source views; this does not invent a meaning for extension objects.
+
+Two neutral controls reproduced four failing subcases and six errors before the
+fix (/private/tmp/arc-reference-shapes-before.log). The final focused run has
+21 passing tests in 0.109s (/private/tmp/arc-reference-shapes-controls.log), covering
+both step formats, scalar/list/mixed references, duplicates, opaque scalars,
+mapping keys/values, nested lists, unknown targets, image references and ordinary
+prose that must not become a binding. Existing scoped group/retry references
+and DSL fidelity controls pass. The shell wrapper subsequently used zsh's
+read-only status variable and exited nonzero; the completed unittest log was
+inspected separately and confirms all 21 tests passed. Independent read-only
+review found no blocker or test-specific behavior and did not rerun the suite.
+
+Read-only hashes of both retained 100-scenario source trees, rendered prompts,
+whole build work orders and author reference assignments are identical before
+and after (/private/tmp/arc-reference-shapes-baseline.json). Those source controls
+are not application evaluations. No new model generation, grading, upload, zip,
+dependency install or caffeinate. The active Sheet kit is untouched; generation
+advanced to build 52 and wrote SortDialog after another interrupted stream, with
+no verified terminal score. Keep the two dist packages and all retained evidence.

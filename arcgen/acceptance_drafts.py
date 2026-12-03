@@ -251,8 +251,11 @@ def paste_actions(output, text, parts):
 
 
 def referenced_requirements(step, tree):
-    refs = [m[1] for ref in step.get('references') or []
-        if (m := re.fullmatch(r'\\ref\[requirement\]\(([^)]+)\)', str(ref))) and m[1] in tree.nodes]
+    """Index explicit reference strings; opaque source values stay in the full prompt."""
+    value = step.get('references')
+    entries = [value] if isinstance(value, str) else value if isinstance(value, list) else ()
+    refs = [m[1] for ref in entries if isinstance(ref, str)
+        and (m := re.fullmatch(r'\\ref\[requirement\]\(([^)]+)\)', ref)) and m[1] in tree.nodes]
     return list(dict.fromkeys(refs))
 
 

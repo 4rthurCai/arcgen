@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from arcgen import build_context, requirement_ids, requirements
+from arcgen import acceptance_drafts, build_context, requirement_ids, requirements
 from arcgen.agent_tools import _source_step
 
 
@@ -16,6 +16,47 @@ class RequirementFidelityTest(unittest.TestCase):
             root = Path(directory)
             (root/'requirements.yaml').write_text(json.dumps(document))
             return requirements.load(root)
+
+    def reference_tree(self, references, *, keyword=False):
+        step = {'keyword': 'When', 'content': 'Open the draft.'} if keyword else {'When': 'Open the draft.'}
+        return self.load({'id': 'ROOT', 'children': [
+            {'id': 'ACCESS', 'name': 'Entry'}, {'id': 'ALTERNATE', 'name': 'Other setup'},
+            {'id': 'EDITOR', 'dependencies': ['ALTERNATE'], 'scenarios': [
+                {'id': 'OPEN', 'steps': [dict(step, references=references)]}]}]})
+
+    def test_scalar_and_list_references_reach_author_assignment_without_changing_source(self):
+        ref = r'\ref[requirement](ACCESS)'
+        for value in (ref, [ref], [{ref: 'extension'}, ref, 7, None, ref]):
+            for keyword in (False, True):
+                with self.subTest(value=value, keyword=keyword):
+                    tree = self.reference_tree(value, keyword=keyword)
+                    before = copy.deepcopy(tree)
+                    context = acceptance_drafts.reference_context([tree.nodes['EDITOR']], ['OPEN'], tree)
+                    self.assertEqual(context, '\nReferenced requirements: ACCESS')
+                    for prompt in (requirements.prompt(tree), build_context.render_free(tree, {})):
+                        line = next(line for line in prompt.splitlines() if line.startswith('  References: '))
+                        self.assertEqual(json.loads(line.removeprefix('  References: ')), value)
+                    self.assertEqual(tree, before)
+
+    def test_opaque_reference_values_remain_source_data_without_becoming_links(self):
+        ref = r'\ref[requirement](ACCESS)'
+        opaque = [7, 1.5, True, None, {ref: 'extension'}, {'target': ref}, [ref], 'See ' + ref,
+                  r'\ref[requirement](missing)', r'\ref[image](ACCESS)']
+        for value in opaque:
+            # A nested list and a mapping are extension data, never a reference string.
+            values = [[value]] if isinstance(value, list) else [value, [value]]
+            for raw in values:
+                for keyword in (False, True):
+                    with self.subTest(raw=raw, keyword=keyword):
+                        tree = self.reference_tree(raw, keyword=keyword)
+                        node = tree.nodes['EDITOR']
+                        self.assertEqual(acceptance_drafts.referenced_requirements(node.scenarios[0]['steps'][0], tree), [])
+                        context = acceptance_drafts.reference_context([node], ['OPEN'], tree)
+                        self.assertIn('EDITOR -> ALTERNATE (Other setup)', context)
+                        self.assertNotIn('ACCESS', context)
+                        line = next(line for line in requirements.prompt(tree).splitlines()
+                                    if line.startswith('  References: '))
+                        self.assertEqual(json.loads(line.removeprefix('  References: ')), raw)
 
     def test_step_references_keep_types_order_and_scope_in_both_builder_inputs(self):
         refs = [r'\ref[requirement](ACCESS)', r'\ref[image](BOARD)',
