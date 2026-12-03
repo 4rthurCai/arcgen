@@ -11019,3 +11019,45 @@ no terminal independent score exists yet. Its old kit also rejected uncheck at
 build 130, an operation already covered by the separate 41fbbeb tool change.
 Do not patch the active kit or treat the narrow browser probes as suite scores.
 No second generation, zip, upload, caffeinate or retained-output change occurred.
+
+
+### 2026-12-03 - Preserve typed step source values without changing ordinary prompts
+
+The previous browser-evidence fix is committed/pushed as 486d867. The last goal
+turn was a verified wait on worker 73608, compiler 73806 and monitor 74696. This
+round continues the authorized DSL audit while the original Sheet kit remains
+immutable. Step extensions and references still used json.dumps(default=str),
+unlike the requirement/description/scenario/image fields fixed earlier.
+
+Five neutral controls reproduced three data-fidelity failures and one circular
+reference exception before editing production code. Dates, sets and bytes became
+strings; numeric/string keys with the same JSON spelling lost an entry. Source
+YAML permits these nested values. The ordinary JSON control already passed.
+Evidence: /private/tmp/arc-step-source-values-before.log. No independent tests
+or task-specific constants were used to derive the change.
+
+The renderer now retains the existing JSON line when encoding/decoding preserves
+the value. Otherwise it uses the shared safe-YAML serializer, JSON-quoted on one
+line at the original step, with an explicit (YAML) label. Canonical clauses,
+reference indexing and opaque-field handling remain unchanged. The data does not
+create new business rules or inferred reference links. Both free and spec build
+inputs retain the supported values and survive cyclic extension/reference data.
+
+Final validation: 31 focused step/fidelity/extension/format tests passed in 0.167s
+(/private/tmp/arc-step-source-values-controls.log), with no model or dependency
+installation. Retained GitHub and Sheet render, compact prompt, whole work order,
+extension-free rule view, seed extraction and all per-requirement author views
+have identical hashes before/after; source-only baseline is
+/private/tmp/arc-step-source-values-baseline.json. Independent read-only review
+found no blocker. It noted safe YAML represents !!pairs tuple entries as lists
+while preserving names/order/duplicates; that existing limitation and non-string
+top-level step-field readers are not claimed fixed. This is not universal YAML
+round-trip fidelity or evidence of improved benchmark scores.
+
+At final observation the same worker/compiler/monitor were live at 10:00 elapsed.
+Sheet progressed to build 152 and a check; build 150 reported 551.8 minutes,
+13.620M input tokens (12.843M cached), 88.4K output and 2.78 CNY for that phase.
+These are live partial log totals, not final report.json usage or independent
+results. No completed new score is available. No second generation, upload, zip,
+dependency, caffeinate or retained-output change occurred. Keep the existing two
+dist packages and do not modify or clean the active run.

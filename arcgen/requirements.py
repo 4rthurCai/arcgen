@@ -279,15 +279,28 @@ def scenario_counts(tree):
     return {'scenarios': len(counts), 'clauses': sum(counts), 'scenarios_without_clauses': counts.count(0)}
 
 
-def _field_lines(kind, values):
-    """Opaque source data stays scoped; it does not become derived business guidance."""
-    if not values:
-        return []
+def _yaml_value(value):
     # SafeLoader also accepts typed mapping keys, sets and cyclic aliases. JSON
     # alone loses their types or fails. Quote safe YAML as one line so even a
     # multiline extension value cannot impersonate the next source owner.
-    encoded = yaml.safe_dump(values, allow_unicode=True, sort_keys=False, default_flow_style=True)
-    return [f'Uninterpreted {kind} fields (YAML): ' + json.dumps(encoded, ensure_ascii=False)]
+    encoded = yaml.safe_dump(value, allow_unicode=True, sort_keys=False, default_flow_style=True)
+    return json.dumps(encoded, ensure_ascii=False)
+
+
+def _field_lines(kind, values):
+    """Opaque source data stays scoped; it does not become derived business guidance."""
+    return [f'Uninterpreted {kind} fields (YAML): ' + _yaml_value(values)] if values else []
+
+
+def _step_value_line(label, value):
+    """Keep ordinary source bytes stable; fall back when JSON loses YAML data."""
+    try:
+        encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
+        if json.loads(encoded) == value:
+            return f'  {label}: {encoded}'
+    except (TypeError, ValueError):
+        pass
+    return f'  {label} (YAML): ' + _yaml_value(value)
 
 
 _IMAGE_FIELDS = {'id', 'reference', 'page'}
@@ -356,9 +369,9 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
                     handled = {key if key in step else key.lower() for key, _ in clauses}
                     extra = {key: value for key, value in step.items() if key not in handled | {'id', 'references'}}
                     if extra and include_extensions:
-                        lines.append('  Uninterpreted fields: ' + json.dumps(extra, ensure_ascii=False, default=str))
+                        lines.append(_step_value_line('Uninterpreted fields', extra))
                     if 'references' in step:
-                        lines.append('  References: ' + json.dumps(step['references'], ensure_ascii=False, default=str))
+                        lines.append(_step_value_line('References', step['references']))
         lines.append("")
     return "\n".join(lines).strip() + "\n"
 

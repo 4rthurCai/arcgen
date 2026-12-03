@@ -121,6 +121,17 @@ work orders, seeds and per-requirement author views hash identically to before.
 This preserves previously omitted source, not measured application quality. The
 active Sheet kit remains fixed and the next paid pair still waits for its result.
 
+Step metadata/reference serialization had the same separate source-fidelity gap:
+JSON's default string conversion changed dates, sets and bytes, collided numeric
+and string mapping keys, and failed on cyclic aliases. Ordinary JSON views now
+stay byte-identical; values that cannot round-trip use the existing quoted safe
+YAML representation at the same step. Thirty-one focused controls pass and all
+six retained GitHub/Sheet source views are unchanged. This changes no reference
+binding or business inference and supplies no measured score gain. Independent
+review found no blocker; top-level non-string step field names and exact !!pairs
+Python tuple round-tripping remain outside this narrow fix. The active kit is
+unchanged and the same terminal-result prerequisite remains.
+
 Opt-in phase artifacts are now implemented with ARC_PHASE_ARTIFACTS=1, default
 off. Capture before-feedback only after app build/smoke and writer completion;
 capture after-repair after selected-source restoration and final checks. Each
