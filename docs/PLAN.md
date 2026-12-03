@@ -251,6 +251,17 @@ Chromium; parser checks retain the 60/61 boundary. Two focused checks pass in
 review found no blocker. This is outside the active kit and has no measured score
 effect. Future observation/session changes still require demonstrated need.
 
+A live source-only browse trace exposed a diagnostic loss: the first eight
+Playwright error lines showed the shared expected/received text but omitted the
+additional text that caused the assertion to fail. A neutral browser control
+reproduced this without reading independent tests. Failure excerpts now retain
+up to 24 lines/2400 UTF-16 units, counting the explicit truncation marker and a
+late viewport hint. Repeated viewport lines are collapsed and Unicode pairs are
+not split. Assertions, strict locators, first-failure stopping and off-origin
+boundaries are unchanged. Seven cached-Node/browser controls pass, with independent
+review. This improves repair evidence, not measured app correctness; the active
+Sheet kit and the queued experiment order remain unchanged.
+
 The user requested this comparison with CMU's WebArena. Its official
 [repository](https://github.com/web-arena-x/webarena) describes operating existing
 self-hosted websites through browser observations/actions, with environment

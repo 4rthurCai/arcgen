@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const http = require('node:http');
 const {chromium, expect} = require('@playwright/test');
+const {excerpt} = require('./browse_errors.cjs');
 const {sharedNames, chooseOptionByLabel, expectSelectedLabel, pasteExternalText} = require('./acceptance_fixture.cjs');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 process.env.ARC_TEST_URL = input.url;
@@ -237,13 +238,7 @@ async function run() {
         results.push({line: step.line, ok: true, ...(step.op === 'observe' ? {visible: value} : {})});
       } catch (error) {
         const message = leftApp ? boundary : String(error.message).replace(/\x1b\[[0-9;]*m/g, '');
-        const lines = message.split('\n');
-        const excerpt = lines.slice(0, 8);
-        // Playwright can report this only after attempting to scroll the target.
-        const outside = /^\s*-\s+element is outside of the viewport\s*$/;
-        if (lines.slice(8).some(line => outside.test(line)) && !excerpt.some(line => outside.test(line)))
-          excerpt.push('  - element is outside of the viewport');
-        results.push({line: step.line, ok: false, error: excerpt.join('\n')});
+        results.push({line: step.line, ok: false, error: excerpt(message)});
         break;
       }
     }

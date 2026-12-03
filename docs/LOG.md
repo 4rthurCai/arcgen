@@ -10978,3 +10978,44 @@ the application to satisfy it; a later refresh check exposed another issue and
 triggered a real application edit. Keep those observations separate from full
 suite results. No second generation, package, upload, dependency or caffeinate
 was introduced; existing dist packages and retained outputs remain unchanged.
+
+
+### 2026-12-03 - Keep the actual text mismatch in bounded browse failures
+
+The source-extension round is committed/pushed as a7ba8b0. During the verified
+wait for Sheet 80c8438, build 122's browser trace reported an exact-text failure
+whose excerpt displayed only the common text after Expected/Received headers.
+The implementation still uses Playwright's string toHaveText with normalized
+visible whitespace; the misleading evidence came from clipping error.message
+at eight lines before the actual additional text. A neutral generated-app page
+with Ready and an extra child reproduced the missing mismatch. The original
+control failed in 5.021s (/private/tmp/arc-browse-excerpt-before.log), while its
+ordinary whitespace normalization assertion passed. No independent test input
+or application-specific answer is used by the fix.
+
+The browser now calls a small compiler-owned excerpt helper after the existing
+off-origin boundary selection and ANSI removal. Its complete output is bounded
+to 24 lines and 2400 UTF-16 units, including the truncation marker and optional
+late outside-viewport hint. It collapses repeated copies of that fixed viewport
+diagnostic and avoids a dangling UTF-16 high surrogate at a character boundary.
+No stack, cause, attachment or additional page/network data is collected. A
+failed assertion stays failed and execution still stops before the next action.
+The helper is copied alongside browse.cjs when the existing harness is prepared.
+
+The first full regression exposed duplicate viewport hints in the longer excerpt;
+deduplication fixed that regression without changing locator behavior. Final
+validation: seven focused controls passed in 28.853s using the existing Node24
+and Chromium harness (/private/tmp/arc-browse-excerpt-controls.log). These cover
+the real omitted text difference, whitespace normalization, first-failure stop,
+large/long-line error caps, explicit truncation, early/late/repeated viewport
+evidence, emoji boundaries and existing browse visibility/request diagnostics.
+Independent read-only review found no blocker and confirmed the helper must be
+tracked in the round commit. No model calls, benchmark scoring or dependency
+installs were used for these controls. There is no measured score gain yet.
+
+Worker 73608, compiler 73806 and monitor 74696 remained live at 9:32 elapsed.
+The same candidate advanced through build 133 and a successful package build;
+no terminal independent score exists yet. Its old kit also rejected uncheck at
+build 130, an operation already covered by the separate 41fbbeb tool change.
+Do not patch the active kit or treat the narrow browser probes as suite scores.
+No second generation, zip, upload, caffeinate or retained-output change occurred.
