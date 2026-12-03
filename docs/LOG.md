@@ -10117,3 +10117,70 @@ No new paid run, app edit, independent grading, package or upload was performed.
 No claimed benchmark gain: actual model adoption remains unmeasured. Retain
 the two dist packages, completed baselines, active output and user's three
 browse files. Continue the original worker to a verified full independent result.
+
+
+### 2026-12-02 - GitHub shared-state workaround and missing durable effects
+
+The user requested GitHub investigation while the existing Sheet run continues.
+Read-only review of the retained 8caf00f source, own tests and generation trace
+found two product defects independent of the grader's Home-navigation blockers.
+
+REQ-6.5 (kit requirements.yaml around lines 2710 and 2741-2750) requires applying
+compare changes to the target, creating a two-parent commit and preserving the
+result after refreshing both objects. Frozen backend/src/routes/pulls.ts around
+371-389 writes a single parent, constant MERGE.md metadata, the branch head and
+PR status; it never updates the branch files read by routes/code.ts. Its own
+REQ-6.4..REQ-6.6 test checks the PR page's status and a generic hexadecimal value,
+not target contents or the same identified result across the required views.
+This is a source/code finding; no revised independent score is claimed.
+
+REQ-4.3.3 (requirements.yaml 1537, 1543) defines one saved repository default;
+permissions restrict changing it, not what default readers see. Own scenario 01
+sets release, but scenario 02's openRepository helper asserts main even though
+its Given states no current default. Trace entries 1343-1352 diagnose shared
+database state; entry 1475 explicitly chooses a targeted workaround, followed
+by schema/seed/code edits at 1479, 1483 and 1493. original_default_branch is
+populated only on the affected seed record and code.ts overrides the current
+default for non-admin readers. This is an unsupported own-test-driven product
+change, not an API stability issue. Preserve the 56/100 independent result as
+measured, but do not use the own 100/100 as evidence of product correctness.
+No frozen app, own test, source input or independent grader was edited.
+
+The general compiler change adds contextual evidence after a completed two-step
+replay where the first passes and the second fails. It quotes only the matched
+original Given/When/Then (sole-step fallback when unambiguous), preserves the
+failed operation already in the digest, and distinguishes an invalidated explicit
+Given from an unstated helper expectation. It does not label the test wrong,
+change scores or grant disputes. Existing author guidance now makes mutable
+helper preconditions caller-specific and requires each declared entity effect
+in its public view. Result IDs are compared only where the source exposes them.
+No extra author/reviewer model call or automatic test rewrite was introduced.
+
+Neutral controls use mocked author output, real TypeScript/listing, Chromium,
+HTTP and SQLite with fresh databases. They show a correct shared setting rejected
+by a stale-value helper (passes alone, fails after a prior save), preservation of
+source evidence in replay, and a permission-only helper that accepts the correct
+app. A separate single scenario saves then opens a new browser session: the
+correct reader sees the shared value; a role-specific old-value fallback fails.
+These fixture personas do not constitute an authentication/security test.
+Publication controls display the same success status and result ID in every
+variant. Status-only checks pass even when nothing is stored or the wrong item
+changes; reopening the real target distinguishes both failures from the correct
+write, without requiring an operation ID on a page that does not expose it.
+Each selected publication case starts from its own fresh database.
+
+Validation: the initial three checks (two browser controls plus the initial note
+guard) passed in 49.142s, /private/tmp/arc-shared-effects-controls.log. Thirty
+focused unit/author checks passed in 0.178s, /private/tmp/arc-shared-effects-unit.log;
+they include matched/unmatched multi-step source boundaries and incomplete runs.
+The existing ordered/repeated-flow browser regression passed in 37.435s,
+/private/tmp/arc-shared-effects-replay.log. Independent review found no blocker.
+These checks demonstrate observation and diagnostic behavior, not model uptake
+of guidance or a fresh benchmark gain. Causal prevention of all targeted fixes
+is not established; dispute_test still checks name/cap/reason shape, not meaning.
+
+Sheet worker 73608, compiler 73806 and monitor 74696 remain live. Another model
+stream ended after 1157s; the same session recovered and its next TypeScript
+check exited 0. No independent result exists yet. No second generation, online
+submission, package, new dependency, timer extension or output cleanup occurred.
+The user's three browse files and the two retained dist packages remain intact.

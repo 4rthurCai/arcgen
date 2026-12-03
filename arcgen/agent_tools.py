@@ -379,6 +379,34 @@ def _failing_prerequisites(tree, failing):
     return hints
 
 
+def _replay_contract_note(tree, order, runs):
+    if (len(runs) != 2 or not all(acceptance.completed_report(run) for run in runs)
+            or runs[0]['passed'] != runs[0]['total'] or runs[1]['passed'] == runs[1]['total']):
+        return ''
+    title = order[1][0]
+    row = runs[1]['tests'].get(title)
+    if not row or row.get('passed'):
+        return ''
+    sid = title.partition(' ')[0]
+    scenario = next((s for node in tree.nodes.values() for s in node.scenarios if s.get('id') == sid), {})
+    step_id = (row.get('failed_operation') or {}).get('group', '').partition(' ')[0]
+    steps = scenario.get('steps') or []
+    step = next((s for s in steps if s.get('id') == step_id), steps[0] if len(steps) == 1 else {})
+    lines = ['The preceding scenario passed on this shared database; the second failed. '
+        'This alone does not establish a test error or an app error. Compare the failed operation above '
+        'with the second scenario\'s actual preconditions and required outcome:']
+    for key, value in step.items():
+        if key.lower() in ('given', 'when', 'then') and isinstance(value, str):
+            lines.append(f'Source {key}: {value[:1200]}' + (' [truncated; read the original step]' if len(value) > 1200 else ''))
+    if not step:
+        lines.append('The failed operation could not be matched to one source step; read the original scenario.')
+    lines.append('If the earlier operation invalidated an explicit Given, diagnose that setup. '
+        'If a helper imposes an unstated value, preserve the source-defined data scope and persistence; '
+        'do not add account-specific or seeded-record exceptions solely to satisfy it. '
+        'Use dispute_test only with a quoted source contradiction. Replay does not change scores or disputes.')
+    return '\n'.join(lines)
+
+
 class Tools:
     def __init__(self, output, spec, tree, initial, remaining):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
@@ -780,6 +808,8 @@ class Tools:
         lines = ['Shared database replay (diagnostic).']
         for index, result in enumerate(steps):
             lines.append(f'Position {index + 1}, {order[index][0]}: ' + str(self.digest(result)))
+        if note := _replay_contract_note(self.tree, order, steps):
+            lines.append(note)
         for key in ('build_error', 'server_error', 'runner_error'):
             if key in outcome:
                 lines.append(f'{key}: {outcome[key]}')

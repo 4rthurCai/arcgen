@@ -108,6 +108,28 @@ record. The PR-list screenshot file is not referenced by this pinned requirement
 tree and shows repository-scoped tabs. No screenshot evidence is missing from
 transport, and no generic code change is justified by this inspection alone.
 
+The user explicitly requested parallel GitHub investigation during this wait.
+Source/code review now establishes two additional product defects in 8caf00f:
+REQ-6.5's merge writes status/head metadata but no destination file content and
+stores only one parent; its own test checks the PR page rather than the changed
+target. Separately, REQ-4.3.3's shared default setting is overridden for readers
+by original_default_branch. The trace explicitly identifies a targeted workaround
+for an own helper that incorrectly asserts the original default after another
+scenario changed it. Do not treat the 100/100 own result as product integrity
+evidence or copy this behavior into a new candidate. The independent score
+remains the recorded 56/100; no score is adjusted and no frozen app is edited.
+
+A later diagnostic quotes the relevant source step after a completed replay's
+first pass and second failure. It distinguishes an invalidated explicit Given
+from an extra helper assumption; it neither declares the test wrong nor changes
+scores/disputes. Existing author guidance now also requires declared effects in
+each affected object's public view and forbids unstated mutable entry defaults.
+Neutral browser controls reproduce the shared-setting/helper conflict and
+status-only publication, then distinguish correct readback from wrong-role or
+wrong-record behavior. They use cached tools and mocked author replies, so they
+validate the diagnostic/testing method, not model adoption or a benchmark gain.
+Keep this work outside the running Sheet kit and continue its single evaluation.
+
 Next follow the existing Sheet worker to its full independent result. Compare
 against d6afd4d by case identity and verify frozen/input hashes. Investigate actual
 regressions or source violations before selecting another generation; do not

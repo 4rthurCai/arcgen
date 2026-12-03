@@ -24,7 +24,8 @@ test.step with its source step ID and text. Use goto for initial '/' or a source
 Follow the specified Given paths and return links. Await required clicks directly, including results that
 load asynchronously. For optional steps or alternate paths, check the stated ready state before branching.
 Verify arrival using something this scenario's user should see. Shared helpers may wait only for controls
-or records available to every caller that uses them. If setup guarantees records that the destination
+or records available to every caller that uses them. Do not make opening a record assert a mutable
+setting's initial value unless that caller's Given requires it. If setup guarantees records that the destination
 must display, check a visible record or its required populated summary inside that view.
 Require a setup link there only when the source places it there. When a Given states that a record
 can be opened, follow its documented discovery path. Require a direct home-page link only if specified.
@@ -42,6 +43,9 @@ both elements inside expect.poll; polling captured coordinates cannot observe an
 source-defined immediate observation instead of waiting for a later state. Keep actions outside the retry.
 When two views must show the same value, require that value in the specified source record before
 leaving, capture it there, then require it in the destination. Both checks must run when the value is required.
+If an operation changes several objects, verify each specified effect in that object's public view.
+A success status alone does not verify the destination's data; compare the same result identifier across
+required reloads or views only where the source says it is visible.
 Do not carry a Given assertion past a change to its inputs. Derive feedback from the current values. Use a quoted example
 only under its stated conditions. When only rejection and persistence are specified, assert those outcomes.
 Existing Given data is seeded. Open an existing workflow entry with its stated inputs and let the app compute derived results.

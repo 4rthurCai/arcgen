@@ -125,7 +125,9 @@ actions in named home-page landmarks with a fresh browser context at smoke time 
 Snapshots preserve the exact bytes of app source and assets. An applicable home-page check that cannot run is
 reported as unverified. An otherwise passing suite needs no further model turn for that infrastructure outcome.
 In repair, `replay_tests(first, second)` runs exact scenario IDs, including the same ID twice, each in a fresh
-browser context against one database. A failure at the first position ends the replay. Scenarios explicitly
+browser context against one database. A failure at the first position ends the replay. After a completed
+first-pass, second-fail replay, the tool quotes the failed source step when it can be matched. This is
+evidence for checking setup and source contradictions, not an automatic dispute or score change. Scenarios explicitly
 requiring a browser reload can be checked against Navigation Timing. Use `expectAcrossReload` when the source
 requires the same scoped state on both sides of that reload.
 Working notes saved through `remember` survive build/repair and compaction; a new compilation clears them.
