@@ -7,21 +7,6 @@ import re
 from arcgen import checks, contract, seeds, source_locators
 
 
-def multiline_sources(scenarios):
-    sources = {}
-    for scenario in scenarios:
-        steps = scenario.get('steps') or []
-        if len(steps) != 1:
-            continue
-        step = {key.lower(): str(value) for key, value in steps[0].items()}
-        when, then = step.get('when', ''), step.get('then', '')
-        if (re.search(r'newline|line break|\\n|\n', when, re.I)
-                and re.search(r'\b(?:displays?|shows?|contains?)\b[^.;]*\b(?:both|all) (?:content |text )?lines\b', then, re.I)
-                and not re.search(r'\b(?:individually|independently|separate\w*|reverse\w*|sort\w*|rows?|items?|bullets?)\b', then, re.I)):
-            sources[scenario['id']] = when
-    return sources
-
-
 def sequential_steps(scenarios):
     selected = {}
     for scenario in scenarios:
@@ -147,13 +132,6 @@ def normalize_records(output, text, limits, keyboard=None, named_counts=None, re
     if not any(sid in text for sid in (*counts, *tab, *named, *reloads)) or not (output / 'node_modules/typescript').is_dir():
         return text
     return _normalize(output, text, {'counts': counts, 'tab': tab, 'named': named, 'reloads': reloads}, '--record')
-
-
-def normalize_multiline(output, text, sources):
-    if ('getByText' not in text or not any(sid in text for sid in sources)
-            or not (output / 'node_modules/typescript').is_dir()):
-        return text
-    return _normalize(output, text, sources, '--multiline')
 
 
 def fixture_test_import(output, text, app_install):

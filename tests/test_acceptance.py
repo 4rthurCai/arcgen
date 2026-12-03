@@ -1136,33 +1136,18 @@ async function countRows(scope) { return await scope.getByText(/^Ticket /).count
                     ('OVER', 'toBeLessThanOrEqual'), ('LATE', 'toBeLessThanOrEqual')]:
                 self.assertIn(reason, result['errors'][result['tests'][sid]['error']])
 
-    def test_multiline_round_trip_and_sequential_choices(self):
-        scenario = {'id': 'FLOW', 'steps': [{'id': 'STEP', 'When': 'Enter East followed by a newline and West.',
-            'Then': 'The itinerary shows both lines.'}]}
-        sources = acceptance_drafts.multiline_sources([scenario])
-        self.assertIn('FLOW', sources)
-        distinct = {'id': 'CSV', 'steps': [dict(scenario['steps'][0], Then='The list shows both lines as separate rows.')]}
-        self.assertFalse(acceptance_drafts.multiline_sources([distinct]))
+    def test_sequential_choices_keep_distinct_actions(self):
         fixture = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
-        fill = "const value = 'East\\nWest'; await page.getByLabel('Itinerary').fill(value);"
-        def read(scope, text):
-            return f"await expect({scope}.getByText('{text}', {{exact:true}})).toBeVisible();"
         def test(actions):
             return fixture + f"test('FLOW itinerary', async ({{page}}) => {{await test.step('STEP', async () => {{{actions}}});}});"
         with TemporaryDirectory() as directory:
             out = Path(directory)
             shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
-            code, msg = checks.npm_install(out, waits=())
-            self.assertEqual(code, 0, msg)
-            normalize = lambda text: acceptance_drafts.normalize_multiline(out, text, sources)
-            first, second = read('record', 'East'), read('record', 'West')
-            combined = normalize(test(fill + first + second))
-            self.assertEqual(combined, test(fill + first.replace("'East'", '"East\\nWest"')))
-            self.assertEqual(normalize(combined), combined)
-            for actions in (first + second, fill + first, fill + first + read('other', 'West'),
-                    fill + first + 'await page.goBack();' + second, fill + second + first,
-                    fill.replace("page.getByLabel('Itinerary')", 'buffer') + first + second):
-                self.assertEqual(normalize(test(actions)), test(actions))
+            if modules := os.getenv('ARC_TEST_APP_MODULES'):
+                (out / 'node_modules').symlink_to(Path(modules).resolve())
+            else:
+                code, msg = checks.npm_install(out, waits=())
+                self.assertEqual(code, 0, msg)
             choice = "menu.getByRole('button',{name:'East'}).or(menu.getByRole('button',{name:destination}))"
             prefix = "const destination = `West-${i}`; await "
             self.assertEqual(acceptance_drafts.split(out, test(prefix + choice + '.click();'))['unionActions'],

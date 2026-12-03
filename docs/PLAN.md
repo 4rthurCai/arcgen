@@ -11,6 +11,14 @@ checking progress. The existing system-review thread sends one terminal callback
 Do not duplicate the generation, watcher or queued work, alter the frozen kit,
 or treat self-test coverage as an independent score.
 
+The unsupported automatic merging of multiline visibility assertions has been
+removed on main, with offline draft/browser controls passing. "Shows both lines"
+does not establish that both belong in one DOM value. Original authored checks
+and exact multiline author guidance remain. This is not in the running 8caf00f
+kit; it establishes assertion fidelity, not a measured score improvement. A
+future Keep author can still choose a wrong split-line observation, so retain
+the measured baseline and verify future outcomes rather than guaranteeing them.
+
 Once it completes, use scripts/compare_results.py to compare all 100 cases with
 the frozen d4877ce GitHub 41/100 control. Inspect the source, generated app and
 first failed operation before assigning a cause. Distinguish application defects,

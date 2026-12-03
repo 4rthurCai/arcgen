@@ -9454,3 +9454,39 @@ no generation/evaluation started, and no local result was reclassified.
 The same live GitHub worker reached repair after a 77/100 initial own suite;
 the later full own suite reached 84/100. These are in-progress own scores, not
 the independent result. The terminal callback remains on the original worker.
+
+### 2026-12-02 - Preserve independently authored multiline observations
+
+Independent audit reproduced an unsafe old test transformation. The source
+"The Itinerary region shows both lines in its outbound and return panels"
+qualified for multiline_sources. After a matching two-line fill, the AST pass
+joined consecutive exact East/West visibility checks on that region into one
+East-newline-West lookup. The source did not establish a single display value;
+valid separate panels could fail the replacement. Adding excluded words to the
+regex would not supply that missing positive proof. Even one business value
+does not prescribe a single DOM text node.
+
+Removed the multiline extractor, AST rewriting module and draft-pipeline call.
+Original assertions, literals and source scopes now survive this path. Existing
+guidance for exact multiline text and reopened field values remains. No new
+heuristic, prompt, model call or application markup requirement was introduced.
+The unrelated sequential-choice test and parser behavior remain covered.
+
+Validation used only cached TypeScript/Playwright/Chromium and a simulated author.
+The normal author/compile/list pipeline retained all five neutral scenarios in
+one response. Two complete layouts (two panels and one multiline display) passed;
+three fixtures missing required content failed their original visibility checks.
+The Python integration test passed in 12.780s. An earlier attempt stopped before
+browser execution because its assertion compared the whole emitted body despite
+existing source-locator annotations; the final assertion checks preserve each
+scenario's actual observation code while permitting those annotations.
+Twenty-eight existing offline acceptance/helper checks passed in 0.136s and the
+retained sequential-choice AST control passed in 1.187s. Logs are
+/private/tmp/arc-{multiline-evidence,acceptance-preservation,sequential-choices}-20261202.log.
+
+Final audit found no remaining caller or task-specific rewrite. Historical Keep
+evidence had benefited from joining a fragmented authored check, so removing the
+unsafe inference is not proof of score preservation on a new stochastic build.
+The platform-verified baseline is retained. The current GitHub 8caf00f kit, its
+ongoing repair, and all frozen independent tests remain unchanged; no additional
+paid generation, package or online submission was started.
