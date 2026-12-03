@@ -1759,7 +1759,7 @@ test('duplicated actions', async ({page}) => { await fragments(page, '<button>ab
                 self.assertEqual(result['tests'][title]['passed'], passed)
                 self.assertEqual(result['tests'][title]['verified_source'], ['arc-source Ready'])
 
-    def test_source_textbox_substrings_use_live_native_values(self):
+    def test_source_fields_use_explicit_text_and_value_assertions(self):
         spec = """import {test,expect} from '../harness/acceptance_fixture.cjs';
 test.beforeEach(async ({page}) => {
   await page.route('http://app.test/**', route => route.fulfill({contentType:'text/html',
@@ -1769,16 +1769,17 @@ test.beforeEach(async ({page}) => {
 const memo = page => page.getByRole('textbox', {name:'Memo'}).describe('arc-source 1 R:1 textbox Memo');
 test('live value', async ({page}) => {
   await memo(page).fill('start a.b [v1] end');
-  await expect(memo(page)).toContainText('A.B [V1]', {ignoreCase:true});
-  await expect(memo(page)).not.toContainText('aXb');
-  await expect(memo(page)).not.toContainText('old contents');
+  await expect(memo(page)).toHaveValue(/A[.]B \\[V1\\]/i);
+  await expect(memo(page)).not.toHaveValue(/aXb/);
+  await expect(memo(page)).not.toHaveValue(/old contents/);
+  await expect(memo(page)).toContainText('old contents');
   await expect(page.getByRole('textbox',{name:'Memo'})).toContainText('old contents');
   const editor = page.getByRole('textbox',{name:'Editor'}).describe('arc-source 2 R:2 textbox Editor');
   await expect(editor).toContainText('custom');
 });
 test('missing persisted value', async ({page}) => {
   await memo(page).fill('incorrect');
-  await expect.soft(memo(page)).toContainText('old contents', {timeout:150});
+  await expect.soft(memo(page)).toHaveValue('old contents', {timeout:150});
   await expect(page.getByRole('textbox',{name:'Editor'}).describe('arc-source Editor')).toBeVisible();
 });"""
         with TemporaryDirectory() as directory:

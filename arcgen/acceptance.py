@@ -95,7 +95,9 @@ or zero-based .nth() only on the record or control whose position the source spe
 selects a record, locate its child control strictly within that record.
 For a Given destination whose control type the prose, menu context and screenshot leave open, click the
 scoped exact-name link.or(button). Also use .or() for explicit alternatives. Duplicate matches must fail.
-Check the named value in its region. Use toContainText(value) inside longer field text. Keep its spelling in this view, including case. A named area without a role marker ("Order
+Check the named value in its region. Use toContainText for DOM text, including contenteditable text.
+Use toHaveValue (literal or regex) for a native field's current value; its initial DOM text is separate.
+Keep its spelling in this view, including case. A named area without a role marker ("Order
 list appears") is getByRole('region', {name}) (navigation for navigations). Assert a metric in the source's display format, using the current value. A plain numeric status holds only its number.
 Check captions and stated qualifiers in the summary. After each action check its visible confirmation in the named status.
 For an unquoted message check its stated words in order (/missing.*title/i), numbers as digits (/at least 8 characters/i).

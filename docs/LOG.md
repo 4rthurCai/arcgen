@@ -9945,3 +9945,37 @@ user's three browse files remain untouched. No dependencies or package added.
 Next verify the separately reported native textarea text/value substitution
 using paired neutral browser cases. Keep monitoring the one running Sheet
 candidate; its eventual score must be associated with 80c8438, not this later fix.
+
+
+### 2026-12-02 - Keep authored field text and value observations distinct
+
+The independent audit's second finding was reproduced in seven neutral source
+cases through the normal mocked-author compiler, listing and Chromium fixture.
+A textarea whose live value is cleared can still contain its initial DOM text.
+The fixture silently changed source-tagged string toContainText into toHaveValue,
+including negated assertions. Before the fix, TEXT_STALE falsely passed and
+TEXT_PRESENT falsely failed. Other live-value and contenteditable controls had
+the expected results. The baseline control failed in 13.026s; evidence is
+/private/tmp/arc-field-observation-before.log.
+
+Removed the hidden containsFieldText substitution. The original matcher, options,
+negation, soft-assertion behavior and failure-reporting path remain. Authors can
+explicitly choose toHaveValue for native live values and toContainText for DOM
+or contenteditable text. The prompt already described native value assertions;
+its conflicting longer-field-text instruction now distinguishes these properties.
+No helper export, dependency, scoring exemption or automatic rewrite was added.
+The old fixture test now explicitly checks live values with toHaveValue and
+retained DOM text with toContainText, including the existing soft-error report.
+
+The same seven cases now produce exactly the four valid passes and three intended
+matcher failures. That control and the explicit value/text/soft fixture regression
+passed in 13.754s, logged in /private/tmp/arc-field-observation-after.log.
+Independent review found no blocker and confirmed no residual substitution path.
+This validates assertion semantics, not model adoption or a benchmark score gain.
+The active Sheet worker remains pinned to 80c8438 and is unmodified. No further
+paid run, package, upload, dependency cleanup or caffeinate was started. Existing
+outputs and dist are retained, and the user's browse-related changes stay separate.
+
+Next compare GitHub navigation blockers against its supplied screenshot evidence
+as well as prose while the one Sheet generation runs. Preserve recorded failures
+and avoid task-specific default records or shortcuts unsupported by source.

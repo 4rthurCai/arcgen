@@ -89,8 +89,22 @@ still resolve exact names and declared scopes. Inferred ordinary case/scope/imag
 target changes and the unused anchor function were removed. The same seven
 controls now have the expected two passes and five failures; 53 related Python
 controls pass. Independent review found no blocker. This is not a benchmark gain
-and is not in the running 80c8438 kit. A separate native-field text/value
-substitution remains to be browser-verified before deciding a fix.
+and is not in the running 80c8438 kit. This later fix is committed as e50043b.
+The separate native-field text/value substitution is now browser-verified and
+removed. Seven neutral cases through generation/listing/Chromium reproduced one
+false pass and one false failure. Keeping the authored matcher fixes both;
+explicit live-value and contenteditable controls retain their outcomes. The
+seven-case control and existing soft/value fixture passed in 13.754s. The
+prompt's ambiguous field-text line now distinguishes DOM text from native live
+values. No new helper or assertion rewrite was introduced. Independent review
+found no blocker. This later work also remains outside the running kit.
+
+Next keep monitoring Sheet, and recheck the retained GitHub's supplied screenshot
+evidence against its first navigation blockers. Prose-only attribution does not
+justify disregarding a screenshot's declared entry. Do not infer default records
+or add task-specific navigation merely because a grader seeks it. Add no paid run
+while Sheet is active; only change general code when source evidence and a neutral
+control establish a defect.
 The new diagnostic can expose the three real creation failures and the later
 observation fixes preserve authors' assertions; only a fresh generation can
 measure their combined effect. Do not add more rules based on hypothetical
