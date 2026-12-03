@@ -84,6 +84,18 @@ independent review. Both retained 100-scenario inputs have unchanged parsed tree
 source prompts and seed values/conflicts; only the conflict heading is broadened
 from between scenarios to across declarations. No active kit edit or score gain.
 
+The YAML ingestion follow-up now detects duplicate explicit mapping fields before
+SafeLoader can overwrite them, including inside an inline merge source. A local
+SafeLoader subclass preserves legal anchors, merge-sequence precedence and
+explicit overrides; it does not change global YAML resolvers or normal text.
+Ordinary duplicates report both key positions. Alias keys retain PyYAML's anchor
+marks, so those diagnostics may not identify both alias occurrences. Twenty-four
+focused checks pass, with independent review. The retained GitHub/Sheet parsed
+trees, prompts, whole work orders and seeds remain identical; all six Lite inputs
+also parse identically. These are read-only source controls, not new benchmark
+runs. Null text and non-string extension keys remain separate input-schema audit
+scope; do not equate this check with complete DSL validation or a score gain.
+
 Opt-in phase artifacts are now implemented with ARC_PHASE_ARTIFACTS=1, default
 off. Capture before-feedback only after app build/smoke and writer completion;
 capture after-repair after selected-source restoration and final checks. Each

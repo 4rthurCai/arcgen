@@ -7,9 +7,7 @@ import json
 import re
 from urllib.parse import unquote, urlsplit
 
-import yaml
-
-from arcgen import requirement_ids, seeds
+from arcgen import requirement_ids, requirement_yaml, seeds
 
 
 @dataclass
@@ -218,7 +216,7 @@ def _markdown_images(directory, text, declared):
 
 
 def load(directory: Path) -> Tree:
-    root = yaml.safe_load((directory / "requirements.yaml").read_text(encoding="utf-8-sig"))
+    root = requirement_yaml.load(directory / 'requirements.yaml')
     if not isinstance(root, dict):
         raise ValueError("requirements.yaml must contain a requirement object")
     reserved, used = requirement_ids.source_ids(root)

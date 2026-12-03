@@ -10750,3 +10750,47 @@ inputs, not an independent score or unseen-task improvement. Independent review
 found no blocker or benchmark-dependent behavior and did not rerun the controls.
 No new generation, scoring, package, upload or caffeinate; retain the two dist
 packages and all current evidence. The full goal remains active.
+
+
+### 2026-12-03 - Reject silent YAML field overwrites before DSL normalization
+
+Previous goal turn committed/pushed ce60cda and left a clean tree. The existing
+worker/compiler/monitor handles 73608/73806/74696 were confirmed live again at
+worker elapsed 5:44:56. The latest finished model request was build 41, cut off
+after 1204s without a finish reason; the agent logged its existing smaller-work
+recovery. There is no terminal score and no basis to restart the run.
+
+A neutral requirements.yaml with two explicit Then keys silently lost its first
+outcome in yaml.safe_load, before normalization or source coverage could inspect
+it. Equivalent constructed keys and duplicates inside an inline merge source
+also overwrite values. Added a local SafeLoader subclass in requirement_yaml.py:
+check each mapping's original explicit keys once before flattening, then retain
+PyYAML's normal construction. This avoids falsely rejecting inherited values and
+explicit overrides, including reused aliases already flattened elsewhere. Merge
+tag << is separate from a quoted literal << key, and plain = keeps SafeLoader's
+string behavior. Global constructors/resolvers and unsafe-object restrictions
+are unchanged; no dependency or model call is added.
+
+Twenty-four focused checks pass in 0.067s
+(/private/tmp/arc-requirement-yaml-controls.log): six YAML controls plus existing
+normalization/format controls. Coverage includes duplicate outcomes and reference
+fields, inline merges, constructed key collisions/scalar aliases, merge sequence
+precedence, explicit override, reused merged aliases, scenario/reference scope,
+BOM/block text, global-loader isolation and unsafe/unhashable key errors.
+Independent review found no blocker. It also verified a diagnostic limitation:
+PyYAML alias nodes retain anchor marks, so duplicate aliases can point to the
+anchor instead of each use. Ordinary duplicate fields report both key locations.
+No claim of universally exact alias occurrence tracking is made.
+
+Read-only before/after comparison against HEAD's archived compiler confirms
+identical tree, rendered prompt, full free-mode work order and extracted seeds
+for the retained GitHub and Sheet inputs. All six local Lite inputs additionally
+match yaml.safe_load's parsed data and load successfully. No generated application
+or independent suite was run for these checks. Separate probes found null text
+renders as None and non-string extension keys need an explicit schema decision;
+these are not silently changed in this mapping-ambiguity round. No claim of
+complete DSL validation or an independent score improvement.
+
+No new paid generation, grading, package, upload or caffeinate. Active Sheet kit
+and outputs are untouched; retained evidence and the two dist packages remain.
+The dual generalization/high-score goal remains active and unachieved.
