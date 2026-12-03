@@ -11212,3 +11212,41 @@ trigger its callback. No second arm or phase grading has started. Independent
 read-only audit found no isolation/provenance launch blocker and confirmed the
 suite/runtime confounds above. diff --check passes; this documentation-only
 selection needs no repeated production tests.
+
+### 2026-12-03 - Audit weak visible-outcome assertions while the pair generates
+
+The previous turn made progress: candidate selection was committed/pushed as
+416790b and the first arm started. This turn confirmed live worker PID 80138
+and monitor PID 81243 with ps, rather than inferring life from a lock/status
+file. New successful vision calls confirm forward progress. Initial calls also
+show high time to first token and some retried HTTP 400 responses; later image
+calls succeed. No restart or configuration change was made, and these observations
+are not a final runtime diagnosis or application score.
+
+Independent read-only review of retained GitHub 8caf found two own-suite gaps.
+Public REQ-6.3.2 requires the exact path and a visible additions/deletions summary;
+REQ-6.3.spec.ts:115-119 checks body.toContainText instead. REQ-6.3.4 requires
+visible review state, including after reload; lines 212/240/248 check whole-page
+status words. The summary's visibility and the reload are checked correctly.
+The primary review also found REQ-5.4's exact Closed badge assertion followed
+by getByText(/closed/i).first().toBeVisible: that second assertion can match
+the badge again without establishing the separately required closure activity.
+These are gaps in proof, not evidence that the frozen app actually contains
+hidden/stale results, lacks that activity, or caused a particular grader failure.
+No independent grader source was needed for this audit.
+
+A no-model browser control used the current acceptance fixture, cached Chromium
+and a neutral page requiring an exact visible file, counts, decision and separate
+activity. The correct page passes both assertion forms. Three malformed variants
+(hidden results, a suffix on the required file name, no activity entry) still
+pass the broad original shapes but fail the stated-outcome checks. All four
+control expectations pass; the browser and pages close in finally. Evidence:
+/private/tmp/arc-visible-outcome-control.cjs and
+/private/tmp/arc-visible-outcome-control.json. This is not a generated-app score.
+
+The current author prompt already asks for exact visible source outcomes, while
+draft validation checks source-step and assertion presence rather than semantic
+completeness. Another generic instruction is therefore not yet justified.
+Use the paired phase/suite evidence to decide the next authoring investigation.
+No production code, active kit, app, assertion semantics, paid generation count,
+package or online submission changed. The GitHub comparison remains running.

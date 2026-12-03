@@ -91,6 +91,16 @@ scoring provenance agree; do not silently substitute final source for a missing
 boundary. Do not show either independent result to the paired generation.
 No caffeinate, online submission or further business-rule edits during this screen.
 
+Post-screen diagnostic candidate: inspect whether the newly authored suites
+actually check visible, exact outcomes rather than whole-page substring presence.
+Read-only review of 8caf found that weakness in diff paths/counts and review
+status; a separate close/reopen assertion can reuse its status badge as alleged
+activity evidence. A neutral browser control confirms these assertion shapes
+accept hidden results, a longer file name or a missing activity entry. It does
+not establish those defects in the archived app or any independent score gain.
+Do not blanket-rewrite contains assertions or require invented landmarks; choose
+any later authoring change from the original source and observed paired results.
+
 The earlier preparation notes below record their round's state. References to the
 active/waiting Sheet kit describe the now-completed 80c8438 run, not a current
 generation lock. The pair above is now selected; launch state belongs in LOG.
