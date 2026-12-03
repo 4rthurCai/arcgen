@@ -26,7 +26,7 @@ flowchart TD
         MODE{"ARC_SINGLE_AGENT"}
         SOLO["默认 = 1：agent.build<br/>一个会话编写所有模块<br/>推理强度 low"]
         MULTI["设为 0：codegen.py<br/>并行生成模块 + 编译修复"]
-        TESTGEN["acceptance.py + locators.py<br/>从需求与截图生成 Playwright 测试<br/>按声明角色和原文名字精确定位"]
+        TESTGEN["acceptance.py + source_locators.py<br/>从需求与截图生成 Playwright 测试<br/>显式来源 ID 精确定位，保留普通定位器语义"]
         NORM["写入时规范化<br/>imports：导入路径、补缺失导入<br/>forms：noValidate、密码框 role=textbox<br/>esbuild 语法检查"]
     end
 

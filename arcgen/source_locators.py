@@ -4,7 +4,7 @@ from bisect import bisect_right
 import json
 import re
 
-from arcgen import contract, locators
+from arcgen import locators
 
 
 class SourceBindingError(ValueError):
@@ -26,9 +26,6 @@ PREVIOUS_ID = re.compile(ROLE.pattern + CLICK)
 VISIBLE_BEFORE_CLICK = r'\s*\)\s*\.toBeVisible\(\s*\)\s*;?\s*await\s+page\s*\.\s*$'
 VISIBLE_ROLE = re.compile(locators.CALL.pattern + VISIBLE_BEFORE_CLICK)
 VISIBLE_ID = re.compile(ROLE.pattern + VISIBLE_BEFORE_CLICK)
-IMAGE_KINDS = ('logo', 'icon', 'illustration', 'image')
-PROSE_IMAGE = re.compile(r'\b(?:[Aa]n?|[Tt]he) ((?:[A-Z0-9][\w-]* ){1,5}(?:' + '|'.join(IMAGE_KINDS) + r'))\b')
-EXPLICIT_ALT = re.compile(r'\b(?:alt(?:ernative)? text\b|alt\s*=|aria-label\b|decorative\b)', re.I)
 
 
 def scenario_spellings(tree):
@@ -37,35 +34,8 @@ def scenario_spellings(tree):
         for node in tree.nodes.values() for s in node.scenarios if 'id' in s}
 
 
-def named_images(tree):
-    """Bind a shortened image name only where the description and expected outcome name the same image."""
-    result = {}
-    for node in tree.nodes.values():
-        phrases = {name for name, role in contract.PAIR.findall(node.text) if role.lower() == 'img'
-                   and name.rpartition(' ')[2] in IMAGE_KINDS and ' ' in name and not re.search('[<{]', name)}
-        if (re.search(r'\bimages (?:expose|use|have) (?:those|these) names\b', node.text, re.I)
-                and not EXPLICIT_ALT.search(node.text)):
-            phrases.update(PROSE_IMAGE.findall(node.text))
-        if not phrases:
-            continue
-        for scenario in node.scenarios:
-            clauses = [(k.lower(), str(v).split('Seed prerequisites')[0]) for step in scenario.get('steps', [])
-                       for k, v in step.items() if k.lower() in {'given', 'when', 'then'}]
-            if any(EXPLICIT_ALT.search(v) for _, v in clauses):
-                continue
-            expected = ' '.join(v for k, v in clauses if k == 'then')
-            aliases = {}
-            for phrase in phrases:
-                if re.search(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', expected):
-                    aliases.setdefault(phrase.rsplit(' ', 1)[0], set()).add(phrase)
-            names = {short: next(iter(full)) for short, full in aliases.items() if len(full) == 1}
-            if names and 'id' in scenario:
-                result[scenario['id']] = names
-    return result
-
-
-def compile_test(text, entries, scenarios, outcomes=None, image_names=None, file_inputs=None):
-    """Resolve ambiguous legacy calls from a named owner or source scenario. Shared helpers must bind explicitly."""
+def compile_test(text, entries, scenarios, outcomes=None, file_inputs=None):
+    """Resolve explicit source IDs; ordinary role calls retain their authored filters and scope."""
     ordinary = {}
     for cid, p in entries.items():
         if 'role' in p and 'scope' not in p:
@@ -89,6 +59,10 @@ def compile_test(text, entries, scenarios, outcomes=None, image_names=None, file
             raise SourceBindingError(f'{cid} is literal text; use sourceText({cid!r}).')
         return f'getByRole({json.dumps(p["role"])}, {{name: {json.dumps(p["name"])}, exact: true}})'
 
+    def annotated(call, cid, match):
+        label = f'arc-source {match.start()} {cid} {entries[cid]["role"]} {entries[cid]["name"]}'
+        return call + f'.describe({json.dumps(label)})'
+
     def marked(call, cid, match):
         site = match.start()
         # A test can check that the required landmark is visible, then lose the
@@ -99,7 +73,7 @@ def compile_test(text, entries, scenarios, outcomes=None, image_names=None, file
             prefix = text[max(0, site-500):site].rstrip().removesuffix('.') + '.'
             owner = None
             if (prior := VISIBLE_ROLE.search(prefix)) and re.search(r'\bexpect\(\s*page\.$', prefix[:prior.start()]):
-                owner = (prior[2], locators._literal(prior))
+                owner = (prior[2], locators._exact_literal(prior))
             elif (prior := VISIBLE_ID.search(prefix)) and re.search(r'\bexpect\(\s*page$', prefix[:prior.start()]):
                 parent = entry(prior[2])
                 if 'scope' not in parent:
@@ -108,15 +82,14 @@ def compile_test(text, entries, scenarios, outcomes=None, image_names=None, file
                     and c.get('control') == [p['role'], p['name']] for c in placements):
                 call = f'getByRole({json.dumps(owner[0])}, {{name: {json.dumps(owner[1])}, exact: true}}).' + call
         # A site identifies this immutable test action even if the test fails on a later step.
-        label = f'arc-source {site} {cid} {entries[cid]["role"]} {entries[cid]["name"]}'
-        return call + f'.describe({json.dumps(label)})'
+        return annotated(call, cid, match)
 
     def context_name(position, role, choices):
         prefix = text[max(0, position-500):position]
         prefix = prefix.rstrip().removesuffix('.') + '.'
         parent = None
         if match := OWNER.search(prefix):
-            parent = (match[2], locators._literal(match))
+            parent = (match[2], locators._exact_literal(match))
         elif match := OWNER_ID.search(prefix):
             p = entry(match[2])
             parent = (p.get('role'), p['name'])
@@ -127,7 +100,7 @@ def compile_test(text, entries, scenarios, outcomes=None, image_names=None, file
                 return names.pop()
         prior = None
         if match := PREVIOUS_CLICK.search(prefix):
-            prior = locators._literal(match)
+            prior = locators._exact_literal(match)
         elif match := PREVIOUS_ID.search(prefix):
             prior = entry(match[2])['name']
         if prior:
@@ -138,26 +111,11 @@ def compile_test(text, entries, scenarios, outcomes=None, image_names=None, file
         return None
 
     def replace_call(m):
-        name, role = locators._literal(m), m[2]
-        choices = ordinary.get((role, locators._key(name)), {}) if name else {}
-        if image_names and role == 'img' and m[3] and not choices:
-            full = image_names.get(scenario_at(m.start()), {}).get(name)
-            if full and re.match(r'\s*\)\s*\.toBeVisible\(\s*\)', text[m.end():]):
-                return f'getByRole("img", {{name: {json.dumps(full)}, exact: true}})'
-        if role in locators.CONTENT_NAMED or not choices:
+        name, role = locators._exact_literal(m), m[2]
+        cid = ordinary.get((role, locators._key(name)), {}).get(name) if name is not None else None
+        if role in locators.CONTENT_NAMED or cid is None:
             return m[0]
-        if len(choices) == 1:
-            cid = next(iter(choices.values()))
-        elif local := context_name(m.start(), role, choices):
-            cid = choices[local]
-        else:
-            source = scenarios.get(scenario_at(m.start()), '')
-            names = [n for n in choices if re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', source)]
-            if len(names) != 1:
-                raise SourceBindingError(f'Ambiguous {role} {name!r}. Select the source ID for its location and use '
-                    f'page.bySource("ID") or locator.bySource("ID"): {choices}. Use page.bySource for a scoped ID.')
-            cid = choices[names[0]]
-        return marked(role_call(cid), cid, m)
+        return annotated(m[0], cid, m)
 
     def replace_id(m):
         cid = m[2]

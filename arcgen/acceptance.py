@@ -480,7 +480,6 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             item += ' - ' + pair['note']
         pairs_by_owner.setdefault(pair['requirement'], []).append((cid, item))
     scenarios = source_locators.scenario_spellings(tree)
-    image_names = source_locators.named_images(tree)
     listed_by_file = {}
     system += '\nSource IDs (ID role/text spelling [parent], | more IDs):\n' + source_copy.test_index(entries)
 
@@ -511,7 +510,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         def compile_source(body):
             normalized = acceptance_drafts.source_text_arguments(output, body, app_install)
-            compiled = source_locators.compile_test(normalized, entries, scenarios, outcomes, image_names, file_inputs)
+            compiled = source_locators.compile_test(normalized, entries, scenarios, outcomes, file_inputs=file_inputs)
             if normalized != body:
                 acceptance_drafts.verify_source_text(output, compiled)
             return compiled

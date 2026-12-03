@@ -68,8 +68,29 @@ Thirty focused checks passed, including the two earlier shared-helper controls
 and 27 author-generation controls. Independent review found no blocker. Model
 adoption and fresh benchmark effects remain unmeasured.
 
-Next commit this bounded change, select that immutable candidate for one fresh
-Sheet measurement and record its hash and explicit command here before launch.
+Candidate 80c8438525624c4175fa72c0481185edd387db26 is selected for one fresh Sheet
+measurement. Launch command (the launcher alone loads .env in its compiler child):
+
+`.venv/bin/python scripts/sheet_holdout.py --task sheet --revision 80c8438525624c4175fa72c0481185edd387db26`
+
+Running worker PID 73608, started December 2 at about 18:48 PST. Result will be
+outputs/upstream-linux-sheet-80c843852562/result.json. Manifest matches the exact
+selected compiler, pinned upstream and 100-scenario input. At selection
+the global generation lock was free, both retained runs were terminal and the
+pinned Linux grader image was cached. Do not use --keep-awake or extend caffeinate.
+Monitor this worker and retain its frozen app and full independent evidence;
+do not launch a second generation or repeat scoring while it is active.
+While it runs, the acceptance-name audit found and reproduced four false passes
+in a seven-case neutral browser control: regex, default string, different case
+and explicit exact:false absence checks were narrowed to one exact source name.
+The fix preserves ordinary getByRole filters and scope; only a case-identical
+literal with exact:true receives a diagnostic annotation. Explicit source IDs
+still resolve exact names and declared scopes. Inferred ordinary case/scope/image
+target changes and the unused anchor function were removed. The same seven
+controls now have the expected two passes and five failures; 53 related Python
+controls pass. Independent review found no blocker. This is not a benchmark gain
+and is not in the running 80c8438 kit. A separate native-field text/value
+substitution remains to be browser-verified before deciding a fix.
 The new diagnostic can expose the three real creation failures and the later
 observation fixes preserve authors' assertions; only a fresh generation can
 measure their combined effect. Do not add more rules based on hypothetical

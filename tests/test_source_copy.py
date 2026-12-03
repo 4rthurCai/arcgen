@@ -80,38 +80,16 @@ class SourceCopyTest(unittest.TestCase):
             f'B:text1 text {quoted}', f'C:4 text {quoted}'])
         self.assertEqual(source_copy.test_index({}), '')
 
-    def test_image_visibility_uses_the_complete_name_in_its_own_scenario(self):
-        tree = source()
-        node = tree.nodes['R']
-        node.text = 'The header shows a North Star logo. Images expose those names.'
-        node.scenarios = [{'id': 'S', 'steps': [{'Then': 'The North Star logo is visible.'}]},
-                          {'id': 'T', 'steps': [{'Given': 'The North Star logo is visible.'}]}]
-        names = source_locators.named_images(tree)
-        self.assertEqual(names, {'S': {'North Star': 'North Star logo'}})
-        image = "getByRole('img', {name: 'North Star', exact: true})"
-        visible = "await expect(page.getByRole('banner')." + image + ").toBeVisible();"
-        case = "test('S homepage', async ({page}) => {\n  " + visible + "\n});"
-        def compile_case(body):
-            return source_locators.compile_test(body, {}, {}, image_names=names)
-        self.assertEqual(compile_case(case), case.replace(image, 'getByRole("img", {name: "North Star logo", exact: true})'))
-        for other in [case.replace('S homepage', 'T homepage'), case.replace('toBeVisible', 'not.toBeVisible'),
-                      case.replace('img', 'link'), case.replace("'North Star'", '/North Star/'),
-                      'async function helper(page) { ' + visible + ' }']:
-            self.assertEqual(compile_case(other), other)
-        self.assertNotIn('North Star logo', source_locators.compile_test(case,
-            {'R:1': {'role': 'img', 'name': 'North Star'}}, {}, image_names=names))
-        for extra in [' Its alt text is North Star.', ' It has alt="North Star".',
-                      ' It also shows a North Star illustration.']:
-            node.text += extra
-            node.scenarios[0]['steps'][0]['Then'] = 'The North Star logo and North Star illustration are visible.'
-            self.assertEqual(source_locators.named_images(tree), {})
-            node.text = node.text.removesuffix(extra)
-        node.text = node.text.split(' Images')[0]
-        self.assertEqual(source_locators.named_images(tree), {})
-        node.text = 'The panel contains "North Star illustration"(role=img).'
-        self.assertEqual(source_locators.named_images(tree), {'S': {'North Star': 'North Star illustration'}})
-        node.scenarios[0]['steps'][0]['Given'] = 'Use the preview with alternative text "North Star".'
-        self.assertEqual(source_locators.named_images(tree), {})
+    def test_ordinary_image_names_are_not_expanded_from_prose(self):
+        entries = {'R:1': {'role': 'img', 'name': 'North Star logo'}}
+        for options in ["name:'North Star'", "name:'North Star',exact:true", 'name:/North Star/i']:
+            with self.subTest(options=options):
+                call = "page.getByRole('img', {" + options + "})"
+                text = "test('S image', async ({page}) => { await expect(" + call + ").toBeVisible(); });"
+                self.assertEqual(source_locators.compile_test(text, entries,
+                    {'S': 'The North Star logo is visible.'}), text)
+        explicit = source_locators.compile_test("page.bySource('R:1')", entries, {})
+        self.assertIn('name: "North Star logo", exact: true', explicit)
 
     def test_menu_inspection_needs_the_same_entry_in_the_outcome(self):
         node = Requirement('N', 'Workspace', '', None)
@@ -327,21 +305,26 @@ class SourceCopyTest(unittest.TestCase):
         node.text = 'Searches are scoped to the current depot.'
         self.assertEqual(scenario_checks.from_tree(tree), {})
 
-    def test_checked_landmark_scopes_only_its_immediately_following_source_click(self):
+    def test_checked_landmark_does_not_rescope_ordinary_calls(self):
         entries = {'P': {'name':'Review tools','role':'toolbar'}, 'C': {'name':'Archive','role':'button'}}
         outcomes = {'A':[{'actionScope':'toolbar','scopeName':'Review tools','control':['button','Archive']}]}
         check = "  await expect(page.bySource('P')).toBeVisible();\n"
-        click = "  await page.getByRole('button', {name:'Archive'}).click();\n"
+        explicit = "  await page.bySource('C').click();\n"
         chained = 'getByRole("toolbar", {name: "Review tools", exact: true}).getByRole("button"'
         def compile_body(body, sid='A'):
             return source_locators.compile_test("test('" + sid + " review', async ({page}) => {\n" + body + "});",
                 entries, {}, outcomes)
-        self.assertIn(chained, compile_body(check + click))
-        self.assertIn(chained, compile_body(check.replace("bySource('P')", "getByRole('toolbar', {name:'Review tools'})")
-            + click.replace("getByRole('button', {name:'Archive'})", "bySource('C')")))
-        self.assertNotIn(chained, compile_body(check + click, 'B'))
-        self.assertNotIn(chained, compile_body(check + '  await otherStep();\n' + click))
-        self.assertNotIn(chained, compile_body(check + click.replace('page.', 'other.')))
+        for options in ["name:'Archive'", "name:'Archive',exact:true", 'name:/Archive/i']:
+            call = "getByRole('button', {" + options + "})"
+            result = compile_body(check + '  await page.' + call + '.click();\n')
+            self.assertIn(call, result)
+            self.assertNotIn(chained, result)
+        self.assertIn(chained, compile_body(check + explicit))
+        self.assertIn(chained, compile_body(check.replace("bySource('P')",
+            "getByRole('toolbar', {name:'Review tools',exact:true})") + explicit))
+        self.assertNotIn(chained, compile_body(check + explicit, 'B'))
+        self.assertNotIn(chained, compile_body(check + '  await otherStep();\n' + explicit))
+        self.assertNotIn(chained, compile_body(check + explicit.replace('page.', 'other.')))
 
     def test_scenario_outcomes_keep_scope_format_and_query_order(self):
         checks = scenario_checks.from_tree(outcome_source())
@@ -391,13 +374,17 @@ class SourceCopyTest(unittest.TestCase):
         tree.nodes['F'].scenarios[0]['steps'] = [{'When': 'Click Send {item}.', 'Then': 'Item sent. appears.'}]
         self.assertEqual(scenario_checks.from_tree(tree)['F'], [{'message':'Item sent.', 'exact':True}])
 
-    def test_location_disambiguates_two_legitimate_spellings(self):
+    def test_only_explicit_source_ids_resolve_location_and_case(self):
         entries = source_copy.catalog(source())
         compile_test = lambda s: source_locators.compile_test(s, entries, {'S': 'Open My Items.'})
-        tail = """getByRole('link', {name:'My items'}).click()"""
-        owner = """page.getByRole('navigation', {name:'Account'})."""
-        for query in (owner + tail, "await page.getByRole('link', {name:'Information management'}).click(); await page." + tail,
-                "page.bySource('R:2@1').click()", "page.getBySource('R:2@1').click()"):
+        tail = "getByRole('link', {name:'My items'}).click()"
+        owner = "page.getByRole('navigation', {name:'Account'})."
+        for query in (owner + tail,
+                "await page.getByRole('link', {name:'Information management'}).click(); await page." + tail,
+                "async function open(menu) { return menu." + tail + "; }",
+                "test('S flow', async ({page}) => {\n  await page." + tail + "\n})"):
+            self.assertEqual(compile_test(query), query)
+        for query in ("page.bySource('R:2@1').click()", "page.getBySource('R:2@1').click()"):
             compiled = compile_test(query)
             self.assertIn('name: "My Items", exact: true', compiled)
             self.assertNotIn('name: "My items"', compiled)
@@ -406,14 +393,11 @@ class SourceCopyTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'location requires'):
             compile_test("page.bySource('R:1').bySource('R:4')")
         with self.assertRaisesRegex(ValueError, 'location requires'):
-            compile_test("await page.getByRole('link', {name:'Information management'}).click(); await page.bySource('R:4')")
+            compile_test("await page.getByRole('link', {name:'Information management',exact:true}).click(); await page.bySource('R:4')")
         with self.assertRaisesRegex(ValueError, 'quoted constant ID'):
             compile_test('page.bySource(variable)')
         with self.assertRaisesRegex(ValueError, 'quoted constant ID'):
             compile_test('page.getBySource(variable)')
-        with self.assertRaisesRegex(ValueError, 'Ambiguous'):
-            compile_test("async function open(menu) { return menu." + tail + "; }")
-        self.assertIn('name: "My Items"', compile_test("test('S flow', async ({page}) => {\n  await page." + tail + "\n})"))
         comments = "// page.getBySource('missing')\nconst example = \"sourceText('missing')\";"
         self.assertEqual(compile_test(comments), comments)
 

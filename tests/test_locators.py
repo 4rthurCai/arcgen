@@ -1,39 +1,38 @@
-"""Source-quoted names in generated tests are matched whole, with the source spelling, as strict graders match them."""
+"""Only explicit literal exact-name calls qualify for source annotations."""
+
 import unittest
 
-from arcgen import locators
-
-PAIRS = [{'role': 'radio', 'name': 'Home'}, {'role': 'radio', 'name': 'Delivery'},
-    {'role': 'region', 'name': 'Items subtotal'}, {'role': 'row', 'name': 'Hummingbird cart t-shirt'},
-    {'role': 'button', 'name': 'Proceed (1)'}]
+from arcgen import locators, source_locators
 
 
-class AnchorTest(unittest.TestCase):
-    def test_quoted_names_become_exact_source_names(self):
-        # Lite prestashop REQ-5.2: {name: /Home/} passed against a radio named "Home 1 Commerce Road".
-        for written in ["getByRole('radio', { name: /Home/ })", "getByRole('radio', {name: 'Home', exact: true})",
-                        'getByRole("radio", { name: "Home" })', "getByRole('radio', { name: /Home/i, exact: false })",
-                        "getByRole('radio', { name: 'home' })"]:
-            with self.subTest(written=written):
-                self.assertEqual(locators.anchor(written, PAIRS), "getByRole('radio', { name: \"Home\", exact: true })")
-        self.assertEqual(locators.anchor("getByRole('button', { name: 'Proceed (1)' })", PAIRS),
-            "getByRole('button', { name: \"Proceed (1)\", exact: true })")
+class LocatorTest(unittest.TestCase):
+    def test_explicit_exact_literal_recognition(self):
+        for options, expected in [
+                ("name:'Archive'", None), ("name:'Archive',exact:false", None),
+                ("name:'Archive',exact:true", 'Archive'), ("name:'',exact:true", ''),
+                ('name:/Archive/i', None), ('name:/Archive/i,exact:true', None),
+                ('name:/^Archive$/', None), ('name:/Arch.*/', None)]:
+            with self.subTest(options=options):
+                match = locators.CALL.fullmatch("getByRole('button', {" + options + "})")
+                self.assertIsNotNone(match)
+                self.assertEqual(locators._exact_literal(match), expected)
 
-    def test_a_name_the_source_spells_two_ways_keeps_the_copied_spelling(self):
-        pairs = PAIRS + [{'role': 'button', 'name': 'Sign in'}, {'role': 'button', 'name': 'SIGN IN'}]
-        self.assertEqual(locators.anchor("getByRole('button', { name: /sign in/i })", pairs),
-            "getByRole('button', { name: /sign in/i })")
-        self.assertEqual(locators.anchor("getByRole('button', { name: 'SIGN IN' })", pairs),
-            "getByRole('button', { name: \"SIGN IN\", exact: true })")
+    def test_ordinary_filters_are_preserved_even_in_shared_helpers(self):
+        entries = {'R:1': {'name':'Archive','role':'button'}, 'R:2': {'name':'ARCHIVE','role':'button'}}
+        for options in ["name:'Archive'", "name:'archive',exact:true", "name:'Archive',exact:false",
+                'name:/Archive/i', 'name:/^Archive$/', 'name:/Archive|Restore/i',
+                "name:' Archive ',exact:true"]:
+            call = "getByRole('button', {" + options + "})"
+            text = 'async function actions(page) { return page.' + call + '; }'
+            self.assertEqual(source_locators.compile_test(text, entries, {}), text)
 
-    def test_unquoted_content_named_and_pattern_locators_stay(self):
-        for written in ["getByRole('row', { name: /Hummingbird cart t-shirt/ })",
-                        "getByRole('link', { name: 'Home', exact: true })",
-                        "getByRole('radio', { name: /Deliv.*/ })",
-                        "getByRole('radio', { name: `${alias}` })",
-                        "getByRole('heading', { name: 'Unquoted' })"]:
-            with self.subTest(written=written):
-                self.assertEqual(locators.anchor(written, PAIRS), written)
+    def test_exact_source_names_gain_only_diagnostic_annotations(self):
+        entries = {'R:1': {'name':'Archive','role':'button'}, 'R:2': {'name':'ARCHIVE','role':'button'}}
+        for name in ('Archive', 'ARCHIVE'):
+            text = "page.getByRole('button', { name: '" + name + "', exact: true })"
+            compiled = source_locators.compile_test(text, entries, {})
+            self.assertTrue(compiled.startswith(text + '.describe('), compiled)
+            self.assertIn('button ' + name, compiled)
 
 
 if __name__ == '__main__':

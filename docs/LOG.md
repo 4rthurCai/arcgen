@@ -9896,3 +9896,52 @@ this committed candidate for a single fresh local Sheet generation, record the
 command in PLAN, and follow its independent result. No package or upload yet;
 outputs and dist retain the existing frozen controls and two packages. The user's
 three browse-related files remain untouched.
+
+
+### 2026-12-02 - Preserve ordinary locator filters; one Sheet run in progress
+
+Selected immutable candidate 80c8438525624c4175fa72c0481185edd387db26 and recorded
+`.venv/bin/python scripts/sheet_holdout.py --task sheet --revision 80c8438525624c4175fa72c0481185edd387db26`
+in PLAN before launching. Worker 73608 began at about 18:48 PST. The global
+local-generation lock was free, both old runs were terminal and the pinned
+Linux image was cached. Its manifest matches the selected commit and upstream
+4ea079a with 100 input scenarios. The launcher alone sources .env in the isolated
+compiler child. The existing caffeinate remains timed to expire about 19:50:57;
+no new sleep inhibitor was started. The system-review agent is the single
+read-only terminal monitor. Direct forwarding to the prior watcher thread was
+rejected by multi-agent v2 before starting a monitor, so it was not retried.
+The run has no independent result or usage total yet. No second generation or
+online upload was started. Keep its kit and app unchanged.
+
+While it runs, independent audit reproduced a test-integrity defect. A normal
+getByRole name regex or substring string was rewritten to an exact source name.
+A negative assertion could then miss forbidden variants. Seven neutral cases
+went through the normal mocked author, compiler, listing and Chromium reporter.
+Before the fix, six passed: four were false passes for /Archive/i, default
+substring text, case-insensitive substring text and explicit exact:false. Only
+the exact-present control failed. The baseline check failed as intended in
+6.374s; /private/tmp/arc-locator-semantics-before.log records the evidence.
+
+Ordinary getByRole filters and scopes now retain their original arguments. An
+already exact literal whose spelling matches a source entry can receive only a
+diagnostic description. Explicit bySource/getBySource still resolves names,
+declared scope and source-binding errors; an ambiguous preceding ordinary lookup
+is no longer evidence for inferred case/scope. Removed ordinary scope/case/image
+retargeting and the anchor helper used only by its old tests. The independent
+getByText bracket transform and native field matcher substitution remain separate
+mechanisms, so this is not a claim that all assertions are yet preserved.
+
+The unchanged seven-case runtime control now returns exactly two legitimate
+passes and five expected toHaveCount failures, in 19.745s. Each compiled filter
+is also checked unchanged. The 53 locator/source-copy/author-generation controls
+passed in 0.137s. Logs: /private/tmp/arc-locator-semantics-after.log and
+/private/tmp/arc-locator-source-controls.log. Independent review found no blocker.
+Compatibility risk: authors relying on automatic target correction will now
+surface their actual locator error and need the correct explicit source ID.
+No benchmark score improvement or future BookStack/Keep preservation is claimed
+from these controls. Source tests and docs were updated for this boundary; the
+user's three browse files remain untouched. No dependencies or package added.
+
+Next verify the separately reported native textarea text/value substitution
+using paired neutral browser cases. Keep monitoring the one running Sheet
+candidate; its eventual score must be associated with 80c8438, not this later fix.
