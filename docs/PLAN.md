@@ -84,6 +84,12 @@ generation and evidence):
 The first arm's expected run directory is
 `outputs/upstream-linux-github-8b507e1f17db-full-phases`; the second is
 `outputs/upstream-linux-github-8b507e1f17db-core-guidance-phases`.
+The second kit is prepared only; it has no generation/grading start marker.
+Both kits' 192 committed files and modes were checked identical (112 compiler,
+28 requirements/images, 52 grader files); installed Playwright is 1.57.0 in both.
+Source inputs are identical, but independently generated vision descriptions
+and own tests can differ. Compare their recorded hashes as additional stochastic
+inputs, without replacing them after observing results.
 After each generation, validate and independently grade the captured
 before-feedback and after-repair artifacts with `scripts/grade_phase.py`.
 Reuse an already verified independent grade when the exact archived bytes and

@@ -11250,3 +11250,31 @@ completeness. Another generic instruction is therefore not yet justified.
 Use the paired phase/suite evidence to decide the next authoring investigation.
 No production code, active kit, app, assertion semantics, paid generation count,
 package or online submission changed. The GitHub comparison remains running.
+
+### 2026-12-03 - Prepare the second GitHub kit without another generation
+
+The previous round added reproducible assertion-audit evidence. This turn
+confirmed original full-profile worker 80138 and monitor 81243 live with ps;
+vision calls continue succeeding. report.json remains an intermediate checkpoint
+with the requirements stage, and the recorder says running with no captures.
+No generation.done, frozen.json or result.json exists. Those absent terminal
+artifacts are not treated as a failed run, and no restart was attempted.
+
+Ran the already selected core-guidance command with the additional
+--prepare benchmarks/holdouts/upstream flag only. It prepared the pinned kit
+and installed the four existing pinned grader dependencies from the local
+offline cache; no .env load, model request, generation or grader execution.
+Verified both manifests identify compiler 8b507e1f17dbda20e475970f1697333681c76c37,
+upstream 4ea079aba16900d122b2eb1396eec573fc542f18 and task github. All 192 files
+have equal content hashes and modes in both kits: compiler 112, public source
+and images 28, grader 52. Both installed Playwright versions are 1.57.0.
+The second directory has none of generation.started, generation.done,
+grading.started, frozen.json or result.json. One paid generation remains active.
+
+Identical screenshot bytes do not guarantee identical model-written vision
+descriptions. The existing phase recorder hashes those descriptions separately;
+include their agreement/difference alongside independent own-suite hashes when
+interpreting the pair. Do not copy result-conditioned descriptions between arms.
+This preparation verifies shared inputs, not application quality. No production
+code, active kit or budget changed; no upload or caffeinate. The full arm's
+terminal evidence is still required before launching the prepared second arm.
