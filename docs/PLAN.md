@@ -1,6 +1,6 @@
 # PLAN
 
-## 0. Current instruction (2026-12-02)
+## 0. Current instruction (2026-12-03)
 
 The user has expanded the goal: improve a lightweight requirement-to-website
 agent's general generation ability AND obtain verifiable benchmark scores.
@@ -12,10 +12,18 @@ The design direction in [WEB_AGENT_GENERALIZATION_PROPOSAL.md](WEB_AGENT_GENERAL
 is adopted for investigation, not treated as already proven or implemented.
 
 Current execution order:
-1. Continue the one active Sheet evaluation below without changing its kit.
-   While waiting, audit DSL load/normalization/rendering against original source
-   and cirno's implementation. Fix demonstrated information loss with neutral
-   structural tests; do not add business rules simply to fit the existing tasks.
+1. Sheet 80c8438 is terminal at 76/100 independent (previous d6afd4d: 85/100).
+   Manifest, archive and the full 100-case report are verified; its worker and
+   monitor exited. Preserve the frozen result. Seven regressions stop at native
+   options after a false static gate induced replacement of existing ChoiceField
+   controls during build. The generic static-evidence fix below passes neutral
+   controls. Next repair deadline/final-report integrity: the last complete own
+   suite is 76/92, but two deadline build timeouts were mislabeled 0/92. Restore
+   unverified edits without launching already-expired rechecks; distinguish last
+   complete, best checkpoint and verified final-revision scores. Do not relabel
+   the historical frozen result or invent a final own score. Then select the
+   prepared minimal GitHub pair. Continue lossless DSL audits only for concrete
+   information-loss evidence; do not add historical-task business rules.
 2. Locate losses by phase from retained evidence. GitHub 8caf's build took
    183 turns/1920.7s, then repair 89 turns/1264.5s. Its own tests rose 77 to 100,
    but only the final independent 56/100 is known. The initial pulls.ts write at
@@ -36,7 +44,7 @@ Current execution order:
    browser tools, build diagnostics and honest assertion semantics. Do not relax
    tool restrictions without evidence of a legitimate blocked operation. No
    forced global spec, new runtime dependency or wholesale harness replacement.
-5. After the current result is verified and the profile/artifacts are tested,
+5. After the deadline/report correction and profile/artifact checks are complete,
    select and log a minimal serial GitHub A/B pair before launching. Fix model,
    input/screenshots, dependencies, budget basis, grader and environment; use
    the same frozen source-only own suite or explicitly report the resulting
@@ -49,6 +57,30 @@ Current execution order:
    tokens and retries separately. Maintain one local generation at a time. The
    same-candidate >=90/100 on both tasks remains the gate before online submission;
    narrow controls and familiar-task gains do not establish unseen-task quality.
+
+The earlier preparation notes below record their round's state. References to the
+active/waiting Sheet kit describe the now-completed 80c8438 run, not a current
+generation lock. No new pair has been selected or launched.
+
+The completed Sheet comparison has 73 common passes, 12 regressions, 3 gains and
+12 common failures. Seven regressions stop at option clicking, one is selection
+reload timing, two are cell editing/menu visibility, one is cross-sheet pivot
+range propagation and one is duplicate error feedback. Two gains follow correct
+pivot creation-before-aggregation; the third crosses a helper's intermediate
+empty-reference assertion and does not prove improved cycle detection. All 100
+independent cases completed. Pipeline generation took 43472.0s, grading 389.5s,
+with 30,245,936 reported tokens and 37 failed calls. Runtime/provider conditions
+differ sharply from the prior run; do not attribute the aggregate score delta
+solely to code or solely to the API.
+
+Static option evidence now follows lexical const array aliases and source-copy
+labels, preserving the existing dynamic-role requirement and unverified status.
+It does not substitute a renderer or declare a runtime pass. Shadowed imports,
+later JSX spreads, object spreads/computed keys and later label accessors do not
+supply false labels. Twenty-five focused static/contract/browser controls pass;
+independent audit findings were corrected. Runtime mutation and reachability
+still need browser verification. This fixes demonstrated erroneous feedback,
+not a measured recovery of seven tests; no complete early-build grade exists.
 
 The first DSL fidelity round is complete and outside the active Sheet kit.
 Original step references and uninterpreted fields now reach both build inputs;
@@ -351,19 +383,18 @@ Thirty focused checks passed, including the two earlier shared-helper controls
 and 27 author-generation controls. Independent review found no blocker. Model
 adoption and fresh benchmark effects remain unmeasured.
 
-Candidate 80c8438525624c4175fa72c0481185edd387db26 is selected for one fresh Sheet
-measurement. Launch command (the launcher alone loads .env in its compiler child):
+Candidate 80c8438525624c4175fa72c0481185edd387db26 was selected for one fresh Sheet
+measurement, now complete. Recorded command (do not relaunch this unchanged run):
 
 `.venv/bin/python scripts/sheet_holdout.py --task sheet --revision 80c8438525624c4175fa72c0481185edd387db26`
 
-Running worker PID 73608, started December 2 at 18:45:10 PST. Result will be
+Worker PID 73608 started December 2 at 18:45:10 PST and has exited. Result is
 outputs/upstream-linux-sheet-80c843852562/result.json. Manifest matches the exact
 selected compiler, pinned upstream and 100-scenario input. At selection
 the global generation lock was free, both retained runs were terminal and the
 pinned Linux grader image was cached. Do not use --keep-awake or extend caffeinate.
-Monitor this worker and retain its frozen app and full independent evidence;
-do not launch a second generation or repeat scoring while it is active.
-While it runs, the acceptance-name audit found and reproduced four false passes
+Retain its frozen app and full independent evidence; do not repeat scoring of
+the unchanged archive. While it ran, the acceptance-name audit reproduced four false passes
 in a seven-case neutral browser control: regex, default string, different case
 and explicit exact:false absence checks were narrowed to one exact source name.
 The fix preserves ordinary getByRole filters and scope; only a case-identical
@@ -508,7 +539,7 @@ there was no frozen.json, grading.started or result.json. The run has encountere
 multiple malformed/interrupted model streams and a connectivity outage. Gateway
 recovery continued the same requests and later completed a file edit and test
 units. A split REQ-5.1.1 writer currently retains 3/6 cases after another part was
-rejected for .evaluate; inspect the eventual generation report before claiming
+rejected for .evaluate; the completed generation report confirms missing cases, not
 complete own coverage. Runtime log seconds omit the observed sleep/clock pause;
 record the wall interval separately from report.json elapsed. No rerun is selected.
 

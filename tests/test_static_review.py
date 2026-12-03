@@ -17,6 +17,85 @@ from arcgen.requirements import Requirement, Tree
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for browser evidence')
 class StaticReviewTest(unittest.TestCase):
+    def test_source_catalog_and_constant_options_require_runtime_verification(self):
+        modules = os.getenv('ARC_TEST_APP_MODULES')
+        harness = os.getenv('ARC_TEST_HARNESS')
+        if not modules or not harness:
+            self.skipTest('provide cached app modules and browser harness')
+        with TemporaryDirectory() as directory:
+            app = Path(directory)
+            (app / 'node_modules').symlink_to(Path(modules).resolve())
+            shutil.copytree(free_scaffold.TEMPLATE / 'frontend/src/lib', app / 'frontend/src/lib')
+            (app / 'frontend/src/lib/source-copy.ts').write_text(
+                'export const uiText = {"route": "Harbor", "speed": "Standard"} as const;\n')
+            pages = app / 'frontend/src/pages'
+            pages.mkdir(parents=True)
+            (pages / 'Dispatch.tsx').write_text('''
+import {useState} from 'react';
+import {ChoiceField as Picker} from '../lib/choice';
+import {uiText as names} from '../lib/source-copy';
+const ROUTES = [{value:'harbor', label:names['route']}] as const;
+const ALIAS = ROUTES;
+const OVERRIDDEN = [{value:'other', label:names['route'], ...{label:'Other'}}] as const;
+function Shadow({ALIAS, names}) {
+  return <><Picker aria-label="Unknown routes" options={ALIAS} />
+    <Picker aria-label="Unknown speeds" options={[names['speed']]} /></>;
+}
+function Overrides({live}) {
+  return <><Picker aria-label="Overridden label" options={OVERRIDDEN} />
+    <Picker aria-label="Overridden options" options={ALIAS} {...{options:live}} />
+    <Picker aria-label="Accessor label" options={[{label:names['route'], get label() { return 'Other'; }}]} />
+    <Picker aria-label="Computed label" options={[{label:names['route'], [live]:'Other'}]} /></>;
+}
+export default function Dispatch() {
+  const [route, setRoute] = useState('');
+  return <><Picker aria-label="Destination" options={ALIAS} value={route} onValueChange={setRoute} />
+    <Picker aria-label="Service" options={[{value:'standard', label:names['speed']}]} />
+    <p role="status" aria-label="Selected destination">{route}</p></>;
+}
+''')
+            scanner = Path(__file__).resolve().parents[1] / 'arcgen/jsx_roles.cjs'
+            evidence = json.loads(subprocess.check_output(['node', str(scanner), str(app)], text=True, timeout=30))
+            pickers = {e['names'][0]: e for e in evidence if e['tag'] == 'Picker' and e['names']}
+            self.assertEqual(pickers['Destination'].get('option_labels'), ['Harbor'])
+            self.assertEqual(pickers['Service'].get('option_labels'), ['Standard'])
+            for name in ('Unknown routes', 'Unknown speeds', 'Overridden label',
+                         'Overridden options', 'Computed label', 'Accessor label'):
+                self.assertNotIn('option_labels', pickers[name])
+            tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'Dispatch',
+                'An option named "Harbor" selects the destination. '
+                'An option named "Standard" selects service. '
+                'An option named "Unknown port" is required.', None)})
+            self.assertEqual(list(contract.evaluate_free(tree, evidence)['statuses'].values()),
+                             ['unverified', 'unverified', 'missing'])
+            (app / 'entry.tsx').write_text("import {createRoot} from 'react-dom/client';\n"
+                "import Dispatch from './frontend/src/pages/Dispatch';\n"
+                "createRoot(document.getElementById('root')!).render(<Dispatch />);\n")
+            bundle = app / 'probe.js'
+            subprocess.run([str(app / 'node_modules/.bin/esbuild'), str(app / 'entry.tsx'),
+                '--bundle', '--platform=browser', '--jsx=automatic', '--outfile=' + str(bundle)],
+                cwd=app, check=True, capture_output=True, text=True, timeout=30)
+            script = '''
+const {chromium, expect} = require(process.argv[2] + '/node_modules/@playwright/test');
+(async () => {
+  const browser = await chromium.launch({headless:true});
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<div id="root"></div>');
+    await page.addScriptTag({path:process.argv[1]});
+    await page.getByRole('combobox', {name:'Destination', exact:true}).click();
+    await page.getByRole('option', {name:'Harbor', exact:true}).click();
+    await expect(page.getByRole('status', {name:'Selected destination', exact:true})).toHaveText('harbor');
+    await page.getByRole('combobox', {name:'Service', exact:true}).click();
+    await expect(page.getByRole('option', {name:'Standard', exact:true})).toBeVisible();
+    await expect(page.getByRole('option', {name:'Unknown port', exact:true})).toHaveCount(0);
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+'''
+            result = subprocess.run(['node', '-e', script, str(bundle), str(Path(harness).resolve())],
+                cwd=app, capture_output=True, text=True, timeout=40)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_later_file_findings_reach_the_same_phase(self):
         modules = os.getenv('ARC_TEST_APP_MODULES')
         if not modules:

@@ -29,7 +29,7 @@ const combine = (a, b) => [...new Set(a.flatMap(x => b.map(y => x + y)))].slice(
 function inspect(filename) {
   const source = fs.readFileSync(filename, 'utf8');
   const sf = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const variables = new Map(), copyImports = new Set(), routerLinks = new Set(), imports = new Map(), elements = [];
+  const variables = new Map(), copyImports = new Map(), routerLinks = new Set(), imports = new Map(), elements = [];
   const widgetBindings = new Map();
   const tagOf = node => node.openingElement || node;
   const tagName = node => tagOf(node).tagName.getText(sf);
@@ -59,6 +59,7 @@ function inspect(filename) {
   function values(node, seen = new Set()) {
     if (!node) return [''];
     if (ts.isElementAccessExpression(node) && copyImports.has(node.expression.getText(sf))
+        && checker().getSymbolAtLocation(node.expression)?.declarations?.includes(copyImports.get(node.expression.getText(sf)))
         && ts.isStringLiteralLike(node.argumentExpression)) {
       const key = node.argumentExpression.text;
       return [Object.hasOwn(copy, key) ? copy[key] : UNKNOWN];
@@ -84,6 +85,16 @@ function inspect(filename) {
     if (ts.isJsxFragment(node)) return node.children.reduce((a, b) => combine(a, values(b, seen)), ['']);
     return [UNKNOWN];
   }
+  function constant(node, seen = new Set()) {
+    if (!node || seen.has(node)) return undefined;
+    if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node))
+      return constant(node.expression, new Set([...seen, node]));
+    if (!ts.isIdentifier(node)) return node;
+    const declaration = checker().getSymbolAtLocation(node)?.valueDeclaration;
+    if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer
+        || !(declaration.parent.flags & ts.NodeFlags.Const)) return undefined;
+    return constant(declaration.initializer, new Set([...seen, node, declaration]));
+  }
   function attribute(node, name) {
     const item = tagOf(node).attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.text === name);
     return item ? (item.initializer ? values(item.initializer) : ['true']) : [];
@@ -106,7 +117,7 @@ function inspect(filename) {
         imports.set(x.name.text, node.moduleSpecifier.text);
         const sourcePath = path.resolve(path.dirname(filename), node.moduleSpecifier.text).replace(/\.[jt]s$/, '');
         if ((x.propertyName || x.name).text === 'uiText' && sourcePath + '.ts' === copyPath)
-          copyImports.add(x.name.text);
+          copyImports.set(x.name.text, x);
         if ((x.propertyName || x.name).text === 'Link'
             && sourcePath.replace(/\.tsx$/, '') === path.join(root, 'frontend/src/lib/router'))
           routerLinks.add(x.name.text);
@@ -246,14 +257,19 @@ function inspect(filename) {
       wrapperLabels.push(...labels.map(normalize).filter(s => s && !s.includes(UNKNOWN)));
     }
     const optionLabels = [];
-    const options = tagOf(node).attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.text === 'options');
-    const optionsExpr = options?.initializer?.expression;
+    const options = tagOf(node).attributes.properties.findLast(p => ts.isJsxSpreadAttribute(p)
+      || ts.isJsxAttribute(p) && p.name.text === 'options');
+    const optionsExpr = options && ts.isJsxAttribute(options) ? constant(options.initializer?.expression) : undefined;
     if ((!actualRole || widgetRole(node) === 'combobox') && /^[A-Z]/.test(tagName(node))
         && optionsExpr && ts.isArrayLiteralExpression(optionsExpr)) {
       for (const item of optionsExpr.elements) {
-        const label = ts.isObjectLiteralExpression(item) ? item.properties.find(p =>
-          ts.isPropertyAssignment(p) && p.name.text === 'label')?.initializer : item;
-        if (label && ts.isStringLiteralLike(label)) optionLabels.push(normalize(label.text));
+        if (ts.isObjectLiteralExpression(item) && item.properties.some(p =>
+            ts.isSpreadAssignment(p) || p.name && ts.isComputedPropertyName(p.name))) continue;
+        const property = ts.isObjectLiteralExpression(item) ? item.properties.findLast(p => p.name?.text === 'label') : undefined;
+        const label = constant(ts.isObjectLiteralExpression(item)
+          ? property && ts.isPropertyAssignment(property) ? property.initializer : undefined : item);
+        if (label && (ts.isStringLiteralLike(label) || ts.isElementAccessExpression(label)))
+          optionLabels.push(...values(label).map(normalize).filter(s => s && !s.includes(UNKNOWN)));
       }
     }
     const regionNames = [];

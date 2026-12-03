@@ -11061,3 +11061,72 @@ These are live partial log totals, not final report.json usage or independent
 results. No completed new score is available. No second generation, upload, zip,
 dependency, caffeinate or retained-output change occurred. Keep the existing two
 dist packages and do not modify or clean the active run.
+
+
+### 2026-12-03 - Verify Sheet 76/100 and remove false missing-option feedback
+
+The user reported completion and reactivated the goal. Worker 73608, compiler
+73806 and monitor 74696 are absent. The full compare_results verifier confirms
+80c8438525624c4175fa72c0481185edd387db26, upstream 4ea079aba16900d122b2eb1396eec573fc542f18,
+the manifest, 100-case independent report and frozen archive SHA256
+df1ebb02f72022fea01f5b9c1cd07e7b393cc01824ab1babcd6d2e4f73b89622. Independent result is
+76/100, versus d6afd4d's 85/100: 3 gains, 12 regressions, 12 common failures and
+73 common passes. Evidence: outputs/upstream-linux-sheet-80c843852562/result.json
+and evaluation-dosh9key/independent.json. Comparison is retained at
+/private/tmp/sheet-80c-comparison.json. This remains below the release gate.
+
+Generation report: 43472.0 seconds; independent grading: 389.5 seconds. Reported
+tokens total 30,245,936: 29,942,801 input (28,537,984 cached) and 303,135 output,
+including 157,139 reasoning tokens. There were 348 calls and 37 failed calls;
+37 calls have no usage, so these are reported totals, not a complete bill. The
+prior run had 22,204,632 tokens, no failed calls and 3123.9 seconds generation.
+The provider/runtime difference prevents attributing the aggregate delta to the
+compiler alone. It does not excuse identifiable implementation errors.
+
+The frozen metadata's own 0/92 is misleading. The last complete own suite was
+76/92, followed by two builds each limited to one second at the deadline, before
+any tests ran. agent.json combined their zero passed value with the original
+denominator. Restore was called before the second build, and final build/smoke
+passed, but no fresh full suite verified the restored bytes. Do not rewrite the
+historical result or call the frozen app self-verified at 76. Independent audit
+found no path overwriting the saved best snapshot. The next round will separate
+last-complete/best/final-revision evidence and avoid expired rechecks.
+
+Seven regressions share one first blocker: clicking native options in sorting
+(four) and filtering (three), before any corresponding mutation. The earlier
+build already used ChoiceField with source-copy labels. trace.jsonl:928 (build
+166) notes unresolved static names; :948 (171) records the declared_pairs gate;
+:998 (180) and :1009 (182) replace the two components with native selects; :1046
+(189) clears missing names; :1048 (190) explicitly describes those changes as
+fixes for static review. This is evidence of a gate-induced implementation
+change during the first build, not a claim that all seven tests would pass on an
+ungraded earlier snapshot. No complete independent pre-repair grade exists.
+
+The generic scanner now resolves lexical const array aliases and source-copy
+option labels. It still requires dynamic option evidence and reports unverified,
+never present, for these candidates. Imported uiText bindings are checked to
+avoid same-name parameter shadowing. It does not execute application code or
+change choices, renderers, roles, grading assertions or business behavior.
+Independent audit exposed overwritten-label paths; later JSX spreads and object
+spreads/computed properties are now skipped, and only the final explicit label
+assignment is read. Accessors and shorthand overrides cannot resurrect an older
+label. Const arrays may still mutate at runtime: this is advisory source evidence,
+not proof of visibility, reachability or immutability.
+
+A neutral control failed before the fix because the scanner lost a supplied
+destination. After the fix, a real cached Chromium popup selects that destination
+and updates state; another source-defined choice is visible, an invented choice
+is absent, and shadowed/overridden labels are not collected. Final focused
+static/contract/browser checks: 25 passed in 3.818s. Logs:
+/private/tmp/arc-option-evidence-before.log and /private/tmp/arc-option-evidence-controls.log.
+No new model call, complete benchmark rerun or score gain is claimed.
+
+The five other regressions involve selection persistence racing immediate
+reload, two cell menu/editing visibility issues, cross-sheet pivot ranges not
+following a source insertion, and duplicate error messages. Two gains implement
+pivot creation before aggregation; the third gets past an intermediate helper
+assertion by displaying an error on an empty reference and is not proof of better
+cycle detection. These are source/output findings, not instructions to insert
+task answers. PLAN queues the report-integrity fix before the prepared GitHub
+screen; no new candidate pair is selected yet. Completed grader node_modules was
+removed. Frozen evidence and both dist packages remain; no upload or caffeinate.
