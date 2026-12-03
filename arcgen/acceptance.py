@@ -37,6 +37,9 @@ Use literal source values. Fill the whole textbox value with its separators. Pre
 only for specified keyboard confirmation.
 Assert the observable stated at that step. A stored value can persist while a derived display changes.
 Check relative order among the visible records when order is specified.
+For asynchronous outcomes, use retrying locator assertions. For a geometry comparison, freshly read
+both elements inside expect.poll; polling captured coordinates cannot observe an update. Preserve any
+source-defined immediate observation instead of waiting for a later state. Keep actions outside the retry.
 When two views must show the same value, require that value in the specified source record before
 leaving, capture it there, then require it in the destination. Both checks must run when the value is required.
 Do not carry a Given assertion past a change to its inputs. Derive feedback from the current values. Use a quoted example

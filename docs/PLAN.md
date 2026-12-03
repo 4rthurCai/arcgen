@@ -54,23 +54,34 @@ successful source filter. Keep all of them failed. Do not change products or
 expected outputs merely to satisfy these unsupported paths. Distinguish the
 observed first blocked operation from any separately verified product omission.
 
-Next validate asynchronous observation authoring with a small no-model neutral
-list control: stable visibility while order changes after a delayed operation,
-plus a broken implementation that never reorders. Distinguish single sampled
-coordinates from a retry that freshly reads both positions and preserves the
-same expected order. Inspect existing author guidance before adding any. Keep
-explicit immediate observations and source timing intact; do not rewrite tests
-or add sleeps. No additional paid
-generation is selected yet. Choose one committed candidate and update this
-section with its explicit command only after the evidence supports the next
-measurement. The user authorizes local paid GitHub/Sheet generations and favors
+The no-model asynchronous-observation control now passes. Five authored cases
+go through normal generation validation, listing and Chromium: fresh coordinate
+polling accepts the correct delayed order, rejects an unchanged order, and both
+a single sample and polling captured coordinates reject the correct delayed app.
+An explicitly immediate observation retains the initial order. The fixture gates
+the real response until two finite pre-response readings complete; no guessed
+sleep controls the outcome. Completion, final order and intended failed matchers
+are checked separately. Existing author guidance lacked fresh geometry sampling;
+three lines now explain it while preserving immediate observations and keeping
+actions outside the retry. No test rewriting or production fixture API was added.
+Thirty focused checks passed, including the two earlier shared-helper controls
+and 27 author-generation controls. Independent review found no blocker. Model
+adoption and fresh benchmark effects remain unmeasured.
+
+Next commit this bounded change, select that immutable candidate for one fresh
+Sheet measurement and record its hash and explicit command here before launch.
+The new diagnostic can expose the three real creation failures and the later
+observation fixes preserve authors' assertions; only a fresh generation can
+measure their combined effect. Do not add more rules based on hypothetical
+gains. The user authorizes local paid GitHub/Sheet generations and favors
 correctness over budget for these tasks; do not ask again for that authorization.
 Run one generation at a time with .env loaded only by the isolated launcher.
 Do not repeat full grading of an unchanged frozen app or start online testing.
 
 Main has later general fixes that are NOT in d6afd4d's measured kit:
 41b608f preserves exact counts; e96afb0 removes inferred record-count/frame
-observations; 953c432 identifies owning tests in saved-report search matches.
+observations; 953c432 identifies owning tests in saved-report search matches;
+559faa0 connects visible rejected mutations within matching failure contexts.
 Their neutral controls pass, but no independent pass gain is measured for them.
 The source-only review experiments are closed: do not add an automatic test
 rewriter, review gate, more review calls or prompt-tuning against their answers.

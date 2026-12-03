@@ -9860,3 +9860,39 @@ renderer control, recoverably to
 Removed the terminal new Sheet's kit/grader/node_modules. Outputs now retain only
 the current frozen Sheet and GitHub controls; source archives, grader inputs and
 reports remain intact. The two dist packages are unchanged.
+
+
+### 2026-12-02 - Fresh asynchronous observations without assertion rewriting
+
+The retained Sheet sort failures motivated a neutral list control, not a product
+change. The existing acceptance-author prompt covered relative order and ready
+views but did not distinguish fresh geometry reads from captured coordinates.
+Three lines now recommend retrying asynchronous observations with fresh reads,
+retain explicitly immediate source observations and keep actions outside retries.
+No assertion, fixture export, application code or independent test is rewritten.
+
+Five manually authored declarations pass through the normal generation validator,
+TypeScript/listing and browser reporter with one mocked author response. Both
+records remain visible throughout. The fixture holds the actual response until
+the first two bounding-box reads complete. Fresh polling passes the correct app
+and fails a broken app that never reorders. A single sample and polling captured
+coordinates fail the correct delayed app. An immediate source assertion passes
+by preserving the initial order. The test checks finite pre-response coordinates,
+request completion, final ordering and the exact failed matcher/results, so an
+incidental timeout cannot stand in for the intended negative control. It uses no
+fixed sleep. The wrapper is restored after each case.
+
+The strengthened five-case control passed in 10.258s, the two earlier shared
+helper controls in 5.694s, and 27 author-generation controls in 0.103s: 30 Python
+checks total. Logs are /private/tmp/arc-async-observation-controls.log,
+/private/tmp/arc-observation-helper-controls.log and
+/private/tmp/arc-async-author-coverage.log. Independent review requested explicit
+finite-coordinate, initial-order and failed-matcher checks; these were added and
+its final review found no blocker. No paid call was made in this round.
+
+This establishes observation semantics, not adoption by a future model author or
+a benchmark gain. Frozen scores remain Sheet 85/100 and GitHub 56/100. Next select
+this committed candidate for a single fresh local Sheet generation, record the
+command in PLAN, and follow its independent result. No package or upload yet;
+outputs and dist retain the existing frozen controls and two packages. The user's
+three browse-related files remain untouched.
