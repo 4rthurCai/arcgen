@@ -17,12 +17,13 @@ Current execution order:
    monitor exited. Preserve the frozen result. Seven regressions stop at native
    options after a false static gate induced replacement of existing ChoiceField
    controls during build. The generic static-evidence fix below passes neutral
-   controls. Next repair deadline/final-report integrity: the last complete own
-   suite is 76/92, but two deadline build timeouts were mislabeled 0/92. Restore
-   unverified edits without launching already-expired rechecks; distinguish last
-   complete, best checkpoint and verified final-revision scores. Do not relabel
-   the historical frozen result or invent a final own score. Then select the
-   prepared minimal GitHub pair. Continue lossless DSL audits only for concrete
+   controls. Deadline/report integrity is now corrected: expired repair checks
+   do not launch; unverified edits restore the best snapshot, and final counts
+   are null unless a complete full suite verifies the current source revision.
+   Separate last-complete and best-checkpoint measurements reach frozen/phase
+   records. The historical 0/92 remains untouched. With the 111 focused controls
+   and 13 result-reader checks passing and independent review complete, select
+   and log the prepared minimal GitHub pair next. Continue DSL audits only for concrete
    information-loss evidence; do not add historical-task business rules.
 2. Locate losses by phase from retained evidence. GitHub 8caf's build took
    183 turns/1920.7s, then repair 89 turns/1264.5s. Its own tests rose 77 to 100,
@@ -44,8 +45,7 @@ Current execution order:
    browser tools, build diagnostics and honest assertion semantics. Do not relax
    tool restrictions without evidence of a legitimate blocked operation. No
    forced global spec, new runtime dependency or wholesale harness replacement.
-5. After the deadline/report correction and profile/artifact checks are complete,
-   select and log a minimal serial GitHub A/B pair before launching. Fix model,
+5. Select and log a minimal serial GitHub A/B pair before launching. Fix model,
    input/screenshots, dependencies, budget basis, grader and environment; use
    the same frozen source-only own suite or explicitly report the resulting
    confound. Independently grade frozen phase artifacts without feeding those

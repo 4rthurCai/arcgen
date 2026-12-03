@@ -163,7 +163,7 @@ def validate(source, label, kit):
         experiment=experiment.metadata(), phase=label, phase_manifest_sha256=digest(manifest_raw),
         source_attempt=location.name,
         app_sha256=manifest['archive_sha256'], build_exit=manifest.get('build_exit'), smoke_ok=manifest.get('smoke_ok'),
-        self_passed=own_result.get('after'), self_total=own_result.get('total'), self_listed=None,
+        self_passed=own_result.get('after'), self_total=own_result.get('total'), self_test=own_result.get('self_test'), self_listed=None,
         generation_seconds=measured.get('elapsed'), usage=measured.get('usage', {}),
         compilation_total={'generation_seconds': frozen.get('generation_seconds'), 'usage': frozen.get('usage', {})},
         phase_provenance={key: provenance[key]['sha256'] for key in ('source', 'compiler', 'config', 'own_tests')},

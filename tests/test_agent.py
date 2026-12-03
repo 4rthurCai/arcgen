@@ -14,7 +14,8 @@ from arcgen.requirements import Requirement, Tree
 
 
 def result(passed=0, total=10):
-    return {'passed':passed, 'total':total, 'tests':{f'test {i}':{'passed':i < passed} for i in range(total)}}
+    return {'exit': 0 if passed == total else 1, 'passed':passed, 'total':total,
+            'tests':{f'test {i}':{'passed':i < passed} for i in range(total)}}
 
 
 def turn(name, **args):
@@ -87,7 +88,7 @@ class ToolsTest(unittest.TestCase):
 
     def test_a_full_run_clearly_below_the_best_is_reverted_at_once(self):
         with patch.object(acceptance, 'run', return_value=result(8)):
-            self.state.run_tests()
+            self.state.run_tests(fresh=True)
         self.state.write_file('frontend/src/pages/A.tsx', 'broken edit')
         worse = result(5)
         worse['tests']['test 9'] = {'passed': True}
@@ -147,7 +148,7 @@ class ToolsTest(unittest.TestCase):
                 'apiErrors':[{'method':'POST', 'status':409, 'url':'http://local/api/associations?record=private'}],
                 'steps':[{'title':'Given: anonymous'}, {'title':'When: Click Log in', 'error':{'message':'m'}}]}}}
         with patch.object(acceptance, 'run', return_value=full):
-            text = self.state.dispatch('run_tests', {})
+            text = self.state.dispatch('run_tests', {'fresh': True})
         self.assertTrue(text.startswith('passed 1 of 2. Full evidence'))
         self.assertIn('[1] 1 test(s): Error: locator.click: Log in', text)
         self.assertIn(notice, text)
@@ -636,7 +637,7 @@ class ToolsTest(unittest.TestCase):
         response = [turn('write_file',path=page,content='better'),turn('run_tests'),
             turn('write_file',path=page,content='worse'),
             turn('write_file',path='frontend/src/components/a/Extra.tsx',content='bad'),
-            *[turn('run_tests') for _ in range(3)]]
+            *[turn('run_tests', fresh=True) for _ in range(3)]]
         report = self.run_loop(response,runner)
         self.assertEqual(report['reason'],'stalled')
         self.assertEqual((report['restored'], report['reverts']), (False, 1))  # reverted when the run fell 5 -> 0
@@ -697,7 +698,7 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(self.state.stalled,0)
         with patch.object(acceptance,'run',return_value=result(0)):
             for _ in range(3):
-                self.state.run_tests()
+                self.state.run_tests(fresh=True)
         self.assertEqual(self.state.stalled,3)
         self.assertFalse(self.state.passed())
 
@@ -706,10 +707,10 @@ class ToolsTest(unittest.TestCase):
         # as "stalled" with 0.75 CNY spent while pages were still being written.
         with patch.object(acceptance, 'run', return_value=result(0)):
             for _ in range(4):
-                self.state.run_tests(automatic=True)
+                self.state.run_tests(automatic=True, fresh=True)
         self.assertEqual(self.state.stalled, 0)
         with patch.object(acceptance, 'run', return_value=result(4)):
-            self.state.run_tests(automatic=True)
+            self.state.run_tests(automatic=True, fresh=True)
         self.assertEqual(self.state.best_score, 4)  # an automatic run still sets the best version
         with patch.object(Tools, 'placeholders', return_value=['frontend/src/App.tsx']):
             report = self.run_loop([turn('run_tests')] * 3 + [turn('write_file', path='frontend/src/pages/A.tsx',
@@ -720,7 +721,7 @@ class ToolsTest(unittest.TestCase):
         # Lite prestashop f6b133755d03: one JSX slip cost a full run and a third of the stall allowance.
         with patch.object(acceptance,'run',return_value={'passed':0,'tests':{},'build_error':'vite failed'}):
             for _ in range(3):
-                self.state.run_tests()
+                self.state.run_tests(fresh=True)
         self.assertEqual(self.state.stalled,0)
         with patch('arcgen.checks.syntax',return_value='Unexpected closing "div" tag'):
             note = self.state.write_file('frontend/src/pages/A.tsx','<section></div>')
@@ -734,12 +735,12 @@ class ToolsTest(unittest.TestCase):
         failed = {**result(9), 'runner_error': 'runner interrupted'}
         with patch.object(acceptance, 'run', return_value=failed):
             for _ in range(3):
-                self.state.run_tests()
+                self.state.run_tests(fresh=True)
         self.assertEqual(self.state.stalled, 1)
         self.assertEqual(self.state.best_score, 5)
         self.assertFalse(self.state.passed())
         reports = iter([failed] * 3 + [result(10)])
-        report = self.run_loop([turn('run_tests')] * 4, lambda *a, **kw: next(reports))
+        report = self.run_loop([turn('run_tests', fresh=True)] * 4, lambda *a, **kw: next(reports))
         self.assertEqual(report['reason'], 'passed')
         self.assertEqual(report['after'], 10)
         self.assertEqual((self.out / page).read_text(), 'original\noriginal\n')
@@ -764,7 +765,7 @@ class ToolsTest(unittest.TestCase):
         for failure in (llm.CapacityError, llm.StreamInterrupted):
             with self.subTest(failure=failure.__name__):
                 replies = iter([failure('reply interrupted', partial='unfinished tool arguments'),
-                    turn('read_file', path='frontend/src/pages/A.tsx'), turn('run_tests')])
+                    turn('read_file', path='frontend/src/pages/A.tsx'), turn('run_tests', fresh=True)])
                 modes = []
                 def model(*args, **kwargs):
                     modes.append(kwargs['thinking'])
@@ -1057,7 +1058,7 @@ class PruningTest(unittest.TestCase):
     def test_checkpoint_keeps_full_suite_evidence_separate_from_diagnostics(self):
         full, subset = result(3), result(1, 1)
         with patch.object(acceptance, 'run', side_effect=[full, subset]):
-            self.state.run_tests()
+            self.state.run_tests(fresh=True)
             self.state.run_tests('selected')
         snapshot = json.loads(self.state.context_snapshot())
         self.assertEqual(snapshot['latest_full_suite'], {'passed': 3, 'total': 10})

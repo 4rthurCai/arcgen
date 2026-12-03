@@ -180,6 +180,18 @@ print(sys.argv[1])
         self.assertEqual(frozen['phase_artifacts']['directory'], report['phase_artifacts'])
         self.assertEqual(frozen['phase_artifacts']['status'], 'absent')
         self.assertEqual((frozen['self_passed'], frozen['self_total']), (1, 2))
+        own = report['stages']['agent']
+        own.update(after=None, total=None, self_test={
+            'final': {'status': 'unverified', 'passed': None, 'total': None, 'reason': 'deadline', 'revision': 3},
+            'last_complete': {'passed': 1, 'total': 2, 'revision': 1},
+            'best_checkpoint': {'passed': 1, 'total': 2, 'revision': 1}})
+        runner.save(runner.APP / '.arcgen/report.json', report)
+        with patch.object(runner, 'EXPERIMENT', selection):
+            runner.freeze()
+        unverified = json.loads((runner.RUN / 'frozen.json').read_text())
+        self.assertIsNone(unverified['self_passed'])
+        self.assertIsNone(unverified['self_total'])
+        self.assertEqual(unverified['self_test'], own['self_test'])
         for wrong in ({'modules': {}}, {'modules': {'web_profile': 'full'}}):
             with self.subTest(stages=wrong), self.assertRaises(RuntimeError):
                 selection.observed_profiles({'stages': wrong})

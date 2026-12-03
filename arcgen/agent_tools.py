@@ -416,6 +416,9 @@ class Tools:
         self.serial, self.stalled, self.spills, self.calls = 0, 0, 0, {}
         self.revision, self.compactions = 0, 0
         self.full_revision = self.revision if acceptance.completed_report(initial) else None
+        self.last_complete = self._test_measurement(initial, self.revision)
+        self.best_revision = self.full_revision
+        self.test_skip_reason = None
         self.reused_suites = 0
         self._build_after_shell = False
         self._picker_failures = set()
@@ -724,19 +727,27 @@ class Tools:
                 f"passed. Evidence: {self.full_evidence}. Edit the failing flow, or use fresh=true to verify timing.")
             log.info(message)
             return message
+        timeout = min(acceptance.SUITE_SECONDS, self.remaining() - 10)
+        if timeout < 1:
+            self.test_skip_reason = 'deadline'
+            return 'Tests not started: no execution time remains after the finalization reserve.'
+        self.test_skip_reason = None
         same_full = self.full_revision == self.revision and not self.dirty and not self._build_after_shell
         self.full_revision = None  # Subsets, infrastructure failures and reverts require a real full run next.
         self.serial += 1
         started = time.monotonic()
         try:
             result = acceptance.run(self.output, self.tree, self.serial, grep, self.dirty or self._build_after_shell,
-                max(1, min(acceptance.SUITE_SECONDS, self.remaining()-10)))
+                timeout)
         finally:
             self.test_seconds['selected' if grep else 'full'] += time.monotonic() - started
         self._build_after_shell = False
         self.dirty = bool(result.get('build_error'))
         self.partial = bool(grep)
         if not grep:  # only full-suite runs that fail to improve the best count as a stall
+            measured = self._test_measurement(result, self.revision)
+            if measured:
+                self.last_complete = measured
             # Build/server/runner failures do not establish business-flow progress or lack of it.
             # Retrying infrastructure is still bounded by the loop's step, cost and time limits.
             if not automatic and not any(result.get(key) for key in ('build_error', 'server_error', 'runner_error')):
@@ -765,6 +776,7 @@ class Tools:
                     if lost:
                         result['unobserved_source'] = len(lost)
                     self.best_score, self.best, self.best_result = score, self.snapshot(), result
+                    self.best_revision = self.revision
                     self.stalled = 0
             if self._regressed(result):
                 return self._revert(result)
@@ -961,6 +973,25 @@ class Tools:
 
     def needs_full_test(self):
         return self.dirty or self.partial or self._build_after_shell
+
+    @staticmethod
+    def _test_measurement(result, revision):
+        if acceptance.completed_report(result):
+            return {'passed': result['passed'], 'total': result['total'], 'revision': revision}
+        return None
+
+    def test_evidence(self):
+        measured = self._test_measurement(self.latest, self.revision)
+        if measured and self.full_revision == self.revision and not self.needs_full_test():
+            final = {'status': 'verified', **measured}
+        else:
+            reason = self.test_skip_reason or next((key for key in
+                ('build_error', 'server_error', 'runner_error') if self.latest.get(key)), None)
+            final = {'status': 'unverified', 'passed': None, 'total': None, 'revision': self.revision,
+                     'reason': reason or ('pending_changes' if self.dirty or self._build_after_shell
+                                         else 'no_completed_full_run')}
+        return {'final': final, 'last_complete': self.last_complete,
+                'best_checkpoint': self._test_measurement(self.best_result, self.best_revision)}
 
     def completion_reason(self):
         tests = self.latest.get('tests', {})

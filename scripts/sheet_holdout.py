@@ -160,7 +160,7 @@ def freeze():
          web_profile_confirmation='confirmed' if 'modules' in observed else 'unreported',
          phase_artifacts=phase_evidence(APP, report, EXPERIMENT.phase_artifacts),
          build_exit=final.get('build_exit'), smoke_ok=(final.get('smoke') or {}).get('ok'),
-         self_passed=own.get('after'), self_total=own.get('total'), self_listed=report['stages'].get(
+         self_passed=own.get('after'), self_total=own.get('total'), self_test=own.get('self_test'), self_listed=report['stages'].get(
              'acceptance_generation', {}).get('listed'), generation_seconds=report['elapsed'], usage=report['usage']))
 
 

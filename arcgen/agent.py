@@ -340,28 +340,32 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     reason = reason or 'step_limit'
     # Untested edits can never silently replace the best tested, buildable source snapshot.
     _test_pending(state)
-    restored = state.latest.get('passed', 0) < state.best_score or any(
+    restored = state.needs_full_test() or state.latest.get('passed', 0) < state.best_score or any(
         state.latest.get(key) for key in ('build_error', 'server_error', 'runner_error'))
     if state.unverified_tie(state.latest) and state.snapshot() != state.best:
         restored = True
     if restored:
         state.restore()
         state.run_tests()
-    final_completion = state.completion_reason()
+    test_evidence = state.test_evidence()
+    final_tests = test_evidence['final']
+    final_completion = state.completion_reason() if final_tests['status'] == 'verified' else ''
     if final_completion:
         reason = final_completion
     elif reason in ('passed', 'entry_unverified', 'coverage_incomplete'):
         reason = 'verification_failed'
     used = {k:llm.thread_usage()[k]-v for k,v in usage.items()}
     timing = _phase_time('repair', state, used, started)
+    measured = (f"{final_tests['passed']} of {final_tests['total']}"
+                if final_tests['status'] == 'verified' else 'unverified (' + final_tests['reason'] + ')')
     log.info(f"repair ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s; tests "
-        f"{initial.get('passed', 0)} -> {state.latest.get('passed', 0)} of {state.latest.get('total', initial.get('total', 0))}"
+        f"{initial.get('passed', 0)} -> {measured}"
         f"{', best version restored' if restored else ''}; {cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; hooks {hooks.counts}")
     report = {'reason':reason, 'web_profile':web_profile.name(spec), 'steps':step, 'step_extensions':extensions, 'tool_calls':state.calls, 'timing':timing, 'usage':used,
         'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)), 'build_handoff':handoff,
         'budget_cny':budget, 'task_target_cny':target, 'pre_repair_estimated_cny':prior_cny,
-        'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
-        'total':state.latest.get('total',initial.get('total',0)), 'disputes':state.disputed, 'restored':restored,
+        'before':initial.get('passed',0), 'after':final_tests['passed'], 'total':final_tests['total'],
+        'self_test':test_evidence, 'disputes':state.disputed, 'restored':restored,
         'reverts':state.reverts, 'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'hooks':hooks.counts,
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}

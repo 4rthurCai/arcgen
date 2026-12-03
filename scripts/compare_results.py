@@ -135,7 +135,7 @@ def describe(run):
     usage = frozen.get('usage') or {}
     runtime = frozen.get('runtime_config') or {}
     return {**{k: result.get(k) for k in ('agent', 'passed', 'total', 'grading_seconds')},
-        **{k: frozen.get(k) for k in ('self_passed', 'self_total', 'self_listed', 'generation_seconds',
+        **{k: frozen.get(k) for k in ('self_passed', 'self_total', 'self_listed', 'self_test', 'generation_seconds',
             'source_attempt', 'phase_manifest_sha256', 'phase_provenance', 'compilation_total')},
         'phase': frozen.get('phase', 'final'), 'experiment': Experiment.from_record(frozen).metadata(),
         'observed_web_profiles': frozen.get('observed_web_profiles'),

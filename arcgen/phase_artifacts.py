@@ -22,7 +22,7 @@ SAFE_CONFIG = ('MODEL', 'VISION_MODEL', 'REQUESTS_PER_MINUTE', 'WORKERS', 'CHECK
     'COMPILE_REPAIR_ROUNDS', 'COMPILE_EXTRA_ROUNDS', 'ASSUME_PREFIX_CACHE', 'COMMAND_TIMEOUT', 'WEB_PROFILE')
 STAGE_FIELDS = ('seconds', 'work_seconds', 'timing', 'usage', 'reason', 'steps', 'before',
     'after', 'total', 'listed', 'scenarios', 'restored', 'skipped', 'estimated_cny',
-    'assumed_cached_tokens', 'build_exit', 'exit', 'web_profile')
+    'assumed_cached_tokens', 'build_exit', 'exit', 'web_profile', 'self_test')
 
 
 class CaptureError(ValueError):

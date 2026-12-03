@@ -57,7 +57,10 @@ class PhaseInputTest(unittest.TestCase):
                                   own_tests, suite_eligible=True)
             source_file.write_text('export const version = "repaired";\n')
             after = {'elapsed': 25, 'usage': {'calls': 3},
-                     'stages': {'agent': {'after': 1, 'total': 2, 'web_profile': 'full'}}}
+                     'stages': {'agent': {'after': 1, 'total': 2, 'web_profile': 'full',
+                         'self_test': {'final': {'status': 'verified', 'passed': 1, 'total': 2, 'revision': 1},
+                             'last_complete': {'passed': 1, 'total': 2, 'revision': 1},
+                             'best_checkpoint': {'passed': 1, 'total': 2, 'revision': 1}}}}}
             self.recorder.capture('after-repair', tree, after, {'build_exit': 0, 'smoke': {'ok': True}},
                                   own_tests, suite_eligible=True, feedback_completed=True)
             self.recorder.finish(after, state='returned')
@@ -87,6 +90,9 @@ class PhaseInputTest(unittest.TestCase):
         self.assertNotEqual(first['app_sha256'], second['app_sha256'])
         self.assertIsNone(first['self_passed'])
         self.assertEqual(second['self_passed'], 1)
+        self.assertIsNone(first['self_test'])
+        self.assertEqual(second['self_test']['final'],
+                         {'status': 'verified', 'passed': 1, 'total': 2, 'revision': 1})
         self.assertEqual((first['generation_seconds'], second['generation_seconds']), (12, 25))
         self.assertEqual((first['usage']['calls'], second['usage']['calls']), (1, 3))
         self.assertEqual(first['compilation_total']['usage']['calls'], 4)

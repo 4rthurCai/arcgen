@@ -11130,3 +11130,49 @@ cycle detection. These are source/output findings, not instructions to insert
 task answers. PLAN queues the report-integrity fix before the prepared GitHub
 screen; no new candidate pair is selected yet. Completed grader node_modules was
 removed. Frozen evidence and both dist packages remain; no upload or caffeinate.
+
+
+### 2026-12-03 - Preserve deadline snapshots and report only measured final self-tests
+
+The option-evidence correction is committed/pushed as f9d97e5. This round fixes
+the verified terminal-report defect from Sheet 80c8438 without rewriting its
+frozen metadata or rerunning its independent suite. The old exit path clamped
+expired repair tests to one second, restored the best snapshot after the first
+build timeout, then launched the same impossible recheck. It reported zero
+passed from that failure with an earlier denominator of 92. Independent audit
+confirmed the saved best source was not overwritten, but the final own score was
+unverified rather than a measured 0/92 or 76/92.
+
+Tools.run_tests now refuses to start when less than one second remains after its
+existing ten-second finalization reserve. It preserves dirty/subset/shell flags.
+Exit selection includes pending verification, so skipping a run cannot leave
+untested edits in place; best source bytes are restored. Restoring increments
+the revision and never reuses the old score as new verification. Available-time
+rechecks still run normally. This guard covers repair run_tests, not a claim to
+predict suite duration or remove every possible infrastructure timeout.
+
+Agent reports now carry self_test.final, last_complete and best_checkpoint.
+Final after/total are null unless a completed full suite belongs to the current
+revision with no pending edits or selected-test diagnostics. Completed zero
+passes remain numeric zero. A clean already-verified revision retains its valid
+measurement when the deadline arrives. Freeze, phase capture/reading and result
+comparison preserve these fields. Legacy records retain their old fields; the
+new code does not reinterpret their numbers as verified evidence.
+
+Four new neutral controls reproduce the deadline invocation and mixed-score
+failure before the change, then verify exact CRLF bytes and new-file deletion,
+expired no-run behavior, unsuccessful versus completed-zero restoration checks,
+clean-revision reuse and subset separation. Existing loop fixtures omitted the
+runner exit code; they now include it, and scenarios intending an actual rerun
+explicitly request fresh=true. Production completion criteria were not relaxed.
+Final agent/artifact/launcher controls: 111 passed in 6.339s; result-reader checks:
+13 passed in 0.167s. Logs: /private/tmp/arc-final-evidence-controls.log and
+/private/tmp/arc-final-evidence-comparison.log; initial reproduction:
+/private/tmp/arc-final-evidence-before.log. Independent read-only audit found no
+blocker. This is restoration/report integrity, not a measured benchmark gain.
+
+No model generation, grader rerun, dependency install, zip, upload or caffeinate
+was started. Retain GitHub 8caf, Sheet d6af and Sheet 80c evidence for comparison,
+and dist's existing two packages. The next round selects and records one serial
+GitHub full/core-guidance screen with phase capture before launching its first
+arm; the independent own-suite authoring confound remains explicit.
