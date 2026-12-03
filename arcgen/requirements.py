@@ -7,6 +7,8 @@ import json
 import re
 from urllib.parse import unquote, urlsplit
 
+import yaml
+
 from arcgen import requirement_ids, requirement_yaml, seeds
 
 
@@ -20,6 +22,8 @@ class Requirement:
     scenarios: list[dict] = field(default_factory=list)
     children: list[str] = field(default_factory=list)
     dependencies: list[str] = field(default_factory=list)
+    extra: dict = field(default_factory=dict)
+    description_extra: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -232,6 +236,11 @@ def load(directory: Path) -> Tree:
         requirement = Requirement(rid, str(node.get("name", "")), str(text).strip(), parent,
             _markdown_images(directory, str(text), declared),
             [dict(scenario) for scenario in node.get("scenarios") or []])
+        requirement.extra = {key: value for key, value in node.items()
+            if key not in {'id', 'name', 'description', 'scenarios', 'children', 'dependencies'}}
+        if isinstance(description, dict):
+            requirement.description_extra = {key: value for key, value in description.items()
+                if key not in {'text', 'image'}}
         nodes[rid] = requirement
         dependencies = node.get("dependencies")
         if isinstance(dependencies, list):
@@ -270,11 +279,27 @@ def scenario_counts(tree):
     return {'scenarios': len(counts), 'clauses': sum(counts), 'scenarios_without_clauses': counts.count(0)}
 
 
-def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False, compact_titles=False) -> str:
+def _field_lines(kind, values):
+    """Opaque source data stays scoped; it does not become derived business guidance."""
+    if not values:
+        return []
+    # SafeLoader also accepts typed mapping keys, sets and cyclic aliases. JSON
+    # alone loses their types or fails. Quote safe YAML as one line so even a
+    # multiline extension value cannot impersonate the next source owner.
+    encoded = yaml.safe_dump(values, allow_unicode=True, sort_keys=False, default_flow_style=True)
+    return [f'Uninterpreted {kind} fields (YAML): ' + json.dumps(encoded, ensure_ascii=False)]
+
+
+_IMAGE_FIELDS = {'id', 'reference', 'page'}
+
+
+def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False, compact_titles=False,
+           include_extensions=True) -> str:
     """Render the selected requirements (default: all) with their ancestors for context."""
     selected = set(tree.nodes) if ids is None else {ancestor for rid in ids for ancestor in tree.lineage(rid)}
     image_definitions = {}
     seen_images = set()
+    unshared_images = set()
     if compact_images:
         # Some packs reuse an image ID for different pages. Only a unique
         # definition inside this particular work order can stand for the full line.
@@ -283,6 +308,8 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
                 key = image.get('id')
                 if isinstance(key, str) and re.fullmatch(r'[\w.-]+', key):
                     image_definitions.setdefault(key, set()).add((image['reference'], str(image.get('page', ''))))
+                    if include_extensions and image.keys() - _IMAGE_FIELDS:
+                        unshared_images.add(key)
     lines = []
     for rid, node in tree.nodes.items():
         if rid not in selected:
@@ -291,8 +318,12 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
         lines.append(f"{'#' * min(depth + 2, 6)} {rid}: {node.name}")
         if node.dependencies:
             lines.append("Depends on: " + ", ".join(node.dependencies))
+        if include_extensions:
+            lines.extend(_field_lines('requirement', node.extra))
         if node.text:
             lines.append(node.text)
+        if include_extensions:
+            lines.extend(_field_lines('description', node.description_extra))
         for image in node.images:
             key = image.get('id', '')
             if compact_images and image.keys() == {'reference'}:
@@ -301,8 +332,11 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
                 lines.append(f"Reference image {key}")
             else:
                 lines.append(f"Reference image {key}: {image['reference']} (page: {image.get('page', '')})")
-                if compact_images and isinstance(key, str) and len(image_definitions.get(key, ())) == 1:
+                if (compact_images and isinstance(key, str) and key not in unshared_images
+                        and len(image_definitions.get(key, ())) == 1):
                     seen_images.add(key)
+            if include_extensions:
+                lines.extend(_field_lines('image', {k: v for k, v in image.items() if k not in _IMAGE_FIELDS}))
         if scenarios:
             for position, scenario in enumerate(node.scenarios, 1):
                 title = scenario.get('name', '')
@@ -310,6 +344,9 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
                 if compact_titles and title in (f'{rid}: {node.name} - {ordinal}', f'{rid} - {node.name} - {ordinal}'):
                     title = ordinal
                 lines.append(f"Scenario {scenario.get('id', '')}: {title}")
+                if include_extensions:
+                    lines.extend(_field_lines('scenario', {k: v for k, v in scenario.items()
+                        if k not in {'id', 'name', 'steps'}}))
                 for step in scenario.get("steps") or []:
                     if step.get("id"):
                         lines.append(f"  Step {step['id']}")
@@ -318,7 +355,7 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
                         lines.append(f"  {key}: {value}")
                     handled = {key if key in step else key.lower() for key, _ in clauses}
                     extra = {key: value for key, value in step.items() if key not in handled | {'id', 'references'}}
-                    if extra:
+                    if extra and include_extensions:
                         lines.append('  Uninterpreted fields: ' + json.dumps(extra, ensure_ascii=False, default=str))
                     if 'references' in step:
                         lines.append('  References: ' + json.dumps(step['references'], ensure_ascii=False, default=str))
@@ -354,7 +391,7 @@ def _share_prose(source: str) -> str:
     return compact if len(compact) < len(source) else source
 
 
-def prompt(tree: Tree, ids=None, *, seed_refs=None) -> str:
+def prompt(tree: Tree, ids=None, *, seed_refs=None, include_extensions=True) -> str:
     """Self-contained model view. Extractors and validation continue to use the original tree."""
-    source = render(tree, ids, compact_images=True, compact_titles=True)
+    source = render(tree, ids, compact_images=True, compact_titles=True, include_extensions=include_extensions)
     return _share_prose(seeds.share_repeated(source, seed_refs))

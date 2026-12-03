@@ -450,6 +450,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     groups = units(tree)
     scenario_count = sum(len(n.scenarios) for n in tree.nodes.values())
     source = requirements.prompt(tree)
+    rule_source = requirements.prompt(tree, include_extensions=False)
     system = PROMPT + '\nFull source (reference/prerequisite context):\n' + source
     copy_scenarios = {sid for node in tree.nodes.values() for sid in acceptance_drafts.clipboard_copies(node)}
     copy_note = ('\nWhen the source grants clipboard permission and requires a control to copy plain text, import '
@@ -473,7 +474,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         system += ('\nFor an outcome required in a new browser session, import withFreshSession from the fixture. '
             'Use await withFreshSession(page, async fresh => { ... }); navigate and assert on fresh. '
             'Open the specified entry and sign in again only if the source calls for it.')
-    has_download = bool(re.search(r'\bdownload(?:s|ed|ing)?\b', source, re.I))
+    has_download = bool(re.search(r'\bdownload(?:s|ed|ing)?\b', rule_source, re.I))
     if has_download:
         system += ("\nCapture const [download] = await Promise.all([page.waitForEvent('download'), control.click()]). "
             "Check download.suggestedFilename() when specified. For content, import readDownloadBytes from the "
@@ -493,7 +494,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     system += '\nSource IDs (ID role/text spelling [parent], | more IDs):\n' + source_copy.test_index(entries)
 
     # An explicit attribute requirement or a composite keyboard protocol takes precedence.
-    keyboard = {} if re.search(r'tabindex|roving|arrow keys?|aria-activedescendant', source, re.I) else {
+    keyboard = {} if re.search(r'tabindex|roving|arrow keys?|aria-activedescendant', rule_source, re.I) else {
         sid: steps for node in tree.nodes.values() for sid, steps in acceptance_drafts.keyboard_records(node).items()}
 
     def one(unit, draft_steps, ids, binding_hint='', part_number=None, *, after_cutoff=False, split_repairs):

@@ -107,6 +107,20 @@ with independent review. Retained GitHub/Sheet trees, model source, work orders
 and author reference assignments hash identically before and after. The active
 Sheet kit is unchanged; this input-compatibility fix has no measured score gain.
 
+The next source-fidelity audit extends opaque-field retention above the step
+level. Requirement and description extension fields now survive tree loading;
+scenario and valid image extensions are rendered at their original owners too.
+These fields remain source data, without new seed, role, navigation or screenshot
+inference. An image ID with extension fields keeps its full definition at each
+selected owner, so differing region notes cannot collapse to one bare ID.
+Quoted safe YAML preserves typed keys and aliases without introducing synthetic
+source headings. Acceptance's download/keyboard guidance scans a view excluding
+extensions while its model still receives the full source. Thirty-three focused
+controls pass; both retained input prompts,
+work orders, seeds and per-requirement author views hash identically to before.
+This preserves previously omitted source, not measured application quality. The
+active Sheet kit remains fixed and the next paid pair still waits for its result.
+
 Opt-in phase artifacts are now implemented with ARC_PHASE_ARTIFACTS=1, default
 off. Capture before-feedback only after app build/smoke and writer completion;
 capture after-repair after selected-source restoration and final checks. Each

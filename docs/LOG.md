@@ -10928,3 +10928,53 @@ are not application evaluations. No new model generation, grading, upload, zip,
 dependency install or caffeinate. The active Sheet kit is untouched; generation
 advanced to build 52 and wrote SortDialog after another interrupted stream, with
 no verified terminal score. Keep the two dist packages and all retained evidence.
+
+
+### 2026-12-03 - Preserve opaque DSL fields at every source owner
+
+The preceding reference-shape round is committed/pushed as 7ceba0e. Continued
+the source-fidelity audit while worker 73608, compiler 73806 and monitor 74696
+were confirmed live. Three neutral controls reproduced omission of requirement,
+description, scenario and valid image extension fields from model inputs.
+Requirement/description extensions were discarded during load; scenario/image
+extensions remained in memory but were never rendered. Two declarations of one
+image with different region notes could collapse to one indistinguishable ID.
+The before-control log is /private/tmp/arc-extension-fields-before.log.
+
+Retain requirement and description extensions on their own nodes, and render
+all four layers immediately at the corresponding owner. Selected image IDs with
+any extension keep each full definition instead of shorthand. Opaque values do
+not add image paths, role bindings, seed records or navigation facts. Normal
+clauses, source reference syntax and scenario filtering remain unchanged.
+
+Independent audit caught two real issues in the initial implementation. JSON
+with default=str fails for YAML date keys and cyclic aliases. The final encoder
+uses safe YAML inside a single quoted line, preserving typed keys, sets, binary
+values and aliases without an extension's multiline text creating a new source
+heading. The original fixture also used both true and 1 as mapping keys, which
+the existing duplicate-key check correctly rejects; changing that numeric fixture
+to 7 fixed the control without relaxing validation. Separately, acceptance scanned
+the full rendered prompt for download and keyboard keywords. These two rules now
+use include_extensions=False, while all model callers default to the full source.
+A mocked-model production-path control confirms that extension words remain
+visible without toggling those rules, and real description words still do so.
+
+Final validation: 33 focused DSL, author-reference and extension checks passed in
+0.134s (/private/tmp/arc-extension-fields-controls.log). This includes both builder
+views, selected ancestor context, scenarios=False, unrelated-owner exclusion,
+image metadata and screenshot inventory, typed YAML and cycles. No model service
+or browser was called. Read-only hashes of the retained GitHub/Sheet render,
+prompt, free work order, seed summary and every per-requirement author view remain
+identical to the pre-change baseline; their machine-rule views also match the
+previous prompts. Final independent review found no blocker, with no edits or
+test reruns by the reviewer. This is source preservation, not a measured score gain
+or a claim that every possible DSL construct is lossless.
+
+The active immutable Sheet kit remains untouched. Its recent trace progressed
+through build 99, with successful builds and additional browser diagnostics;
+generation, frozen scoring and final independent result are not yet complete.
+One self-entered pivot expectation was corrected by the agent without changing
+the application to satisfy it; a later refresh check exposed another issue and
+triggered a real application edit. Keep those observations separate from full
+suite results. No second generation, package, upload, dependency or caffeinate
+was introduced; existing dist packages and retained outputs remain unchanged.
