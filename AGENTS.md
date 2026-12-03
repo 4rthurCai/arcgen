@@ -45,6 +45,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `scaffold.py` | compiler-owned code from the spec (free mode delegates to `free_scaffold`): schema.sql, seed.json, register.ts, App.tsx, row types and stubs |
 | `codegen.py` | parallel per-module generation and per-module repair; shared prompt prefix for cache hits |
 | `checks.py` | npm install, tsc (errors per file), build, server start, smoke |
+| `permission_rules.py` / `permission_review.cjs` | source-triggered backend advisory: an explicit non-cumulative role policy plus ordered role checks in permission flags or mutation denial gates. Quotes source and bounded expressions through check/edit feedback; it neither infers eligibility nor rewrites permissions. |
 | `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files and adds missing imports of React hooks and lib symbols (Link, navigate, api...) when model files are written |
 | `forms.py` | adds `noValidate` to collected JSX forms so the app's own validation messages render, and `role="textbox"` to password inputs (sources declare them textboxes; HTML gives them no role) |
 | `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |

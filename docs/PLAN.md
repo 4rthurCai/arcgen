@@ -130,6 +130,28 @@ wrong-record behavior. They use cached tools and mocked author replies, so they
 validate the diagnostic/testing method, not model adoption or a benchmark gain.
 Keep this work outside the running Sheet kit and continue its single evaluation.
 
+The next GitHub review also confirms a source-level authorization defect:
+REQ-5's role lists allow metadata/status changes to Triage, Maintain and Admin,
+but exclude Write. The frozen app's numeric role ordering makes Write eligible.
+A temporary copy with its original public seed and fresh database reproduced
+an authenticated Write account closing an issue: HTTP 200, subsequent readback
+Closed, and persisted database state Closed. Four mutation gates share this
+comparison; only the status write was runtime-probed. The own scenarios cover
+an editor's success and Read denial, not this role boundary.
+
+A narrow source-triggered advisory now connects explicit non-cumulative policy
+to actual backend permission flags or mutation denial comparisons. It supplies
+the source location and up to three distinct thresholds per file and asks for
+operation-specific verification, not a mechanical replacement. Ordinary role
+ordering, unrelated comparisons, nested numeric arguments and source sentences
+whose negation applies elsewhere do not trigger it. It is a review lead, not a
+proof or stop gate. Ten cached Node/Python checks passed, including the edit-hook
+integration and existing backend scanner controls; independent review found no
+blocker after false-positive boundaries were tightened. Read-only scanning of
+the retained app finds the issue threshold; frozen evidence is unchanged.
+No new paid model call, full evaluation or claimed score gain. This round also
+remains outside the active 80c8438 kit.
+
 Next follow the existing Sheet worker to its full independent result. Compare
 against d6afd4d by case identity and verify frozen/input hashes. Investigate actual
 regressions or source violations before selecting another generation; do not

@@ -10184,3 +10184,61 @@ stream ended after 1157s; the same session recovered and its next TypeScript
 check exited 0. No independent result exists yet. No second generation, online
 submission, package, new dependency, timer extension or output cleanup occurred.
 The user's three browse files and the two retained dist packages remain intact.
+
+
+### 2026-12-02 - Operation-specific permissions versus inferred role order
+
+Continuing the user-requested GitHub investigation during the single active
+Sheet run, source review found that REQ-5 explicitly excludes Write from issue
+assignment, labels, milestones and status changes. Triage, Maintain and Admin
+are allowed. Frozen routes/shared.ts assigns Write a higher rank than Triage;
+issues.ts uses that ordering in its management flag and four mutation gates.
+The subsequent validation checks data/member identity, not another grant. The
+own scenarios cover an editor's success and a Read viewer's denial but omit the
+Write boundary. Multiple-grant semantics are not inferred as a separate defect.
+
+A no-model runtime probe copied the backend to a temporary directory, reused
+cached Node 24 dependencies and built without TypeScript errors. It booted the
+original seed into a fresh database and signed in with the public fixture's
+sole-Write account (no team/owner grant). Its management flag was true; changing
+an issue from Open to Closed returned 200, subsequent API readback was Closed,
+and SQLite confirmed Closed. Only status was runtime-probed; the other three
+operations are source/code findings. No frozen source or archived score changed.
+Temporary server and copied app were removed. Bounded evidence is at
+/private/tmp/arc-permission-frozen-runtime.json; the analysis-only probe is
+/private/tmp/arc-permission-frozen-probe.py and is not part of the agent package.
+
+General compiler change: permission_rules extracts only explicit direct
+non-cumulative role-policy statements. The existing TypeScript backend scanner
+now reports ordered comparisons in direct/Boolean canX flags or returned
+mutation denial gates. It does not execute application code, infer role grants,
+rewrite the app, modify tests, block completion or add model calls. It quotes
+the source and up to three distinct function/role thresholds per file (extra
+thresholds are explicitly omitted), asking first whether the source applies to
+that operation. It runs through source-aware check and edit feedback; existing
+before-stop route checking has no source tree and does not activate this advice.
+
+Audit caught two false-positive classes in the first draft: negation of a
+different property before an affirmative cumulative policy, and arbitrary nested
+function arguments containing 403 or a comparison under canX. Both were narrowed
+and covered with negative controls. Unrelated numeric ordering, explicit role
+sets, different functions, ordinary GET routes, non-denial responses, comments
+and strings remain unflagged. First-per-threshold retention keeps the displayed
+anchor consistent and prevents repeated valid thresholds hiding another role.
+Direct helper(response,403) is still a heuristic; the finding explicitly states
+that it is not proof of a defect. Independent re-review found no blocker.
+
+Validation: ten checks passed in 6.521s, including seven new source/scanner/hook
+checks and three existing reentrant-state scanner regressions. Output is
+/private/tmp/arc-permission-review-controls.log. Hook integration verifies a note
+once per unchanged finding and no blocking or source modification. Scanning the
+temporary frozen backend identifies four files, including issues.ts's Write and
+Triage thresholds. Those are review leads, not four counted product defects.
+Actual model response and independent pass improvement remain unmeasured.
+
+The active Sheet 80c8438 kit is unchanged. Latest progress advanced through build
+24, writing sheets.ts and names.ts after another interrupted stream. There is
+still no terminal generation marker or independent result. No second generation,
+full grading, upload, package, dependency install or caffeinate extension occurred.
+Retain the same two dist packages and all three output evidence directories;
+do not alter the user's three browse files or clean the active job.

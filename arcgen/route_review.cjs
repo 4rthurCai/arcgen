@@ -85,6 +85,8 @@ function inspect(file) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     for (const issue of require('./reentrant_state.cjs')(ts, source))
       issues.add(path.relative(root, file) + ':' + issue.line + ': ' + issue.message);
+  for (const issue of require('./permission_review.cjs')(ts, source, input.permissions || []))
+    issues.add(path.relative(root, file) + ':' + issue.line + ': ' + issue.message);
   function visit(node) {
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const method = node.expression.name.text;

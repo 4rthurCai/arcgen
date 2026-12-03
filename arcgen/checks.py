@@ -11,7 +11,7 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-from arcgen import log, requirements
+from arcgen import log, permission_rules, requirements
 from arcgen.config import COMMAND_TIMEOUT
 
 TSC_LINE = re.compile(r"^(?P<path>[^\s(][^(]*)\((?P<line>\d+),(?P<col>\d+)\): error (?P<code>TS\d+): (?P<message>.*)$")
@@ -48,7 +48,8 @@ def route_review(output: Path, tree=None) -> list[str]:
     payload = None
     if tree:
         examples = {'excerpts': requirements.excerpt_examples(tree),
-                    'records': requirements.existing_record_values(tree)}
+                    'records': requirements.existing_record_values(tree),
+                    'permissions': permission_rules.constraints(tree)}
         if any(examples.values()):
             args.append('--source-examples')
             payload = json.dumps(examples)
