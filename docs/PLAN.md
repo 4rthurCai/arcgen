@@ -99,12 +99,21 @@ prompt's ambiguous field-text line now distinguishes DOM text from native live
 values. No new helper or assertion rewrite was introduced. Independent review
 found no blocker. This later work also remains outside the running kit.
 
-Next keep monitoring Sheet, and recheck the retained GitHub's supplied screenshot
-evidence against its first navigation blockers. Prose-only attribution does not
-justify disregarding a screenshot's declared entry. Do not infer default records
-or add task-specific navigation merely because a grader seeks it. Add no paid run
-while Sheet is active; only change general code when source evidence and a neutral
-control establish a defect.
+GitHub screenshot cross-check is complete: all 24 referenced images have retained
+transcriptions. The account-menu reference actually shows Home with a Pull
+requests dropdown button; its text and button type survive prompt compaction.
+This qualifies the earlier prose-only attribution: there is visual evidence for
+a Home control, but not for the grader's direct repository-list link or default
+record. The PR-list screenshot file is not referenced by this pinned requirement
+tree and shows repository-scoped tabs. No screenshot evidence is missing from
+transport, and no generic code change is justified by this inspection alone.
+
+Next follow the existing Sheet worker to its full independent result. Compare
+against d6afd4d by case identity and verify frozen/input hashes. Investigate actual
+regressions or source violations before selecting another generation; do not
+repeat the same unchanged grading or infer gains from neutral controls. Keep
+GitHub source conflicts separate from product omissions and add no task-specific
+default records or shortcuts. No second paid run while Sheet is active.
 The new diagnostic can expose the three real creation failures and the later
 observation fixes preserve authors' assertions; only a fresh generation can
 measure their combined effect. Do not add more rules based on hypothetical

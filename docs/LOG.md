@@ -9979,3 +9979,30 @@ outputs and dist are retained, and the user's browse-related changes stay separa
 Next compare GitHub navigation blockers against its supplied screenshot evidence
 as well as prose while the one Sheet generation runs. Preserve recorded failures
 and avoid task-specific default records or shortcuts unsupported by source.
+
+
+### 2026-12-02 - GitHub screenshot cross-check during the Sheet run
+
+Read the retained GitHub reference images and their cached transcriptions as well
+as the requirements. All 24 source-referenced images were transcribed; none is
+missing. The account-menu reference actually shows Home with a Pull requests
+button and dropdown caret. Its visible caption and type remain in vision.summary
+under the grouped button entries. A literal search including the repeated
+"button:" prefix initially missed the grouped form; inspecting the rendered
+lines confirmed that no evidence was dropped.
+
+This narrows the earlier prose-only classification: a Home control does have
+visual support, but the screenshot does not establish the grader's exact direct
+repository-list link, a default repository or branch comparison. The PR-list
+image exists in the input pack but is not referenced by this pinned requirement
+tree; it shows repository navigation rather than Home. No new app behavior,
+source-specific default data or compiler rule was introduced from this check.
+
+Sheet 80c8438 remains generating. At about 19:01 PST the log had reached 906s,
+with acceptance writing ongoing and one interrupted build response under the
+existing smaller-work recovery. It has no frozen app or independent result yet.
+Do not interpret this progress as a score. The system-review agent continues the
+single terminal monitor; no duplicate generation, timer extension or online
+submission was started. The next measured action is to validate and compare that
+result when complete. No additional offline tests were needed for this read-only
+inspection. Later assertion fixes e50043b and 4c06327 are outside its kit.
