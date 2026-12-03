@@ -84,9 +84,8 @@ distinct from successful byte capture. Thirteen no-model controls/regressions
 pass, with independent review. These filesystem checks detect ordinary edits,
 not atomic reads against adversarial concurrent mutation. No historical first
 build has been reconstructed and no new independent grade has been obtained.
-Before the planned A/B pair, still prepare the shared own-suite comparison basis
-and independent phase grading. Explicit launcher/profile choices and distinct
-configuration identities are now implemented below. Do not turn
+Explicit launcher/profile choices, distinct configuration identities and the
+phase-grading path are now implemented below. Do not turn
 this on in the active Sheet kit or launch a new generation while it runs.
 
 The reversible free-mode-only profile is now implemented with two
@@ -124,8 +123,34 @@ Observed profile labels are separately confirmed or unreported. Nine no-model
 launcher controls pass, including real bash with dummy configuration, detached
 argument propagation, default/frozen identity and corrupt/missing/nonregular
 artifact checks. Independent review's evidence-status and nonregular-file findings
-were fixed. Still prepare a shared own-suite basis and independent phase grading
-before selecting the serial pair. The running Sheet kit remains unchanged.
+were fixed. The running Sheet kit remains unchanged.
+
+Phase grading is prepared through scripts/grade_phase.py --run <completed-run>
+--phase before-feedback|after-repair, with --prepare-only for validation/staging
+without deployment or grading. It requires a completed generation, an exact
+terminal recorder attempt and captured boundary, validates source/compiler bytes
+and modes against the pinned scoring kit, checks runtime settings, persisted own
+suite/vision hashes and the exact bounded archive, then reuses the existing Linux
+frozen scorer. Attempts and manifest hashes distinguish equal app bytes from
+different runs. Results retain phase usage/build status and do not assign final
+own-test counts to the first build. Missing evidence never falls back to final
+source. Sixteen no-model recorder/launcher controls pass with independent review;
+real Docker phase scoring remains unmeasured until a selected completed candidate
+exists. This path is local-only and excluded from submission packages.
+
+For the first minimal screen, use section 0's explicit-confound option rather
+than adding a new test-authoring mode: keep the author prompts, source, fixtures,
+compiler, model and limits fixed, but allow each arm's independent own-suite
+generation and record its hash/coverage/usage. This does NOT control suite content
+or writer scheduling/bandwidth. First-build independent scores are the primary
+comparison because no own feedback has reached that app yet; concurrent writers
+can still affect timing and remaining budget. Post-repair scores are observations,
+not isolated causal evidence for the guidance change. A meaningful result may
+justify a subsequent shared-suite repair comparison. This avoids a fresh authoring
+subsystem solely to begin screening and does not relax the release gate.
+Tentatively compare full versus core-guidance with phase capture in both, leaving
+heuristic feedback identical. Select and log exact commits/commands only after
+the active Sheet result is verified; no pair has been launched by this preparation.
 
 The user's question about three long-standing unstaged browse files prompted a
 separate review. Their existing changes support empty fill and scoped/unscoped

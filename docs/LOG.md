@@ -10575,3 +10575,79 @@ yet. The original kit/monitor are unchanged. Shared own-suite basis and phase
 grading are still pending before the selected paid pair; no new model run,
 grade, package, upload or caffeinate extension. Keep the two dist packages,
 retained frozen evidence and active output unchanged.
+
+
+### 2026-12-02 - Prepare independent scoring of exact captured phases
+
+The launcher round was committed/pushed as d9bfec7; the preceding goal turn made
+concrete progress and left a clean tree. The active goal still requires high
+independent GitHub/Sheet outcomes, faithful source handling and retained baseline
+quality; preparing an evaluator is not completion or a claimed score improvement.
+Added local-only phase_input.py and grade_phase.py to close the missing boundary
+comparison path. They are excluded from submission packages with all scripts.
+
+The command takes one completed generation and exact before-feedback/after-repair
+label. It requires generation.done, an exact terminal recorder attempt and a
+captured manifest in the original frozen inventory. It verifies the source and
+declared image bytes/modes plus compiler bytes/modes against the Git-pinned kit,
+effective/requested free-mode configuration, vision hash, persisted own-suite
+membership and contents, compressed archive hash, bounded decompressed tar,
+regular allowed members and the full app index. It checks fixed deployment files
+are present, rejects duplicate/path traversal/link/private/database members, and
+does not import the generated app or selected compiler while validating it.
+Known runtime config fields must be scalar and their content hash must match;
+unexpected fields cannot be copied into result metadata.
+
+Validated exact compressed bytes publish as a separate immutable frozen input.
+The command invokes the existing frozen Linux scorer, with the same fresh
+deployment/database, pinned upstream tests, credential-free grader environment
+and strict result validation. It has no model call or .env load path.
+--prepare-only stops before execution. Missing first-build evidence reports an
+error; it never selects final source instead. Before-feedback own pass counts
+are unset, while after-repair counts come from that phase's measurements. Phase
+usage/elapsed and whole-compilation totals are separate. A capture of a failed
+build remains a failed-build artifact, not an invalid capture or successful grade.
+
+Independent review caught that app hash alone would collide for distinct attempts
+with unchanged source. Output identity now includes the recorder attempt and
+manifest hash; two attempts with identical archive and manifest bytes still have
+separate destinations. The audit also noted that tar extension metadata can be
+parsed before per-file size checks. Gzip decompression is now bounded before tar
+parsing, and the exact bytes validated are the bytes staged, avoiding a second
+archive read between verification and staging. Database checks and an explicit
+runtime-config field allowlist close the remaining defense-in-depth findings.
+Final read-only review found no normal-path blocker.
+
+Sixteen no-model checks pass in 2.476s
+(/private/tmp/arc-phase-input-controls.log): seven phase-input controls and nine
+launcher controls. Phase fixtures use the actual Recorder to capture different
+initial/repaired source, preserve bytes/modes, compare distinct usage/status and
+reject changed source/compiler/modes/vision/own tests/config, missing boundaries,
+unfinished attempts, unsafe or altered tar members, database payloads and excess
+decompression. CLI controls exercise real staging and the frozen work dispatcher
+with deployment/Docker mocked; preparation performs no scoring. Separate attempt
+identities with byte-identical apps are covered. These are orchestration and
+artifact controls, not a real Docker phase score or a compiler benchmark gain.
+CLI help and diff whitespace checks pass. No dependencies or model requests.
+The retained historical Sheet d6afd4d was also checked read-only through the
+prepare-only entry: it correctly refused the missing captured phase before
+creating a scoring input or launching generation/grading.
+
+PLAN's first-screen basis now explicitly uses its permitted confound option:
+same source/author prompts/fixtures/model/compiler/limits, independent own suites
+whose hashes, coverage and usage are recorded. A common suite is not implemented.
+The primary screen is independent first-build quality before own feedback;
+concurrent writers still confound resource availability and timing. Repair
+outcomes do not isolate a guidance effect because suite content can differ.
+Only a meaningful screen result justifies a subsequent shared-suite repair
+experiment or limited repetition. Tentative arms are full versus core-guidance
+with capture enabled in both and identical heuristic feedback; exact selection
+waits for the active Sheet result, as already required. This is not a model-run
+authorization or a relaxation of the same-candidate >=90/100 release gate.
+
+Sheet worker/compiler/monitor were confirmed live again at worker elapsed 4:57:25.
+The last observed step 38 wrote editor.ts after step 37 exercised the local
+backend and step 36 passed its build. No final independent result. Do not modify
+or clean its kit/output.
+No extra generation, benchmark scoring, new zip, upload or caffeinate extension;
+retain the two dist packages and current frozen baselines.

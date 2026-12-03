@@ -219,6 +219,10 @@ remaining writers. The generation report records recovered IDs separately from e
   child only; worker arguments, kit/frozen/result metadata and directory suffixes retain the selection. Frozen
   grading inherits its original configuration. Captured phase availability and observed profile confirmation are
   separate from requested flags, build success and independent scores. Missing evidence never establishes a pair.
+- `scripts/grade_phase.py --run <completed-run> --phase before-feedback|after-repair` validates the exact terminal
+  phase archive and its source/compiler/config/own-suite provenance, then uses the same isolated Linux frozen scorer.
+  `--prepare-only` validates and stages without deploying or grading. It never generates or loads .env; phase scores,
+  usage and attempt identity remain separate from final-run results. Only run selected comparisons from PLAN.
 
 ## Rules
 
