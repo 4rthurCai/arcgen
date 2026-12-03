@@ -156,7 +156,19 @@ Retain the new frozen Sheet and the frozen GitHub control. The superseded Sheet
 /Users/arthurcai/.Trash/arc-completed-rounds-20261202-1826/upstream-linux-sheet-45a6c0732662.
 Only completed-run reinstallable dependencies were removed. Keep dist's two packages (105bd58 and platform-verified
 e739dbf); no new package is justified yet. The original caffeinate PID 20989
-expires about 19:50:57 PST December 2; do not extend or duplicate it.
+was confirmed absent at about 20:26 PST December 2. Its configured timer was
+never extended; the earlier estimated 19:50 expiry did not account for the
+intervening sleep/clock pause. Do not start another inhibitor.
+
+At that observation worker 73608, compiler child 73806 and read-only monitor
+74696 remained live. The log had reached build step 14 and acceptance writing;
+there was no frozen.json, grading.started or result.json. The run has encountered
+multiple malformed/interrupted model streams and a connectivity outage. Gateway
+recovery continued the same requests and later completed a file edit and test
+units. A split REQ-5.1.1 writer currently retains 3/6 cases after another part was
+rejected for .evaluate; inspect the eventual generation report before claiming
+complete own coverage. Runtime log seconds omit the observed sleep/clock pause;
+record the wall interval separately from report.json elapsed. No rerun is selected.
 
 ## 1. Evidence and workflow
 

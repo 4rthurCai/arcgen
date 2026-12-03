@@ -10041,3 +10041,33 @@ approximate 18:48 entry; PLAN now uses that timestamp. The worker was confirmed
 live at the start of this turn and continuing build/acceptance work. Keep waiting
 for its one independent result and compare by case identity, not self-test score.
 The user's three browse files, retained outputs and two dist packages are intact.
+
+
+### 2026-12-02 - Verified wait through connectivity recovery
+
+Repeated direct ps checks confirmed worker 73608, compiler child 73806 and
+read-only monitor 74696 live; no restart or extra generation was launched.
+Around 20:03 PST the worker's wall age was 78 minutes while the latest log was
+t=2514s with an actual mtime of 20:01:14. Do not interpret the lower log seconds
+as a long period without progress: there was an intervening sleep/clock pause.
+Gateway-unreachable messages were followed by recovery after 19s and 17s, then
+a completed acceptance request. The same compiler later edited its formula
+module at t=2762 and t=3083. This is evidence of reconnect continuation, not of
+application correctness or a completed independent evaluation.
+
+Failed build streams 8/10/11 recorded 11,255/7,886/4,335 tool-argument characters,
+but no completed-response frame or saved argument payload proves that any full
+file call could safely execute. The recovery code was inspected read-only and
+left unchanged; do not infer lost complete files from character counts alone.
+Acceptance also encountered an interrupted 1063s response. Its first split part
+returned; the second part was rejected for .evaluate. At t=4008 the unit retained
+3/6 cases. The final generation report must establish whether missing cases were
+later recovered. These are authoring counts, not passed independent tests.
+
+At about 20:26 PST ps confirmed the original caffeinate PID 20989 had exited;
+it was never restarted or extended. Its earlier predicted 19:50 wall expiry was
+shifted by the sleep/clock pause. Worker, compiler and monitor remained alive.
+No frozen.json, grading.started or result.json existed. Keep the one run active
+and follow its complete independent result; associate that result with 80c8438,
+not the later assertion fixes. No package, upload or additional test was made
+in this observational round, and no running output was cleaned or modified.
