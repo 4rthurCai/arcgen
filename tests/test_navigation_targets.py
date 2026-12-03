@@ -1,0 +1,124 @@
+"""Distinct promised navigation targets need their own observable destination checks."""
+
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from arcgen import acceptance, llm
+from arcgen.requirements import Requirement, Tree
+
+
+HEADER = "import {test,expect} from '../harness/acceptance_fixture.cjs';\n"
+SERVER = """const {createServer} = require('node:http');
+createServer((req,res) => {
+  const route = new URL(req.url,'http://localhost').pathname;
+  if (route === '/api/health') return res.end('OK');
+  res.setHeader('Content-Type','text/html');
+  const records = '<h1>Catalog</h1><ul><li aria-label="Record Cedar">CODE_ENTRY<a href="/cedar">Cedar</a></li>' +
+    '<li aria-label="Record Maple"><a href="/maple">M-81</a><a href="/maple">Maple</a></li></ul>';
+  res.end(route === '/cedar' ? '<h1>Cedar</h1><p>Saved cedar details</p><a href="/">Catalog</a>' :
+    route === '/maple' ? '<h1>Maple</h1><p>Saved maple details</p><a href="/">Catalog</a>' :
+    route === '/panel' ? '<h1>Panel</h1>' : records + PANEL_ENTRY);
+}).listen(process.env.PORT, function () { console.log('Application listening at http://localhost:' + this.address().port); });
+"""
+
+
+@unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses cached TypeScript and Chromium')
+class NavigationTargetsTest(unittest.TestCase):
+    def setUp(self):
+        modules, harness = os.getenv('ARC_TEST_APP_MODULES'), os.getenv('ARC_TEST_HARNESS')
+        if not modules or not harness:
+            self.skipTest('provide cached modules and harness')
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.out = Path(directory.name)
+        (self.out/'node_modules').symlink_to(Path(modules).resolve())
+        acceptance.setup(self.out)
+        for name in ('node_modules', 'browsers'):
+            (self.out/'.arcgen/harness'/name).symlink_to(Path(harness).resolve()/name)
+        self.server = self.out/'backend/dist/server.js'
+        self.server.parent.mkdir(parents=True)
+        self.addCleanup(lambda: acceptance.SUITES.pop(str(self.out.resolve()), None))
+        self.addCleanup(lambda: acceptance.REPORTS.pop(str(self.out.resolve()), None))
+
+    def generate(self, text, cases):
+        scenarios, drafts = [], []
+        for sid, when, then, body in cases:
+            scenarios.append({'id': sid, 'steps': [{'id': 'STEP-' + sid,
+                'Given': 'The visitor starts at / with Cedar and Maple catalog records.', 'When': when, 'Then': then}]})
+            drafts.append(f"test('{sid} navigation', async ({{page}}) => {{\n"
+                f"await test.step('STEP-{sid}', async () => {{ {body} }});\n}});")
+        tree = Tree('R', {'R': Requirement('R', 'Catalog', text, None, scenarios=scenarios)})
+        with patch.object(llm, 'ask_text', side_effect=lambda system, task, label, validate, **kw:
+                          validate(HEADER + '\n'.join(drafts))):
+            report = acceptance.generate(tree, self.out, SimpleNamespace(result=lambda: {'ok': True}), workers=1)
+        self.assertEqual(report['listed'], len(cases), report)
+        return tree
+
+    def app(self, code='<a href="/cedar">C-24</a>', panel=''):
+        self.server.write_text(SERVER.replace('CODE_ENTRY', code).replace('PANEL_ENTRY', json.dumps(panel)))
+
+    def test_each_target_opens_the_same_record_instead_of_accepting_one_working_target(self):
+        text = ('The Catalog list has named listitems Record Cedar and Record Maple. Each record displays its code and title. '
+            'Clicking either the code or title opens that record. Cedar has code C-24 and saved cedar details; '
+            'Maple has code M-81 and saved maple details. Each detail has a Catalog return link. '
+            'Viewing the list alone does not require opening a record.')
+        one = """await page.goto('/');
+          await page.getByRole('listitem',{name:'Record Cedar',exact:true}).getByText('Cedar',{exact:true}).click();
+          await expect(page.getByRole('heading')).toHaveText('Cedar');
+          await expect(page.getByText('Saved cedar details',{exact:true})).toBeVisible();"""
+        both = one + """
+          await page.getByRole('link',{name:'Catalog',exact:true}).click();
+          await page.getByRole('listitem',{name:'Record Cedar',exact:true}).getByText('C-24',{exact:true}).click();
+          await expect(page.getByRole('heading')).toHaveText('Cedar');
+          await expect(page.getByText('Saved cedar details',{exact:true})).toBeVisible();"""
+        visible = """await page.goto('/');
+          const row = page.getByRole('listitem',{name:'Record Cedar',exact:true});
+          await expect(row.getByText('Cedar',{exact:true})).toBeVisible();
+          await expect(row.getByText('C-24',{exact:true})).toBeVisible();"""
+        tree = self.generate(text, [
+            ('ONE', 'Open Cedar by both its code and title.', 'Both open Cedar with its saved details.', one),
+            ('BOTH', 'Open Cedar by both its code and title.', 'Both open Cedar with its saved details.', both),
+            ('VISIBLE', 'Inspect the list.', 'Cedar code and title are visible.', visible)])
+        for mode, code, expected in [('correct', '<a href="/cedar">C-24</a>', 3),
+                                     ('inert', '<span>C-24</span>', 2),
+                                     ('wrong-record', '<a href="/maple">C-24</a>', 2)]:
+            with self.subTest(mode=mode):
+                self.app(code)
+                result = acceptance.run(self.out, tree, mode, rebuild=False)
+                self.assertEqual((result['passed'], result['total']), (expected, 3), result)
+                self.assertTrue(result['tests']['ONE navigation']['passed'])
+                self.assertTrue(result['tests']['VISIBLE navigation']['passed'])
+                if mode != 'correct':
+                    row = result['tests']['BOTH navigation']
+                    failure = row['failed_operation']
+                    self.assertEqual(failure['operation'], 'toHaveText')
+                    self.assertIn("getByRole('heading')", failure['target'])
+                    wrong_heading = 'Catalog' if mode == 'inert' else 'Maple'
+                    self.assertIn(f'heading "{wrong_heading}"', row['aria'])
+
+    def test_single_interchangeable_representation_keeps_strict_or(self):
+        tree = self.generate('One control named Open panel may be a link or a button and opens the Panel heading.', [
+            ('PANEL', 'Use Open panel.', 'Panel is visible.', """await page.goto('/');
+              await page.getByRole('link',{name:'Open panel',exact:true}).or(
+                page.getByRole('button',{name:'Open panel',exact:true})).click();
+              await expect(page.getByRole('heading')).toHaveText('Panel');""")])
+        link = '<a href="/panel">Open panel</a>'
+        button = '<form action="/panel"><button>Open panel</button></form>'
+        # Put duplicate representations in separate landmarks, leaving the locator itself
+        # responsible for the strict failure instead of the fixture's same-section check.
+        for mode, html, expected in [('link', link, 1), ('button', button, 1),
+            ('duplicate', '<nav>' + link + '</nav><main>' + button + '</main>', 0)]:
+            self.app(panel=html)
+            result = acceptance.run(self.out, tree, mode, rebuild=False)
+            self.assertEqual((result['passed'], result['total']), (expected, 1), result)
+            if not expected:
+                self.assertIn('strict mode violation', str(result))
+
+
+if __name__ == '__main__':
+    unittest.main()

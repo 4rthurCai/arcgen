@@ -152,6 +152,19 @@ the retained app finds the issue threshold; frozen evidence is unchanged.
 No new paid model call, full evaluation or claimed score gain. This round also
 remains outside the active 80c8438 kit.
 
+The known separate-number navigation omission is still present in GitHub 8caf:
+the public issue-list description promises both number and title activation,
+but only the title is interactive and its own detail tests use that path alone.
+Existing author guidance for explicit alternatives was too broad. It now
+distinguishes one action's interchangeable representation from distinct targets
+each promised to perform an action. Only scenarios verifying the action need
+each target; visibility/filter scenarios keep their stated scope. Two no-model
+Chromium controls (12 scenario executions) verify both-target readback catches
+an inert or wrong-record entry, while single-target and visibility-only checks
+miss it; strict link/button alternatives retain their behavior. No new reviewer,
+static rule or assertion rewrite. Independent review found no blocker. This
+tests the observation method, not model adoption or a benchmark score gain.
+
 Next follow the existing Sheet worker to its full independent result. Compare
 against d6afd4d by case identity and verify frozen/input hashes. Investigate actual
 regressions or source violations before selecting another generation; do not

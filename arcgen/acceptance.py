@@ -98,7 +98,10 @@ declare a parent region. With no stated scope, locate the exact control on the p
 or zero-based .nth() only on the record or control whose position the source specifies. When the position
 selects a record, locate its child control strictly within that record.
 For a Given destination whose control type the prose, menu context and screenshot leave open, click the
-scoped exact-name link.or(button). Also use .or() for explicit alternatives. Duplicate matches must fail.
+scoped exact-name link.or(button). Use .or() for a single action's explicitly interchangeable representations;
+duplicate matches must fail. If the source promises distinct visible targets can each perform an action,
+when verifying that action exercise each separately from its starting view and check the same scoped result.
+Do not add those actions to a scenario that only checks visibility or filtering.
 Check the named value in its region. Use toContainText for DOM text, including contenteditable text.
 Use toHaveValue (literal or regex) for a native field's current value; its initial DOM text is separate.
 Keep its spelling in this view, including case. A named area without a role marker ("Order

@@ -10242,3 +10242,44 @@ still no terminal generation marker or independent result. No second generation,
 full grading, upload, package, dependency install or caffeinate extension occurred.
 Retain the same two dist packages and all three output evidence directories;
 do not alter the user's three browse files or clean the active job.
+
+
+### 2026-12-02 - Separate promised activation targets from allowed representations
+
+The preceding goal turn made progress: 1fdf37b was tested, audited, committed and
+pushed. A fresh process inspection confirmed Sheet worker 73608, compiler 73806
+and monitor 74696 live at worker elapsed 2:51:36. It had reached build 25 and a
+successful backend TypeScript check; no generation completion or grade existed.
+
+Continued public-source review of GitHub 8caf confirms the previously observed
+number-navigation omission remains: REQ-5 and REQ-5.1.1 promise activation through
+the issue number or title, but RepoIssuePages.tsx renders an inert numeric span
+and an interactive title. Its own detail scenarios only use the title. The older
+runtime observation is retained above; no duplicate frozen-app run was needed.
+Existing source name/entry/coverage checks do not infer this second action.
+
+The existing author instruction to use .or() for explicit alternatives is now
+qualified. One action's interchangeable representation still uses a strict
+union. Distinct visible targets each promised to perform an action are exercised
+separately from their starting view when verifying that action, with the same
+scoped result. This does not add clicks to a visibility/filter-only scenario.
+No semantic review gate, task-specific selector, static inference or automatic
+test rewrite was introduced. The earlier blind-review experiments remain closed.
+
+Two neutral controls with mocked author replies use real TypeScript, listing and
+Chromium. A complete list permits code and title to open the same saved record;
+both-target checks pass. An inert code stays at Catalog and a wrong-record code
+opens Maple; both fail the Cedar destination assertion, while deliberately
+incomplete title-only checks still pass. A visibility-only scenario passes all
+three variants without acquiring extra actions. Separately, a single Open panel
+control implemented as a link or a button passes unchanged strict .or(); both
+representations present across different landmarks fail at the strict locator.
+The temporary server handles the form's empty query string as the same route.
+
+Both controls passed in 22.534s, with 12 scenario executions across six temporary
+app variants: /private/tmp/arc-navigation-targets-controls.log. Independent review
+found no blocker. These are testing-method controls; mock responses do not test
+whether the model adopts the guidance and are not an independent benchmark gain.
+No paid call, additional generation, package, upload or new dependency was added.
+The active Sheet kit, retained baseline artifacts and user's browse edits remain
+unchanged. Continue its original worker; do not restart from an observation wait.
