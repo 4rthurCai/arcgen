@@ -40,7 +40,7 @@ def outcome(name, result):
 class TurnRunner:
     def __init__(self, state, building=False, hooks=None):
         self.state, self.building = state, building
-        self.hooks = hooks or Hooks(hook_rules.default_hooks(), Context(state, 'build' if building else 'repair'))
+        self.hooks = hooks or Hooks(hook_rules.default_hooks(state.spec), Context(state, 'build' if building else 'repair'))
         self.truncated, self.recoveries = 0, 0
         self.context_recoveries = 0
         self.cut_offs, self.cut_off_recoveries = 0, 0

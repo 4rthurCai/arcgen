@@ -88,6 +88,41 @@ Before the planned A/B pair, still prepare the explicit launcher/profile choice,
 distinct attempt identities and shared own-suite comparison basis. Do not turn
 this on in the active Sheet kit or launch a new generation while it runs.
 
+The reversible free-mode-only profile is now implemented with two
+explicit groups: fixed business guidance (FREE_RULES and build data-planning
+advice) and heuristic feedback (route-semantic reviews, JSX feedback about dialog
+messages, menu roles, URL-to-view copying and record wrappers, plus list-order
+advice). Keep complete source/images/work-order material,
+compiler/UI helper API documentation, shell/file/browser tools, exact source
+role/name tracking, source coverage, runtime/type/build/smoke checks, test
+authoring/assertions, repair rules, budgets and snapshot ranking unchanged.
+The four selections full/core-guidance/core-feedback/core permit group recovery;
+default full and spec mode retain their existing behavior. These are bounded
+ablations, not a claim to remove all business advice or to improve scores.
+Before/after hashes confirm identical default build/repair system prompts, tool
+definitions, hook order and both retained public source work orders. Seventy-nine
+default regressions pass; the final 26 profile/artifact/turn controls also pass
+(the groups overlap). Real cached Node scans retain exact name evidence while
+toggling optional record/menu feedback. Effective and requested profiles are
+recorded separately, including spec-mode fallback. The guidance experiment's
+build system prompt is 6,658 rather than 10,856 characters, not a measured full
+prompt token or score saving. Independent review found no blocker; its two minor
+provenance and delimiter findings were fixed and checked. Launcher selection,
+distinct attempt identities, shared own-suite basis and phase grading remain
+pending. No paid pair is selected or started by preparing the switches.
+
+The user also requested a later comparison with CMU's WebArena. Its official
+[repository](https://github.com/web-arena-x/webarena) describes operating existing
+self-hosted websites through browser observations/actions, with environment
+reset and independent evaluation; this differs from our requirement-to-website
+generation task. After the current experiment preparation, compare observation
+content and scope, action/trajectory handling, reproducible initial state and
+success evaluation. Borrow mechanisms only where they solve demonstrated gaps
+in our browser checks or evidence handling. Do not compare the two headline
+scores as if they measure the same task or install the whole environment now.
+The repo points new navigation experiments toward AgentLab/BrowserGym; examine
+those only if that comparison shows a concrete integration need.
+
 Sheet candidate d6afd4dfe95d43e3db36c89e6f09d955de237655 completed at
 85/100 independent and 91/100 own, with all 100 own scenarios listed. The worker,
 monitor and Linux grader exited. Result: outputs/upstream-linux-sheet-d6afd4dfe95d/result.json.

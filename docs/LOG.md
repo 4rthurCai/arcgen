@@ -10423,3 +10423,65 @@ interrupted stream. It has no final result yet. Its original monitor continues.
 No additional generation, package, upload, dependency install or caffeinate
 extension occurred. Retain existing dist packages and frozen evidence, leave the
 active output untouched, and exclude the user's three browse edits from staging.
+
+
+### 2026-12-02 - Prepare reversible guidance and feedback experiments
+
+The phase-artifact round was committed/pushed as 2d9bb8d. Added the opt-in
+ARC_WEB_PROFILE selector for free mode: full, core-guidance, core-feedback and
+core. Full remains the default; spec mode always retains full behavior. These
+switches permit a controlled experiment and are not a recommended replacement
+configuration until independently evaluated.
+
+The guidance group replaces fixed FREE_RULES and the build data-planning recipe
+with concise source-first guidance. Compiler API and UI helper documentation,
+shell rules, complete requirements/images and source-derived work-order advice
+remain. The feedback group omits route-semantic advisories, the JSX feedback
+bucket (dialog messages, menu roles and URL-to-view copying), record-wrapper
+advice and list-order advice, consistently across write, shell, check, pre-turn
+and stop paths. Exact declared names, title/current evidence, runtime checks,
+source coverage, file ownership, shell isolation, build/smoke, own test authoring
+and assertions, repair rules/budgets and best-source ranking are preserved.
+Picker hints remain; this does not claim to remove all business guidance.
+
+Build/repair reports record the selected effective profile. Phase provenance
+records both requested and effective values, so a requested reduced profile in
+spec mode cannot be mislabeled as an executed ablation. TurnRunner's fallback
+also passes the actual spec into hook selection. Independent review found no
+blocker, default behavior change or evaluation leak; its minor requests for
+effective-profile provenance and exact numbered guidance delimiters were fixed.
+
+Read-only before/after comparisons confirm identical default build/repair system
+prompts, spec conventions, tool schema, hook order and GitHub/Sheet source work
+orders. The guidance group's build system prompt shrinks from 10,856 to 6,658
+characters and its fresh-repair system prompt from 11,229 to 7,450. These are
+system-text character counts, not total request tokens, billed usage or score
+gains. Evidence: /private/tmp/arc-profile-default-control.json and
+/private/tmp/arc-profile-prompt-comparison.json.
+
+Validation: 79 default hook/context/free-mode/DSL/contract/artifact regressions
+pass in 4.419s (/private/tmp/arc-web-profile-default-regression.log). After the
+final refinements, 26 profile/artifact/turn controls pass in 4.754s
+(/private/tmp/arc-web-profile-controls.log). These groups overlap and are not
+reported as 105 distinct tests. The profile controls exercise real cached Node
+JSX name/record/menu scanning plus mocked orchestration and tool feedback. The
+initial record fixture put its Save action inside the collection and correctly
+did not trigger the advisory; moving the independent toolbar outside the
+collection repaired the fixture. No model call, package install or independent
+application grading was used for these controls.
+
+The user requested a later comparison with CMU's WebArena. Reviewed its official
+repository https://github.com/web-arena-x/webarena and project https://webarena.dev/:
+it evaluates browser interaction with existing websites, unlike this compiler's
+website generation task. PLAN now queues comparison of observation scope,
+actions/trajectory, reproducible initial state and independent success checks.
+Do not equate headline scores or install the full navigation environment simply
+to borrow those mechanisms. This was a primary-source scope check, not a finished
+integration or comprehensive comparison.
+
+The active Sheet 80c8438 kit is unchanged and still has no verified final result.
+No second generation, upload, new package or caffeinate extension. Existing dist
+packages and frozen evidence remain; keep the active output untouched. Launcher
+selection, distinct experiment identities, a shared own-suite basis and phase
+grading still precede a selected paid pair. Exclude the user's three browse-file
+changes from this round's commit.

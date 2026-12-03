@@ -11,7 +11,7 @@ import tarfile
 import time
 import uuid
 
-from arcgen import config, log
+from arcgen import config, log, web_profile
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_FILES = 5000
@@ -19,10 +19,10 @@ PRIVATE = {'.git', '.arcgen', '.scratch', '__pycache__', 'node_modules'}
 SAFE_CONFIG = ('MODEL', 'VISION_MODEL', 'REQUESTS_PER_MINUTE', 'WORKERS', 'CHECK_SLOTS',
     'MAX_OUTPUT_TOKENS', 'SMALL_TASK_SCENARIOS', 'CACHED_INPUT_FRACTION', 'REQUEST_TIMEOUT',
     'STREAM', 'DEADLINE_SECONDS', 'AGENT_REASONING', 'REASONING', 'SPEC_STAGE', 'SINGLE_AGENT',
-    'COMPILE_REPAIR_ROUNDS', 'COMPILE_EXTRA_ROUNDS', 'ASSUME_PREFIX_CACHE', 'COMMAND_TIMEOUT')
+    'COMPILE_REPAIR_ROUNDS', 'COMPILE_EXTRA_ROUNDS', 'ASSUME_PREFIX_CACHE', 'COMMAND_TIMEOUT', 'WEB_PROFILE')
 STAGE_FIELDS = ('seconds', 'work_seconds', 'timing', 'usage', 'reason', 'steps', 'before',
     'after', 'total', 'listed', 'scenarios', 'restored', 'skipped', 'estimated_cny',
-    'assumed_cached_tokens', 'build_exit', 'exit')
+    'assumed_cached_tokens', 'build_exit', 'exit', 'web_profile')
 
 
 class CaptureError(ValueError):
@@ -112,6 +112,8 @@ def _provenance(requirements_dir, tree, output, tests):
     compiler = Path(__file__).parent.resolve()
     release = _read(compiler.parent, [compiler.parent / 'main.py', compiler.parent / 'requirements.txt', *_walk(compiler)])
     effective = {name: getattr(config, name) for name in SAFE_CONFIG}
+    effective['REQUESTED_WEB_PROFILE'] = config.WEB_PROFILE
+    effective['WEB_PROFILE'] = web_profile.name()
     effective['WAIT_FOR_NETWORK'] = os.getenv('ARC_WAIT_FOR_NETWORK') == '1'
     vision = output / '.arcgen/vision.json'
     return {'source': _index(_read(requirements_dir, source_paths)), 'compiler': _index(release),

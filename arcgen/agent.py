@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import wait
 
-from arcgen import acceptance, build_context, codegen, config, files, hook_rules, llm, log, requirements
+from arcgen import acceptance, build_context, codegen, config, files, hook_rules, llm, log, requirements, web_profile
 from arcgen.agent_context import prune
 from arcgen.agent_tools import Tools, schema
 from arcgen.agent_turns import TurnRunner
@@ -70,8 +70,9 @@ SHELL_RULES = """Shell (the shell tool): a fresh bash with pipefail in the app r
 - Run one heavy command at a time. Work within the generated app. Use only the installed dependencies,
   local app server and supplied inputs. Keep shell commands out of .arcgen and of platform or evaluator
   files. Compiler-owned files are restored if changed."""
-SOLO_FREE = ('You are the only engineer on this full-stack TypeScript web application: you design its data, write '
-    'every file and run it yourself.\n\n' + codegen.FREE_COMPILER + '\n\n' + SHELL_RULES + '\n\n' + codegen.FREE_RULES)
+SOLO_FREE_PREFIX = ('You are the only engineer on this full-stack TypeScript web application: you design its data, write '
+    'every file and run it yourself.\n\n' + codegen.FREE_COMPILER + '\n\n' + SHELL_RULES + '\n\n')
+SOLO_FREE = SOLO_FREE_PREFIX + codegen.FREE_RULES
 FREE_BUILD_RULES = """Build the complete application from the supplied requirements. Use file tools only on this application's files.
 Use the shell for local build and smoke checks. Use only the assigned requirements and references as task data.
 1. Read only the compiler files whose exact signatures you need; the scaffold is described above.
@@ -105,6 +106,20 @@ BUILD_RESERVE_SECONDS = 1800
 REPAIR_RESERVE_SECONDS = 60
 REPAIR_EXTENSION_STEPS = 25
 MAX_REPAIR_EXTENSIONS = 2
+
+
+def free_system():
+    if web_profile.guidance({'free': True}):
+        return SOLO_FREE
+    return SOLO_FREE_PREFIX + web_profile.CORE_RULES
+
+
+def free_build_rules():
+    if web_profile.guidance({'free': True}):
+        return FREE_BUILD_RULES
+    before, rest = FREE_BUILD_RULES.split('\n2. ', 1)
+    _, after = rest.split('\n3. ', 1)
+    return before + '\n' + web_profile.CORE_DATA_PLAN + '3. ' + after
 
 
 def _size_allowance(scenarios, small, regular):
@@ -217,7 +232,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     # (Lite prestashop 537fd0a88308 hit 84 steps with half its budget left).
     budget, target = repair_budget(scenarios, initial, prior_cny)
     max_steps = min(150, 30 + 3 * scenarios)
-    hooks = Hooks(hook_rules.default_hooks(), Context(state, 'repair', remaining, budget))
+    hooks = Hooks(hook_rules.default_hooks(spec), Context(state, 'repair', remaining, budget))
     turns = TurnRunner(state, hooks=hooks)
     def repair_remaining():
         return remaining() - REPAIR_RESERVE_SECONDS
@@ -236,7 +251,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             + '\nFiles still holding scaffold placeholders:\n' + ('\n'.join(state.placeholders()) or '(none)')
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings})
     else:
-        rules = (SOLO_FREE + '\n\n' if spec.get('free') else
+        rules = (free_system() + '\n\n' if spec.get('free') else
             codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
         messages = [{'role':'system', 'content':rules + repair_rules(spec)}, {'role':'user', 'content':'Source requirements:\n' + requirements.prompt(tree)
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
@@ -244,7 +259,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     last_prune = 0 if session and session.get('messages') else last_prune
     log.info(f"repair started: tests {initial.get('passed', 0)} of {initial.get('total', 0)} pass, budget {budget:.2f} CNY, "
         f"{prior_cny:.2f} CNY estimated before repair, baseline task target {target:.2f} CNY, {max_steps} steps before review, "
-        + ('continuing the build session' if session and session.get('messages') else 'new session'))
+        + ('continuing the build session' if session and session.get('messages') else 'new session')
+        + f'; web profile {web_profile.name(spec)}')
     reason = 'step_limit'
     keep_reasoning = session.get('keep_reasoning', True) if session else True
     best_seen, last_gain, extensions = state.best_score, None, 0
@@ -341,7 +357,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     log.info(f"repair ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s; tests "
         f"{initial.get('passed', 0)} -> {state.latest.get('passed', 0)} of {state.latest.get('total', initial.get('total', 0))}"
         f"{', best version restored' if restored else ''}; {cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; hooks {hooks.counts}")
-    report = {'reason':reason, 'steps':step, 'step_extensions':extensions, 'tool_calls':state.calls, 'timing':timing, 'usage':used,
+    report = {'reason':reason, 'web_profile':web_profile.name(spec), 'steps':step, 'step_extensions':extensions, 'tool_calls':state.calls, 'timing':timing, 'usage':used,
         'assumed_cached_tokens':assumed, 'estimated_cny':cost(_spent(usage, assumed)), 'build_handoff':handoff,
         'budget_cny':budget, 'task_target_cny':target, 'pre_repair_estimated_cny':prior_cny,
         'before':initial.get('passed',0), 'after':state.latest.get('passed',0),
@@ -363,7 +379,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     targets = state.placeholders()
     budget = build_budget(scenarios)
-    hooks = Hooks(hook_rules.default_hooks(), Context(state, 'build', remaining, budget))
+    hooks = Hooks(hook_rules.default_hooks(spec), Context(state, 'build', remaining, budget))
     turns = TurnRunner(state, building=True, hooks=hooks)
 
     def build_remaining():
@@ -371,7 +387,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
 
     if spec.get('free'):
         max_steps = FREE_BUILD_STEPS
-        messages = [{'role':'system', 'content':SOLO_FREE + '\n\n' + FREE_BUILD_RULES},
+        messages = [{'role':'system', 'content':free_system() + '\n\n' + free_build_rules()},
             {'role':'user', 'content':build_context.render_free(tree, descriptions)}]
     else:
         max_steps = 3 * len(targets) + 20
@@ -379,7 +395,8 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
             {'role':'user', 'content':build_context.render(spec, tree, descriptions)}]
     prompt_chars = sum(len(message['content']) for message in messages)
     log.info(f"build started: {len(targets)} starter files, {scenarios} scenarios, budget {budget:.2f} CNY, "
-        f"{max_steps} steps at most, first prompt {prompt_chars} characters, reasoning {config.AGENT_REASONING}")
+        f"{max_steps} steps at most, first prompt {prompt_chars} characters, reasoning {config.AGENT_REASONING}; "
+        f"web profile {web_profile.name(spec)}")
     started, usage, keep_reasoning, last_prune, last_prompt = time.monotonic(), llm.thread_usage(), True, -20, 0
     assumed = 0
     reason, step = 'step_limit', 0
@@ -476,7 +493,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
     log.info(f"build ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s, "
         f"{cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; placeholders left: {', '.join(left) or 'none'}; "
         f"hooks {hooks.counts}")
-    report = {'reason':reason, 'steps':step, 'tool_calls':state.calls, 'timing':timing, 'files':len(targets) - len(left),
+    report = {'reason':reason, 'web_profile':web_profile.name(spec), 'steps':step, 'tool_calls':state.calls, 'timing':timing, 'files':len(targets) - len(left),
         'placeholders':left, 'estimated_cny':cost(_spent(usage, assumed)), 'budget_cny':budget,
         'usage':_spent(usage), 'assumed_cached_tokens':assumed, 'warm_build_prefix':warm_build_prefix,
         'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,

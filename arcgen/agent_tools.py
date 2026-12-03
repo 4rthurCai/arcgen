@@ -7,7 +7,7 @@ import time
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
-from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, wording
+from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, wording, web_profile
 from arcgen import spec as specs
 from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 from arcgen.edit_context import mismatch
@@ -608,7 +608,7 @@ class Tools:
                 result += '\n' + '\n'.join(roles[:3])
         if changed and (note := checks.runtime_names(self.output, [str(target.relative_to(self.output))])):
             result += '\n' + note
-        if changed and (note := checks.list_order(self.output, path, content)):
+        if changed and web_profile.feedback(self.spec) and (note := checks.list_order(self.output, path, content)):
             result += '\n' + note
         return result + self._compile_note()
 
@@ -641,7 +641,7 @@ class Tools:
         roles = contract.check(self.output, self.spec, self.tree, review_titles=True, review_current=True)
         current = roles.pop('aria_current', {})
         return {'tsc':checks.typecheck(self.output), 'roles':roles,
-            'route_review': checks.route_review(self.output, self.tree),
+            'route_review': checks.route_review(self.output, self.tree) if web_profile.feedback(self.spec) else [],
             'labels':lint.label_problems(self.output), 'interop':lint.interop_files(self.output),
             'aria_current':current,
             'unfinished_files': self.placeholders(),
@@ -707,7 +707,7 @@ class Tools:
                 parsed.append(path)
                 if path.endswith('.tsx'):
                     notes.extend(self._picker_note(path, content))
-                if note := checks.list_order(self.output, path, content):
+                if web_profile.feedback(self.spec) and (note := checks.list_order(self.output, path, content)):
                     notes.append(note)
         if parsed and (note := checks.runtime_names(self.output, parsed)):
             notes.append(note)

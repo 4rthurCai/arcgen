@@ -32,6 +32,8 @@ REASONING = os.getenv("ARC_REASONING", "low")
 SPEC_STAGE = os.getenv("ARC_SPEC", "0") == "1"
 # One session writes every module file and then repairs (cirno's design); 0 restores parallel module codegen.
 SINGLE_AGENT = os.getenv("ARC_SINGLE_AGENT", "1") == "1"
+# Optional free-mode ablation groups; the default preserves all existing behavior.
+WEB_PROFILE = os.getenv('ARC_WEB_PROFILE', 'full')
 COMPILE_REPAIR_ROUNDS = int(os.getenv("ARC_COMPILE_ROUNDS", "3"))
 # Further rounds only while every round still lowers the error count (43 -> 7 -> 5 -> 1 left one error).
 COMPILE_EXTRA_ROUNDS = int(os.getenv("ARC_COMPILE_EXTRA_ROUNDS", "2"))

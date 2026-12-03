@@ -3,7 +3,7 @@
 import json
 import re
 
-from arcgen import checks, contract, seeds, shell, wording
+from arcgen import checks, contract, seeds, shell, wording, web_profile
 from arcgen.hooks import Effect, Hook
 
 REPAIR_ONLY_TOOLS = ('run_tests', 'dispute_test', 'replay_tests')
@@ -181,11 +181,12 @@ def edited_routes(ctx, name, args, result):
 
 def _names_state(ctx) -> dict | None:
     """Remember confirmed role/name pairs and return the current source evidence."""
-    if 'record_scopes' not in ctx.memory:
+    review = web_profile.feedback(ctx.state.spec)
+    if review and 'record_scopes' not in ctx.memory:
         ctx.memory['record_scopes'] = contract.named_record_scopes(ctx.state.tree)
     report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree,
-        review_feedback=_review_remaining(ctx, 'feedback_review'),
-        record_scopes=ctx.memory['record_scopes'] if _review_remaining(ctx, 'record_review') else {})
+        review_feedback=review and _review_remaining(ctx, 'feedback_review'),
+        record_scopes=ctx.memory['record_scopes'] if review and _review_remaining(ctx, 'record_review') else {})
     ctx.memory['feedback_findings'] = {key: report.get(key) for key in ('feedback_review', 'record_review')}
     statuses = report.get('statuses')
     if statuses is None:
@@ -207,6 +208,8 @@ def _review_remaining(ctx, key):
 
 
 def _feedback_note(ctx, report):
+    if not web_profile.feedback(ctx.state.spec):
+        return ''
     notes = []
     for key, limit in REVIEW_LIMITS.items():
         sent = ctx.memory.setdefault(key + '_sent', set())
@@ -306,9 +309,9 @@ def failures_remain(ctx, kind):
         'repairing, largest failure group first, or call finish again with the reason the rest cannot pass.')
 
 
-def default_hooks() -> list[Hook]:
+def default_hooks(spec=None) -> list[Hook]:
     build, repair = ('build',), ('repair',)
-    return [
+    hooks = [
         Hook('before_model', 'budget_notice', budget_notice, limit=1),
         Hook('before_model', 'names_baseline', names_baseline),
         Hook('before_model', 'dialog_feedback', dialog_feedback, limit=sum(REVIEW_LIMITS.values())),
@@ -333,3 +336,4 @@ def default_hooks() -> list[Hook]:
         Hook('before_stop', 'describe_without_acting', describe_without_acting, phases=repair, limit=2),
         Hook('before_stop', 'failures_remain', failures_remain, phases=repair, limit=1),
     ]
+    return hooks if web_profile.feedback(spec) else [hook for hook in hooks if hook.name not in web_profile.OPTIONAL_HOOKS]

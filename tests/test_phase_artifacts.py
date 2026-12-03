@@ -169,6 +169,10 @@ class PhaseArtifactsTest(unittest.TestCase):
         self.assertEqual(first['compiler'], second['compiler'])
         self.assertNotIn('unit-key-not-real', json.dumps(second))
         self.assertNotIn('example.invalid', json.dumps(second))
+        with patch.object(artifacts.config, 'WEB_PROFILE', 'core'), patch.object(artifacts.config, 'SPEC_STAGE', True):
+            spec_mode = artifacts._provenance(self.source, self.tree, self.output, self.tests)
+        self.assertEqual(spec_mode['config']['values']['REQUESTED_WEB_PROFILE'], 'core')
+        self.assertEqual(spec_mode['config']['values']['WEB_PROFILE'], 'full')
 
     def run_pipeline(self, enabled=True, *, executable=True, interrupt=False, first_exit=0, repair_error=False):
         events = []

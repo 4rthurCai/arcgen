@@ -5,7 +5,7 @@ import posixpath
 import re
 from pathlib import Path
 
-from arcgen import checks, lint, vision
+from arcgen import checks, lint, vision, web_profile
 from arcgen.requirements import EXCERPT, source_texts as _texts, ui_passage
 
 PAIR = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]\s*[\(\uff08]\s*role\s*=\s*([a-z][a-z0-9-]*)\s*[\)\uff09]', re.I)
@@ -643,8 +643,12 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
         record_scopes=None) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
+    advisories = web_profile.feedback(spec)
+    review_feedback = review_feedback and advisories
     current = state_values(tree).get('current', []) if review_current else []
     collections = named_record_scopes(tree) if review_titles and record_scopes is None else record_scopes or {}
+    if not advisories:
+        collections = {}
     review = review_titles or review_feedback or bool(current) or bool(collections)
     if review:
         args.append('--review')
@@ -661,7 +665,7 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
         result = evaluate_free(tree, evidence) if spec.get('free') else evaluate(spec, tree, evidence)
         if review_current:
             result['aria_current'] = lint.current_problems(evidence, current)
-        if review and scan['feedback']:
+        if advisories and review and scan['feedback']:
             result['feedback_review'] = scan['feedback']
         if collections:
             findings = []
