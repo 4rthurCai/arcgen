@@ -25,9 +25,9 @@ class BrowseTest(unittest.TestCase):
             self.assertEqual(browse.parse(source)[0]['value'], '')
         self.assertEqual(browse.parse('fill Formula = a = b =')[0]['value'], 'a = b =')
         self.assertEqual(browse.parse('uncheck Available')[0]['by'], 'label')
-        self.assertEqual(len(browse.parse('\n\n'.join(['press Tab'] * 40))), 40)
-        with self.assertRaisesRegex(ValueError, 'Received 41 steps'):
-            browse.parse('\n'.join(['press Tab'] * 41))
+        self.assertEqual(len(browse.parse('\n\n'.join(['press Tab'] * 60))), 60)
+        with self.assertRaisesRegex(ValueError, 'Received 61 steps'):
+            browse.parse('\n'.join(['press Tab'] * 61))
         for bad in ('jump /', 'fill Email', '',
                     'within banner click button Open', 'within region Drafts :: goto /', 'within label A :: click Save'):
             with self.subTest(bad=bad[:20]), self.assertRaises(ValueError):

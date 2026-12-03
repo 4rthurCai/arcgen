@@ -10651,3 +10651,47 @@ backend and step 36 passed its build. No final independent result. Do not modify
 or clean its kit/output.
 No extra generation, benchmark scoring, new zip, upload or caffeinate extension;
 retain the two dist packages and current frozen baselines.
+
+
+### 2026-12-03 - Compare WebArena and unblock bounded stateful browse journeys
+
+The previous phase-scoring round is committed/pushed as 5519c5d. The earlier
+three pending browse files were already reviewed, tested and committed as
+41fbbeb; removed the stale PLAN instruction reserving them. The current three
+code/test changes are a new round, not the same uncommitted work.
+
+Reviewed WebArena's official source at dce04686a56253aefba7b18a4fa0937cf1dc987b,
+retained as an ignored source-only sparse checkout under
+benchmarks/holdouts/references/webarena. WEBARENA_COMPARISON.md records scope and
+pinned source links. Its browser reset is distinct from application reset,
+action execution success is distinct from task evaluation, and observation
+filtering trades content for size. Our fresh database, strict locators, failure
+evidence and outcome assertions already cover the relevant basic mechanisms.
+No evidence warrants a new framework, viewport-only snapshots, persistent
+browser sessions or further deduplication yet. No dependencies/services installed.
+
+Retained traces identify a concrete existing tool boundary: GitHub 8caf build
+122 requested 41 steps; Sheet d6af builds 45/47/48 requested 48/42/42 steps.
+Archived tool replies rejected all four at the uniform 40-step limit. The Sheet
+journeys need repeated data entry followed by checks on that same state; a new
+browse call resets the database. Raise the cap uniformly to 60 while preserving
+the 180-second browser timeout, strict exact locators, assertions, origin policy
+and fresh-call isolation. No application, source requirement, acceptance test or
+benchmark-specific branch changes. This removes a demonstrated tool rejection;
+it does not establish why an independent scenario failed or a score gain.
+
+Two targeted no-model controls passed in 7.892s with existing cached Chromium
+(/private/tmp/arc-long-browse-controls.log). The parser accepts 60/rejects 61.
+A neutral 47-step queue journey inserts 11 records, checks counts and reloads
+to verify persistence; the old cap rejects it. A subsequent call sees a clean
+store. A no-op save returning a success message still fails on its absent record
+and stops before the next insert. The unchanged timeout constant is checked.
+Read-only parsing of all four historical requests preserves every action line;
+those historical apps were not executed. Independent audit found no blocker and
+no benchmark-dependent logic; it reviewed source without rerunning the tests.
+
+The existing Sheet monitor reports generation still active with run.lock held;
+build step 40 wrote Layout.tsx after two connection errors, at log t=16402.9s.
+No frozen archive or independent grade yet. No new paid generation, grader run,
+package, upload or caffeinate; the active kit, retained baselines and two dist
+packages remain unchanged. The larger goal is active and unachieved.

@@ -159,7 +159,21 @@ including real cached Chromium interaction; independent static review found no
 blocker. Retain these generic tool operations in a separate commit. Their origin
 is only known to predate the current rounds. No active kit changes or score claim.
 
-The user also requested a later comparison with CMU's WebArena. Its official
+The requested WebArena code comparison is recorded in
+[WEBARENA_COMPARISON.md](WEBARENA_COMPARISON.md), pinned to dce0468. Existing
+fresh application state, failure observations and separate outcome assertions
+cover its most relevant mechanisms. No evidence warrants replacing the browser
+harness, filtering observations to the viewport or installing its environment.
+Retained traces instead demonstrate four legitimate 41-48 step journeys refused
+by our uniform 40-step limit. The cap is now 60, with the browser's 180-second
+timeout and assertion/isolation semantics unchanged. A neutral 47-step persisted
+queue, reload, fresh-call reset and false-success failure control pass in cached
+Chromium; parser checks retain the 60/61 boundary. Two focused checks pass in
+7.892s. Historical requests parse unchanged; they were not executed. Independent
+review found no blocker. This is outside the active kit and has no measured score
+effect. Future observation/session changes still require demonstrated need.
+
+The user requested this comparison with CMU's WebArena. Its official
 [repository](https://github.com/web-arena-x/webarena) describes operating existing
 self-hosted websites through browser observations/actions, with environment
 reset and independent evaluation; this differs from our requirement-to-website
@@ -376,7 +390,9 @@ from submission 78, agent-e739dbf.zip; don't guarantee future behavior from narr
 controls. Minimize unnecessary generations, uploads and tokens. Log actual usage,
 time and independent score, keeping self-tests and source controls separate.
 
-Do not edit or stage the user's browse.py, browse.cjs or test_browse.py changes.
+The earlier reservation of browse.py, browse.cjs and test_browse.py is closed:
+after the user's question, their pending generic operations were reviewed,
+tested and committed in 41fbbeb. New browse changes are ordinary round scope.
 Retain the new frozen Sheet and the frozen GitHub control. The superseded Sheet
 45a6c07, including its 89/100 renderer control, is recoverable at
 /Users/arthurcai/.Trash/arc-completed-rounds-20261202-1826/upstream-linux-sheet-45a6c0732662.

@@ -11,7 +11,8 @@ import shutil
 
 from arcgen import checks, clock, contract, requirements
 
-MAX_STEPS = 40
+# Keep setup and its dependent checks together; the entire browser still has a 180s timeout.
+MAX_STEPS = 60
 SNAPSHOT_CHARS = 6000
 TIMEOUT = 180
 # Playwright getByRole roles, including those used as locator scopes.
