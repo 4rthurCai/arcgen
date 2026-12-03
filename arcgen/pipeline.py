@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from arcgen import acceptance, agent, browser_check, checks, clock, codegen, files, free_scaffold, llm, log, requirements, scaffold
-from arcgen import spec as specs, vision
+from arcgen import phase_artifacts, spec as specs, vision
 from arcgen.config import COMPILE_EXTRA_ROUNDS, COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS, SINGLE_AGENT, SPEC_STAGE
 from arcgen.parallel import parallel_map
 
@@ -152,12 +152,19 @@ def run(requirements_dir: Path, output: Path) -> dict:
     # A buildable shell even if everything below fails.
     scaffold.write(output, scaffold.EMPTY_SPEC if SPEC_STAGE else {"free": True, "clock": None})
     report = Report(output)
+    report.artifacts = phase_artifacts.start(output, requirements_dir)
+    if report.artifacts:
+        report.data['phase_artifacts'] = str(report.artifacts.directory.relative_to(output.resolve()))
+    returned = False
     try:
         _run(requirements_dir, output, report)
+        returned = True
     finally:
         acceptance.persist(output)
         _cleanup(output)
         report.save()
+        if report.artifacts:
+            _guarded(lambda: report.artifacts.finish(report.data, state='returned' if returned else 'interrupted'))
     return report.data
 
 
@@ -183,9 +190,13 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         install = background.submit(checks.npm_install, output)
         browser_install = background.submit(_guarded, browser_check.install, output)
         tree = requirements.load(requirements_dir)
+        if getattr(report, 'artifacts', None):
+            _guarded(lambda: report.artifacts.pin_source(tree))
         references = tree.image_references()
         report.stage("requirements", **requirements.scenario_counts(tree), referenced_images=len(references))
         descriptions = vision.describe(requirements_dir, references, output / ".arcgen" / "vision.json")
+        if getattr(report, 'artifacts', None):
+            _guarded(lambda: report.artifacts.seal(tree))
         report.stage("vision", images=len(references), described=len(descriptions))
         if SPEC_STAGE:
             spec = _spec(tree, requirements.prompt(tree), vision.summary(descriptions, references))
@@ -232,6 +243,9 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         browser_ready = browser_install.result()
         generated = tests.result()
         report.stage('acceptance_generation', **generated)
+        if getattr(report, 'artifacts', None):
+            _guarded(lambda: report.artifacts.capture('before-feedback', tree, report.data, built,
+                dict(acceptance.suite(output)), suite_eligible=bool(browser_ready.get('ok') and generated.get('listed'))))
         if not browser_ready.get('ok') or not generated.get('listed'):
             report.stage('agent', skipped=True, reason='no executable tests', install=browser_ready)
             return
@@ -249,4 +263,8 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         delta['cached_prompt_tokens'] += session.get('assumed_cached_tokens', 0)
         report.stage('agent', **_guarded(agent.run, output, spec, tree, initial, evidence, remaining, session,
             max(0, agent.cost(delta))))
-        report.stage('final', **_build_and_smoke(output, spec, tree))
+        final = _build_and_smoke(output, spec, tree)
+        report.stage('final', **final)
+        if getattr(report, 'artifacts', None):
+            _guarded(lambda: report.artifacts.capture('after-repair', tree, report.data, final,
+                dict(acceptance.suite(output)), suite_eligible=True, feedback_completed=acceptance.completed_report(initial)))

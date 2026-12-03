@@ -71,6 +71,23 @@ failure to the missing references. Duplicate explicit step IDs, exotic YAML
 mapping keys and seed-summary repeated dataset keys remain separate audit scope;
 this round does not claim a universally lossless DSL parser.
 
+Opt-in phase artifacts are now implemented with ARC_PHASE_ARTIFACTS=1, default
+off. Capture before-feedback only after app build/smoke and writer completion;
+capture after-repair after selected-source restoration and final checks. Each
+invocation has a private unique attempt directory. Repeated capture cannot
+replace an earlier boundary; a new process invocation is not claimed to resume
+the old pipeline. Source/compiler/config are pinned around ingestion and compared
+at capture, including post-vision evidence. Changed provenance, links, database
+files, credentials or size limits make an archive unavailable, not partial.
+Build exits, eligible suites, completed initial feedback and guarded failures are
+distinct from successful byte capture. Thirteen no-model controls/regressions
+pass, with independent review. These filesystem checks detect ordinary edits,
+not atomic reads against adversarial concurrent mutation. No historical first
+build has been reconstructed and no new independent grade has been obtained.
+Before the planned A/B pair, still prepare the explicit launcher/profile choice,
+distinct attempt identities and shared own-suite comparison basis. Do not turn
+this on in the active Sheet kit or launch a new generation while it runs.
+
 Sheet candidate d6afd4dfe95d43e3db36c89e6f09d955de237655 completed at
 85/100 independent and 91/100 own, with all 100 own scenarios listed. The worker,
 monitor and Linux grader exited. Result: outputs/upstream-linux-sheet-d6afd4dfe95d/result.json.

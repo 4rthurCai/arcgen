@@ -10353,3 +10353,73 @@ writing structure.ts, with no generation.done or independent result. Its kit and
 monitor are unchanged. No second generation, scoring rerun, upload, new zip or
 caffeinate extension. Keep the two dist packages and existing frozen evidence;
 do not clean the active job or stage the user's three browse-file changes.
+
+
+### 2026-12-02 - Preserve first-build and repaired source as optional experiment evidence
+
+The preceding DSL round was committed/pushed as a1a861b. Continued PLAN section
+0's preparation for phase attribution, without a new model run or modifying the
+active Sheet kit. Added ARC_PHASE_ARTIFACTS=1, disabled by default. It records
+exact deployable source/assets (including fixed compiler files, root deployment
+files and executable modes) immediately before initial own acceptance feedback,
+and after repair has selected/restored its app and final build/smoke checks have
+returned. No acceptance/evaluator test contents, grader, credentials, dependencies, compiled output or
+runtime database belong to either archive. Recognizable SQLite files placed in
+model source/public directories invalidate the capture rather than being silently
+omitted. Each capture is limited to 64 MiB of input file bytes and 5000 files;
+limits apply independently to source, compiler and app bundles.
+
+Evidence lives only under .arcgen/phase-artifacts/<unique-attempt>, with private
+0700 attempt/staging directories and a relative path in report.json. App bytes
+and a manifest publish together by directory rename; duplicate calls in one
+attempt retain the original boundary. A new invocation gets a separate attempt,
+because pipeline.run re-scaffolds rather than restarting a saved pipeline.
+Interruption before a boundary does not fabricate a baseline. An unhandled hard
+process termination can leave a partial staging directory/running attempt; that
+is not a finalized captured boundary. Network pauses within the same invocation
+retain the same recorder and cannot rename repaired bytes into the earlier
+boundary. The app's file tools reject these paths, shell policy blocks .arcgen,
+and the archives themselves contain neither acceptance nor independent tests.
+
+Manifest records separate app-file and archive hashes, original requirement and
+declared image hashes, actual compiler files, an explicit credential-free
+configuration allowlist, vision hash and finalized own-suite filename/content
+hashes. Existing cumulative/per-phase usage and stage timing are retained; writer
+cost is not inferred by subtracting overlapping wall times. Capture overhead is
+recorded separately. Build exit, smoke result, suite eligibility, completed
+initial feedback and guarded checker failure remain separate facts. Captured
+means complete allowed bytes, not successful compilation, repair or evaluation.
+Missing files or capture failures publish unavailable status without a partial
+archive, and optional instrumentation failure does not stop the compilation.
+
+Audit found that hashing inputs only after generation could identify source the
+model had never read. The recorder now pins YAML/compiler/config before loading,
+checks the parsed YAML and pins declared images before vision, seals after vision,
+and validates the same basis at both boundaries. Ordinary mid-run edits become
+unavailable. This is not an atomic filesystem snapshot and cannot detect every
+equal-bytes or adversarial change between separate reads; experiment kits should
+remain immutable, as the existing launcher enforces. Audit also prompted refusal
+of databases inside source roots and private directory permissions. Final static
+review found no blocker for this opt-in scope.
+
+Validation: 11 neutral artifact controls plus two existing pipeline/checkpoint
+regressions pass in 2.185s (/private/tmp/arc-phase-artifacts-controls.log). They
+exercise byte/mode roundtrip, unchanged app/tool sequence/usage with recording on
+or off, failed-build and no-feedback labels, selected final bytes, guarded repair
+failure, interruption and separate attempts, immutable boundary replay, provenance
+changes during/after ingestion, secret/link/size/file-count refusal, database
+header/suffix detection and file-tool isolation. The orchestration controls mock
+model/build/acceptance work; these are recorder-method checks, not model adoption,
+real application build results or independent benchmark gains. The first guarded
+failure control hit a mock lacking __name__; replacing that mock with the actual
+stub function fixed the fixture before the final passing run.
+
+Launcher selection for paired experiments, a reversible minimal profile, shared
+own-suite basis and independently grading the new phase archives are still
+pending. No test start or online upload is authorized by the existence of these
+artifacts alone; select/log the pair after the active result per PLAN. Current
+Sheet 80c8438 reached build 30 with a backend TypeScript check after another
+interrupted stream. It has no final result yet. Its original monitor continues.
+No additional generation, package, upload, dependency install or caffeinate
+extension occurred. Retain existing dist packages and frozen evidence, leave the
+active output untouched, and exclude the user's three browse edits from staging.
