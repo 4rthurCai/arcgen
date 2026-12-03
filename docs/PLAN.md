@@ -22,8 +22,9 @@ Current execution order:
    are null unless a complete full suite verifies the current source revision.
    Separate last-complete and best-checkpoint measurements reach frozen/phase
    records. The historical 0/92 remains untouched. With the 111 focused controls
-   and 13 result-reader checks passing and independent review complete, select
-   and log the prepared minimal GitHub pair next. Continue DSL audits only for concrete
+   and 13 result-reader checks passing and independent review complete, the
+   GitHub pair below is selected. The full-profile arm is generating; verify its
+   terminal evidence before launching core-guidance. Continue DSL audits only for concrete
    information-loss evidence; do not add historical-task business rules.
 2. Locate losses by phase from retained evidence. GitHub 8caf's build took
    183 turns/1920.7s, then repair 89 turns/1264.5s. Its own tests rose 77 to 100,
@@ -58,9 +59,41 @@ Current execution order:
    same-candidate >=90/100 on both tasks remains the gate before online submission;
    narrow controls and familiar-task gains do not establish unseen-task quality.
 
+Selected GitHub screen (2026-12-03): freeze compiler
+`8b507e1f17dbda20e475970f1697333681c76c37` for both arms. Run `full` first,
+then `core-guidance`, serially, with phase artifacts enabled for both. Use the
+pinned upstream `4ea079aba16900d122b2eb1396eec573fc542f18`, identical input images,
+template dependency locks, local model configuration, budget settings, and Linux
+Playwright grader. Do not modify the configuration between arms. Each app gets
+its own source-authored acceptance suite: author settings stay fixed, but suite
+bytes, coverage, writer timing and feedback differ and are an explicit confound.
+Record their hashes/coverage and actual runtime configuration before comparison.
+The primary screen is independent before-feedback pass count; after-repair
+scores and costs describe the entire run and cannot isolate guidance from suite
+variation. Serial provider conditions and model sampling remain confounds too.
+No default profile promotion or claimed generalization follows from this one pair.
+
+Commands, in order (launch the second only after verifying the first terminal
+generation and evidence):
+
+```sh
+.venv/bin/python scripts/sheet_holdout.py --task github --revision 8b507e1f17dbda20e475970f1697333681c76c37 --web-profile full --phase-artifacts
+.venv/bin/python scripts/sheet_holdout.py --task github --revision 8b507e1f17dbda20e475970f1697333681c76c37 --web-profile core-guidance --phase-artifacts
+```
+
+The first arm's expected run directory is
+`outputs/upstream-linux-github-8b507e1f17db-full-phases`; the second is
+`outputs/upstream-linux-github-8b507e1f17db-core-guidance-phases`.
+After each generation, validate and independently grade the captured
+before-feedback and after-repair artifacts with `scripts/grade_phase.py`.
+Reuse an already verified independent grade when the exact archived bytes and
+scoring provenance agree; do not silently substitute final source for a missing
+boundary. Do not show either independent result to the paired generation.
+No caffeinate, online submission or further business-rule edits during this screen.
+
 The earlier preparation notes below record their round's state. References to the
 active/waiting Sheet kit describe the now-completed 80c8438 run, not a current
-generation lock. No new pair has been selected or launched.
+generation lock. The pair above is now selected; launch state belongs in LOG.
 
 The completed Sheet comparison has 73 common passes, 12 regressions, 3 gains and
 12 common failures. Seven regressions stop at option clicking, one is selection

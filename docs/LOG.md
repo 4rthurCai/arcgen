@@ -11176,3 +11176,39 @@ was started. Retain GitHub 8caf, Sheet d6af and Sheet 80c evidence for compariso
 and dist's existing two packages. The next round selects and records one serial
 GitHub full/core-guidance screen with phase capture before launching its first
 arm; the independent own-suite authoring confound remains explicit.
+
+
+### 2026-12-03 - Select a serial GitHub guidance screen
+
+Candidate 8b507e1f17dbda20e475970f1697333681c76c37 is committed and pushed;
+the worktree was clean and the local generation lock was free. No previous
+generation/grading worker was found. Freeze that candidate for both arms of the
+full/core-guidance screen, with ARC_PHASE_ARTIFACTS enabled in both. Exact
+commands and run identities are recorded in PLAN before the first launch.
+The second arm must wait for the first generation and terminal evidence.
+
+Use the same pinned upstream 4ea079aba16900d122b2eb1396eec573fc542f18, source
+images, model configuration, budgets, template dependency locks and Linux
+grader. Credentials remain inside the isolated compiler child. No .env read or
+copy, new dependency, online upload or caffeinate is part of this round.
+Both own suites are generated separately from source with unchanged author
+settings; their differing bytes, coverage, timing and feedback are a confound,
+not a shared-suite experiment. Compare independent before-feedback outcomes as
+the primary screen, and record final repair outcomes, failed calls and token
+phases separately. Serial API conditions and stochastic generation prevent a
+single pair from establishing causation or unseen-task generalization.
+
+This entry selects the experiment; it is not a result. Startup and terminal
+evidence will be recorded when observed. No measured new score or token saving
+is claimed. Completed Sheet 80c and the older GitHub/Sheet evidence remain intact.
+
+Startup observed: the full-profile worker is PID 80138, in
+outputs/upstream-linux-github-8b507e1f17db-full-phases. run.log confirms kit
+preparation and generation; generation.log records 100 scenarios, 326 clauses,
+24 referenced images and successful npm installation. The detached worker is
+running without caffeinate. The existing system-review agent is assigned the
+terminal monitor; only complete validated evidence or a real worker exit should
+trigger its callback. No second arm or phase grading has started. Independent
+read-only audit found no isolation/provenance launch blocker and confirmed the
+suite/runtime confounds above. diff --check passes; this documentation-only
+selection needs no repeated production tests.
