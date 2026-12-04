@@ -3,14 +3,66 @@
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from arcgen import acceptance, browse, browser_check, scaffold
-from arcgen.agent_tools import schema
+from arcgen.agent_tools import Tools, schema
 from arcgen.requirements import Requirement, Tree
 
 
 class BrowseTest(unittest.TestCase):
+    def test_rejected_batch_reports_all_malformed_comparisons_without_running(self):
+        steps = ('goto /\n\nexpect-text heading Receipt\n'
+            'within region "Saved :: record" :: expect-text text "A = B"\n'
+            'expect text "expect-text Not a command"\nexpect-value Total\n')
+        tool = SimpleNamespace(free=True, output=Path('/unused'), tree=None, write_spill=None)
+        with patch.object(browse, 'run') as run, self.assertRaises(ValueError) as caught:
+            Tools.browse(tool, steps)
+        run.assert_not_called()
+        message = str(caught.exception)
+        self.assertIn('3 malformed comparisons; no browser steps executed', message)
+        for number in (3, 4, 6):
+            self.assertIn(f'line {number}:', message)
+        self.assertNotIn('line 5:', message)
+        self.assertIn('only when checking visibility', message)
+        self.assertIn('= <whole text>', message)
+        with self.assertRaises(ValueError) as quoted:
+            browse.parse('expect-text heading "Unclosed = Ready\nexpect-value Total')
+        self.assertIn('2 malformed comparisons', str(quoted.exception))
+        self.assertIn('close any target quotes', str(quoted.exception))
+
+    def test_comparison_diagnostics_are_bounded_and_do_not_relax_holds(self):
+        with self.assertRaises(ValueError) as caught:
+            browse.parse('\n'.join('expect-text text ' + 'x' * 500 for _ in range(60)))
+        message = str(caught.exception)
+        self.assertIn('60 malformed comparisons', message)
+        self.assertIn('54 more malformed comparisons', message)
+        self.assertLess(len(message), 1400)
+        with patch.object(browse, '_step_action') as parse_line, self.assertRaisesRegex(ValueError, 'Received 61 steps'):
+            browse.parse('\n'.join(['expect-text text Missing'] * 61))
+        parse_line.assert_not_called()
+        with self.assertRaisesRegex(ValueError, 'wait-get needs an active hold-get'):
+            browse.parse('wait-get\nexpect-text heading Receipt\nexpect-value Total')
+        corrected = ('hold-get /api/receipt\nexpect-text heading Receipt = Receipt\n'
+            'wait-get\nexpect-value Total = 3\nrelease-get')
+        self.assertEqual([step['op'] for step in browse.parse(corrected)],
+            ['hold-get','expect-text','wait-get','expect-value','release-get'])
+        with self.assertRaisesRegex(ValueError, 'Finish with release-get'):
+            browse.parse(corrected.rsplit('\n', 1)[0])
+
+    def test_quoted_comparison_delimiters_and_empty_values_keep_their_meaning(self):
+        steps = browse.parse('within region "Draft :: actions" :: expect-text text "A = B" = "C = D"\n'
+            'expect-value "A = B" =\nexpect text "expect-text Not a command"\n'
+            'expect-aria-selected tab "A = B" = true\nexpect-selected-label combobox Shade = "Blue = Green"')
+        self.assertEqual((steps[0]['name'], steps[0]['value'], steps[0]['scope']),
+            ('A = B','C = D',{'role':'region','name':'Draft :: actions'}))
+        self.assertEqual((steps[1]['name'], steps[1]['value']), ('A = B',''))
+        self.assertEqual(steps[2]['name'], 'expect-text Not a command')
+        self.assertEqual(steps[3]['value'], 'true')
+        self.assertEqual(steps[4]['value'], 'Blue = Green')
+
     def test_steps_locate_as_graders_do(self):
         steps = browse.parse('goto /\nclick link Login\nfill Email = a@b.c\nfill textbox "Password" = x\n'
             'select Nationality = China\ncheck checkbox I agree\nexpect text Login successful\nclick Sign in\npress Enter')

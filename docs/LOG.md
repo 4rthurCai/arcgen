@@ -11740,3 +11740,39 @@ At round end the same Sheet worker/compiler/monitor were still live (about
 not completed app writes. Do not infer a failed process or restart from those
 recoverable events. No output archive was created by these controls, and dist
 still contains only the two previously retained packages.
+
+### 2026-12-03 - Report a rejected browse batch's comparison errors together
+
+The preceding turn prepared and validated operation-specific author controls at
+37d5ad3. The continuation verified the same Sheet worker/compiler/monitor live at
+about 42 minutes elapsed; it is still generating, with no independent result.
+The later blind author measurement is explicitly pinned to that preparation
+commit, regardless of subsequent tool-only changes in the working tree.
+
+GitHub full's build turns 74-76 and 80-82 each needed repeated submissions of a
+browse journey because parsing stopped at its first malformed comparison. A
+second malformed statement remained after the first feedback was applied.
+The unchanged recorded requests at trace lines 557 and 583 now report all three
+malformed comparisons at once; line 730 reports both. The corrected requests at
+565, 591 and 735 still accept 14, 15 and 19 steps. No historical app or report
+was modified, and no browser action was replayed in this diagnostic check.
+
+The parser now shares action/scope extraction between ordinary parsing and a
+bounded diagnostic scan only after a batch has failed. Two or more malformed
+comparisons report up to six original line numbers and 120-character excerpts,
+plus the total count. The first error remains visible. The hint asks to check
+the target, quotes and value assignment; it distinguishes visibility from whole
+text equality without choosing a replacement assertion or expected value.
+The complete batch must parse before any browser work begins. Hold/release state,
+exact locator scope, quoted delimiters, empty values and the 60-step limit retain
+their meaning. Neither production business guidance nor scoring logic changed.
+
+Two new diagnostic controls fail on the previous HEAD and pass after the change.
+All 25 related browse/value/error/journey checks pass in 69.1s, including real
+Chromium flows on cached dependencies. After a review wording correction, the two
+affected diagnostic controls pass again. Independent review compared 10,653
+input combinations: all 786 accepted results are field-identical, 9,327 retain
+their original rejection and 540 only gain diagnostics. The frozen Sheet kit
+does not receive this edit. No paid call, new benchmark run or online submission
+was made, and no actual model-turn saving or score gain is claimed from these
+offline controls. dist retains its two prior packages; no new output archive.

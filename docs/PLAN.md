@@ -227,8 +227,9 @@ their expected failures belong in production prompts or release packages.
 Selected next bounded author measurement, after the current Sheet generation
 and its terminal evidence have been verified: one source-only normal author unit
 using the operation probe source, one worker, a 600-second request-start window,
-and the existing local-generation lock. Pin the commit closing this preparation
-round and freeze the source, prompts and adopted draft before replay. Use the
+and the existing local-generation lock. Pin preparation commit
+`37d5ad3ecfd53ab4e8dd1e4c2d1c8e9c7c8b9c5c` and freeze the source, prompts and
+adopted draft before replay. Use the
 same cached dependencies and record actual model/usage/retries. The author sees
 only source and normal author instructions, never the control implementations,
 hand-written tests or results. First review exact coverage of all source outcomes,
@@ -237,6 +238,15 @@ do not spend on a focus variant or add redundant prompt rules. If it misses them
 select a separate source-focused comparison with the precise input difference
 recorded before calling the model; this selection does not authorize it yet.
 No parallel generation, further whole-app run or online submission is selected.
+
+While Sheet runs, correct the demonstrated browse diagnostic loop without
+changing its grammar or effects. A rejected batch with multiple malformed
+comparisons now reports their bounded source-line locations together, retaining
+the first error and distinguishing visibility from exact content checks. Do not
+infer an expected value or execute a valid prefix of a rejected journey. The
+old recorded batches reproduce the diagnostic benefit; neutral/browser controls
+and differential parsing retain successful input semantics. No score gain or
+actual reduction in future model turns has yet been measured.
 
 A separate neutral browser audit now establishes name-hazard false positives:
 case-distinct names, CSS-hidden controls, aria-hidden ancestors and distinct

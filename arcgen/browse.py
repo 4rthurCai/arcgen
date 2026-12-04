@@ -40,6 +40,8 @@ SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <na
 SCOPE_PREFIX = re.compile(r"""([a-z]+)(?:\s+("[^"]*"|'[^']*'|[^"'\s].*?))?\s+::\s+(.+)""")
 _DRAG_TARGET = '(' + '|'.join(sorted(LOCATORS)) + r')\s+("[^"]+"|[^"]+?)'
 _DRAG = re.compile(_DRAG_TARGET + r'\s+to\s+' + _DRAG_TARGET)
+COMPARISON_DEFAULTS = {'expect-text': 'text', 'expect-value': 'label',
+    'expect-aria-selected': 'text', 'expect-selected-label': 'text', 'upload': 'label'}
 
 
 def _name(text: str) -> str:
@@ -70,30 +72,65 @@ def _comparison(rest: str, default: str) -> tuple[str, str, str]:
     raise ValueError(f"Cannot read comparison {rest!r}; {SYNTAX}")
 
 
+def _step_action(line):
+    op, _, rest = line.partition(' ')
+    op = op.lower()
+    scope = None
+    if op == 'within':
+        match = SCOPE_PREFIX.fullmatch(rest.strip())
+        if not match:
+            raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
+        role, name, action = match.groups()
+        op, _, rest = action.strip().partition(' ')
+        op = op.lower()
+        if role not in ROLES or op not in {'click', 'check', 'uncheck', 'expect', 'observe', 'fill', 'select',
+                                           'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value',
+                                           'expect-aria-selected', 'expect-contains', 'expect-selected-label', 'expect-hidden', 'upload'}:
+            raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
+        scope = {'role': role}
+        if name is not None:
+            scope['name'] = name[1:-1] if name.startswith("'") else _name(name)
+    return op, rest, scope
+
+
 def parse(steps: str) -> list[dict]:
-    parsed = []
-    holding = False
-    lines = [line.strip() for line in str(steps).splitlines() if line.strip()]
+    lines = [(number, line.strip()) for number, line in enumerate(str(steps).splitlines(), 1) if line.strip()]
     if not 1 <= len(lines) <= MAX_STEPS:
         raise ValueError(f'Received {len(lines)} steps. Send 1-{MAX_STEPS} for one journey; each call starts fresh.')
+    try:
+        return _parse([line for _, line in lines])
+    except ValueError as error:
+        # A rejected batch has not touched the browser. Diagnose every malformed
+        # comparison in that batch without guessing its missing expected value.
+        invalid = []
+        for number, line in lines:
+            try:
+                op, rest, _ = _step_action(line)
+            except ValueError:
+                continue
+            if op not in COMPARISON_DEFAULTS:
+                continue
+            try:
+                _comparison(rest, COMPARISON_DEFAULTS[op])
+            except ValueError:
+                invalid.append((number, line))
+        if len(invalid) < 2:
+            raise
+        details = '\n'.join(f'  line {number}: {line[:120]}' for number, line in invalid[:6])
+        if len(invalid) > 6:
+            details += f'\n  ... {len(invalid) - 6} more malformed comparisons'
+        original = str(error).removesuffix('; ' + SYNTAX)[:240]
+        raise ValueError(f'{original}\n{len(invalid)} malformed comparisons; no browser steps executed:\n{details}\n'
+            "Check the target, close any target quotes, then use ' = <value>'. "
+            'Text equality uses expect-text <role|text> <name> = <whole text>. '
+            'Use expect <role|text> <name> only when checking visibility.') from None
+
+
+def _parse(lines):
+    parsed = []
+    holding = False
     for line in lines:
-        op, _, rest = line.partition(" ")
-        op = op.lower()
-        scope = None
-        if op == 'within':
-            match = SCOPE_PREFIX.fullmatch(rest.strip())
-            if not match:
-                raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
-            role, name, action = match.groups()
-            op, _, rest = action.strip().partition(' ')
-            op = op.lower()
-            if role not in ROLES or op not in {'click', 'check', 'uncheck', 'expect', 'observe', 'fill', 'select',
-                                               'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value',
-                                               'expect-aria-selected', 'expect-contains', 'expect-selected-label', 'expect-hidden', 'upload'}:
-                raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
-            scope = {'role': role}
-            if name is not None:
-                scope['name'] = name[1:-1] if name.startswith("'") else _name(name)
+        op, rest, scope = _step_action(line)
         if op == "fill" and rest.endswith(" ="):
             rest += " "  # A trimmed empty assignment still has the same delimiter as a nonempty one.
         if op == 'reload' and not rest:
@@ -136,7 +173,7 @@ def parse(steps: str) -> list[dict]:
                 raise ValueError('expect-contains needs a role or text and a nonempty literal fragment.')
             parsed.append({'line': line, 'op': op, 'by': by, 'name': name})
         elif op == 'upload':
-            by, name, raw = _comparison(rest, 'label')
+            by, name, raw = _comparison(rest, COMPARISON_DEFAULTS[op])
             file = json.loads(raw)
             if (not name or not isinstance(file, dict)
                     or set(file) not in ({'scenario', 'name', 'type'}, {'text', 'name', 'type'})
@@ -144,9 +181,9 @@ def parse(steps: str) -> list[dict]:
                     or any(c in file['name'] for c in ('/', '\\', '\x00')) or file['name'] in {'.', '..'}):
                 raise ValueError('Upload requires a named file control, base filename, MIME type and either a scenario ID or text.')
             parsed.append({'line': line, 'op': op, 'by': by, 'name': name, 'file': file})
-        elif op in {'expect-text', 'expect-value', 'expect-aria-selected', 'expect-selected-label'}:
+        elif op in COMPARISON_DEFAULTS:
             # A quoted field name can itself include the delimiter. Keep the whole expected value.
-            by, name, value = _comparison(rest, 'label' if op == 'expect-value' else 'text')
+            by, name, value = _comparison(rest, COMPARISON_DEFAULTS[op])
             if op == 'expect-selected-label' and (by != 'combobox' or not name):
                 raise ValueError('expect-selected-label needs combobox and its exact name, followed by = and the displayed label.')
             if op == 'expect-aria-selected' and (by not in ROLES or not name or value not in {'true', 'false'}):
