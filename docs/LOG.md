@@ -11278,3 +11278,72 @@ interpreting the pair. Do not copy result-conditioned descriptions between arms.
 This preparation verifies shared inputs, not application quality. No production
 code, active kit or budget changed; no upload or caffeinate. The full arm's
 terminal evidence is still required before launching the prepared second arm.
+
+### 2026-12-03 - Grade the real GitHub first build and continue the paired screen
+
+The user resumed the goal and reported completion. GitHub 8b507e1 full-phases
+is terminal, worker/compiler/monitor PIDs 80138/80418/81243 are absent. The
+verified final independent result is 42/100, own 99/99 on the final revision;
+100 source scenarios were assigned but SCN-REQ-6.2.4-01 was not listed. Against
+8caf's 56/100: 2 gains, 16 regressions, 42 common failures, 40 common passes.
+All manifest, archive and complete independent report checks pass through
+compare_results. Evidence is in the full run's result.json and
+evaluation-r0sl1at5/independent.json, with comparison at
+/private/tmp/arc-github-8b507e1-comparison.json.
+
+Generation took 12023.9s; final independent grading took 141.7s. Reported tokens
+total 34,048,066: input 33,769,168 (cached 32,982,784; uncached 786,384), output
+278,898 (reasoning 116,065 is a subset). Of 298 calls, 19 failed and lacked usage.
+By phase cached/uncached/output: vision 2,176/27,383/16,783; build
+25,206,656/307,551/118,117; acceptance 1,615,488/128,437/115,683; repair
+6,158,464/323,013/28,315. Build had six interrupted streams; acceptance four;
+repair one; vision seven HTTP 400 failures and one interrupted stream. No actual
+provider bill is inferred from local budget estimates. Build took 9141.5s/165
+steps; repair took 2026.7s/68 steps and raised own feedback from 56/99 to 99/99.
+
+Both phase archives pass phase_input validation against source, compiler,
+runtime configuration, vision and own-suite hashes. Before-feedback contains
+no initial acceptance feedback and was captured before acceptance.run. A single
+new no-model Linux grade of that exact archive completed at 23/100 in 206.1s:
+outputs/phase-github-8b507e1f17db-full-phases-before-feedback-bea465837d444fd7b50777d7b87e0388-92aa1838b192/result.json.
+Independent audit and a separate tar comparison confirmed all 70 after-repair
+files match final bytes/types/modes; final only adds 13 normal parent directory
+entries. Reuse final 42/100 as equivalent execution inputs, not a new phase
+execution. The phase comparison has 20 gains, 1 regression, 57 common failures
+and 22 common passes. Thirteen source files changed during repair. This is
+measured repair benefit, not a repair-caused collapse from a good first build.
+
+Read-only failure audit groups the final 58 first blockers as 40 Home discovery
+paths, 8 organization-loading paths, 4 code-search results, 3 password/re-login
+paths and 3 separate compatibility/script issues. A missing Home lookup does
+not prove the destination feature is absent. Organization navigation refetches
+identity and then memberships despite earlier identity responses already holding
+memberships; loading briefly renders a sign-in state. Search own tests use
+exact:false where the public scenario says exact text. Some other failures
+involve unstated logout/native-control assumptions, empty-state wording and a
+grader ReferenceError. Do not add grader-specific branches or declare all 58
+product defects. The issue-number link omission is separately source-backed.
+
+The full profile has now supplied the required terminal and phase evidence.
+Proceed with the prepared core-guidance arm at the same compiler, source,
+dependencies and settings; do not feed these independent findings to its model.
+No business-rule change or package upload is part of this comparison. The user
+separately requested seven hours of caffeinate after pausing; no extension is
+authorized by this round.
+
+Core-guidance startup is observed, worker PID 50182 and read-only monitor PID
+50714. Its own directory's manifest fixes the same candidate and requested
+profile/capture. It completed 24/24 vision descriptions in 31s and entered build
+with the same 100 scenarios, 5.00 CNY build budget and 250-step limit. Full's
+vision stage took 702s although this phase is not changed by the guidance
+ablation: provider conditions clearly differ. Do not attribute a future runtime
+delta wholly to prompt changes. The new first prompt has 244397 characters,
+versus full's 249464; vision descriptions also differ stochastically.
+No independent results were supplied to the model. The terminal monitor uses
+/private/tmp/arc-holdout-poll-8b507e1-core-guidance-phases-01a1ce8e/ and callbacks
+only on validated completion or real exit failure.
+
+Completed full/phase grader dependency directories were removed under their
+released run locks; archives, original suites and evidence remain. The phase
+comparison validates again after cleanup. The active second arm and its kit were
+not touched. diff --check passes. No source-code change, new zip or online upload.

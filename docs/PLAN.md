@@ -23,8 +23,12 @@ Current execution order:
    Separate last-complete and best-checkpoint measurements reach frozen/phase
    records. The historical 0/92 remains untouched. With the 111 focused controls
    and 13 result-reader checks passing and independent review complete, the
-   GitHub pair below is selected. The full-profile arm is generating; verify its
-   terminal evidence before launching core-guidance. Continue DSL audits only for concrete
+   GitHub pair below is selected. The full-profile arm is terminal at 42/100;
+   its real before-feedback archive independently scores 23/100. Repair gained
+   20 and regressed 1, while own feedback rose 56/99 to 99/99. Both boundaries
+   validate; after-repair has identical execution inputs to the graded final app.
+   The prepared core-guidance arm is now running at the same pinned candidate.
+   Validate its terminal/phase results next. Continue DSL audits only for concrete
    information-loss evidence; do not add historical-task business rules.
 2. Locate losses by phase from retained evidence. GitHub 8caf's build took
    183 turns/1920.7s, then repair 89 turns/1264.5s. Its own tests rose 77 to 100,
@@ -84,7 +88,7 @@ generation and evidence):
 The first arm's expected run directory is
 `outputs/upstream-linux-github-8b507e1f17db-full-phases`; the second is
 `outputs/upstream-linux-github-8b507e1f17db-core-guidance-phases`.
-The second kit is prepared only; it has no generation/grading start marker.
+The second kit was prepared before the full arm completed; launch state is in LOG.
 Both kits' 192 committed files and modes were checked identical (112 compiler,
 28 requirements/images, 52 grader files); installed Playwright is 1.57.0 in both.
 Source inputs are identical, but independently generated vision descriptions
@@ -95,7 +99,20 @@ before-feedback and after-repair artifacts with `scripts/grade_phase.py`.
 Reuse an already verified independent grade when the exact archived bytes and
 scoring provenance agree; do not silently substitute final source for a missing
 boundary. Do not show either independent result to the paired generation.
-No caffeinate, online submission or further business-rule edits during this screen.
+The user subsequently authorized a separate seven-hour caffeinate session; do
+not extend it automatically. No online submission or further business-rule edits
+during this screen.
+
+Full-arm terminal evidence: 42/100 final independent versus previous 8caf's
+56/100 (2 gains, 16 regressions). Frozen own suite is verified 99/99, with one
+source scenario unlisted, not 100/100 coverage. Generation used 34,048,066 reported
+tokens in 12023.9s, with 19 failed calls. The before-feedback score is 23/100
+from a separate validated Linux run (206.1s); final grading took 141.7s. The
+after-repair archive's 70 files exactly match final bytes/modes, whose only
+extra entries are 13 ordinary parent directories. Reuse the final 42/100 as an
+equivalent-input result, not a second executed phase grade. Repair's net gain is
+19 cases, so this run does not support the claim that repair generally reduced
+independent quality. First-build omissions and own-test blind spots remain.
 
 Post-screen diagnostic candidate: inspect whether the newly authored suites
 actually check visible, exact outcomes rather than whole-page substring presence.
