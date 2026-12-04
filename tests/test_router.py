@@ -20,8 +20,11 @@ class RouterTest(unittest.TestCase):
             out = Path(directory)
             shutil.copytree(free_scaffold.TEMPLATE, out, dirs_exist_ok=True)
             scaffold.write(out, free_scaffold.spec(tree))
-            code, message = checks.npm_install(out, waits=())
-            self.assertEqual(code, 0, message)
+            if existing := os.getenv('ARC_TEST_APP_MODULES'):
+                (out / 'node_modules').symlink_to(Path(existing).resolve(), target_is_directory=True)
+            else:
+                code, message = checks.npm_install(out, waits=())
+                self.assertEqual(code, 0, message)
             acceptance.setup(out)
             if existing := os.getenv('ARC_TEST_HARNESS'):
                 for name in ('node_modules', 'browsers'):
@@ -44,7 +47,11 @@ test('Public starter renders without identity requests', async ({page}) => {
                 (out / name).write_text(source)
             shutil.copyfile(fixtures / 'App.tsx', out / 'frontend/src/App.tsx')
             shutil.copyfile(fixtures / 'DialogExample.tsx', out / 'frontend/src/DialogExample.tsx')
-            for name in ('navigation.spec.ts', 'session.spec.ts'):
+            (out / 'frontend/public').mkdir(exist_ok=True)
+            (out / 'frontend/public/report.txt').write_text('Reference: sample\n')
+            types = checks.typecheck(out)
+            self.assertFalse(types, types)
+            for name in ('navigation.spec.ts', 'session.spec.ts', 'boundaries.spec.ts'):
                 suite[name] = (fixtures / name).read_text()
             result = acceptance.run(out, tree, 'router', timeout=120)
-            self.assertEqual((result.get('total'), result['passed']), (7, 7), result)
+            self.assertEqual((result.get('total'), result['passed']), (12, 12), result)

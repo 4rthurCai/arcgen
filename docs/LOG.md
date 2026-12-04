@@ -11856,3 +11856,48 @@ Seed prerequisites tail handling remains a known parser limitation;
 this round neither expands nor validates it. No model call, new full benchmark,
 online upload, package or caffeinate extension was made. Test temporary directories
 were removed by their contexts; dist retains its two previous packages.
+
+### 2026-12-03 - Preserve shared router navigation boundaries
+
+The preceding goal turns verified waits on the original Sheet worker/compiler.
+After connection errors at build turns 19/20, that same process successfully
+wrote sheets.ts at turn 20 and continued through turns 21-24, including cells.ts.
+No restart occurred. This is observed recovery from those connection errors,
+not a controlled proof of every offline/resume condition. The run remains active,
+with no independent terminal score, and its frozen compiler is unchanged.
+
+System review of the common frontend libraries reproduced two runtime defects
+with the real router code: Link prevented native download/new-target behavior,
+and malformed percent encoding in a dynamic segment raised URIError before the
+route fallback. Neither defect has been attributed to a retained GitHub/Sheet
+failure. These are shared-library API corrections, without task-specific data.
+
+Link now leaves downloads and non-current browsing targets, including inherited
+base targets, to the browser. It only intercepts an ordinary click whose actual
+anchor href parses and has the current origin, protocol and URL userinfo. This
+also respects explicit href overrides and leaves external links to native
+navigation. Missing/invalid hrefs and userinfo mismatches were found in the first
+independent review and corrected before final validation. Existing modified-click
+and caller-cancelled behavior remains. A malformed dynamic path segment returns
+no match; valid encoded percentages, slashes and the existing route identities
+keep their meaning. Fragment scrolling and arbitrary route-pattern syntax were
+not changed or claimed as covered.
+
+Five new browser scenarios exercise actual downloads and filenames/content,
+new tabs and inherited/explicit targets, cancellation and actual/external hrefs,
+malformed path fallback and valid decoding, plus unsupported hrefs and modified
+clicks. External URLs are fulfilled in the test; negative userinfo/invalid-href
+clicks are observed after React and then cancelled before native navigation.
+The seven existing state/dialog/session scenarios remain in the same production
+build. The test can now reuse cached dependencies. An initial test setup failure
+was a missing temporary public directory; the next typecheck exposed old native
+popover attributes absent from the pinned React typings. The fixture retains the
+same attributes through object spreads, without changing production dialog code
+or dependency versions.
+
+Final validation: full frontend/backend typecheck passed, starter 1/1 and router
+12/12 passed; the complete integration test took 12.0s with Node 24 and cached
+Chromium. Final independent review found no blocker. Temporary applications,
+servers and browsers were cleaned by their test contexts. No paid call, benchmark
+restart, new package, online upload or caffeinate extension was made. The selected
+blind author trial remains pinned to 37d5ad3 and unstarted until Sheet terminates.

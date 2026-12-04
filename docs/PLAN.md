@@ -272,6 +272,21 @@ roles and duplicate links. The combined, split and keyword-clause source forms
 roundtrip through the real loader. Both archived GitHub inputs and current Sheet
 still produce the same zero targets, so no familiar-task score benefit is claimed.
 
+While waiting for Sheet, a source-level runtime audit reproduced two independent
+shared-router defects: Link cancels ordinary clicks on download/new-target anchors,
+and decoding a malformed percent-encoded dynamic path segment throws before the
+fallback can render. Correct those generic runtime boundaries with neutral browser
+controls, preserving ordinary same-origin SPA navigation, modified clicks, record
+state identity and valid parameter decoding. No archived GitHub/Sheet use of the
+affected Link attributes has been established; do not claim a score recovery.
+Do not update the active frozen compiler or start another generation for this fix.
+The correction now passes a production build, full typecheck, one starter check
+and all 12 router browser scenarios (seven retained, five new). The new controls
+include real downloads/popups, external navigation intercepted within the test,
+invalid href/userinfo fallthrough, modified clicks and valid/invalid route
+decoding. Independent audit's initial href/userinfo findings are corrected and
+its final review found no blocker. No independent task-score benefit is measured.
+
 While Sheet runs, correct the demonstrated browse diagnostic loop without
 changing its grammar or effects. A rejected batch with multiple malformed
 comparisons now reports their bounded source-line locations together, retaining

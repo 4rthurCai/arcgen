@@ -32,6 +32,20 @@ export function App() {
       <Link to="/items/b">Other record</Link><Link to="/items/a?view=compact">Compact view</Link>
       <Link to="/items/%61/">Same record</Link>
       <Link to="/forms/a/review">Review A</Link><Link to="/forms/b/review">Review B</Link>
+      <Link to="/report.txt" download>Download report</Link>
+      <Link to="/report.txt" download="export.txt">Download named report</Link>
+      <Link to="/items/b" target="_blank">Open another tab</Link>
+      <Link to="/items/b" target="_self">Open current tab</Link>
+      <Link to="/unused" href="/items/b">Explicit href</Link>
+      <Link to="https://reference.test/example">External reference</Link>
+      <Link to="/items/b" onClick={event => event.preventDefault()}>Cancelled navigation</Link>
+      <Link to="/items/100%">Malformed percent</Link>
+      <Link to="/items/%E0%A4%A">Malformed UTF</Link>
+      <Link to="/items/100%25">Encoded percent</Link>
+      <Link to="/items/first%2Fsecond">Encoded slash</Link>
+      <Link to="/items/b" href={undefined}>Absent href</Link>
+      <Link to="/items/b" href="http://[">Unparseable href</Link>
+      <Link to={window.location.origin.replace("://", "://reader:fixture@") + "/items/b"}>Userinfo href</Link>
     </nav>
     <label>Workspace<input /></label><p role="status" aria-label="Request">{done ? "Done" : "Idle"}</p>
     <Router routes={[

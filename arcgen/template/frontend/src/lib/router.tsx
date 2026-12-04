@@ -33,8 +33,10 @@ export function matchRoute(pattern: string, pathname: string): Record<string, st
   if (expected.length !== actual.length) return null;
   const params: Record<string, string> = {};
   for (let index = 0; index < expected.length; index += 1) {
-    if (expected[index].startsWith(":")) params[expected[index].slice(1)] = decodeURIComponent(actual[index]);
-    else if (expected[index] !== actual[index]) return null;
+    if (expected[index].startsWith(":")) {
+      try { params[expected[index].slice(1)] = decodeURIComponent(actual[index]); }
+      catch { return null; }
+    } else if (expected[index] !== actual[index]) return null;
   }
   return params;
 }
@@ -49,8 +51,16 @@ export function Link({ to, onClick, ...props }: AnchorHTMLAttributes<HTMLAnchorE
   const handle = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = event.currentTarget;
+    const target = anchor.getAttribute("target") ?? document.querySelector("base[target]")?.getAttribute("target") ?? "";
+    if (!anchor.hasAttribute("href") || anchor.hasAttribute("download") || (target && target.toLowerCase() !== "_self")) return;
+    let destination: URL;
+    try { destination = new URL(anchor.href); } catch { return; }
+    const current = new URL(window.location.href);
+    if (destination.origin !== current.origin || destination.protocol !== current.protocol
+      || destination.username !== current.username || destination.password !== current.password) return;
     event.preventDefault();
-    navigate(to);
+    navigate(destination.href);
   };
   return <a href={to} onClick={handle} {...props} />;
 }
