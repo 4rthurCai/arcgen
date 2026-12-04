@@ -11347,3 +11347,33 @@ Completed full/phase grader dependency directories were removed under their
 released run locks; archives, original suites and evidence remain. The phase
 comparison validates again after cleanup. The active second arm and its kit were
 not touched. diff --check passes. No source-code change, new zip or online upload.
+
+### 2026-12-03 - Distinguish the one phase regression from a permission defect
+
+The previous round made measured progress: before-feedback independently scored
+23/100, final 42/100, and the second arm started. This turn revalidated live
+worker 50182 and monitor 50714. The core-guidance writer listed 100/100 scenarios
+at t=364.8s (333s authoring); build continues. This is authoring coverage only.
+Whitelisted model-call fields confirm both arms used deepseek-flash for vision,
+build and acceptance. Full had both enabled/disabled thinking after recovery;
+the early core build has enabled thinking. Configured sameness does not erase
+different recovery paths or provider conditions. No credentials were inspected.
+
+Independent read-only audit followed the only before-to-final regression,
+REQ-2.3 scenario 1. Its public source requires opening the repository before
+Settings. The final trace reaches the correct repository at about 50781ms;
+the after-click frame still shows Loading, metadata responds HTTP 200 around
+50796-50799ms, and the grader queries Settings at 50801/803/805ms before returning
+Home at 50806ms. It never enters Manage access or attempts an authorization
+change. Both RepositoryPage revisions gate the content on metadata and render
+Settings without a new permission condition. The route-handler difference adds
+repository listing; it does not alter the detail endpoint. Before passed in
+1.612s but retained no trace for that passing scenario. There is no evidence of
+a permission regression; an existing readiness window is observed, while
+stochastic timing versus changed loading duration cannot be separated.
+
+Do not change access rules or claim a corrected regression from this evidence.
+Keep it as a readiness/measurement caveat in the completed phase comparison.
+No source edit, paid generation, grader rerun, dependency change, upload or
+caffeinate extension was performed in this round. The second-arm callback will
+trigger terminal validation and its before-feedback grade.

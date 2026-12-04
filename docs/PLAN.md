@@ -113,6 +113,13 @@ extra entries are 13 ordinary parent directories. Reuse the final 42/100 as an
 equivalent-input result, not a second executed phase grade. Repair's net gain is
 19 cases, so this run does not support the claim that repair generally reduced
 independent quality. First-build omissions and own-test blind spots remain.
+The one measured phase regression is a repository-readiness failure: navigation
+reached the correct repository with HTTP 200, but Settings was queried while its
+page still rendered Loading. Both source revisions render that link without a
+new permission condition. There is no before-pass trace, so timing variance
+versus a change in loading duration remains unresolved; do not weaken access
+rules to address it. The core-guidance suite has now listed 100/100 scenarios,
+which is authoring coverage only; generation and independent grading are pending.
 
 Post-screen diagnostic candidate: inspect whether the newly authored suites
 actually check visible, exact outcomes rather than whole-page substring presence.
