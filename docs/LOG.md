@@ -11675,3 +11675,68 @@ readback, even though existing prompts already request per-object effects.
 The app and suite remain frozen; no task-specific implementation was injected.
 Future attention-focused authoring experiments need neutral positive and negative
 controls before promotion; this round selects no additional paid author call.
+
+### 2026-12-03 - Prepare operation-specific outcome controls
+
+The preceding goal turn made progress by committing 413a4a1. On continuation,
+the Sheet worker, compiler and original monitor were confirmed live by process
+inspection, not merely a lock/status file. The generator is still producing its
+first build and own tests. No result, restart or duplicate generation was assumed.
+
+Source-only review had already found that GitHub own merge tests inspect the
+success state without target-data readback. Repeating that instruction would
+duplicate existing guidance. Prepared an offline measurement in operation_probe.py
+to establish whether a normal author actually checks the operation-specific
+outcomes before proposing an attention-focused input change. The neutral source
+groups three scenarios into one ordinary author unit and distinguishes partial
+application, whole-set replacement and a pending request without immediate change.
+
+Two correct variants differ in record markup. Six faults independently return
+the expected receipt while doing no data update, applying another revision,
+changing another destination, deleting unrelated records, retaining records a
+replacement should remove, or prematurely applying an unapproved request. Each
+scenario uses its own inventory. The source, control servers and hand-written
+checks are outside production and export-ignored. Model calls and credentials
+are absent from the probe. REQUEST verifies persistent pending status and no
+premature update; it does not independently measure queue cardinality or deduplication.
+
+The hand-written status-only draft passes every variant. The source-complete
+draft passes both correct layouts and rejects exactly the affected scenario for
+each of the six faults, with failures at scoped data/count assertions after reload.
+The two drafts see identical server/source bytes. The existing price probe also
+retains its correct/incorrect distinction. Four initial measurement tests passed
+in 81.8s; a separate structural check verifies parent context and one three-scenario
+author unit. After correcting the synthetic tree's parent links, the three
+operation-probe tests passed again in 57.6s against the final source. These are
+controls for measurement, not actual author adoption or
+benchmark performance. Results still require review of the failed target/matcher.
+Missing scenarios and infrastructure failures do not count as fault detection.
+
+The reused measurement runner now accepts an explicit source/control set and
+requires exact scenario coverage before classifying a completed replay. Its
+original single-scenario CLI is unchanged. Independent audit found no blocker.
+No production prompt, app generator or package changed this round.
+
+Other reviewed leads were not promoted into fixes: all 99 full-profile and 100
+core-guidance frozen GitHub tests have basic AST assertion evidence. Complete
+multi-step drafts can be listed without assertions, but that gap is not the cause
+of these latest results, and the existing awaited-only detector would reject
+valid synchronous matchers if naively made universal. Browse syntax diagnostics
+also repeat model turns when a batch contains several malformed comparisons;
+full build turns 74-76 and 80-82 show this. Those are tool-efficiency findings,
+not proof of a business-function regression. Interrupted tool parameters remain
+unexecuted; no evidence justified applying incomplete writes.
+
+Selected one later blind normal-author unit for the new source, only after the
+current Sheet generation and terminal evidence are verified. Freeze its draft
+before reviewing/replaying controls, retain the one-generation lock and existing
+600-second request-start limit, and record usage. If it already checks the
+distinctions, stop that hypothesis without another variant. No focus-arm call,
+new whole-app run, online submission or caffeinate extension was selected.
+
+At round end the same Sheet worker/compiler/monitor were still live (about
+39 minutes elapsed), with no result.json. Build stream failures at turns 4, 8 and
+10 include one reasoning-only cutoff and two partial-argument cutoffs; they are
+not completed app writes. Do not infer a failed process or restart from those
+recoverable events. No output archive was created by these controls, and dist
+still contains only the two previously retained packages.

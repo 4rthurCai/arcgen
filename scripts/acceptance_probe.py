@@ -74,7 +74,7 @@ def sha(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def measure(draft, harness, modules):
+def measure(draft, harness, modules, *, tree=None, modes=MODES, server_template=SERVER):
     """Execute identical draft bytes, fresh backend/database/browser for each control."""
     harness = Path(harness).resolve()
     modules = Path(modules).resolve()
@@ -82,7 +82,8 @@ def measure(draft, harness, modules):
         raise ValueError('Provide a cached Playwright harness with node_modules and browsers')
     if not (modules / 'typescript/package.json').is_file():
         raise ValueError('Provide existing cached application node_modules with TypeScript')
-    tree = source_tree()
+    tree = tree if tree is not None else source_tree()
+    expected_ids = {s['id'] for node in tree.nodes.values() for s in node.scenarios}
     source = requirements.prompt(tree)
     result = {'kind': 'neutral-draft-probe', 'draft': draft, 'source': source,
               'draft_sha256': sha(draft), 'source_sha256': sha(source),
@@ -106,30 +107,35 @@ def measure(draft, harness, modules):
         app.parent.mkdir(parents=True)
         acceptance.suite(out)['probe.spec.ts'] = draft
         try:
-            for mode in MODES:
-                server = SERVER.replace('MODE', json.dumps(mode), 1)
+            for mode in modes:
+                server = server_template.replace('MODE', json.dumps(mode), 1)
                 app.write_text(server)
                 report = acceptance.run(out, tree, mode, rebuild=False, timeout=45)
                 tests = report.get('tests', {})
-                complete = acceptance.completed_report(report) and len(tests) == report.get('total') == 1
-                row = next(iter(tests.values()), {})
+                observed_ids = [title.split()[0] for title in tests]
+                complete = (acceptance.completed_report(report)
+                    and len(tests) == report.get('total') == len(expected_ids)
+                    and set(observed_ids) == expected_ids)
+                failed = [row for row in tests.values() if not row.get('passed')]
+                row = next(iter(failed or tests.values()), {})
                 point = row.get('failed_operation', {})
                 result['controls'][mode] = {
                     'server_sha256': sha(server), 'complete': complete,
-                    'passed': row.get('passed') if complete else None,
+                    'passed': not failed if complete else None,
                     'failure': point, 'report': report}
         finally:
             acceptance.SUITES.pop(str(out.resolve()), None)
             acceptance.REPORTS.pop(str(out.resolve()), None)
     controls = result['controls']
-    result['correct_variants_pass'] = all(controls[m]['passed'] is True for m in MODES[:2])
+    result['correct_variants_pass'] = all(controls[m]['passed'] is True for m in modes[:2])
     # This records where failure occurred, not whether the assertion covers every
     # source obligation. Inspect the captured target/matcher before interpreting it.
-    result['failures_in_readback'] = [m for m in MODES[2:]
+    result['failures_in_readback'] = [m for m in modes[2:]
         if controls[m]['passed'] is False
         and controls[m]['failure'].get('group', '').split(' ', 1)[0] == 'READBACK'
         and controls[m]['failure'].get('operation', '').startswith('to')]
-    result['control_outcomes_matched'] = result['correct_variants_pass'] and len(result['failures_in_readback']) == 3
+    result['control_outcomes_matched'] = (result['correct_variants_pass']
+        and len(result['failures_in_readback']) == len(modes) - 2)
     result['assertion_review_required'] = True
     return result
 

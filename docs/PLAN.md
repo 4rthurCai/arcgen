@@ -214,6 +214,30 @@ source-faithful assertions. Any such paid comparison must be separately selected
 freeze source-only drafts before controls, and preserve replacement/receipt-only
 negative controls so it cannot impose unstated readback or preservation behavior.
 
+Offline preparation: `scripts/operation_probe.py` now provides one normal author
+unit with three source-defined operations (partial application of a selected
+revision to a selected destination, full inventory replacement, and a pending
+request with no immediate data change). It replays a frozen draft on two correct
+DOM layouts and six single-effect faults. Hand-written status-only tests accept
+all faults; source-complete tests reject exactly the affected scenario in each
+variant and pass both correct layouts. This validates the measurement, not model
+adoption or an improvement in the website generator. Neither the controls nor
+their expected failures belong in production prompts or release packages.
+
+Selected next bounded author measurement, after the current Sheet generation
+and its terminal evidence have been verified: one source-only normal author unit
+using the operation probe source, one worker, a 600-second request-start window,
+and the existing local-generation lock. Pin the commit closing this preparation
+round and freeze the source, prompts and adopted draft before replay. Use the
+same cached dependencies and record actual model/usage/retries. The author sees
+only source and normal author instructions, never the control implementations,
+hand-written tests or results. First review exact coverage of all source outcomes,
+then replay the unchanged draft. If it already covers the operation distinctions,
+do not spend on a focus variant or add redundant prompt rules. If it misses them,
+select a separate source-focused comparison with the precise input difference
+recorded before calling the model; this selection does not authorize it yet.
+No parallel generation, further whole-app run or online submission is selected.
+
 A separate neutral browser audit now establishes name-hazard false positives:
 case-distinct names, CSS-hidden controls, aria-hidden ancestors and distinct
 aria-labelledby names all permit unique exact-role clicks but were reported as
