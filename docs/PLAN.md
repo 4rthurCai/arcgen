@@ -326,8 +326,8 @@ Use actual runtime binding so the auto-test hook's private automatic argument
 remains accepted; keep that internal field out of the model's public schema.
 The active run remains frozen; this does not select another model experiment.
 The correction passes 68 tool controls, nine turn-runner controls and the auto-test
-hook control, with independent review complete. The live run repeated this error
-through turn 45 and corrected itself at turn 46. Earlier recorded arguments replay
+hook control, with independent review complete. The live run made four such calls
+at turns 43 and 45; turns 44 and 46 both completed the corrected edits. Recorded arguments replay
 to the new diagnostic without executing a tool; no reduction in later model turns
 or task-score improvement has been measured.
 

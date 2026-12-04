@@ -11983,8 +11983,9 @@ remains pinned to 37d5ad3 and requires the existing Sheet terminal evidence firs
 Recent turns were verified waits on the same live Sheet worker/compiler/monitor.
 The run advanced through front-end generation to turn 43, where two edit_file
 calls supplied new_string instead of the advertised new field. The only feedback
-was a Python unexpected-keyword TypeError. This repeated through turn 45; the
-original frozen session corrected itself and performed the edits at turn 46.
+was a Python unexpected-keyword TypeError. Two calls failed at turn 43, followed
+by successful edits at turn 44. The same two errors recurred at turn 45 and were
+corrected at turn 46: four rejected calls in total, not six.
 No restart or change to the live compiler/application was made.
 
 The common dispatcher now checks argument binding against the real class method
@@ -12009,11 +12010,34 @@ newline behavior.
 Validation: 68 tool controls, nine turn-runner controls and one actual auto-test
 hook control pass. They ran as a 13-test subset (0.06s) and a 69-test tool/hook
 group (0.55s), with four overlapping tests. Model calls in these controls are
-mocked. Four then-available recorded bad calls were replayed into the diagnostic
+mocked. Four recorded bad calls were replayed into the diagnostic
 without invoking the tool: each reports missing new, unknown new_string and the
-correct path/old/new fields. The later live log shows the additional two failures
-at turn 45 and successful recovery at turn 46. This establishes a diagnostic gap,
+correct path/old/new fields. Those four calls are the two at turn 43 and the two
+at turn 45; turns 44 and 46 both recovered. This establishes a diagnostic gap,
 not measured savings in future model calls or an independent score improvement.
 Final independent review found no blocker. Temporary test contexts cleaned their
 artifacts; no model call, new benchmark, package, upload or caffeinate extension
 was added. The selected later author trial remains pinned and unstarted.
+
+### 2026-12-03 - Verify ongoing generation and interrupted-response evidence
+
+The latest completion message was checked against terminal files and the original
+worker, compiler and monitor PIDs (12085/12324/12913). They are still live, and the
+selected Sheet run has no generation.done, frozen.json or result.json. The most
+recent completed action is build turn 51. No new result was found among retained
+local runs or recently downloaded JSON exports. Existing results are unchanged.
+
+Independent read-only audit of interrupted turns 47 and 49 found no complete tool
+call: the trace records 5,358 and 4,708 tool-argument characters, respectively,
+but no finished tool name, target or argument body. These counts cannot identify
+a repeated file or establish safely executable partial arguments. Turn 48 is a
+complete transport response whose attempt to edit the fixed api.ts was rejected;
+it resets the consecutive transport-failure counter. The short-work reminder was
+added again after turn 49, with no evidence of intervening compaction. Turn 50
+then completed a 19-line FormDialog write, and turn 51 extended it. No recovery
+defect is established, so no retry change, active-kit edit or restart follows.
+
+The full log also corrects the preceding round's malformed-argument count: four
+calls at turns 43/45, with successful calls at both 44/46. PLAN and that entry now
+state the observed sequence. This round changes documentation only; no test rerun,
+model call, new monitor, package, upload or caffeinate extension was needed.
