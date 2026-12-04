@@ -144,13 +144,15 @@ this measurement outside production prompts and benchmark app generation.
 
 A separate neutral browser audit now establishes name-hazard false positives:
 case-distinct names, CSS-hidden controls, aria-hidden ancestors and distinct
-aria-labelledby names all permit unique exact-role clicks but are reported as
-header/page collisions. Correct this precision defect after the fixed screen,
-before adding more business instructions. Preserve actual duplicate detection
-and the declared-scope exception; do not blanket-ignore inert, which the pinned
-Playwright still matches twice. These controls do not classify the active arm's
-12 proactive hazard failures as false positives. Raw helper name guesses must
-not be treated as confirmed accessible-name ambiguity without runtime evidence.
+aria-labelledby names all permit unique exact-role clicks but were reported as
+header/page collisions. The generic precision fix is now prepared in the working
+tree: preserve casing and visibility, use name hints only to propose candidates,
+then confirm through public exact-role locators. Actual duplicates, inert matches
+and declared-scope handling remain covered by controls. This preparation can run
+alongside the pair because both kits retain the same 112 frozen compiler files;
+neither receives the working-tree edit. No profile promotion or changed paired
+input follows from it. These controls do not classify the active arm's 12
+proactive hazard failures as false positives or establish a score improvement.
 
 The earlier preparation notes below record their round's state. References to the
 active/waiting Sheet kit describe the now-completed 80c8438 run, not a current

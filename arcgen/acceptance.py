@@ -157,7 +157,7 @@ def setup(output):
     harness, e2e = output / '.arcgen/harness', output / '.arcgen/e2e'
     harness.mkdir(parents=True, exist_ok=True)
     e2e.mkdir(parents=True, exist_ok=True)
-    for name in ('acceptance_fixture.cjs', 'scenario_fixture.cjs', 'failure_reporter.cjs', 'browser_types.d.ts'):
+    for name in ('acceptance_fixture.cjs', 'name_hazards.cjs', 'scenario_fixture.cjs', 'failure_reporter.cjs', 'browser_types.d.ts'):
         shutil.copyfile(Path(__file__).with_name(name), harness / name)
     # 3 s action/expect timeouts: a missing element fails fast and names its locator; the local app answers in ms.
     (harness / 'acceptance.config.cjs').write_text("module.exports = {testDir:'../e2e', timeout:10000, "

@@ -91,6 +91,8 @@ def measure(draft, harness, modules):
     result['probe_sha256'] = sha(Path(__file__).read_text())
     fixture = Path(acceptance.__file__).with_name('acceptance_fixture.cjs')
     result['fixture_sha256'] = sha(fixture.read_text())
+    result['support_sha256'] = {name: sha(fixture.with_name(name).read_text())
+        for name in ('name_hazards.cjs', 'scenario_fixture.cjs', 'failure_reporter.cjs')}
     with TemporaryDirectory(prefix='arc-author-probe-') as folder:
         out = Path(folder)
         (out / 'node_modules').symlink_to(modules)

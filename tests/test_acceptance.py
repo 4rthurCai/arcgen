@@ -1923,18 +1923,18 @@ test('FLOW-1 create item',async({page})=>{
                 self.assertIn('Names: Open',json.dumps(hazard['errors']))
                 self.assertEqual(hazard['tests']['FLOW-1 create item']['url'], server.url+'/')
                 self.assertIn('link "Open"', hazard['tests']['FLOW-1 create item']['aria'])
-                fixed['duplicate']=False;fixed['header']=True  # header Sign in beside a page SIGN IN button
+                fixed['duplicate']=False;fixed['header']=True  # two exact-name Sign in buttons
                 (out/'.arcgen/e2e/flow.spec.ts').write_text((out/'.arcgen/e2e/flow.spec.ts').read_text().replace(
-                    "await page.goto('/');","await page.goto('/');await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<main><button>SIGN IN</button></main>'));"))
+                    "await page.goto('/');","await page.goto('/');await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<main><button>Sign in</button></main>'));"))
                 header=acceptance.run(out,tree,'header',rebuild=False)
-                self.assertIn('sign in (header and page)',json.dumps(header['errors']))
+                self.assertIn('Sign in (header and page)',json.dumps(header['errors']))
                 fixed['header']=False;fixed['rows']=True  # a widget repeating its host's row (full prestashop REQ-4.1)
                 rows=json.dumps(acceptance.run(out,tree,'rows',rebuild=False)['errors'])
                 self.assertIn('A item (two items)',rows)
                 self.assertNotIn('Unit price',rows)  # one per row is per-item, not a duplicate
                 fixed['rows']=False  # a region named like a field on a form the test leaves (full stackoverflow)
                 (out/'.arcgen/e2e/flow.spec.ts').write_text((out/'.arcgen/e2e/flow.spec.ts').read_text().replace(
-                    "<main><button>SIGN IN</button></main>","<section aria-label=\"Tags\">x</section><label for=t>Tags</label><input id=t>").replace(
+                    "<main><button>Sign in</button></main>","<section aria-label=\"Tags\">x</section><label for=t>Tags</label><input id=t>").replace(
                     "await page.getByRole('button',{name:'Create item',exact:true}).click();",
                     "await page.getByRole('textbox',{name:'Tags',exact:true}).fill('a');"
                     "await page.evaluate(()=>{document.querySelectorAll('section,label,input').forEach(e=>e.remove());"
@@ -1989,7 +1989,7 @@ test('CLOSED earlier collision', async ({page}) => {
                 self.assertFalse(scoped['tests']['ROOT ambiguous click']['passed'])
                 self.assertIn('strict mode violation', str(scoped['errors']))
                 self.assertFalse(scoped['tests']['THREE extra copy']['passed'])
-                self.assertIn('continue (header and page)', str(scoped['errors']))
+                self.assertIn('Continue (header and page)', str(scoped['errors']))
                 self.assertTrue(scoped['tests']['SEPARATE named choices']['passed'], scoped)
                 self.assertTrue(scoped['tests']['DATA rendered value and option']['passed'], scoped)
                 self.assertFalse(scoped['tests']['SAME field and action']['passed'])

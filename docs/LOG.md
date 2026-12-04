@@ -11456,3 +11456,38 @@ public role locators rather than recreate the entire AccName algorithm. Do not
 skip inert indiscriminately. This is a generic precision defect for follow-up
 after the fixed screen, not a claimed recovery of those 12 GitHub cases. No
 production/active-kit edit, model call, grading run or package change this round.
+
+### 2026-12-03 - Prepare a source-faithful header/page name check
+
+The prior round established four neutral false positives. Work need not stop
+until the paired run ends: its two kits are frozen independently of the working
+tree. Revalidated live worker/monitor and all 112 compiler file hashes in each
+kit against the manifests; both remain 8b507e1 and neither has the new helper.
+The selected screen receives no code, test, input or budget change. Core's latest
+own checkpoint rose to 92/100; there is still no terminal independent grade.
+
+Extracted sharedNames to name_hazards.cjs, copied by both acceptance.setup and
+browse. Header/page candidates retain exact case, filter computed hidden
+visibility and aria-hidden ancestry, and retain IDREF text, aria-label and body
+text as hints. Public getByRole(role, {name, exact:true}) confirms actual matching
+controls and their source-declared scopes before a collision is reported. This
+does not reimplement the full accessible-name algorithm. Candidate discovery
+remains limited; real ambiguous Playwright actions still fail independently.
+Other diagnostic categories retain their behavior.
+
+Audit caught a candidate regression for IDREFs pointing to images: empty
+textContent must not drop the original direct-text hint. The final hint union
+retains it and exact confirmation prevents false positives. An unavailable
+candidate confirmation no longer discards other observed findings. Inert is
+intentionally retained because pinned Playwright still matches those controls.
+The existing header integration control now uses two identical Sign in labels;
+case-distinct controls have a separate positive test.
+
+Seven focused tests (17 initial neutral shapes, fixture integration and browse)
+passed in 41.1s. After the audit correction, 19 final controls pass in 2.8s,
+including image IDREF duplication, visible CSS overrides, role overrides,
+declared/undeclared/nonunique scopes, a third duplicate and an interrupted
+confirmation. Browser and page cleanup run in finally. Independent review found
+no remaining blocker within this scope. The draft probe now fingerprints its
+supporting fixture modules as well. No paid call, dependency addition, app edit,
+new package or upload; independent outcomes for this change remain unmeasured.
