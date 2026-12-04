@@ -492,6 +492,59 @@ class ToolsTest(unittest.TestCase):
         self.assertIn('nested match',self.state.search('nested','frontend/src/**/*.tsx'))
         self.assertIn('Unknown tool',self.state.dispatch('bash',{}))
 
+    def test_bad_tool_fields_report_the_schema_without_executing_or_echoing_values(self):
+        path = 'frontend/src/pages/A.tsx'
+        before = (self.out / path).read_bytes()
+        checkpoint = self.state.revision, self.state.dirty, self.state.serial
+        arguments = {'path': path, 'old_string': 'PRIVATE_OLD', 'new_string': 'PRIVATE_NEW'}
+        with patch.object(self.state, 'edit_file', wraps=self.state.edit_file) as edit:
+            message = self.state.dispatch('edit_file', arguments)
+        edit.assert_not_called()
+        for phrase in ('Invalid arguments for edit_file', 'old_string', 'new_string',
+                       'Missing required fields', 'old', 'new', 'Required: path, old, new'):
+            self.assertIn(phrase, message)
+        self.assertNotIn('PRIVATE_OLD', message)
+        self.assertNotIn('PRIVATE_NEW', message)
+        self.assertEqual(arguments, {'path': path, 'old_string': 'PRIVATE_OLD', 'new_string': 'PRIVATE_NEW'})
+        self.assertEqual((self.out / path).read_bytes(), before)
+        self.assertEqual((self.state.revision, self.state.dirty, self.state.serial), checkpoint)
+        self.assertEqual(self.state.calls['edit_file'], 1)
+
+    def test_tool_field_feedback_is_bounded_and_preserves_internal_errors(self):
+        arguments = {('field' + str(i) + 'x' * 500): 'PRIVATE_VALUE' for i in range(100)}
+        with patch.object(self.state, 'read_file', wraps=self.state.read_file) as read:
+            message = self.state.dispatch('read_file', arguments)
+        read.assert_not_called()
+        self.assertLess(len(message), 1000)
+        self.assertIn('92 more', message)
+        self.assertIn('Required: path', message)
+        self.assertIn('Optional: offset, limit, scenario', message)
+        self.assertNotIn('PRIVATE_VALUE', message)
+        with patch.object(self.state, 'read_file', side_effect=TypeError('internal control failure')) as read:
+            message = self.state.dispatch('read_file', {'path': 'frontend/src/pages/A.tsx'})
+        read.assert_called_once_with(path='frontend/src/pages/A.tsx')
+        self.assertIn('TypeError: internal control failure', message)
+        self.assertNotIn('Invalid arguments', message)
+
+    def test_tool_field_validation_preserves_optional_values_and_empty_edit(self):
+        # This is field binding only: no aliases, type coercion or new type gate.
+        arguments = {'pattern': 'x', 'path': None, 'glob': '*.tsx'}
+        with patch.object(self.state, 'search', return_value='observed') as search:
+            self.assertEqual(self.state.dispatch('search', arguments), 'observed')
+        search.assert_called_once_with(**arguments)
+        path = 'frontend/src/pages/A.tsx'
+        self.assertIn('written', self.state.dispatch('edit_file', {'path': path, 'old': 'original\noriginal', 'new': ''}))
+        self.assertEqual((self.out / path).read_text(), '\n')
+        with patch.object(self.state, 'check', wraps=self.state.check) as check:
+            message = self.state.dispatch('check', {'extra': 'PRIVATE_VALUE'})
+        check.assert_not_called()
+        self.assertIn('Required: (none)', message)
+        self.assertIn('Optional: (none)', message)
+        # The automatic hook's private flag is accepted by Python but not advertised to the model.
+        with patch.object(self.state, 'run_tests', return_value='automatic suite') as run:
+            self.assertEqual(self.state.dispatch('run_tests', {'automatic': True}), 'automatic suite')
+        run.assert_called_once_with(automatic=True)
+
     def test_rejected_edits_return_evidence_without_dirtying_source(self):
         path = 'frontend/src/pages/A.tsx'
         target = self.out / path

@@ -11977,3 +11977,43 @@ This does not explain those tasks' current failures or establish score gains.
 Temporary test artifacts were context-managed; no new persistent output, release
 zip, online upload or caffeinate extension was created. The prepared author trial
 remains pinned to 37d5ad3 and requires the existing Sheet terminal evidence first.
+
+### 2026-12-03 - Explain malformed tool fields before dispatch
+
+Recent turns were verified waits on the same live Sheet worker/compiler/monitor.
+The run advanced through front-end generation to turn 43, where two edit_file
+calls supplied new_string instead of the advertised new field. The only feedback
+was a Python unexpected-keyword TypeError. This repeated through turn 45; the
+original frozen session corrected itself and performed the edits at turn 46.
+No restart or change to the live compiler/application was made.
+
+The common dispatcher now checks argument binding against the real class method
+before invoking it. A binding failure reports missing and unexpected fields plus
+the public required/optional field names. At most eight unexpected names of 60
+characters each are JSON-escaped; their values are not echoed in this diagnostic.
+The existing trace still retains the original tool arguments. No aliases are
+guessed, no values/types are coerced, and the public tool schema is unchanged.
+Failures raised inside a correctly bound tool keep the normal execution-error
+report. Call accounting, timing, hook gates and turn/stop counters are unchanged.
+
+Independent review caught an important compatibility issue before implementation:
+auto_test dispatches a private automatic argument that the model schema omits.
+Binding to the real method preserves that path rather than rejecting it by the
+public schema. The control also verifies optional None values, an empty new value,
+unchanged source/checkpoints on rejection, ordinary edits, internal TypeError and
+an oversized unknown-field set. Initial new-test setup used unconstrained mocks
+and assumed an empty edited file had no normalized final newline; those fixture
+expectations were corrected to wrap the real methods and retain the existing
+newline behavior.
+
+Validation: 68 tool controls, nine turn-runner controls and one actual auto-test
+hook control pass. They ran as a 13-test subset (0.06s) and a 69-test tool/hook
+group (0.55s), with four overlapping tests. Model calls in these controls are
+mocked. Four then-available recorded bad calls were replayed into the diagnostic
+without invoking the tool: each reports missing new, unknown new_string and the
+correct path/old/new fields. The later live log shows the additional two failures
+at turn 45 and successful recovery at turn 46. This establishes a diagnostic gap,
+not measured savings in future model calls or an independent score improvement.
+Final independent review found no blocker. Temporary test contexts cleaned their
+artifacts; no model call, new benchmark, package, upload or caffeinate extension
+was added. The selected later author trial remains pinned and unstarted.

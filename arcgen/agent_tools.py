@@ -1,6 +1,7 @@
 """Bounded whole-app repair tools. Tests and compiler-owned code are always read-only."""
 
 import fnmatch
+import inspect
 import json
 import re
 import time
@@ -34,6 +35,32 @@ PARAMS = {
     'dispute_test': ('Exclude a test only with a precise quoted source contradiction. Maximum 10% of tests.', {'name':'string','reason':'string'}, ['name','reason']),
     'finish': ('Finish the current phase after its checks, or explain the remaining blocker.', {'summary':'string'}, ['summary']),
 }
+
+
+def _binding_error(name, args, accepted):
+    """Explain rejected field names from the public contract, never echo argument values."""
+    _, fields, required = PARAMS[name]
+
+    def names(keys):
+        shown = [str(key)[:60] for key in keys[:8]]
+        return json.dumps(shown, ensure_ascii=False) + (f' ({len(keys) - 8} more)' if len(keys) > 8 else '')
+
+    problems = []
+    if not isinstance(args, dict):
+        problems.append('Expected a JSON object.')
+    else:
+        missing = [key for key in required if key not in args]
+        extra = [key for key in args if key not in accepted]
+        if missing:
+            problems.append('Missing required fields: ' + names(missing) + '.')
+        if extra:
+            problems.append('Unexpected fields: ' + names(extra) + '.')
+    return (f'Invalid arguments for {name}. ' + ' '.join(problems)
+        + f' Required: {", ".join(required) or "(none)"}.'
+        + f' Optional: {", ".join(key for key in fields if key not in required) or "(none)"}.'
+        + ' No tool action was performed.')
+
+
 def _braces(glob):
     """fnmatch has no {a,b}; expand it (`frontend/**/*.{ts,tsx}`)."""
     match = re.search(r'\{([^{}]*)\}', glob)
@@ -1074,7 +1101,15 @@ class Tools:
         try:
             if name not in PARAMS:
                 raise ValueError('Unknown tool')
-            value = getattr(self, name)(**args)
+            signature = inspect.signature(getattr(type(self), name))
+            try:
+                # Bind before invoking, so a TypeError inside the tool remains an execution failure.
+                # The actual signature also retains private hook arguments, e.g. automatic test runs.
+                signature.bind(self, **args)
+            except TypeError:
+                value = {'error': _binding_error(name, args, set(signature.parameters) - {'self'})}
+            else:
+                value = getattr(self, name)(**args)
         except Exception as error:
             value = {'error':f'{type(error).__name__}: {error}'}
         finally:

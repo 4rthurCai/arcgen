@@ -143,6 +143,10 @@ evidence for checking setup and source contradictions, not an automatic dispute 
 requiring a browser reload can be checked against Navigation Timing. Use `expectAcrossReload` when the source
 requires the same scoped state on both sides of that reload.
 Working notes saved through `remember` survive build/repair and compaction; a new compilation clears them.
+Tool dispatch checks Python argument binding before execution. Rejected field names receive bounded
+missing/unknown-field diagnostics plus the public required/optional fields, without argument values.
+It does not infer aliases or coerce types. Private hook arguments remain accepted by the real method
+signature, and exceptions inside a correctly bound tool remain execution errors.
 Compaction keeps source instructions, a factual checkpoint and six recent exchanges; older full exchanges
 remain in immutable spill files. A confirmed context overflow gets one smaller retry keeping one exchange.
 At the build-to-repair handoff, a small older history may stay inline if measured cache hits

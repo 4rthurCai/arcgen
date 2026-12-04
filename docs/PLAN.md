@@ -315,6 +315,22 @@ independent audit found no blocker. The two retained GitHub and two Sheet input
 prompts remain byte-identical to the preceding compiler. This is a demonstrated
 DSL support gap, not an explanation of their scores or a measured score gain.
 
+Sheet build turn 43 exposed a tool-binding diagnostic gap: two edit_file calls
+used an unsupported new_string field and received only a Python TypeError.
+Give bounded, value-free missing/unknown-field feedback from the existing tool
+schema before dispatching a malformed call. Keep valid calls, parameter values,
+internal execution errors, hook gates and retry/stop counters unchanged. Do not
+guess aliases, widen permissions or add a new type-coercion policy. Verify no
+tool action occurs for rejected arguments and ordinary edits still execute.
+Use actual runtime binding so the auto-test hook's private automatic argument
+remains accepted; keep that internal field out of the model's public schema.
+The active run remains frozen; this does not select another model experiment.
+The correction passes 68 tool controls, nine turn-runner controls and the auto-test
+hook control, with independent review complete. The live run repeated this error
+through turn 45 and corrected itself at turn 46. Earlier recorded arguments replay
+to the new diagnostic without executing a tool; no reduction in later model turns
+or task-score improvement has been measured.
+
 While Sheet runs, correct the demonstrated browse diagnostic loop without
 changing its grammar or effects. A rejected batch with multiple malformed
 comparisons now reports their bounded source-line locations together, retaining
