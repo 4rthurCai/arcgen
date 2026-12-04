@@ -11377,3 +11377,46 @@ Keep it as a readiness/measurement caveat in the completed phase comparison.
 No source edit, paid generation, grader rerun, dependency change, upload or
 caffeinate extension was performed in this round. The second-arm callback will
 trigger terminal validation and its before-feedback grade.
+
+### 2026-12-03 - Prepare a neutral probe for authored-test blind spots
+
+Revalidated worker 50182 and monitor 50714 with live ps output, rather than
+inferring liveness from their lock/status files. The pinned core-guidance arm
+completed build in 1770.4s/110 turns with no placeholders, then measured own
+initial 42/100 in 133s and entered repair. This is not an independent phase
+score. The frozen compiler, source, own suite and experiment configuration are
+unchanged; no second paid generation or new author call was started.
+
+Read-only audit confirmed tests/test_shared_effects.py runs real browsers but
+mocks ask_text with hand-written drafts. Its positive and negative controls
+therefore prove execution and a known weak-assertion loophole, not actual model
+adoption. The author prompt already requests visible exact effects. Adding
+another generic instruction without measuring the generated tests is unjustified.
+
+Added scripts/acceptance_probe.py outside the release archive. Its --source view
+contains only a new neutral catalog requirement; the replay path runs a previously
+frozen, reviewed one-scenario draft against two equivalent correct DOM structures
+and three single-fault apps: hidden price text, a write to the other record, and
+an optimistic value that disappears on reload. Each control has a fresh server,
+database and browser. No model calls, credentials load or installs. A single JSON
+report preserves draft/source text and hashes, server/fixture/probe hashes, runtime
+versions and exact failure targets/matchers. Draft bytes preserve CRLF. Existing
+authoring import/bypass checks reject shortcuts without rewriting the draft;
+cached TypeScript supports their AST path, including import/export in comments.
+This is a reviewed-test execution tool, not a security sandbox.
+
+Independent audit corrected an overly strong result label: matching the expected
+control outcomes and failing inside READBACK do not establish full semantic
+coverage. Every report requires assertion review. Incomplete runners and failures
+in earlier steps do not count as readback evidence. Tests verify these exclusions
+and rejection of extra imports/API shortcuts. The real Chromium controls show
+the weak status-only draft passing all five apps; the strong visible readback
+draft passes both correct apps and fails all three mutants at Cedar's READBACK
+toHaveText assertion. Both focused tests pass in 27.6s using existing Node 24 /
+Playwright caches. An initial sandbox-denied listen was an infrastructure failure,
+not a test-quality result; the successful run used local-server permission.
+
+The short control runs overlapped the active arm's initial self-suite; do not use
+fine timing differences as a causal ablation result. No generated-app edits,
+production prompt changes, new zip or submission. The next paid author trial is
+not selected yet; finish the already selected paired phase comparison first.

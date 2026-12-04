@@ -131,6 +131,17 @@ not establish those defects in the archived app or any independent score gain.
 Do not blanket-rewrite contains assertions or require invented landmarks; choose
 any later authoring change from the original source and observed paired results.
 
+An offline measurement tool is now available at `scripts/acceptance_probe.py`.
+It prints a neutral source and replays a frozen, reviewed draft unchanged across
+two correct DOM structures and three single-fault apps (hidden price, wrong
+record, transient save). It performs no author calls. Hand-authored positive and
+negative controls pass, including infrastructure/early-failure exclusion, but
+this does not establish model adoption. Its outcome classification still needs
+target/matcher review; it is neither a security sandbox nor a completeness gate.
+After the paired screen, select any actual blind-author trial explicitly before
+calling the model; freeze the draft before exposing controls or results. Keep
+this measurement outside production prompts and benchmark app generation.
+
 The earlier preparation notes below record their round's state. References to the
 active/waiting Sheet kit describe the now-completed 80c8438 run, not a current
 generation lock. The pair above is now selected; launch state belongs in LOG.
