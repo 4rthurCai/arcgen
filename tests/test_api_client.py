@@ -1,0 +1,114 @@
+"""Observe the shared client's change notifications without a model or server."""
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+from arcgen import free_scaffold
+
+
+@unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for Node controls')
+class ApiClientTest(unittest.TestCase):
+    def probe(self, body):
+        modules = os.getenv('ARC_TEST_APP_MODULES')
+        if not modules:
+            self.skipTest('provide cached ARC_TEST_APP_MODULES')
+        with TemporaryDirectory(prefix='arc-api-notifications-') as directory:
+            root = Path(directory)
+            (root / 'node_modules').symlink_to(Path(modules).resolve())
+            shutil.copyfile(free_scaffold.TEMPLATE / 'frontend/src/lib/api.ts', root / 'api.ts')
+            source = r'''
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ts = require('typescript');
+let subscribe, snapshot, request;
+const apiExports = {};
+const source = ts.transpileModule(fs.readFileSync('api.ts', 'utf8'), {
+  compilerOptions: {module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022}
+}).outputText;
+vm.runInNewContext(source, {
+  exports:apiExports, FormData, Blob, URLSearchParams, ArrayBuffer, Headers,
+  fetch: (...args) => request(...args),
+  require: name => {
+    assert.equal(name, 'react');
+    return {useSyncExternalStore: (listen, read) => {
+      subscribe = listen; snapshot = read; return read();
+    }};
+  }
+});
+const {api, useDataVersion} = apiExports;
+assert.equal(useDataVersion(), 0);
+'''
+            script = root / 'probe.cjs'
+            script.write_text(source + '\n(async () => {\n' + body +
+                              '\n})().catch(error => {console.error(error); process.exitCode=1;});\n')
+            result = subprocess.run(['node', str(script)], cwd=root, capture_output=True,
+                                    text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_read_only_requests_do_not_invalidate_their_own_subscribers(self):
+        self.probe(r'''
+for (const method of ['get', 'HEAD', 'options']) {
+  for (const fetchStyle of [false, true]) {
+    let calls = 0, notifications = 0;
+    const reads = [];
+    request = async (_path, options) => {
+      calls++;
+      assert.equal(options.method, method.toUpperCase());
+      return new Response(null, {status:204});
+    };
+    const read = () => fetchStyle ? api('/records', {method}) : api(method, '/records');
+    const stop = subscribe(() => {
+      notifications++;
+      // Bound the faulty implementation's feedback cycle so the control terminates.
+      if (calls < 3) reads.push(read());
+    });
+    const value = await read();
+    for (let index = 0; index < reads.length; index++) await reads[index];
+    stop();
+    assert.equal(value.status, 204);
+    assert.equal(value.data, null);
+    assert.equal(calls, 1, method + ' must not schedule another read');
+    assert.equal(notifications, 0, method + ' is read-only');
+    assert.equal(snapshot(), 0);
+  }
+}
+''')
+
+    def test_completed_changes_notify_once_but_failures_and_reads_do_not(self):
+        self.probe(r'''
+const observed = [];
+const stop = subscribe(() => observed.push(snapshot()));
+const pending = [];
+request = (path, options) => new Promise((resolve, reject) => pending.push({path, options, resolve, reject}));
+const read = api('GET', '/records');
+const change = api('/records/one', {method:'patch', body:{title:'Cedar'}});
+assert.equal(snapshot(), 0, 'starting a request is not a completed change');
+pending[1].resolve(new Response('{"title":"Cedar"}'));
+assert.equal((await change).data.title, 'Cedar');
+assert.equal(snapshot(), 1);
+pending[0].resolve(new Response('{"title":"Earlier"}'));
+assert.equal((await read).data.title, 'Earlier');
+assert.deepEqual(observed, [1], 'a late read does not publish a data change');
+
+request = async () => new Response('{"error":"Denied"}', {status:403});
+assert.equal((await api('DELETE', '/records/one')).error, 'Denied');
+request = async () => { throw new DOMException('Cancelled', 'AbortError'); };
+await assert.rejects(api('POST', '/records'), {name:'AbortError'});
+assert.deepEqual(observed, [1]);
+
+request = async () => new Response(null, {status:204});
+for (const method of ['POST', 'put', 'PATCH', 'DELETE', 'LINK']) {
+  await api(method, '/records');
+  await api('/records', {method});
+}
+assert.deepEqual(observed, Array.from({length:11}, (_, index) => index + 1));
+stop();
+await api('POST', '/records');
+assert.equal(snapshot(), 12);
+assert.equal(observed.length, 11, 'an unsubscribed observer is not notified');
+''')

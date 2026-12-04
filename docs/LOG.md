@@ -12041,3 +12041,37 @@ The full log also corrects the preceding round's malformed-argument count: four
 calls at turns 43/45, with successful calls at both 44/46. PLAN and that entry now
 state the observed sequence. This round changes documentation only; no test rerun,
 model call, new monitor, package, upload or caffeinate extension was needed.
+
+### 2026-12-03 - Keep read-only API requests from invalidating their readers
+
+The preceding turn verified the existing live Sheet processes and corrected their
+recorded recovery sequence. This turn confirmed the same PIDs; the session later
+reached build turn 54. Long replies at turns 52 and 54 ended without a finish
+reason, with a completed shell call at 53 between them. No terminal independent
+result exists yet. The existing recovery and monitor remain in place.
+
+Read-only review of the shared API client found a generic notification defect:
+its successful-method != GET check also notifies after HEAD and OPTIONS. A reader
+subscribed to those notifications can invalidate itself even though it performed
+no change. The actual helper was transpiled and exercised with deferred fetches
+and a captured React subscription boundary. Against the unchanged implementation,
+the bounded HEAD reader ran three times instead of once; the existing mutation
+semantics control passed.
+
+The client now excludes GET, HEAD and OPTIONS, after the existing method-case
+normalization. Both supported call forms keep the same request/response handling.
+Successful other methods, including extension methods, still notify once per
+completed response; HTTP errors and aborted requests do not. This contains no
+endpoint exception and does not suppress valid selection or other application
+writes. It does not introduce caching, request deduplication or global cancellation.
+A late old response can still reach its caller; component-owned state must retain
+its own lifetime checks. That is separate from shared change notifications.
+
+Both neutral notification controls pass in 0.855s. They cover safe methods in both
+call forms, completion ordering, late reads, writes, failure/abort and unsubscribe.
+Full frontend/backend typecheck also passes. These controls stub fetch and the
+React subscription boundary, not the helper itself; they do not claim to verify
+React effect scheduling or an entire rendered application. Independent review
+found no blocker. No retained task's failure has been attributed to this bug and
+no benchmark score gain is claimed. Temporary test files were context-managed;
+no dependency install, model call, package, upload or active-kit change occurred.

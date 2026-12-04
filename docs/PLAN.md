@@ -331,6 +331,20 @@ at turns 43 and 45; turns 44 and 46 both completed the corrected edits. Recorded
 to the new diagnostic without executing a tool; no reduction in later model turns
 or task-score improvement has been measured.
 
+A shared-client audit reproduced a read-only invalidation loop: successful HEAD
+requests notify useDataVersion subscribers just like mutations. Exclude GET,
+HEAD and OPTIONS from change notifications, preserving successful mutation and
+extension-method notifications, failed/aborted request behavior and both client
+call forms. Verify the actual helper with neutral deferred-request/subscriber
+controls. Do not introduce path exceptions, a shared response cache or global
+request cancellation; stale component writes remain the caller's responsibility.
+This correction does not change the active Sheet kit or select another paid run.
+The two actual-client notification controls now pass, including both call forms,
+deferred reads, mutations, failures and unsubscribe. The original helper failed
+the bounded HEAD re-read control. Full frontend/backend typecheck passes and
+independent review found no blocker. React effect scheduling and component-owned
+response ordering are not covered by this subscription-boundary measurement.
+
 While Sheet runs, correct the demonstrated browse diagnostic loop without
 changing its grammar or effects. A rejected batch with multiple malformed
 comparisons now reports their bounded source-line locations together, retaining

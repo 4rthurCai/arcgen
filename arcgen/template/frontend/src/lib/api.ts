@@ -23,7 +23,7 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-/** Increases after every successful POST/PUT/PATCH/DELETE made through api(). */
+/** Increases after successful change requests; GET/HEAD/OPTIONS never invalidate readers. */
 export function useDataVersion(): number {
   return useSyncExternalStore(subscribe, () => version);
 }
@@ -57,7 +57,7 @@ export async function api<T = any>(first: string, second?: string | ApiOptions, 
   }
   const fields = data && typeof data === "object" && !Array.isArray(data) ? data : {};
   const error = typeof fields.error === "string" ? fields.error : undefined;
-  if (response.ok && method !== "GET") {
+  if (response.ok && !["GET", "HEAD", "OPTIONS"].includes(method)) {
     version += 1;
     listeners.forEach((listener) => listener());
   }
