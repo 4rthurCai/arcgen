@@ -154,6 +154,14 @@ neither receives the working-tree edit. No profile promotion or changed paired
 input follows from it. These controls do not classify the active arm's 12
 proactive hazard failures as false positives or establish a score improvement.
 
+A second bounded fixture check can be prepared outside the frozen pair:
+`expectTextToken` promises an independently readable identifier but currently
+checks raw text inside a visible container, including hidden descendants. Verify
+this with neutral HTML controls, then require the same scoped token in rendered
+and raw text in one retry sample, consistent with the existing result-row check.
+Preserve raw boundaries and case, leave raw-exact whitespace checks unchanged,
+and do not treat this as a measured benchmark gain or complete visual audit.
+
 The earlier preparation notes below record their round's state. References to the
 active/waiting Sheet kit describe the now-completed 80c8438 run, not a current
 generation lock. The pair above is now selected; launch state belongs in LOG.

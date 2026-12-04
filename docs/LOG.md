@@ -11491,3 +11491,42 @@ confirmation. Browser and page cleanup run in finally. Independent review found
 no remaining blocker within this scope. The draft probe now fingerprints its
 supporting fixture modules as well. No paid call, dependency addition, app edit,
 new package or upload; independent outcomes for this change remain unmeasured.
+
+### 2026-12-03 - Reject hidden identifiers in readable-token assertions
+
+Checked the user's completion notification against local evidence. The full arm
+and its before-feedback grade are terminal; the core-guidance generation is
+still active (worker 50182, monitor 50714), with no generation.done/result.json.
+Its latest observed full own suite is 91/100; this is not an independent result.
+The frozen suite audit is deferred until final persist: the before-feedback
+manifest pins 18 own-test file hashes but does not retain their text, and the
+temporary e2e directory was empty. Do not infer author compliance from coverage
+or reconstruct adopted tests from unvalidated model drafts.
+
+The prior header-name precision fix's bounded performance probe completed.
+Five warmed samples per shape on cached Chromium measured median 0.75-1.63ms
+with no proposed collisions, 7.85-8.95ms with ten distinct header/body candidates,
+and 140.73-145.23ms with one hundred. Correct declared scopes and actual collision
+counts are unchanged in these controls. This confirms nonzero per-candidate
+cost, not whole-app runtime or a generally negligible overhead. Evidence remains
+in /private/tmp/arc-name-hazard-cost-v1/result.json. No further optimization was
+selected from this synthetic measurement.
+
+A separate source-level defect was reproduced in expectTextToken: checking a
+visible cell and only its textContent accepts identifiers supplied solely by
+hidden, display:none or visibility:hidden descendants. It also accepts a token
+whose rendered case differs through CSS. Eleven neutral browser controls first
+failed against the old helper, with those four incorrect passes. The helper now
+samples raw and innerText projections from the same currently visible match in
+each retry, requiring the token in both. Existing raw word boundaries, case and
+scoping remain; whitespace-sensitive expectExactText is unchanged. This matches
+the existing result-row contract rather than adding a benchmark-specific rule.
+
+All eleven controls now have the expected outcome (23.1s), including inline-split
+and stacked text, punctuation, unrelated hidden text, wrong-record text, missing
+DOM separation and CSS case changes. Reviewer found no blocker. The poll requires
+one visible match; a hidden match appearing after the initial strict visibility
+assertion is ignored by that poll. innerText is not a complete visual proof for
+opacity/clipping or non-HTML nodes. The change is confined to this helper, adds
+no prompt/dependency/model call, and does not modify either frozen experiment.
+No independent score gain, new package or online submission is claimed.

@@ -187,7 +187,12 @@ async function expectTextToken(target, value) {
   const token = String(value);
   if (!token) throw new Error('An independently identifiable value must be nonempty');
   await fixtureExpect(target).toBeVisible();
-  await expect.poll(() => target.textContent()).toMatch(textToken(token));
+  const match = expect.stringMatching(textToken(token));
+  // Read both projections from one currently visible match. Hidden descendants
+  // must not supply a readable ID, and layout gaps must not replace DOM boundaries.
+  await expect.poll(() => target.filter({visible:true}).evaluateAll(nodes => nodes.map(node => ({
+    raw: node.textContent, visible: node.innerText
+  })))).toEqual([{raw: match, visible: match}]);
   target.page()[VERIFIED]?.add('text token ' + target.toString() + ' = ' + JSON.stringify(token));
 }
 
