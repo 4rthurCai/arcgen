@@ -11420,3 +11420,39 @@ The short control runs overlapped the active arm's initial self-suite; do not us
 fine timing differences as a causal ablation result. No generated-app edits,
 production prompt changes, new zip or submission. The next paid author trial is
 not selected yet; finish the already selected paired phase comparison first.
+
+### 2026-12-03 - Verify the duplicate-name check against exact role locators
+
+Revalidated active worker 50182 and monitor 50714 with ps. The core-guidance
+repair continues; no terminal result or new independent score exists. Both
+before-feedback archive digests match their manifests. Compiler/source hashes
+agree across the pair; effective configuration differs only in WEB_PROFILE and
+REQUESTED_WEB_PROFILE. Vision descriptions and own-suite hashes differ, as
+expected from independent generation. Core's first-build archive is
+08927d79c5c730aca647f71e80f1972394f64b4e964f9d9462e5629eb395d09a.
+
+Read-only frozen-source audit distinguished 30 genuine Playwright same-repository
+ambiguities from 12 proactive header/page hazard failures in the initial own
+suite. Layout mounts organization shortcuts while Account menu is open, beside
+the same organization links in Home or the organization listing. The source's
+declared route is Account menu -> Your organizations -> organization; it does not
+require those extra header shortcuts. These are real simultaneously rendered
+duplicates, not evidence of invisible-menu detection failure. Retained evidence
+does not localize every one of the 12 to Home versus a route-change overlap.
+
+A separate six-shape neutral Chromium probe calls the actual sharedNames helper
+and public exact getByRole locators. A genuine duplicate and an inert-header
+variant both return two Archive links and a hazard. Four other shapes return
+one match per intended name, successfully click, but still report a hazard:
+Archive versus archive; a visibility:hidden header; an aria-hidden header; and
+two More links labelled by distinct Account/Record IDREFs. The helper lowercases
+names, uses rect presence as visibility and guesses names from aria-label or
+textContent, explaining these false positives. Evidence and reproduction are
+/private/tmp/arc-name-hazard-controls.cjs and .json. All pages/browser closed.
+
+Independent review confirmed the bounded conclusion: preserve case and computed
+visibility, account for aria-hidden ancestry, and confirm effective names through
+public role locators rather than recreate the entire AccName algorithm. Do not
+skip inert indiscriminately. This is a generic precision defect for follow-up
+after the fixed screen, not a claimed recovery of those 12 GitHub cases. No
+production/active-kit edit, model call, grading run or package change this round.

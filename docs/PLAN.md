@@ -142,6 +142,16 @@ After the paired screen, select any actual blind-author trial explicitly before
 calling the model; freeze the draft before exposing controls or results. Keep
 this measurement outside production prompts and benchmark app generation.
 
+A separate neutral browser audit now establishes name-hazard false positives:
+case-distinct names, CSS-hidden controls, aria-hidden ancestors and distinct
+aria-labelledby names all permit unique exact-role clicks but are reported as
+header/page collisions. Correct this precision defect after the fixed screen,
+before adding more business instructions. Preserve actual duplicate detection
+and the declared-scope exception; do not blanket-ignore inert, which the pinned
+Playwright still matches twice. These controls do not classify the active arm's
+12 proactive hazard failures as false positives. Raw helper name guesses must
+not be treated as confirmed accessible-name ambiguity without runtime evidence.
+
 The earlier preparation notes below record their round's state. References to the
 active/waiting Sheet kit describe the now-completed 80c8438 run, not a current
 generation lock. The pair above is now selected; launch state belongs in LOG.
