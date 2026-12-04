@@ -17,8 +17,12 @@ export function initializeDatabase(connection: Database.Database): void {
   connection.exec(readFileSync(new URL("schema.sql", directory), "utf8"));
   const seedFile = new URL("seed.json", directory);
   if (!existsSync(seedFile)) return;
-  const seeds = JSON.parse(readFileSync(seedFile, "utf8")) as Seed[];
   connection.transaction(() => {
+    // This is database state, not a seed-file cache: edits/deletions must survive restarts.
+    // Existing databases from older runtimes have no initialization history to recover.
+    connection.exec('CREATE TABLE IF NOT EXISTS "__arcgen_seed_state" (id INTEGER PRIMARY KEY CHECK (id = 1))');
+    if (connection.prepare('SELECT 1 FROM "__arcgen_seed_state" WHERE id = 1').get()) return;
+    const seeds = JSON.parse(readFileSync(seedFile, "utf8")) as Seed[];
     for (const seed of seeds) {
       for (const row of seed.rows) {
         const values: Record<string, unknown> = {};
@@ -30,5 +34,6 @@ export function initializeDatabase(connection: Database.Database): void {
         connection.prepare(`INSERT OR IGNORE INTO "${seed.table}" (${columns.map(name => `"${name}"`).join(", ")}) VALUES (${columns.map(name => "@" + name).join(", ")})`).run(values);
       }
     }
-  })();
+    connection.prepare('INSERT INTO "__arcgen_seed_state" (id) VALUES (1)').run();
+  }).immediate();
 }

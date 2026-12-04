@@ -287,6 +287,20 @@ invalid href/userinfo fallthrough, modified clicks and valid/invalid route
 decoding. Independent audit's initial href/userinfo findings are corrected and
 its final review found no blocker. No independent task-score benefit is measured.
 
+A separate shared-runtime audit found that restarting a server or running db:init
+reimports deleted startup records. Reproduce this with real SQLite databases and
+separate Node processes, then make seed import transactional and once per database.
+Keep schema execution on every startup, missing-file/failure retries, fresh test
+databases, seed ordering/conversions and the existing INSERT OR IGNORE policy.
+Reserve the compiler's initialization marker; do not infer initialization from
+business row counts or seed hashes. The guarantee applies to databases initialized
+by the new runtime: legacy databases have no reliable deletion history and cannot
+be transparently migrated. Keep the active Sheet kit unchanged; no task-score gain
+or additional paid run follows from this generic persistence correction.
+The fix now passes six real SQLite/separate-process controls, full typecheck and
+20 free-mode/scaffold controls. Independent audit found no blocker. These tests
+call the common initializer directly, not the full deployment/db:init command.
+
 While Sheet runs, correct the demonstrated browse diagnostic loop without
 changing its grammar or effects. A rejected batch with multiple malformed
 comparisons now reports their bounded source-line locations together, retaining

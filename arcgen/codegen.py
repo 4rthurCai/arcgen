@@ -94,9 +94,10 @@ when a successful mutation affects another view. Mount shared navigation once in
 FREE_COMPILER = """Compiler-owned code (already exists; import it, never rewrite it)
 backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js"):
 - src/lib/util.ts: hashPassword(pw), verifyPassword(pw, stored), newToken(), nowIso(), cookies(request)
-- src/db opens DATABASE_URL, runs src/db/tables/schema.sql at every start (use CREATE TABLE IF NOT EXISTS), then
-  inserts src/db/tables/seed.json: [{"table": "<table>", "rows": [{...}], "hash": []}] with INSERT OR
-  IGNORE in list order (referenced tables first); the columns listed in "hash" are stored with hashPassword.
+- src/db opens DATABASE_URL and runs src/db/tables/schema.sql at every start (use CREATE TABLE IF NOT EXISTS).
+  It imports src/db/tables/seed.json: [{"table": "<table>", "rows": [{...}], "hash": []}] once per database,
+  with INSERT OR IGNORE in list order (referenced tables first); "hash" columns use hashPassword.
+  __arcgen_seed_state is compiler-owned. Restart preserves edits/deletions; to try changed seeds use a fresh scratch DB.
 - src/app.ts serves /api/health and the built frontend and calls registerRoutes(app, db) from src/api/register.ts.
 frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension):
 - src/lib/api.ts: api<T>(method, path, body?) -> Promise<{ok, status, data, error?}> (data is parsed JSON; error = data.error)

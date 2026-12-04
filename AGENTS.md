@@ -19,7 +19,12 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 - Output: `package.json`, `deploy.sh`, `frontend/`, `backend/`. `deploy.sh` installs, builds and starts the
   server on `PORT`; the database path comes from `DATABASE_URL`. Write only inside the output directory.
 - Given data in scenarios (e.g. an existing account) is seeded by the app itself at startup from
-  `backend/src/db/tables/seed.json`. The platform does not seed through our code.
+  `backend/src/db/tables/seed.json`. The platform does not seed through our code. The compiler's
+  `__arcgen_seed_state` table records a completed seed transaction once per database; schema.sql
+  still runs at every startup. Restart preserves edits and deletions. Missing seeds and failed
+  transactions remain retryable; a completed empty dataset is still initialized. Test changed
+  seeds with a fresh scratch database. Legacy databases without a marker have no recoverable
+  deletion history; this is not an automatic migration of their existing startup state.
 - The zip comes from `scripts/package_agent.py` (git archive with `.gitattributes` export-ignore). It must
   not contain `.env`, `node_modules`, `.git`, outputs or keys.
 

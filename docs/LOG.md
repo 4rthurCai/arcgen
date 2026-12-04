@@ -11901,3 +11901,38 @@ Chromium. Final independent review found no blocker. Temporary applications,
 servers and browsers were cleaned by their test contexts. No paid call, benchmark
 restart, new package, online upload or caffeinate extension was made. The selected
 blind author trial remains pinned to 37d5ad3 and unstarted until Sheet terminates.
+
+### 2026-12-03 - Preserve initial-data deletions across process restarts
+
+The user's completion message was checked against the selected local Sheet run.
+The existing worker/compiler/monitor remain live, with no generation.done,
+frozen.json or result.json. Its 100 authored scenarios are not executed scores.
+The last observed build turn 26 was an interrupted stream; recovery is still in
+the same process. No restart, new generation or terminal-score claim followed.
+
+A separate runtime audit found that initializeDatabase replays every seed row on
+each startup. A new neutral control first ran against the unchanged implementation:
+after deleting record 1 and changing record 2, a separate Node process restored
+record 1. This affects server and db:init, which both call that same initializer;
+it has not been identified as a cause of any archived task failure.
+
+The shared initializer now keeps a compiler-owned __arcgen_seed_state table. An
+immediate SQLite transaction checks the marker, imports the source seed and writes
+the completion marker atomically. Schema SQL still runs each startup. Missing
+seed files and failed imports can retry; a valid empty initial dataset is complete.
+Seed edits do not silently repopulate a database. A new scratch database picks up
+the changed seed. The generation API description now explains this lifecycle and
+reserves the marker table. Existing INSERT OR IGNORE, ordering, boolean/JSON
+conversion and password hashing are unchanged. In particular, ignored constraint
+conflicts still follow that original policy. Existing databases from old runtimes
+have no marker/deletion history and may replay once on upgrade; no heuristic
+migration or recovery claim is made.
+
+Six real SQLite controls pass in 3.2s with cached Node 24 dependencies, including
+separate-process restarts and two startup processes without business unique keys.
+They call the real initializer directly, not the full deployment or db:init CLI.
+Complete frontend/backend typecheck and 20 free-mode/scaffold controls pass (3.2s
+for the latter). Independent audit found no blocker or task-specific behavior.
+Temporary files are removed by test contexts. No credentials, model calls, online
+submission, release package or caffeinate extension were involved; the active
+Sheet compiler and selected later author trial remain frozen at their revisions.
