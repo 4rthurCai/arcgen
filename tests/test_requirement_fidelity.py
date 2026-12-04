@@ -24,6 +24,39 @@ class RequirementFidelityTest(unittest.TestCase):
             {'id': 'EDITOR', 'dependencies': ['ALTERNATE'], 'scenarios': [
                 {'id': 'OPEN', 'steps': [dict(step, references=references)]}]}]})
 
+    def test_numeric_dependencies_reach_both_builders_and_author_context(self):
+        tree = self.load({'id': 0, 'name': 'Root', 'children': [
+            {'id': -7, 'name': 'Prerequisite'},
+            {'id': 8, 'dependencies': [0, -7, '-7', 'external', 0, ' exact '],
+             'scenarios': [{'id': 'CHECK', 'steps': [{'When': 'Open the record.'}]}]}]})
+        self.assertEqual(tree.nodes['8'].dependencies, ['0', '-7', '-7', 'external', '0', ' exact '])
+        before = copy.deepcopy(tree)
+        for prompt in (requirements.prompt(tree), requirements.prompt(tree, ['8']),
+                       build_context.render_free(tree, {}), build_context.render({'modules': []}, tree, {})):
+            self.assertIn('Depends on: 0, -7, -7, external, 0,  exact ', prompt)
+        self.assertEqual(acceptance_drafts.setup_dependencies(tree.nodes['8'], tree), ('0', '-7'))
+        context = acceptance_drafts.reference_context([tree.nodes['8']], ['CHECK'], tree)
+        self.assertIn('0 (Root)', context)
+        self.assertIn('-7 (Prerequisite)', context)
+        self.assertEqual(tree, before)
+
+    def test_empty_or_missing_dependency_containers_remain_empty(self):
+        for node in ({}, {'dependencies': None}, {'dependencies': []}):
+            with self.subTest(node=node):
+                tree = self.load(node)
+                self.assertEqual(tree.nodes[tree.root].dependencies, [])
+                self.assertNotIn('Depends on:', requirements.prompt(tree))
+
+    def test_malformed_dependencies_report_the_source_path(self):
+        for value in (7, '7', False, {}, 1.5):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError,
+                    r'root.children\[0\].dependencies must be a list of requirement IDs'):
+                self.load({'children': [{'dependencies': value}]})
+        for value in (None, '', False, True, 1.5, {}, []):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError,
+                    r'Dependency ID at root.children\[0\].dependencies\[1\] must be a nonempty string or integer'):
+                self.load({'children': [{'dependencies': ['valid', value]}]})
+
     def test_scalar_and_list_references_reach_author_assignment_without_changing_source(self):
         ref = r'\ref[requirement](ACCESS)'
         for value in (ref, [ref], [{ref: 'extension'}, ref, 7, None, ref]):

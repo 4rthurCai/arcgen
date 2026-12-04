@@ -29,6 +29,13 @@ def source_ids(root):
         if id(node) in ancestors:
             raise ValueError(f'Cyclic requirement tree at {location}')
         remember(node.get('id'), 'requirement', location)
+        dependencies = node.get('dependencies')
+        if dependencies is not None:
+            if not isinstance(dependencies, list):
+                raise ValueError(f'{location}.dependencies must be a list of requirement IDs')
+            for i, dependency in enumerate(dependencies):
+                if (not isinstance(dependency, (str, int)) or isinstance(dependency, bool) or dependency == ''):
+                    raise ValueError(f'Dependency ID at {location}.dependencies[{i}] must be a nonempty string or integer')
         for i, scenario in enumerate(records(node.get('scenarios'), location + '.scenarios')):
             origin = f'{location}.scenarios[{i}]'
             remember(scenario.get('id'), 'scenario', origin)

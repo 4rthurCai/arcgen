@@ -242,9 +242,8 @@ def load(directory: Path) -> Tree:
             requirement.description_extra = {key: value for key, value in description.items()
                 if key not in {'text', 'image'}}
         nodes[rid] = requirement
-        dependencies = node.get("dependencies")
-        if isinstance(dependencies, list):
-            requirement.dependencies = [dep for dep in dependencies if isinstance(dep, str)]
+        # source_ids validated the list; references use the same string identity as declarations.
+        requirement.dependencies = [str(dep) for dep in node.get("dependencies") or []]
         requirement.children = [visit(child, rid) for child in node.get("children") or [] if isinstance(child, dict)]
         return rid
 

@@ -301,6 +301,20 @@ The fix now passes six real SQLite/separate-process controls, full typecheck and
 20 free-mode/scaffold controls. Independent audit found no blocker. These tests
 call the common initializer directly, not the full deployment/db:init command.
 
+A source-only DSL audit reproduced a lost dependency: integer requirement IDs
+are supported, but integer entries in dependencies are silently dropped before
+both builder and author inputs. Preserve list entries using the same integer-to-
+string identity conversion, retaining string bytes, order and unresolved external
+IDs. Missing/null remains empty; report malformed containers/items with their
+source paths instead of filtering them away. Do not infer new relations, validate
+external IDs as local ones or change source-step reference semantics. Verify the
+complete loader-to-builder/author path with neutral controls; no new model call or
+active-run update follows from this correction.
+The correction passes 42 source/render/builder and 27 author-coverage checks;
+independent audit found no blocker. The two retained GitHub and two Sheet input
+prompts remain byte-identical to the preceding compiler. This is a demonstrated
+DSL support gap, not an explanation of their scores or a measured score gain.
+
 While Sheet runs, correct the demonstrated browse diagnostic loop without
 changing its grammar or effects. A rejected batch with multiple malformed
 comparisons now reports their bounded source-line locations together, retaining

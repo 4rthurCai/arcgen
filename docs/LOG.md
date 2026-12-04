@@ -11936,3 +11936,44 @@ for the latter). Independent audit found no blocker or task-specific behavior.
 Temporary files are removed by test contexts. No credentials, model calls, online
 submission, release package or caffeinate extension were involved; the active
 Sheet compiler and selected later author trial remain frozen at their revisions.
+
+### 2026-12-03 - Preserve integer dependency references in the DSL
+
+The previous goal turn was a verified wait on the same Sheet processes. They
+remain live, and the existing session advanced to build turn 30 with backend
+route registration and a shell startup probe. No independent result exists yet.
+This round continued the proposal's lossless-source audit without changing the
+frozen compiler, application or acceptance suite.
+
+The loader accepts integer requirement IDs and converts them to string identities,
+but filtered dependencies to pre-existing strings only. A normal load of IDs
+0/-7/8 with integer dependency references lost those relationships in the source
+prompt, both builder contexts and the author's setup context. Scalar dependencies
+and malformed list members were also silently discarded. New neutral controls
+failed against the previous implementation before the fix.
+
+Dependency containers now require a list when present and non-null; each item
+must be a nonempty string or an integer excluding booleans. Errors identify the
+source path and item index. The loader converts valid integers exactly as it
+does declared IDs. It preserves string bytes, order, repeated references and
+unresolved external IDs in the source. The existing author-context reader still
+deduplicates its own known local setup references; no new relation, navigation
+path, external-ID resolution or dependency cycle policy is inferred. Step-level
+references and their opaque extension semantics are unchanged.
+
+Validation: 42 requirement/YAML/render/builder controls passed in 0.19s, plus
+27 isolated author-coverage controls in 0.15s. All model interactions in these
+controls are mocked. An unnecessarily broad additional acceptance invocation
+was interrupted while installing browser dependencies, before its first test
+completed; it is not counted as a result. The relevant coverage class was then
+selected explicitly. No browser task or paid model run was started by this round.
+Independent audit found no blocker or task-specific behavior.
+
+The full source prompt is byte-identical before/after for GitHub 8b507's full and
+core inputs and Sheet 30a820a/80c8438 inputs. Their respective prompt SHA-256 values
+are 117cbe5291d431e63a1d62b7cb28df1e93e7ab793f9a1b8ec8e1ee513c79bcf2
+and bb9ceb9080056ecc04fb81b947ea2ae891ae14a76de4c43d8eeba6cafd19db4a.
+This does not explain those tasks' current failures or establish score gains.
+Temporary test artifacts were context-managed; no new persistent output, release
+zip, online upload or caffeinate extension was created. The prepared author trial
+remains pinned to 37d5ad3 and requires the existing Sheet terminal evidence first.
