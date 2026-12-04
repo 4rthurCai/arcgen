@@ -11627,3 +11627,51 @@ and the original independent-scoring boundary. No package upload or caffeinate
 extension. Completed GitHub scoring dependencies were removed under released
 run locks; frozen apps, reports, tests and traces remain. The two dist zips are
 unchanged. Launch state will be recorded by the run directory and monitor.
+
+### 2026-12-03 - Keep transparent TypeScript syntax from discarding valid tests
+
+The selected Sheet 30a820a full-profile run is still generating, not terminal.
+The worker and existing monitor remain active; no duplicate generation, new
+grading or online submission was started. Its frozen compiler is unchanged.
+The most recent completed independent results remain GitHub full 42/100 and
+core-guidance 46/100. Self-test completion is not an independent score.
+
+A rejected Sheet draft's retained prefix contained real awaited assertions, but
+also a default fixture import and `Parameters<typeof test>` in a helper type.
+Neutral reproduction established the cause: the import normalizer treated that
+erased TypeQuery as an ambiguous runtime use, left the unsupported default import
+in place, and the AST walker could not recognize test.step. This explains the
+retained first test's rejection; only the first 4096 response characters were
+saved, so it does not establish that every test in the full draft was valid.
+Independent read-only audit also reproduced a separate false rejection when an
+awaited step callback was wrapped in ordinary parentheses.
+
+The fix exempts only a direct TypeQuery of the same imported binding from the
+runtime-use ambiguity gate, and unwraps parentheses before and after resolving
+a local callback. It does not change assertions, bypass rules, incomplete-prefix
+handling, shared-suite isolation, model instructions or benchmark data. Runtime
+typeof, assignments and passing the binding as a value remain conservative.
+
+New neutral controls failed in six places before the correction. Afterward, all
+three test methods pass in 7.1s: real assertions are retained through these syntax
+forms; unawaited, uncalled, empty, shadowed, constant-only and unreachable checks
+remain invalid. A mocked normal author call now lists the same valid draft on
+its first response instead of rejecting twice and retaining zero scenarios.
+This is a no-cost control, not measured model adoption or benchmark improvement.
+
+The 32 related coverage, sequential-action and choice-draft checks also pass.
+The first invocation passed 31 and could not launch Chromium for the remaining
+browser check because of the macOS sandbox; only that check was rerun with local
+browser permission and passed in 2.5s. Independent code review found no blocker.
+No dependency installation, model call or output archive was added this round;
+the two existing dist packages remain unchanged.
+
+Separate source-only review of the latest GitHub core app confirms branch creation
+copies files without retaining a source head reference, and merge diffs whole
+current branch trees, risking deletion of unrelated target-only additions. Its
+merge does update files, so the old 8caf status-only diagnosis is no longer
+accurate. Own merge tests inspect status/actor/identifier without target-data
+readback, even though existing prompts already request per-object effects.
+The app and suite remain frozen; no task-specific implementation was injected.
+Future attention-focused authoring experiments need neutral positive and negative
+controls before promotion; this round selects no additional paid author call.

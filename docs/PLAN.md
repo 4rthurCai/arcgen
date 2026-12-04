@@ -192,6 +192,28 @@ final grade for after-repair. Do not start another generator concurrently, promo
 core-guidance or submit online. Decide any subsequent core-guidance cross-check
 from this run's actual terminal evidence, not from a predicted recovery count.
 
+The selected run is `outputs/upstream-linux-sheet-30a820a4adad-full-phases`.
+It is still generating on the latest check, with no terminal result; reuse its
+existing monitor. A bounded offline review reproduced two author-draft false
+rejections: an erased `typeof test` type prevented the default fixture import
+from being normalized, and parentheses hid an awaited callback from the AST
+evidence walker. Correct only these transparent syntax cases, retaining lexical
+fixture identity, awaited/reachable assertions and truncated-draft validation.
+The active kit is frozen and does not receive this correction. No new generation
+or online submission is selected by this offline round.
+
+The GitHub source audit also finds real data-semantics gaps, distinct from the
+grader's first navigation blockers: branch creation lacks a source head reference,
+and merging whole current trees can delete unrelated target-only additions.
+Current code does merge files; do not carry forward the older status-only finding
+as its diagnosis. Existing generation/author instructions already address copies,
+selected revisions, per-object effects and preserving unaffected values. Additional
+copies of those rules are not a supported fix. Before a later authoring change,
+measure whether focusing a unit on its assigned original outcomes improves
+source-faithful assertions. Any such paid comparison must be separately selected,
+freeze source-only drafts before controls, and preserve replacement/receipt-only
+negative controls so it cannot impose unstated readback or preservation behavior.
+
 A separate neutral browser audit now establishes name-hazard false positives:
 case-distinct names, CSS-hidden controls, aria-hidden ancestors and distinct
 aria-labelledby names all permit unique exact-role clicks but were reported as

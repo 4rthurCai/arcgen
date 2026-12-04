@@ -65,6 +65,8 @@ if (fixtureImport) {
                     const callback = parent.arguments.at(-1);
                     if (parent.arguments.length >= 2 && ts.isStringLiteralLike(parent.arguments[0]) &&
                             (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) registers = true;
+                } else if (ts.isTypeQueryNode(parent) && parent.exprName === node) {
+                    // Erased `typeof test` types do not use the default value at runtime.
                 } else if (!(ts.isPropertyAccessExpression(parent) && parent.expression === node &&
                         /^(step|describe|beforeEach|afterEach|beforeAll|afterAll|use)$/.test(parent.name.text))) {
                     ambiguous = true;
@@ -172,10 +174,12 @@ if (fixtureRoles) {
 }
 function callback(node) {
     if (!node) return;
+    while (ts.isParenthesizedExpression(node)) node = node.expression;
     if (ts.isIdentifier(node)) {
         const decl = declaration(node);
         node = decl && ts.isVariableDeclaration(decl) ? decl.initializer : decl;
     }
+    while (node && ts.isParenthesizedExpression(node)) node = node.expression;
     if (node && (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node))) return node.body;
 }
 
