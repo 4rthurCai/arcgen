@@ -27,9 +27,16 @@ Current execution order:
    its real before-feedback archive independently scores 23/100. Repair gained
    20 and regressed 1, while own feedback rose 56/99 to 99/99. Both boundaries
    validate; after-repair has identical execution inputs to the graded final app.
-   The prepared core-guidance arm is now running at the same pinned candidate.
-   Validate its terminal/phase results next. Continue DSL audits only for concrete
-   information-loss evidence; do not add historical-task business rules.
+   The core-guidance arm is terminal at 46/100 independent, with its validated
+   before-feedback archive at 42/100 (repair gained four, regressed zero). Its
+   own suite rose 42/100 to 100/100. The full/core first-build comparison is
+   23/100 versus 42/100, with 20 gains and one regression. Treat this as a useful
+   direction screen, not a causal result: vision, own tests, sampling and provider
+   failures differ. No default profile promotion follows. Continue DSL audits only for concrete
+   information-loss evidence; do not add historical-task business rules. The blind
+   author probe below is now complete and its demonstrated helper defect fixed.
+   Next run the selected Sheet regression below, using the completed current
+   round's commit and unchanged default full profile, one local generation only.
 2. Locate losses by phase from retained evidence. GitHub 8caf's build took
    183 turns/1920.7s, then repair 89 turns/1264.5s. Its own tests rose 77 to 100,
    but only the final independent 56/100 is known. The initial pulls.ts write at
@@ -118,8 +125,13 @@ reached the correct repository with HTTP 200, but Settings was queried while its
 page still rendered Loading. Both source revisions render that link without a
 new permission condition. There is no before-pass trace, so timing variance
 versus a change in loading duration remains unresolved; do not weaken access
-rules to address it. The core-guidance suite has now listed 100/100 scenarios,
-which is authoring coverage only; generation and independent grading are pending.
+rules to address it. The core-guidance suite has now listed and self-passed
+100/100 scenarios; its independent final score is 46/100. Generation took 5735.8s
+and 27,249,754 tokens, with five failed calls. The separately graded
+before-feedback score is 42/100 (200.0s); final grading took 177.3s. Its
+after-repair archive's 59 files match the final execution inputs exactly, whose
+extra entries are 13 ordinary parent directories. Reuse that final grade rather
+than running an identical phase twice.
 
 Post-screen diagnostic candidate: inspect whether the newly authored suites
 actually check visible, exact outcomes rather than whole-page substring presence.
@@ -141,6 +153,44 @@ target/matcher review; it is neither a security sandbox nor a completeness gate.
 After the paired screen, select any actual blind-author trial explicitly before
 calling the model; freeze the draft before exposing controls or results. Keep
 this measurement outside production prompts and benchmark app generation.
+
+Selected next measurement (after the completed GitHub screen): one blind author
+unit using the normal `acceptance.generate` path at d574c3e, one worker and the
+neutral source printed by `acceptance_probe.py --source`. Only source and normal
+author instructions go to the API; no generated application, control variants or
+benchmark results. Load local credentials only in that author process, hold the
+existing local-generation lock, use cached dependencies, and stop after the
+normal bounded unit generation. Freeze the adopted test and source hashes before
+review/replay on the five neutral controls. Record usage and every control result;
+do not repair the frozen draft or call its outcome a benchmark/generalization
+score. This measures actual adoption of existing instructions before selecting
+any further prompt or assertion mechanism. This unit does not authorize tuning
+the frozen draft against the controls. The separate whole-app selection below
+retains the default Web profile and online submission gate.
+
+That frozen author draft correctly rejects wrong-record and transient updates,
+but accepts hidden result text through our expectExactText helper. Correct the
+helper's demonstrated HTML gap, retaining raw exactness plus a same-node rendered
+projection with whitespace normalization. Preserve existing SVG text behavior
+where innerText is unavailable; do not claim complete visual validation. Verify
+literal whitespace, punctuation, nesting and SVG positive controls, then replay
+the identical frozen draft without another author call or draft change.
+
+The adopted draft/source/control hashes stayed identical across replay. Both
+correct DOMs still pass; hidden price, wrong-record and transient-save controls
+now fail in READBACK. Sixteen exact-text and eleven token controls pass. These
+measure a helper defect and its repair, not a complete-app or unseen-task score.
+
+Selected next whole-app regression: one local Sheet run from the commit closing
+this round, `--web-profile full --phase-artifacts`. This includes the generic
+native-option evidence correction, DSL fidelity fixes and the two rendered-text
+checks. Keep the pinned upstream input/grader and normal budgets/model settings.
+Compare with retained Sheet 80c8438 (76/100) and d6afd4d (85/100), explicitly as a
+combined revision regression, not an isolated guidance effect. Independently
+grade the real before-feedback archive after generation; reuse a byte-equivalent
+final grade for after-repair. Do not start another generator concurrently, promote
+core-guidance or submit online. Decide any subsequent core-guidance cross-check
+from this run's actual terminal evidence, not from a predicted recovery count.
 
 A separate neutral browser audit now establishes name-hazard false positives:
 case-distinct names, CSS-hidden controls, aria-hidden ancestors and distinct

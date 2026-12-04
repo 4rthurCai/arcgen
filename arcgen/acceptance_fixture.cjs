@@ -175,11 +175,20 @@ const fixtureExpect = wrapExpect(expect.extend({
   }
 }));
 
-// Poll until the *visible container's raw DOM text* has the required form. A child span or a CSS gap alone
-// does not establish a word boundary in its containing cell.
+function visibleTextSample(target) {
+  return target.filter({visible:true}).evaluateAll(nodes => nodes.map(node => ({
+    raw: node.textContent, visible: node.innerText
+  })));
+}
+
+// Keep literal DOM whitespace, but require the same text in the rendered projection too.
+// Non-HTML nodes without innerText retain the original raw-text behavior.
 async function expectExactText(target, wanted) {
   await fixtureExpect(target).toBeVisible();
-  await expect.poll(() => target.textContent()).toBe(wanted);
+  const normalized = text => String(text).trim().replace(/\s+/g, ' ');
+  await expect.poll(async () => (await visibleTextSample(target)).map(({raw, visible}) => ({
+    raw, visible: normalized(typeof visible === 'string' ? visible : raw)
+  }))).toEqual([{raw: wanted, visible: normalized(wanted)}]);
   target.page()[VERIFIED]?.add('exact text ' + target.toString() + ' = ' + JSON.stringify(wanted));
 }
 
@@ -190,9 +199,7 @@ async function expectTextToken(target, value) {
   const match = expect.stringMatching(textToken(token));
   // Read both projections from one currently visible match. Hidden descendants
   // must not supply a readable ID, and layout gaps must not replace DOM boundaries.
-  await expect.poll(() => target.filter({visible:true}).evaluateAll(nodes => nodes.map(node => ({
-    raw: node.textContent, visible: node.innerText
-  })))).toEqual([{raw: match, visible: match}]);
+  await expect.poll(() => visibleTextSample(target)).toEqual([{raw: match, visible: match}]);
   target.page()[VERIFIED]?.add('text token ' + target.toString() + ' = ' + JSON.stringify(token));
 }
 

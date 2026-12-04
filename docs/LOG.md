@@ -11530,3 +11530,100 @@ assertion is ignored by that poll. innerText is not a complete visual proof for
 opacity/clipping or non-HTML nodes. The change is confined to this helper, adds
 no prompt/dependency/model call, and does not modify either frozen experiment.
 No independent score gain, new package or online submission is claimed.
+
+### 2026-12-03 - Complete the GitHub guidance screen; select a blind author probe
+
+The paired screen is terminal. Full independently scores 23/100 before feedback
+and 42/100 after repair. Core-guidance independently scores 42/100 before
+feedback and 46/100 after repair. All reports contain exactly 100 completed,
+non-retried cases and agree with their frozen archive, requirement and grader
+manifests. Core's before-feedback grading took 200.0s; final grading 177.3s.
+Its after-repair archive contains 59 files identical in bytes/types/modes to the
+final grading inputs; the final archive adds only 13 normal parent directories.
+Reusing that grade avoids another identical run, not an extra independent sample.
+
+Core repair gained four and regressed zero; first-build full-to-core comparison
+gained twenty and regressed one; final full-to-core gained seven and regressed
+three. Own scores rose 56/99 to 99/99 for full, 42/100 to 100/100 for core. Full
+used 34,048,066 reported tokens in 12023.9s, core 27,249,754 in 5735.8s. Core input
+is 26,962,341 (26,311,040 cached, 651,301 uncached), output 287,413; reasoning
+129,055 is a subset of output. Five failed repair calls (two broken streams,
+three connection errors) lack usage, versus nineteen failed calls in full.
+One temporary network pause recovered without restarting. Core's build was 110
+steps and its repair 76. Source/compiler/config differences were validated;
+only requested/effective profile changes, but image observations and own suites
+were separately authored. Provider conditions and sampling differ. The large
+first-build gap supports further investigation, not default-profile promotion.
+
+Read-only final audit found 39 shared first blockers at Home looking for a
+repository's issue/PR/commit entry or navigation. Referenced repository discovery
+exists in the app and own tests. Some Home-start wording is ambiguous; some PR
+scenarios do not declare a Home start at all. Do not label all these features
+absent or automatically add a fixed homepage answer list. Other independent
+failures mix real viewport reachability and loading problems, global queries
+for repeated per-record authors/highlights, role assumptions and one grader
+ReferenceError. These must stay distinct from product defects. The explicit
+clickable issue-number omission is a product defect separate from those first
+blockers. No generated app was manually repaired.
+
+The frozen core own-suite's 18 persisted files exactly match the before-feedback
+hashes. Independent source-only audit finds two definite weak assertions:
+REQ-5.3..REQ-5.4.spec.ts:80 uses body text for required visible closure activity;
+REQ-6.3.spec.ts:99-101 checks additions/deletions labels rather than an actual
+aggregate summary. The normal author prompt already requests visible scoped
+results and specified summary details. These establish adoption gaps, not the
+claim that the archived app lacks these features.
+
+Before spending on another whole app or adding another reminder, selected one
+normal acceptance.generate unit for the neutral source in acceptance_probe.py,
+at compiler d574c3e. One worker, normal bounded validation/retries, a 600-second
+request-start window, cached dependencies and the existing generation lock.
+Only source and normal author instructions reach the model. Freeze adopted
+bytes/hashes before manual review and replay against the five existing controls.
+The measurement is outside production prompts, generated applications and
+benchmark scoring. Do not modify or improve the frozen draft after observing
+controls. No additional full app run or online submission selected this round.
+
+Blind-author outcome: one adopted scenario, frozen SHA-256
+1576c015d4c2e7e9a9ef81e9bce0fe73269af3114571261103b095455ab721ba.
+The normal author unit took 311.2s. Its first reasoned response broke after
+267.4s and 31,953 reasoning characters, without code or usage. The normal
+non-thinking retry succeeded in 26.5s: 2,930 input tokens (2,048 cached,
+882 uncached) and 514 output. Thus 3,444 tokens are reported, with one failed
+call's usage unknown; this is not a complete billing estimate. No app/controls
+were included in the request, and the adopted draft was not rewritten.
+
+Replay with the original fixture passes both correct DOM structures, rejects
+wrong-record and transient-save controls after reload, but passes hidden price.
+The actual model used our expectExactText helper: a containing listitem is
+visible and its raw text includes a hidden child, so the helper supplies false
+evidence even though the test locates the right record and reloads correctly.
+This extends the previously demonstrated token-helper issue to literal text;
+another prompt reminder would not fix that helper's semantics.
+
+expectExactText now preserves raw equality and also compares a same-node
+rendered projection after whitespace normalization. Case and punctuation stay
+exact. Non-HTML nodes without innerText retain previous raw behavior, avoiding
+a new SVG gate. Sixteen new controls plus the prior eleven token controls pass
+in 50.9s; coverage includes preformatted/newline/extra-space strings, inline and
+stacked markup, SVG, hidden substrings, wrong punctuation and duplicate targets.
+Independent review found no blocker. These are not proofs for opacity, clipping,
+pseudo-content or hidden SVG descendants.
+
+The identical frozen draft now passes both correct apps and rejects all three
+single-fault apps in READBACK. Source, draft and all five server hashes are
+unchanged between control-baseline.json and control-fixed.json, retained under
+outputs/neutral-author-d574c3e. Hidden price fails the raw/rendered comparison;
+wrong-record and transient still fail at their original scoped visible value.
+No further model call or test rewrite was used. The generic correction has no
+new independent benchmark score yet.
+
+Selected next, separately from the completed profile screen: one local Sheet
+full-profile regression from this round's closing commit, with phase artifacts.
+It measures the combined native-option, DSL and fixture corrections against
+retained 76/100 and 85/100 Sheet versions; it cannot isolate a guidance effect.
+Keep default full behavior, fixed input/grader/model/budget basis, one generator,
+and the original independent-scoring boundary. No package upload or caffeinate
+extension. Completed GitHub scoring dependencies were removed under released
+run locks; frozen apps, reports, tests and traces remain. The two dist zips are
+unchanged. Launch state will be recorded by the run directory and monitor.
