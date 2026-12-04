@@ -239,6 +239,22 @@ select a separate source-focused comparison with the precise input difference
 recorded before calling the model; this selection does not authorize it yet.
 No parallel generation, further whole-app run or online submission is selected.
 
+The selected unit is prepared, not launched, under
+`outputs/neutral-operation-author-37d5ad3`. `author_trial.py` defaults to offline
+verification. It uses the archived 113-file compiler at
+`/private/tmp/arc-operation-author-37d5ad3`, the frozen requirements/source text,
+and cached Node 24/TypeScript/Playwright dependencies. `prepared.json` records
+source and compiler hashes; `verification.json` records the runner and observed
+dependency hashes. Verify them again before the later invocation. `--run` first
+validates the complete Sheet 30a820a independent result, then requires the existing
+generation lock and an exclusive attempt marker. It records normal model request
+messages before sending them and freezes adopted drafts before any control replay.
+Four offline refusal checks passed without a model call (incomplete result, wrong
+task, held lock, existing attempt); independent audit found no blocker. The user
+reported completion, but the subsequent local check found only the already logged
+GitHub results and the still-live Sheet worker. Do not treat that message as a new
+score or restart the existing Sheet generation.
+
 While Sheet runs, correct the demonstrated browse diagnostic loop without
 changing its grammar or effects. A rejected batch with multiple malformed
 comparisons now reports their bounded source-line locations together, retaining

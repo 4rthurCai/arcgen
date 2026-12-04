@@ -11776,3 +11776,39 @@ their original rejection and 540 only gain diagnostics. The frozen Sheet kit
 does not receive this edit. No paid call, new benchmark run or online submission
 was made, and no actual model-turn saving or score gain is claimed from these
 offline controls. dist retains its two prior packages; no new output archive.
+
+### 2026-12-03 - Verify completion state and prepare the selected author unit
+
+The user reported completion. The local output inventory contained no new terminal
+result: the latest result was the already recorded GitHub core-guidance
+before-feedback 42/100, with final 46/100. Sheet 30a820a's worker, compiler and
+existing monitor were alive at about 63 minutes; result.json, frozen.json and
+generation.done were absent. Its build continued writing files. An independent
+read-only review confirmed this, and clarification was requested in case the user
+meant an external run. No generation was restarted and no new monitor was created.
+
+Prepared the operation-source author measurement already selected in PLAN, without
+loading .env or calling a model. The local directory is
+`outputs/neutral-operation-author-37d5ad3`; its compiler is a git archive of
+37d5ad3 with all 113 member hashes verified. The source is serialized from that
+revision's source factory only, then loaded with its frozen compiler: the rendered
+text matches exactly and retains one unit with APPLY, REPLACE and REQUEST. Control
+servers and hand-written tests are not imported by the author runner. The pinned
+compiler archive is ff7a58cef3dda1a4da5d537fbd3e9d60b885179fbfc3fd2efee2848948accb74.
+
+The runner defaults to offline verification. Its explicit --run mode requires the
+complete validated Sheet 30a820a result, the existing local-generation lock and
+an exclusive generation.started marker. It records normal source/prompt messages
+before requests, preserves normal bounded validation/retries, and saves adopted
+draft hashes and reported usage before any control replay. The 600-second limit
+is a request-start window, not a hard deadline for an admitted stream. Four offline
+checks refuse incomplete evidence, another task, an occupied generation lock and
+an already-started attempt; the mocked model received zero calls. Verification
+records Node 24.22.0 and the cached TypeScript/Playwright file hashes. The final
+runner SHA-256 is 96532758b24df287cf09232f0dc068860db6c9ce3ab5e0f77cbf25e3f60d172d.
+
+Independent audit verified the archive and isolation and found no blocker; its
+suggestion to assert the prerequisite task explicitly was incorporated. The paid
+unit has not started and there is no adoption or score result. No production
+compiler, active run, release package, online submission or caffeinate setting
+changed. The small local preparation is retained for the selected later trial.
