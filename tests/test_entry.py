@@ -1,4 +1,5 @@
 """Shared entry contracts come from explicit home-page actions and named landmarks."""
+import json
 import os
 import unittest
 from pathlib import Path
@@ -7,6 +8,13 @@ from unittest.mock import patch
 
 from arcgen import acceptance, browser_check, entry, requirements
 from arcgen.requirements import Requirement, Tree
+
+
+def source_tree(directory, steps):
+    source = {'id': 'ROOT', 'description': {'text': 'A navigation landmark named Main navigation.'},
+              'scenarios': [{'id': 'OPEN', 'steps': steps}]}
+    (directory / 'requirements.yaml').write_text(json.dumps(source))
+    return requirements.load(directory)
 
 
 class EntryTest(unittest.TestCase):
@@ -39,6 +47,52 @@ class EntryTest(unittest.TestCase):
         tree = Tree('R', {'R': root, 'F': child})
         self.assertEqual([(x['source'], x['name'], x['roles']) for x in entry.actions(tree)],
             [('Open', 'Check in', ['link', 'button']), ('Join', 'Join', ['link'])])
+
+    def test_equivalent_home_starts_and_separate_clauses_keep_the_entry(self):
+        action = 'Activate "Help"(role=link) within Main navigation.'
+        given = 'The visitor starts at the application home page in a fresh unauthenticated browser session.'
+        forms = [[{'id': 'OPEN', 'Given': 'Start on the home page.', 'When': action}],
+            [{'id': 'OPEN', 'Given': given, 'When': action}],
+            [{'id': 'START', 'Given': given}, {'id': 'OPEN', 'When': action}],
+            [{'id': 'START', 'keyword': 'Given', 'content': given},
+             {'id': 'OPEN', 'keyword': 'When', 'content': action}]]
+        with TemporaryDirectory() as directory:
+            expected = None
+            for steps in forms:
+                with self.subTest(steps=steps):
+                    tree = source_tree(Path(directory), steps)
+                    targets = entry.actions(tree)
+                    self.assertEqual(targets, [{'scope': ['navigation', 'Main navigation'],
+                        'name': 'Help', 'roles': ['link'], 'source': 'OPEN'}])
+                    instruction = entry.instructions(tree)
+                    if expected is None:
+                        expected = instruction
+                    self.assertEqual(instruction, expected)
+
+    def test_split_entry_does_not_skip_changed_state_or_conditions(self):
+        given = 'Start on the home page.'
+        action = {'id': 'OPEN', 'When': 'Activate Help within Main navigation.'}
+        starts = [
+            {'Given': 'The visitor starts at the application home page in a fresh authenticated browser session.'},
+            {'Given': 'The visitor starts at the home page and signs in.'},
+            {'Given': 'The user is signed in on the homepage.'},
+            {'Given': given, 'When': 'Open another page.'},
+            {'Given': given, 'Then': 'The account page opens.'},
+            {'Given': given, 'condition': 'Only after signing in'},
+        ]
+        cases = [[start, action] for start in starts] + [
+            [dict(action, Given=given, condition='When authenticated')],
+            [{'Given': given}, {}, action],
+            [{'Given': given}, {'When': 'Sign in.'}, action],
+            [{'Given': given}, dict(action, Given='The account page is open.')],
+            [{'Given': given}, dict(action, condition='When authenticated')],
+            [{'Given': given}, {'When': 'If available, activate Help within Main navigation.'}],
+            [{'Given': given}, {'When': 'Activate Help within Other navigation.'}],
+        ]
+        with TemporaryDirectory() as directory:
+            for steps in cases:
+                with self.subTest(steps=steps):
+                    self.assertEqual(entry.actions(source_tree(Path(directory), steps)), [])
 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for Chromium integration')
@@ -79,3 +133,23 @@ class EntryBrowserTest(unittest.TestCase):
         self.assertIn('Check in and Join', findings[0])
         page.write_text(html.format('<a href="/arrival">Check in</a>'))
         self.assertEqual(entry.probe(self.output, page.as_uri(), tree), {'entry_problems': []})
+
+    def test_equivalent_source_forms_check_the_same_real_home_controls(self):
+        given = 'The visitor starts at the application home page in a fresh unauthenticated browser session.'
+        action = 'Activate "Help"(role=link) within Main navigation.'
+        page = self.output / 'entry.html'
+        for steps in [[{'Given': given, 'When': action}], [{'Given': given}, {'When': action}]]:
+            tree = source_tree(self.output, steps)
+            for controls, count in [('<a href="/help">Help</a>', 1),
+                                    ('<button>Help</button>', 0),
+                                    ('<a href="/help">Help</a><a href="/other">Help</a>', 2)]:
+                with self.subTest(steps=steps, count=count):
+                    page.write_text('<a href="/outside">Help</a><nav aria-label="Main navigation">'
+                                    + controls + '</nav>')
+                    result = entry.probe(self.output, page.as_uri(), tree)
+                    self.assertIn('entry_problems', result)
+                    if count == 1:
+                        self.assertEqual(result['entry_problems'], [])
+                    else:
+                        self.assertEqual(len(result['entry_problems']), 1)
+                        self.assertIn('link named exactly "Help", found ' + str(count), result['entry_problems'][0])

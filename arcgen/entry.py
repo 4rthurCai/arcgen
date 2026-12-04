@@ -7,14 +7,39 @@ from pathlib import Path
 
 from arcgen import clock, contract, log
 
-HOME = re.compile(r'(?:(?:the |a |an )?(?:visitor|user) is (?:signed out |logged out )?(?:on|at) '
-    r'|(?:start|begin) (?:on|at) )(?:the )?(?:home ?page|landing page)\.?', re.I)
+HOME = re.compile(r'(?:(?:the |a |an )?(?:visitor|user) '
+    r'(?:is (?:signed out |logged out )?(?:on|at)|(?:starts|begins) (?:on|at)) '
+    r'|(?:start|begin) (?:on|at) )(?:the )?(?:application )?(?:home ?page|landing page)'
+    r'(?: in a (?:fresh|new) (?:unauthenticated|signed-out|logged-out) browser (?:session|context))?\.?', re.I)
 ACTION = (r'(?:Activate|Click|Tap) ("[^"\n]+"|[\w][\w -]{0,60}?)(?:\s*\(role=(link|button|menuitem|tab)\))? '
     r'(?:within|inside|in) (?:the )?')
 LANDMARK = re.compile(r'\b(navigation|toolbar|menu|dialog) landmark named\s+'
     r'(?:"([^"\n]+)"|([\w][\w -]*))', re.I)
 CLOCK_TAIL = re.compile(r'\s*(?:the )?(?:benchmark |requirement )?clock is \d{4}-\d{2}-\d{2}'
     r'(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?(?:Z|[+-]\d{2}:\d{2}| [\w/+:-]+)?\.?', re.I)
+
+
+def _initial_when(steps):
+    """Read one initial action, never search past a transition or unknown clause."""
+    if not steps:
+        return ''
+    step = {k.lower(): str(v).strip() for k, v in steps[0].items()}
+    given = step.get('given', '').split('Seed prerequisites')[0].strip()
+    start, _, tail = given.partition(';')
+    if not HOME.fullmatch(start.strip()) or (tail and not CLOCK_TAIL.fullmatch(tail)):
+        return ''
+    if step.keys() - {'id', 'given', 'when', 'then'}:
+        return ''
+    if step.get('when'):
+        return step['when']
+    # IDs can keep adjacent keyword clauses separate during DSL normalization.
+    # Only a pure Given followed immediately by a When has the same entry state.
+    if len(steps) < 2 or step.get('then'):
+        return ''
+    following = {k.lower(): str(v).strip() for k, v in steps[1].items()}
+    if following.get('given') or following.keys() - {'id', 'given', 'when', 'then'}:
+        return ''
+    return following.get('when', '')
 
 
 def actions(tree):
@@ -31,15 +56,7 @@ def actions(tree):
         scopes = '|'.join(re.escape(s) for s in sorted(owners, key=len, reverse=True))
         action = re.compile(ACTION + rf'("?)(?P<owner>{scopes})\3[.!]?', re.I)
         for scenario in node.scenarios:
-            steps = scenario.get('steps') or []
-            if not steps:
-                continue
-            step = {k.lower(): str(v).strip() for k, v in steps[0].items()}
-            given = step.get('given', '').split('Seed prerequisites')[0].strip()
-            start, _, tail = given.partition(';')
-            if not HOME.fullmatch(start.strip()) or (tail and not CLOCK_TAIL.fullmatch(tail)):
-                continue
-            m = action.fullmatch(step.get('when', ''))
+            m = action.fullmatch(_initial_when(scenario.get('steps') or []))
             if not m:
                 continue
             name, owner = m[1].strip('"'), m['owner']

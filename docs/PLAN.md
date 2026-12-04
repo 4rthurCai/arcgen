@@ -255,6 +255,23 @@ reported completion, but the subsequent local check found only the already logge
 GitHub results and the still-live Sheet worker. Do not treat that message as a new
 score or restart the existing Sheet generation.
 
+A bounded source-entry audit found two equivalent explicit home journeys the
+deterministic probe does not extract: a visitor who "starts at the application
+home page in a fresh unauthenticated browser session", and a pure initial Given
+followed by a separate When step. Correct those source forms only when the first
+action still names its declared landmark. Preserve exclusions for signed-in,
+conditional, intervening or changed-state journeys. Neutral source/browser
+controls must establish equivalent observations; do not broaden arbitrary record
+titles into home-page entries. Both archived GitHub sources currently produce no
+entry targets, but their explicitly required Sign in entry already passes; this
+audit does not establish a cause of the 39 independent first-action blockers or
+predict a score gain. Keep the active Sheet kit unchanged.
+The bounded correction is now implemented and independently reviewed. Seven
+entry controls pass, including real Chromium checks for correct links, wrong
+roles and duplicate links. The combined, split and keyword-clause source forms
+roundtrip through the real loader. Both archived GitHub inputs and current Sheet
+still produce the same zero targets, so no familiar-task score benefit is claimed.
+
 While Sheet runs, correct the demonstrated browse diagnostic loop without
 changing its grammar or effects. A rejected batch with multiple malformed
 comparisons now reports their bounded source-line locations together, retaining

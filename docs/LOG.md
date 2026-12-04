@@ -11812,3 +11812,47 @@ suggestion to assert the prerequisite task explicitly was incorporated. The paid
 unit has not started and there is no adoption or score result. No production
 compiler, active run, release package, online submission or caffeinate setting
 changed. The small local preparation is retained for the selected later trial.
+
+### 2026-12-03 - Retain equivalent explicit home-entry clauses
+
+The previous turn completed offline author preparation and then verified a wait
+on the existing live Sheet worker/compiler/monitor. This turn rechecked those
+same PIDs. Generation remains active; its 100/100 acceptance count is authoring
+coverage, not an executed self-test or independent pass rate. The later author
+unit remains unstarted and the pinned Sheet kit is unchanged.
+
+A read-only GitHub source review found that both full/core inputs yield no
+deterministic home-entry targets. The explicit Sign in entry is already exercised
+by both own suites and independently passes. Record-title failures cannot be
+converted into home-page link obligations: the source also documents repository
+discovery paths. This does not explain the 39 first-action independent blockers.
+The shell-output hypothesis was also rejected: commands use pipefail, and the
+observed backend type error was visible and then corrected by the active session.
+No shell/build policy change followed.
+
+The same review reproduced a separate generic extraction loss. With the same
+explicit navigation landmark and exact Help link, "Start on the home page"
+produces a target but "The visitor starts at the application home page in a fresh
+unauthenticated browser session" does not. A pure Given followed by its adjacent
+When likewise loses the target, including keyword clauses that retain separate
+source IDs after normalization. All three equivalent forms fail the new source
+control against the previous code.
+
+The entry reader now recognizes those explicit start forms and the immediately
+adjacent pure Given/When pair. It does not scan past intermediate steps or ignore
+a state-changing When, a first Then, a second Given, or uninterpreted metadata.
+Signed-in/conditional journeys, unknown scopes and multiple actions remain
+excluded. Exact role/name matching and the browser observation itself are
+unchanged. The controls load actual serialized source rather than constructing
+only an internal tree. Correct scoped links pass; wrong-role controls and
+duplicate exact links fail identically under combined and split source forms.
+
+All seven entry checks pass in 21.3s using cached Node 24 and Chromium, including
+the retained navigation regression. Independent audit found no blocker. Read-only
+comparison confirms unchanged zero-target outputs for both archived GitHub inputs
+and current Sheet. This is source-form fidelity evidence, not a benchmark score
+gain or complete interpretation of arbitrary home-page prose. The older literal
+Seed prerequisites tail handling remains a known parser limitation;
+this round neither expands nor validates it. No model call, new full benchmark,
+online upload, package or caffeinate extension was made. Test temporary directories
+were removed by their contexts; dist retains its two previous packages.
