@@ -55,7 +55,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `event_subscription.cjs` | optional, bounded edit feedback for a mount-scoped native listener reading render-assigned refs while calling captured props. Uses lexical React/DOM bindings, quotes the callback, and asks for runtime ownership verification. Separate from runtime-name stop gates; updated refs, resubscription, keyed remounts and intentional snapshots are valid. |
 | `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files and adds missing imports of React hooks and lib symbols (Link, navigate, api...) when model files are written |
 | `forms.py` | adds `noValidate` to collected JSX forms so the app's own validation messages render, and `role="textbox"` to password inputs (sources declare them textboxes; HTML gives them no role) |
-| `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
+| `clock.py` | explicit shared/application clock bindings from the source (fixed or advancing); the matched clause supplies its own valid ISO instant and mode, not unrelated record timestamps or fixed values. Compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `locators.py` / `source_locators.py` / `source_locator_bindings.cjs` | preserve ordinary role/text locator filters; explicit source IDs resolve exact names, literal text and declared scopes. Exact ordinary role matches receive diagnostic annotations only on lexically verified Playwright receivers. Scoped IDs require a Page; held Locators use bare IDs without another parent. Binding evidence is tied to the exact source bytes and Unicode positions |
 | `acceptance.py` / `acceptance_fixture.cjs` / `failure_reporter.cjs` | immutable requirement tests, listing and execution. A generated test that destructures or imports a nonexistent `container` gets it bound to its page before listing. Ordered diagnostics share a server across two scenarios. The reporter captures the browser operation and target at failure when available |
 | `test_values.cjs` / `runtime_names.cjs` | author-time diagnostics for proven standard Promise values passed directly to fixture Locator matchers or used through nonexistent members. Preserve awaited receivers, scalar assertions, resolves/rejects/poll, custom and unknown types. Return affected scenarios to the existing scoped author retry; never rewrite locators or expected values |
@@ -93,6 +93,9 @@ forms check required business values themselves and display the source's message
 The build-time jsx-forms plugin completes noValidate on each real JSX form using TypeScript,
 preserving explicit attributes (including false) and spread overrides. It leaves source files
 unchanged and returns malformed JSX unchanged; it does not validate application inputs itself.
+The shared password verifier accepts only the complete scrypt encoding produced by hashPassword
+(three fields, 16-byte hex salt and 64-byte hex digest). Invalid or truncated stored values fail
+closed; verification never derives a shorter key from damaged data.
 
 Without a spec (default) the session owns files under `frontend/src`, `frontend/public` and `backend/src` except the template
 libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules

@@ -12462,3 +12462,64 @@ task-specific menu rule or grader answer was added.
 Sheet 309078f remains active in its immutable kit, with no terminal independent
 score. Subsequent repository changes cannot alter it. Temporary browser fixtures
 cleaned up their apps/servers and dist still contains only the retained two zips.
+
+### 2026-12-08 - Bind only explicit clocks and reject damaged password encodings
+
+Continued offline corrections during the same isolated Sheet generation. Review
+reproduced a source-interpretation defect: the clock extractor selected the first
+ISO timestamp in any sentence containing time, clock or evaluator, including a
+record timestamp before a real clock and an unrelated fixed fee as fixed mode.
+The old implementation failed 14 neutral subcases. Clock extraction now binds a
+qualified clock or explicit shared runtime/evaluator start to its own instant and
+mode. Local deadlines, scheduled service startups, nearby negative/conditional
+clauses and invalid dates are not promoted into the application's Date config.
+Original requirement text remains available; this is not a general prose parser.
+
+Review also found that Python normalizes an offset such as +00:99 although the
+JavaScript runtime rejects it. Offset ranges and fractional-second placement are
+now checked before writing configuration. The immediately attached (fixed) form
+is recognized without reading unrelated fixed values later in the sentence.
+All six Lite public inputs retain their previous clock settings, and GitHub/Sheet
+still have null clocks. This read-only compatibility check uses requirements only;
+an initial path assumed requirements.yaml at the task root, and the two upstream
+checks were rerun against their actual requirements subdirectories. No generation
+or grading was performed by this comparison.
+
+The shared password verifier previously decoded arbitrary hex and used its decoded
+length as the scrypt key length. Invalid hex could become an empty buffer and be
+accepted; a truncated valid digest was also treated as a shorter protocol. It now
+requires exactly three fields, a 32-hex salt and a 128-hex digest before deriving
+the fixed 64-byte key. Synthetic correct/wrong passwords, empty and Unicode
+passwords, uppercase digest encoding, malformed fields and shortened records are
+covered. Normal hash generation and seeded account behavior are unchanged. This
+helper is used by retained GitHub routes, but no observed benchmark failure has
+been attributed to damaged stored hashes.
+
+Validation: 15 focused clock/password/real-SQLite controls pass in 2.720s. Production
+typecheck/build, the public starter and all 14 existing router/dialog/session
+browser cases pass in 9.280s. The original malformed-password control failed before
+the fix and passes after it. Independent code review's two initial clock blockers
+(scheduled startup and invalid offset) are closed. No new model call or dependency
+was used; temporary test apps cleaned up their own files and processes.
+
+Final format review also excludes trailing newline characters explicitly, avoiding
+JavaScript's end-anchor exception for a final line break. All eight password and
+database controls pass again in 2.588s with LF/CR/CRLF damaged-encoding cases.
+
+A separate full competition-anti-cheat skill review pinned the preceding exact
+2662928db5503d2416db45b31aecf1f7c75b4ae7 export: 118 files, both GitHub and Sheet,
+zero errors and ten retained policy warnings. All rule families and mechanical
+leads were reviewed; no evaluator artifact or test overlap was found in that
+export. Warnings concern feature-adjacent guidance, runtime endpoint values,
+host/network isolation and unverified explanatory claims. This is an initial
+rule-based audit result, not official acceptance or proof about later changes.
+docs/audits/2662928.log and .json validate and agree on every finding. Their managed
+temporary evidence is ignored and outside the exported submission; docs/tests are
+export-ignored. The audit did not execute submitted code, install dependencies,
+read .env or contact the network.
+
+Worker 23095 and monitor 23944 are still live. Own-test writing has finished with
+99 of 100 source scenarios listed; this is author coverage, not a pass rate or a
+final independent result. The app is still building. The same seven-hour
+caffeinate 92544 remains active without extension. No other generation, new zip or
+online upload was started, and dist retains the two existing packages.

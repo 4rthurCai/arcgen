@@ -46,6 +46,20 @@ all 14 router/dialog/session checks plus the public starter check and typecheck.
 This is offline helper evidence, not a new GitHub/Sheet score. Preserve the mutable
 URLSearchParams API, documenting copy-before-edit rather than adding a new proxy.
 
+Next offline boundary corrections: only an explicit application/shared clock
+binding may set the compiler clock; a record timestamp, deadline or unrelated
+fixed-value clause must not supply its instant or mode. Separately reject malformed
+stored password encodings before verification instead of deriving the key length
+from potentially truncated hex. Reproduce both with neutral source/data controls,
+retain existing supported clock declarations and valid seeded hashes, and leave
+the live Sheet kit unchanged. These checks authorize no additional model call.
+The two corrections now pass 15 focused controls, including real SQLite seed and
+restart checks. Review also closed scheduled-service-start and invalid timezone-
+offset cases. All six Lite source clock configurations and the GitHub/Sheet null
+clocks are unchanged. The current 2662928 export received a complete separate
+anti-cheat audit: no confirmed errors and ten retained policy warnings. Its scope
+is that immutable export, not later uncommitted code or an official approval.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

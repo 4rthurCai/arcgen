@@ -8,11 +8,15 @@ export function hashPassword(password: string): string {
 }
 
 export function verifyPassword(password: string, stored: string | null | undefined): boolean {
-  const [scheme, salt, digest] = String(stored ?? "").split("$");
-  if (scheme !== "scrypt" || !salt || !digest) return false;
+  if (typeof stored !== "string") return false;
+  const parts = stored.split("$");
+  const [scheme, salt, digest] = parts;
+  // Buffer.from(hex) silently truncates invalid input. Only verify our complete stored format.
+  if (parts.length !== 3 || scheme !== "scrypt"
+    || salt.length !== 32 || digest.length !== 128 || /[^0-9a-f]/i.test(salt + digest)) return false;
   const expected = Buffer.from(digest, "hex");
-  const actual = scryptSync(password, salt, expected.length);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
+  const actual = scryptSync(password, salt, 64);
+  return timingSafeEqual(actual, expected);
 }
 
 export function newId(): string {
