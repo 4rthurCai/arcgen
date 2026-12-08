@@ -13003,3 +13003,52 @@ The next offline round is the reproduced JSX-spacing error: an optional icon-onl
 button causes the compiler to insert a trailing space into the neighboring value.
 Retain exact source assertions and ordinary adjacent-word spacing while checking
 the transformation itself on neutral rendered controls.
+
+### 2026-12-08 - Compare the completed Sheet 87/100 with both retained baselines
+
+The selected immutable 309078f full-early run is now terminal: independent 87/100,
+own 85/99, build and smoke successful. Generation took 12056.5s and grading 248.5s.
+The usage remains 30,221,706 reported tokens, including 29,320,832 cached input,
+and 22 failed calls without usage. Both root and system review called
+scripts.compare_results.load_run against the terminal evidence, validating all
+100 outcomes, the compiler/upstream/profile manifests and the frozen archive.
+App SHA256 is cdb1a9607fb3e36a5372aabf1b0da2eea88ab5eb0e0a42efab9e48f0a4d8a56a.
+The exact independent report is
+outputs/upstream-linux-sheet-309078f54721-full-early-phases/evaluation-lnnw52o9/independent.json.
+
+Relative to 30a820a (81/100), eight cases improve and two regress. Relative to
+d6afd4d (85/100), four improve and the same two regress. The two are 5.2.1-02/03:
+source requires the ordinary numeric message using between; the special from
+wording is explicitly restricted to a persisted multi-cell boundary workflow.
+The first-build and final app instead select it only by the 0/100 values, and
+both own tests incorrectly assert that broader exception. The original source
+clause is retained. This identifies a scope/application defect shared by builder
+and author, not a missing literal or a reason to add task-specific branch logic
+to the compiler. Later investigation should use neutral equal-parameter cases
+with different explicit applicability, not inject these benchmark answers.
+
+The other eleven first blockers need careful interpretation. Four use
+case-sensitive lowercase expectations against source-capitalized alerts. Four
+require extra placement, wording or a second confirmation step beyond the cited
+source. Two stop in grader setup helpers: one requires re-entering an identical
+formula to change its already correct value, another requires a correctly hidden
+row to be visible before sorting. One expects only two total workbook links
+although prior tests have populated the shared database. These are first-blocker
+observations only; downstream behavior remains unverified and no failure is
+recategorized as a passed test.
+
+The verified JSX-spacing defect is separate: own CSV import reads an extra
+compiler-inserted trailing space, but independent CSV import passes. Independent
+export stops at the repeated-formula setup even if that space is removed.
+Therefore fixing spacing cannot yet be credited with an independent point.
+Likewise, delayed early feedback 1/2 and repaired own 85/99 remain different
+boundaries from independent 87/100; this run does not isolate a causal profile
+effect or establish the 90% release gate.
+
+The generation worker and monitor have exited. The worker already removed app
+node_modules and .arcgen/harness; root removed the remaining reinstallable grader
+node_modules and revalidated the frozen result afterward. Keep the source and
+evidence required for the selected comparisons. Dist still has only the two
+existing packages. No extra model call, grade, upload or caffeinate extension was
+started. Continue the offline compiler correction and scoped-source investigation
+before selecting another whole-app generation.

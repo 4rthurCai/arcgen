@@ -17,6 +17,22 @@ provider and source-authored-suite differences. No default profile promotion or
 online upload follows automatically. While it runs, continue the concrete GitHub
 relationship-scope investigation and neutral offline checks.
 
+Terminal update (2026-12-08): the selected 309078f Sheet run is complete at
+87/100 independent and 85/99 own tests. Root and system review both validated
+all 100 independent outcomes and matching frozen/archive/compiler/upstream
+provenance. Against 30a820a's 81 it gains eight and loses two; against d6afd4d's
+85 it gains four and loses the same two. Both regressions are ordinary numeric
+validation cases whose more restricted wording exception was applied too broadly
+in the first build and repeated by the own author. Eleven other first blockers
+involve source/test mismatches, extra steps or shared-state assumptions; that
+does not prove downstream app behavior correct. Do not patch app answers to
+those locators or count them as passes. No next paid run or upload is selected.
+Proceed with the already selected generic spacing correction below, then study
+how source exceptions retain their applicability through build and own tests.
+The spacing defect is a real own-check failure, not an established independent
+lost point: CSV import already passes, and export is blocked earlier by an
+unchanged-formula helper condition. Keep that distinction in reported gains.
+
 Current offline correction: source-locator compilation must preserve authored
 receiver scope. Reject a scoped source ID used on a held Locator instead of
 silently adding its parent again. Optional annotations of ordinary getByRole calls
