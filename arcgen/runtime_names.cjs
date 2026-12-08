@@ -10,13 +10,25 @@ function frontendProject() {
   return ts.parseJsonConfigFileContent(config, ts.sys, path.dirname(configPath));
 }
 const testModule = requested[0] === '--test-module';
+const listenerReview = requested[0] === '--listener-review';
 const project = testModule
   ? {fileNames: [path.resolve(requested[1])], options: {module: ts.ModuleKind.Node16,
       target: ts.ScriptTarget.ES2022, skipLibCheck: true, allowJs: true}}
   : frontendProject();
 const program = ts.createProgram(project.fileNames, project.options);
 const testValues = testModule ? require('./test_values.cjs')(ts, program.getTypeChecker()) : null;
-const selected = requested.length && !testModule ? requested.map(p => path.resolve(root, p)) : project.fileNames;
+const selected = requested.length && !testModule
+  ? (listenerReview ? requested.slice(1) : requested).map(p => path.resolve(root, p)) : project.fileNames;
+if (listenerReview) {
+  const review = require('./event_subscription.cjs');
+  const findings = selected.flatMap(filename => {
+    const source = program.getSourceFile(filename);
+    return !source || source.isDeclarationFile ? [] : review(ts, source, program.getTypeChecker())
+      .map(issue => ({...issue, path: path.relative(root, filename)}));
+  });
+  console.log(JSON.stringify(findings));
+  process.exit(0); // Never combine advisory findings with the runtime-name stop gate.
+}
 const unresolved = new Set([2304, 2552, 18004, 2693, 1361]);
 function unknownBrowserLookup(issue, token) {
   if (!testModule || ![2339, 2551].includes(issue.code) || !ts.isIdentifier(token)

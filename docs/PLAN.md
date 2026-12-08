@@ -20,8 +20,10 @@ the frozen app and the full independent report validate. Against 80c8438 it gain
 Generation took 31271.2s and reported 32,876,833 tokens, including 31,597,056
 cached input tokens, with 45 failed calls lacking usage. Its after-repair archive
 has the same 62 files and modes as the final graded app, so reuse final 81/100.
-The selected before-feedback Linux grade is running; no new whole-app generation
-is selected yet. The user authorized a fresh seven-hour background caffeinate.
+The selected before-feedback Linux grade is terminal at 4/100; final 81 gained
+77 and regressed none. Full source/archive/report provenance validates. No new
+whole-app generation is selected yet. The user authorized a fresh seven-hour
+background caffeinate.
 
 Immediate work: repair the demonstrated transport-classification gap that ended
 repair at step 153: HTTP 400 with a structured exact HTTP/2 stream-ID / PROTOCOL_ERROR /
@@ -56,6 +58,36 @@ identity, but keyed remounting, updated refs and effect resubscription are all
 valid solutions. Any later static finding must be advisory, separate from the
 runtime-name stop gate. Do not hardcode the grader's lowercase error strings,
 extra menu labels, global object counts or artificial intermediate values.
+
+The mount-scoped listener advisory is now implemented and passes neutral React
+browser controls for stale writes and three valid lifetime strategies. It is
+lexically bound to React and native DOM imports, has a separate diagnostic mode,
+and emits at most three unique findings per tool state when optional feedback is
+enabled. It neither edits app code nor blocks finish. The frozen Sheet source
+produces one finding at its captured onBatch callback without changing its bytes.
+An additional browse diagnostic observes trusted copy/cut/paste routing and
+preventDefault alongside the existing key/focus evidence. It reads no clipboard
+text, changes no handlers/permissions, and appears only for failed journeys.
+Missing native events do not establish a failed Clipboard API operation.
+
+The phase review found the common initial blocker: 95 independent cases sent
+an empty-name creation request and all received HTTP 400. The source explicitly
+walks from home through Create into the editor; the nonempty-name rejection is
+specified for Rename. Of 40 build browse calls, 39 supplied an additional name
+(four of those batches were rejected at parsing) and one imported a file. None
+checked this default entry. Two backend edits raised own tests from 5 to 68, but
+the final independent gain of 77 includes later changes and is not attributable
+to that edit alone. Investigate earlier source-based entry feedback, preserving
+its real pre-feedback phase boundary, hidden suite and full-score bookkeeping;
+do not hardcode default names or globally assume omitted form fields are optional.
+This mechanism remains under review, not enabled by the present candidate.
+
+After verifying the terminal Sheet prerequisite and restoring the exact pinned
+compiler/source/runner/dependency hashes, the already selected 37d5ad3 operation
+author unit has started. One local generation lock, one worker, one three-scenario
+unit, the original 600-second admission window and source-only inputs are retained.
+Wait for and freeze its adopted draft, then review/replay it unchanged. Continue
+independent fixes while it runs; do not modify that invocation's compiler or inputs.
 
 Earlier selection details and provenance follow. Their historical live-run
 statements do not supersede the terminal status and immediate priorities above.

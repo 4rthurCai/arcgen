@@ -12153,3 +12153,83 @@ still unstarted. The user now prioritizes GitHub/Sheet scores and wants related
 fixes combined before another whole-app test; PLAN records that order. A freshly
 authorized caffeinate runs in the background for seven hours (PID 92544), with
 its macOS assertions confirmed. No release package or online submission was made.
+
+### 2026-12-08 - Diagnose captured callbacks and clipboard routing; verify the first-build gap
+
+The selected Sheet before-feedback Linux grade completed at 4/100 in 1047.6s.
+The comparison reader validates the phase manifest, source/compiler/config/suite
+provenance, frozen archive and all 100 independent results. Final 81/100 gained
+77, regressed zero, retained four passes and retained 19 failures. These are two
+actual boundaries of one run, not a new candidate generation. The first CLI
+comparison omitted its required --expected flag and did not run; the corrected
+reader invocation validated both complete reports.
+
+Read-only trace review found one dominant first-build error. All 95 cases stopped
+at creation sent the same empty-name POST and received HTTP 400. The original
+source permits the visible home/Create path into the editor; its nonempty-name
+rule belongs to Rename. The remaining initial independent failure demands an
+unstated intermediate formula value and persists in the final result. Build had
+made 40 browse calls, 39 of which supplied an extra name (four rejected before
+execution), and one used file import. None exercised the stated default creation
+path. Two backend edits then raised own tests from 5 to 68. The later independent
+77 gains include other edits and are not a measured effect of just that fix.
+
+This motivates earlier source-based entry verification, rather than another
+task-specific validation rule. Read-only reviews identified the required hidden-
+suite, partial-score and phase-boundary protections. No early-feedback mechanism
+has been enabled: before-feedback must remain before the first actual feedback,
+and a small subset cannot establish a full score, best snapshot or completion.
+
+Added a separate, optional event-subscription advisory for the demonstrated
+cross-record callback defect. The TypeScript checker binds React hook aliases,
+component props, render-body ref assignments and native window/document listeners.
+Only a mount-scoped listener mixing those refs and captured prop calls is reported.
+Changed-file and shell feedback deduplicate findings independently of line shifts,
+stop scanning after three unique findings per tool state, and honor the Web
+feedback profile. It never rewrites source or enters the runtime-name stop gate.
+The wording describes observed assignments, not a proof that a ref is refreshed
+or that the callback is wrong. Intentional snapshots and keyed remounts remain
+valid. This is bounded evidence, not whole-program dependency analysis.
+
+Three neutral controls pass in 4.638s. Real React/Chromium shows a stale listener
+writing South's input into North; updated callback refs, resubscription and keyed
+remounts each write the intended record. Static controls cover import aliases,
+destructuring, shadowing, cleanup-only calls and unused nested functions. A normal
+tool control verifies edit/shell delivery, the profile switch, deduplication and
+the cap. Replaying the frozen Sheet file in a temporary project reports exactly
+one captured onBatch call; the archived source hash is unchanged. The first static
+control exposed findAncestor including the function itself; the owner helper was
+corrected before the passing run. An initial sandbox browser launch was denied;
+the authorized local-browser rerun passed. Independent review found no blocker.
+
+The browse keyboard observer now also records trusted copy/cut/paste events,
+their cancellation and bounded format categories. It observes no clipboard text,
+does not grant permissions or modify handlers, and still reports only the last
+three key samples on a failed journey. Unknown format names collapse to 'other'.
+A missing native event cannot establish a failed custom Clipboard API write;
+the report states this explicitly. Normal navigation-key observations are kept.
+Independent audit corrected 'initial formats' to 'formats observed', because an
+earlier capture listener may already have changed them.
+
+Five focused/retained controls passed in 4.745s: report semantics, real clipboard
+routing, the existing React event-lifetime control and two profile/tool checks.
+The real browser preserves a valid native handler, an API-owned handler, ordinary
+paste/cut, typing and Enter focus changes; a swallowed shortcut is distinguished
+without treating the valid API-owned route as broken. The report and full browse
+save/refresh/key-observation integration passed in 27.034s (nine distinct tests
+across this round, one report test repeated after wording changed). A retained
+test initially lacked its differently named dependency variable and began its
+installer; it was interrupted and rerun using restored cached dependencies.
+
+Restored the already selected operation-author experiment's exact 113-file git
+archive, source and runner hashes. Temporary dependency directories had retained
+only broken symlinks; those empty remnants were replaced. The grader's Playwright
+1.57 packages correctly failed the original 1.64.1 dependency hash check. Restored
+the original pinned 1.64.1 packages (the offline metadata cache was insufficient)
+and verified all original dependency hashes before loading credentials. The
+source-only, one-worker unit is now running under the existing generation lock
+and exclusive attempt marker. Its first response was interrupted after 354s,
+with 6721 characters received; its normal bounded recovery remains in progress.
+No draft/control outcome, new independent score or complete provider cost is
+claimed yet. The active experiment's compiler and inputs remain frozen. No new
+whole-app generation, package or upload was launched this round.

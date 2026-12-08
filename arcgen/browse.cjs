@@ -4,52 +4,11 @@ const fs = require('node:fs');
 const http = require('node:http');
 const {chromium, expect} = require('@playwright/test');
 const {excerpt} = require('./browse_errors.cjs');
+const {pressKey} = require('./browse_keys.cjs');
 const {sharedNames, chooseOptionByLabel, expectSelectedLabel, pasteExternalText} = require('./acceptance_fixture.cjs');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 process.env.ARC_TEST_URL = input.url;
 const STEP_MS = 3000;
-
-// Keep only navigation events. Field values and text typed by the user are never sampled.
-async function pressKey(page, key) {
-  const name = key.split('+').at(-1);
-  if (!['Enter', 'Space', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(name))
-    return page.keyboard.press(key);
-  const observation = await page.evaluateHandle(expected => {
-    let seen, before;
-    function describe(element) {
-      if (!(element instanceof Element)) return '';
-      const rawRole = element.getAttribute('role');
-      const role = /^(button|link|option|menuitem(?:checkbox|radio)?|tab|radio|checkbox|switch|textbox|searchbox|combobox|grid|gridcell|treeitem|listbox|slider|spinbutton)$/.test(rawRole)
-        ? rawRole : rawRole ? 'other' : '';
-      const tag = element.localName.includes('-') ? 'custom-element' : element.localName.slice(0, 24);
-      const expanded = element.getAttribute('aria-expanded');
-      return tag + (role ? '[role=' + role + ']' : '') +
-        (expanded === 'true' || expanded === 'false' ? '[expanded=' + expanded + ']' : '');
-    }
-    function listen(event) {
-      if (event.isTrusted && event.key === expected) {
-        seen = event;
-        before = describe(event.composedPath()[0]);
-      }
-    }
-    window.addEventListener('keydown', listen, true);
-    return () => {
-      window.removeEventListener('keydown', listen, true);
-      if (seen) return {before, after:describe(document.activeElement), prevented:seen.defaultPrevented};
-    };
-  }, name === 'Space' ? ' ' : name).catch(() => null);
-  let sample;
-  try {
-    await page.keyboard.press(key);
-  } finally {
-    if (observation) {
-      // A real navigation can replace the document and dispose its listener and handle.
-      sample = await observation.evaluate(finish => finish()).catch(() => null);
-      await observation.dispose().catch(() => {});
-    }
-  }
-  return sample;
-}
 
 function scopeLocator(page, scope) {
   return page.getByRole(scope.role, scope.name === undefined ? {} : {name:scope.name, exact:true});

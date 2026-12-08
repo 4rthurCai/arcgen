@@ -228,7 +228,7 @@ def run(output: Path, tree, steps: list[dict], save_snapshot=None) -> str:
     code, text = checks.build(output, timeout=300)
     if code:
         return "npm run build failed, so there is nothing to browse:\n" + text[-2500:]
-    for name in ("browse.cjs", "browse_write.cjs", "browse_errors.cjs", "acceptance_fixture.cjs", "name_hazards.cjs", "scenario_fixture.cjs"):
+    for name in ("browse.cjs", "browse_keys.cjs", "browse_write.cjs", "browse_errors.cjs", "acceptance_fixture.cjs", "name_hazards.cjs", "scenario_fixture.cjs"):
         shutil.copyfile(Path(__file__).with_name(name), harness / name)
     incoming, outgoing = harness / "browse-input.json", harness / "browse-result.json"
     stated = clock.extract(tree)
@@ -305,6 +305,13 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
     for event in result.get('keyEvents', []):
         canceled = 'canceled' if event['prevented'] else 'allowed'
         lines.append(f"Key at step {event['step']}: {event['before']} -> focus {event['after']}, default action {canceled}.")
+        if clipboard := event.get('clipboard'):
+            observed = ['{type} (default {default}; formats observed: {formats})'.format(
+                type=item['type'], default='canceled' if item['prevented'] else 'allowed',
+                formats=', '.join(item['formats']) or 'none') for item in clipboard['events']]
+            lines.append(f"Clipboard at step {event['step']} ({clipboard['action']}): "
+                         + ('; '.join(observed) if observed else 'no trusted native clipboard event observed.')
+                         + ' Clipboard API writes are not observed; this is event evidence, not a copy/paste success check.')
     if result.get("requests"):
         lines.append("App requests (step when started):")
         for request in result["requests"]:

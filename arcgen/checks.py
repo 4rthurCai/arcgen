@@ -127,6 +127,22 @@ def runtime_names(output: Path, paths: list[str] | None = None) -> str:
     return ''
 
 
+def listener_review(output: Path, relative: str, content: str) -> list[dict]:
+    if (not relative.startswith('frontend/src/') or not relative.endswith(('.ts', '.tsx'))
+            or 'addEventListener' not in content or 'useEffect' not in content
+            or not (output / 'frontend/tsconfig.json').is_file()
+            or not (output / 'node_modules/typescript').is_dir()):
+        return []
+    code, text = run(['node', str(Path(__file__).with_name('runtime_names.cjs').resolve()),
+        str(output.resolve()), '--listener-review', relative], output, timeout=30)
+    if code:
+        return []
+    try:
+        return json.loads(text)
+    except ValueError:
+        return []
+
+
 def build(output: Path, timeout=COMMAND_TIMEOUT) -> tuple[int, str]:
     code, text = run(["npm", "run", "build"], output, timeout=timeout)
     return code, text[-6000:]

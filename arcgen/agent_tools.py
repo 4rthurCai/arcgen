@@ -449,6 +449,7 @@ class Tools:
         self.reused_suites = 0
         self._build_after_shell = False
         self._picker_failures = set()
+        self._listener_reviews = set()
         self.test_seconds = {'full': 0.0, 'selected': 0.0}
         self.tool_seconds = {}
         self.full_evidence, self.latest_evidence = None, None
@@ -640,7 +641,23 @@ class Tools:
             result += '\n' + note
         if changed and web_profile.feedback(self.spec) and (note := checks.list_order(self.output, path, content)):
             result += '\n' + note
+        if changed and (note := self._listener_note(path, content)):
+            result += '\n' + note
         return result + self._compile_note()
+
+    def _listener_note(self, path, content):
+        if not web_profile.feedback(self.spec) or len(self._listener_reviews) >= 3:
+            return ''
+        notes = []
+        for finding in checks.listener_review(self.output, path, content):
+            identity = (finding['path'], finding['key'])
+            if identity in self._listener_reviews:
+                continue
+            self._listener_reviews.add(identity)
+            notes.append(f"{finding['path']}:{finding['line']} {finding['message']}")
+            if len(self._listener_reviews) >= 3:
+                break
+        return '\n'.join(notes)
 
     def _picker_note(self, path, content):
         note = lint.picker_link_note(content, path)
@@ -738,6 +755,8 @@ class Tools:
                 if path.endswith('.tsx'):
                     notes.extend(self._picker_note(path, content))
                 if web_profile.feedback(self.spec) and (note := checks.list_order(self.output, path, content)):
+                    notes.append(note)
+                if note := self._listener_note(path, content):
                     notes.append(note)
         if parsed and (note := checks.runtime_names(self.output, parsed)):
             notes.append(note)
