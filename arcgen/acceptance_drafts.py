@@ -264,6 +264,16 @@ def paste_actions(output, text, parts):
     return json.loads(result)
 
 
+def event_payloads(output, text, parts):
+    if parts:
+        return parts.get('eventPayloads', {})
+    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()),
+        '--event-payloads'], output, timeout=15, input_text=text)
+    if code:
+        raise ValueError('Could not check event argument serialization in this test module.')
+    return json.loads(result)
+
+
 def referenced_requirements(step, tree):
     """Index explicit reference strings; opaque source values stay in the full prompt."""
     value = step.get('references')

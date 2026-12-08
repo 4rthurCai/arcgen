@@ -628,6 +628,20 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             if app_install is not None:
                 app_install.result()  # test bodies need the app's TypeScript installation
             text = acceptance_drafts.normalize_records(output, text, keyboard)
+            if 'dispatchEvent' in text:
+                invalid_events = acceptance_drafts.event_payloads(output, text, test_parts(text))
+                if invalid_events:
+                    affected = [sid for sid in ids if sid in invalid_events]
+                    points = [f'{sid} line {item["line"]}: {item["path"]}'
+                              for sid in affected for item in invalid_events[sid]]
+                    paste = any(item.get('event') == 'paste' for sid in affected for item in invalid_events[sid])
+                    raise acceptance_drafts.InvalidScenarios(
+                        'Playwright dispatchEvent cannot serialize a function in its event data ('
+                        + '; '.join(points[:4]) + '). The event will not reach the application. '
+                        'Use serializable event data or a fixture helper appropriate to the source gesture. '
+                        + ('For external clipboard text, pasteExternalText is available. ' if paste else '')
+                        + 'Preserve the source setup, actions and outcome assertions.', affected,
+                        required_helpers=('pasteExternalText',) if paste else ())
             if 'selectOption' in text:
                 native_labels = (test_parts(text) or {}).get('labelSelections', [])
                 if native_labels:

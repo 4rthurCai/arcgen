@@ -12932,3 +12932,74 @@ functions in dispatchEvent payloads, which Playwright rejects before app input.
 The next offline round will address that author boundary, leaving the live suite
 and compiler unchanged. No package, upload, extra paid run or caffeinate renewal
 was performed. This round created no output-directory artifacts.
+
+### 2026-12-08 - Correct event payloads before they become application repair failures
+
+The immutable Sheet own suite repeatedly fails two scenarios before reaching
+application code: a shared preparation helper passes clipboardData.getData as a
+literal function to Playwright dispatchEvent. Its permissive EvaluationArgument
+type lets compilation/listing succeed, but the transport rejects that function.
+The source's When is a different action, so broadening the existing explicit
+external-paste source trigger would be wrong. A neutral Chromium replay confirms
+the distinction: function payloads deliver zero events, an ordinary event-data
+dictionary delivers one, and a browser-owned handle also delivers one. This is
+an author/transport defect rather than evidence for changing application paste.
+
+Added a focused event-draft check using the existing TypeScript source binder.
+It follows direct awaited/returned operations and invoked simple helpers, binding
+Page/Locator parameters independently at each call site. This handles the actual
+page:any helper without interpreting every similarly named object as Playwright.
+Locator and Page have different event-argument positions. Only direct literal
+function values, object methods and nested literal containers supply a finding.
+Unknown spreads/computed properties, getters, dynamic payloads and handles stay
+unclassified. Unused definitions, custom methods, explicitly dead branches and
+try/catch or rejects paths do not acquire a finding. Traversal is bounded; this
+is neither full JavaScript execution analysis nor a serialization safety proof.
+
+Affected scenario IDs enter the existing scoped author-correction path. Verified
+siblings keep their original declarations; a failed or closed correction keeps
+those siblings and reports the missing scenario. For a literal paste failure,
+that retry can use the existing pasteExternalText import. It is still the author's
+choice to preserve the source gesture/setup, with no automatic action rewrite,
+assertion deletion, added business requirement or scoring change. A complete
+module with grouped tests or a trailing helper receives the same check even when
+it cannot be split for recovery.
+
+Audit caught two real false positives before completion: non-executing short
+circuit/conditional arms and helper arguments shifted by a spread. Both now
+decline that inference; reassigned helpers also cannot reuse an old declaration.
+The first static custom-object test itself redeclared a parameter in the same
+scope; it now uses valid nested shadowing. The closed-window control also now
+raises the actual request_window.Closed, not an unrelated missing-attribute error.
+Final independent review found no remaining blocker in these bounded cases.
+
+Validation: all 42 focused/retained tests pass in 171.495s, covering four new tests,
+source bindings, choice/adaptive guards, synchronous assertions, marked-prefix
+recovery, source syntax, clipboard actions and partial/scoped correction. Actual
+browser transport keeps ordinary data and handles working, rejects function data,
+and still fails a wrong expected application value. Real TypeScript and Playwright
+listing retain siblings through normal, capped and closed-window paths. Model
+replies are mocked, and installations use the existing dependency cache.
+
+System review copied the 24 own modules only while the live worker naturally
+materialized them. The new checker reports exactly the two known failing callers
+out of 99 scenarios, leaving the same file's two other declarations intact.
+Evidence is /private/tmp/arc-event-payload-control-20261208/all-review.json; the
+affected module SHA256 is
+75e22d135ccb6a678da0a000ce595a4ecadbe9833b70fda6760d815772486242.
+No live source or suite was edited, and this does not claim a repaired app or
+independent score increase.
+
+The existing Sheet generation separately completed in 12056.5s (200.94 min),
+reporting 30,221,706 tokens: 29,957,452 input plus 264,254 output, with 29,320,832
+input cached. There were 22 failed calls without usage. Own tests improved from
+76/99 to 85/99; final build/smoke succeeded, with repair stopped at its 150-step
+limit. The selected worker is running its frozen control; independent grading
+is not terminal. These report.json facts belong to compiler 309078f, not the
+new changes. No additional model call, package, upload, cleanup of a live run or
+caffeinate extension was performed.
+
+The next offline round is the reproduced JSX-spacing error: an optional icon-only
+button causes the compiler to insert a trailing space into the neighboring value.
+Retain exact source assertions and ordinary adjacent-word spacing while checking
+the transformation itself on neutral rendered controls.

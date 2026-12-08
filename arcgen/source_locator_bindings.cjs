@@ -29,7 +29,7 @@ module.exports = function sourceLocatorBindings(ts, file, {declaration, fixtureN
                 || ts.isNonNullExpression(node) || ts.isTypeAssertionExpression(node))) node = node.expression;
         return node;
     }
-    function pageBinding(binding, seen) {
+    function pageBinding(binding, seen, parameters) {
         if (fixturePage(binding)) return true;
         if (binding && ts.isBindingElement(binding) && !binding.initializer && !binding.dotDotDotToken
                 && (binding.propertyName || binding.name).text === 'page'
@@ -44,7 +44,7 @@ module.exports = function sourceLocatorBindings(ts, file, {declaration, fixtureN
             const cb = binding.parent, call = cb.parent;
             if (cb.parameters[0] === binding && ts.isCallExpression(call) && call.arguments.length === 2
                     && call.arguments[1] === cb && fixtureName(call.expression) === 'withFreshSession'
-                    && kind(call.arguments[0], new Set(seen)) === 'page') return true;
+                    && kind(call.arguments[0], new Set(seen), parameters) === 'page') return true;
         }
         return false;
     }
@@ -63,27 +63,30 @@ module.exports = function sourceLocatorBindings(ts, file, {declaration, fixtureN
             if (['Page', 'Locator'].includes(type)) return type.toLowerCase();
         }
     }
-    function kind(node, seen = new Set()) {
+    function kind(node, seen = new Set(), parameters = new Map()) {
         node = unwrap(node);
         if (!node) return 'unknown';
         if (ts.isIdentifier(node)) {
             const decl = declaration(node);
             if (!decl || seen.has(decl) || changed.has(decl)) return 'unknown';
             seen.add(decl);
-            if (pageBinding(decl, seen)) return 'page';
+            // Optional call-site evidence is local to a draft check, never a global
+            // inference from all calls to a helper or its parameter's spelling.
+            if (ts.isParameter(decl) && parameters.has(decl)) return parameters.get(decl);
+            if (pageBinding(decl, seen, parameters)) return 'page';
             if (ts.isVariableDeclaration(decl) && decl.parent.flags & ts.NodeFlags.Const)
-                return kind(decl.initializer, seen);
+                return kind(decl.initializer, seen, parameters);
             if (ts.isParameter(decl)) return browserType(decl.type) || 'unknown';
             return 'unknown';
         }
         if (!ts.isCallExpression(node) || node.questionDotToken || !ts.isPropertyAccessExpression(node.expression)
                 || node.expression.questionDotToken) return 'unknown';
-        const receiver = kind(node.expression.expression, seen), name = node.expression.name.text;
+        const receiver = kind(node.expression.expression, seen, parameters), name = node.expression.name.text;
         if (receiver === 'unknown' || methodWrite) return 'unknown';
         if (queries.has(name)) return 'locator';
         if (receiver === 'locator' && refinements.has(name)
                 && (!['or', 'and'].includes(name) || node.arguments.length === 1
-                    && kind(node.arguments[0], new Set()) === 'locator')) return 'locator';
+                    && kind(node.arguments[0], new Set(), parameters) === 'locator')) return 'locator';
         return 'unknown';
     }
     // A data object's `first`/`filter` field or indexed assignment is unrelated.

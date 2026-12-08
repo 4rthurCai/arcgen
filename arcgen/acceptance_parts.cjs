@@ -333,6 +333,8 @@ function constantValue(node) {
 }
 const choices = require('./choice_draft.cjs')(ts, file, {declaration, fixturePage, fixtureName});
 const browserBindings = require('./source_locator_bindings.cjs')(ts, file, {declaration, fixturePage, fixtureName});
+const eventReview = require('./event_draft.cjs')(ts, file,
+    {declaration, fixtureName, browserKind: browserBindings.kind});
 const synchronousAssertion = require('./assertion_draft.cjs')(ts, file,
     {declaration, fixtureName, browserKind: browserBindings.kind});
 function evidence(body) {
@@ -441,7 +443,29 @@ function evidence(body) {
     }
     follow(body);
     const labelSelection = [...labelFields].some(field => !nativeFields.has(field));
-    return {checked, titles, conflict, paddedConflict, labelSelection, unionActions: [...unionActions], pasteActions: [...pasteActions]};
+    return {checked, titles, conflict, paddedConflict, labelSelection, unionActions: [...unionActions],
+        pasteActions: [...pasteActions], eventPayloads: eventReview(body)};
+}
+if (process.argv[2] === '--event-payloads') {
+    const findings = {};
+    function collect(statements) {
+        for (const statement of statements) {
+            const call = ts.isExpressionStatement(statement) && statement.expression;
+            if (!call || !ts.isCallExpression(call)) continue;
+            const fn = call.expression, [title, body] = call.arguments;
+            if (fixtureName(fn) === 'test' && title && ts.isStringLiteralLike(title)) {
+                const issues = eventReview(callback(call.arguments.at(-1)));
+                if (issues.length) findings[title.text.split(/\s/, 1)[0]] = issues;
+            } else if (ts.isPropertyAccessExpression(fn) && fixtureName(fn.expression) === 'test'
+                    && fn.name.text === 'describe') {
+                const block = callback(body);
+                if (block && ts.isBlock(block)) collect(block.statements);
+            }
+        }
+    }
+    collect(file.statements);
+    process.stdout.write(JSON.stringify(findings));
+    return;
 }
 // Keep group setup, hooks and closing braces in their exact original positions.
 // A bypass in shared code still rejects the entire module.
@@ -514,6 +538,7 @@ const conflicts = tests.filter(test => test.conflict).map(test => test.id);
 const paddedConflicts = tests.filter(test => test.paddedConflict).map(test => test.id);
 const unionActions = Object.fromEntries(tests.filter(t => t.unionActions.length).map(t => [t.id, t.unionActions]));
 const labelSelections = tests.filter(t => t.labelSelection).map(t => t.id);
+const eventPayloads = Object.fromEntries(tests.filter(t => t.eventPayloads.length).map(t => [t.id, t.eventPayloads]));
 // Scan only trivia after a real declaration. Mark-shaped text inside a test,
 // template or block comment is not proof that its declaration was completed.
 const marked = tests.filter(({id, end}, i) => {
@@ -528,4 +553,4 @@ const marked = tests.filter(({id, end}, i) => {
     }
     return false;
 }).map(t => t.id);
-process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes, labelSelections, marked}));
+process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes, labelSelections, eventPayloads, marked}));

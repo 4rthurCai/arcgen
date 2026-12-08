@@ -226,6 +226,29 @@ Use the existing source binder and reachable-helper analysis; ordinary event dat
 JSHandles, unrelated custom methods and unused helpers must not be rejected just
 for similar syntax. Do not widen source-paste triggers, rewrite authored actions
 or edit the running Sheet suite. Only offline/mock/browser controls are selected.
+The correction now passes 42 focused/retained tests in 171.495s, including real
+Chromium transport, TypeScript/listing and normal/closed/capped scoped recovery.
+Read-only replay of all 24 frozen Sheet own modules (99 scenarios) identifies
+exactly the two existing transport failures; their sibling declarations remain
+valid. Audit closed dead-arm and spread-argument misclassification. Dynamic
+payloads, unknown conditional paths and error-capture flows remain unclassified,
+not certified valid. No new source obligation, assertion or app implementation
+is inserted. The live 309078f generation is terminal after 12056.5s: 30,221,706
+reported tokens, including 29,320,832 cached input tokens and 22 failed calls,
+with own tests 76/99 -> 85/99. Its frozen control and independent score remain
+separate pending measurements; the new author correction is absent from its kit.
+
+Next offline compiler correction: jsx-spacing currently adds an unconditional
+separator before an optional icon-only element, changing a plain value to one
+with a trailing space even when the icon is absent. The exact-text self-check
+has reproduced this against a real generated cell, and a neutral React render
+shows the same defect. Preserve adjacent-word spacing, explicit source spaces,
+numeric zero, SVG text/title content and component/unknown content. Treat only
+provably text-free decorations as transparent for separator placement; do not
+blanket-disable conditional children, duplicate conditions with side effects or
+relax text assertions. First verify positive and negative render controls, then
+run the affected scaffold checks. No paid author/generation or live edit is
+selected by this correction.
 
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
