@@ -1,6 +1,7 @@
 """Compile source IDs in generated acceptance tests to ordinary immutable Playwright locators."""
 
 from bisect import bisect_right
+import hashlib
 import json
 import re
 
@@ -27,8 +28,17 @@ VISIBLE_ROLE = re.compile(locators.CALL.pattern + VISIBLE_BEFORE_CLICK)
 VISIBLE_ID = re.compile(ROLE.pattern + VISIBLE_BEFORE_CLICK)
 
 
-def compile_test(text, entries, outcomes=None, file_inputs=None):
+def compile_test(text, entries, outcomes=None, file_inputs=None, *, bindings=None):
     """Resolve explicit source IDs; ordinary locators retain their authored names and scope."""
+    if bindings is not None and bindings.get('sha256') != hashlib.sha256(text.encode()).hexdigest():
+        raise SourceBindingError('Source-locator receiver evidence does not match this test module.')
+    def receiver(match):
+        if bindings is not None:
+            return bindings['calls'].get(str(match.end()), 'unknown')
+        # Standalone source-ID fragments have no fixture binder. Do not annotate
+        # ordinary methods, and accept only the documented literal page root.
+        return 'page' if re.search(r'(?<![\w$.])page$', text[:match.start()]) else 'unknown'
+
     ordinary = {}
     for cid, p in entries.items():
         if 'role' in p and 'scope' not in p:
@@ -62,7 +72,8 @@ def compile_test(text, entries, outcomes=None, file_inputs=None):
         # scope by clicking from page. Preserve it when both sources identify it.
         p = entries[cid]
         placements = outcomes.get(scenario_at(site), ()) if outcomes else ()
-        if placements and not p.get('scope') and re.match(r'\s*\.click\(\s*\)', text[match.end():]):
+        if (placements and not p.get('scope') and receiver(match) == 'page'
+                and re.match(r'\s*\.click\(\s*\)', text[match.end():])):
             prefix = text[max(0, site-500):site].rstrip().removesuffix('.') + '.'
             owner = None
             if (prior := VISIBLE_ROLE.search(prefix)) and re.search(r'\bexpect\(\s*page\.$', prefix[:prior.start()]):
@@ -106,7 +117,8 @@ def compile_test(text, entries, outcomes=None, file_inputs=None):
     def replace_call(m):
         name, role = locators._exact_literal(m), m[2]
         cid = ordinary.get((role, locators._key(name)), {}).get(name) if name is not None else None
-        if role in locators.CONTENT_NAMED or cid is None:
+        if (role in locators.CONTENT_NAMED or cid is None or bindings is None
+                or receiver(m) not in {'page', 'locator'}):
             return m[0]
         return annotated(m[0], cid, m)
 
@@ -121,7 +133,7 @@ def compile_test(text, entries, outcomes=None, file_inputs=None):
                 raise SourceBindingError(f'{cid} names {p["name"]!r}, but this source location requires {local!r} '
                     f'({variants[local]}). Use its source ID.')
         owner = p.get('scope')
-        if owner is None and re.search(r'\bpage$', text[:m.start()]):
+        if owner is None and receiver(m) == 'page':
             # An explicit page-root lookup of a case variant must include its declared container.
             scoped = [key for key in entries if key.startswith(cid + '@')]
             if len(variants) > 1 and scoped:
@@ -130,6 +142,10 @@ def compile_test(text, entries, outcomes=None, file_inputs=None):
                 cid = scoped[0]
                 owner = entries[cid]['scope']
         if owner:
+            if receiver(m) != 'page':
+                raise SourceBindingError(f'{cid} already includes its source container. Use it on a confirmed '
+                    'fixture Page (including a Page-typed helper), or use the bare ID '
+                    f'{cid.rsplit("@", 1)[0]} on your existing container. Do not add the container twice.')
             call = role_call(owner) + '.' + call
         return '.' + marked(call, cid, m)
 

@@ -16,7 +16,12 @@ const names = new Set();
 const imports = [];
 let importsOnly = true;
 const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload', 'expectSelectedLabel', 'expectCopiedText']);
-if (file.parseDiagnostics.length) process.exit(1);
+if (file.parseDiagnostics.length) {
+    if (process.argv[2] !== '--source-locators') process.exit(1);
+    // Let the existing draft/TypeScript validation report the syntax failure.
+    process.stdout.write('null');
+    return;
+}
 if (process.argv[2] === '--verify-source-text') {
     function visit(node) {
         if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)
@@ -103,6 +108,11 @@ function fixturePage(binding) {
     const cb = param.parent, call = cb.parent;
     if (cb.parameters[0] === param && ts.isCallExpression(call) && call.arguments.length >= 2
             && call.arguments.at(-1) === cb && fixtureName(call.expression) === 'test') return binding;
+}
+if (process.argv[2] === '--source-locators') {
+    process.stdout.write(JSON.stringify(require('./source_locator_bindings.cjs')(
+        ts, file, {declaration, fixtureName, fixturePage})));
+    return;
 }
 if (browserTypes) {
     const browserHandles = new Set(['Page', 'Locator', 'BrowserContext']);

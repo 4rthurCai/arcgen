@@ -519,9 +519,12 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         attempts = 1 if part_number is not None and not repair_split else 2
         removed, attempt = [], [0]
 
+        @lru_cache(maxsize=8)
         def compile_source(body):
             normalized = acceptance_drafts.source_text_arguments(output, body, app_install)
-            compiled = source_locators.compile_test(normalized, entries, outcomes=outcomes, file_inputs=file_inputs)
+            bindings = acceptance_drafts.locator_bindings(output, normalized, app_install)
+            compiled = source_locators.compile_test(normalized, entries, outcomes=outcomes, file_inputs=file_inputs,
+                bindings=bindings)
             if normalized != body:
                 acceptance_drafts.verify_source_text(output, compiled)
             return compiled
@@ -577,9 +580,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             except ValueError:
                 if not can_drop:
                     raise
+                source_header = (test_parts(text) or {}).get('header', '')
                 def invalid_binding(block):
                     try:
-                        compile_source(block)
+                        compile_source(source_header + block if TEST.match(block) else block)
                         return False
                     except ValueError:
                         return True

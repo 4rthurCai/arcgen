@@ -91,6 +91,20 @@ def source_text_arguments(output, text, app_install):
     return _normalize(output, text, {}, '--source-text')
 
 
+def locator_bindings(output, text, app_install):
+    if not re.search(r'\.(?:getByRole|bySource|getBySource)\s*\(', text):
+        return None
+    if app_install is not None:
+        app_install.result()
+    if not (output / 'node_modules/typescript').is_dir():
+        return None
+    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()),
+        '--source-locators'], output, timeout=15, input_text=text)
+    if code:
+        raise source_locators.SourceBindingError('Could not verify source-locator receivers in this test module.')
+    return json.loads(result)
+
+
 def verify_source_text(output, compiled):
     if 'sourceText' in compiled:
         code, _ = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()),

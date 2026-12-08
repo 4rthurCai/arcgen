@@ -12361,3 +12361,56 @@ review flag. A separate no-model CLI control passes, preserving frozen CRLF byte
 and displaying those limitations. No production prompt or graph algorithm was
 injected from this probe. Independent audit found no answer injection or runtime
 coupling; scripts and tests remain export-ignored.
+
+### 2026-12-08 - Preserve locator receiver scope during source-test compilation
+
+While Sheet 309078f continues in its isolated kit, neutral review reproduced two
+compiler errors. A held dialog Locator using a scoped source ID acquired the same
+dialog a second time. An unrelated object's ordinary getByRole method acquired
+Playwright's describe method even when it returned a string. These are source-test
+compiler defects, not measured causes of a particular independent-score failure.
+
+Added a small TypeScript receiver binder using the existing parser and fixture
+bindings. It recognizes fixture Page aliases, const aliases, beforeEach/afterEach,
+withFreshSession and standard Page/Locator helper parameter types. It preserves
+unknown ordinary methods and adds optional source annotations only with receiver
+evidence. Scoped IDs already include their parent and now require a confirmed
+Page; a held container uses the bare ID. The compiler gives test-author feedback
+instead of silently broadening or doubling a scope. Bare-ID case resolution and
+the older observed-landmark placement branch use the same Page evidence. The
+binding record is tied to exact source SHA-256 and Unicode code-point positions,
+including non-BMP characters before a call. No app implementation is inspected.
+
+Review caught an overbroad first mutation guard: ordinary names.first/filter or
+array writes disabled all Page evidence. Only a recognized browser object's API
+replacement now causes that conservative downgrade. Review also caught the old
+placement branch still relying on the spelling page rather than its binding;
+corrected it and added a control with a Locator named page. Shared preambles stay
+available when checking a rejected draft's remaining valid tests. Parser failures
+remain with the existing draft/syntax checks instead of replacing their cause.
+
+Validation: 65 distinct controls pass: 53 existing source/locator/coverage controls,
+seven new TypeScript/Chromium/writer controls (7.560s), and five existing author
+recovery controls. The latter first passed four, while the interrupted-prefix
+control found that an early parser diagnostic masked its existing Incomplete
+standalone reason; its focused rerun passed in 24.264s after that correction.
+The no-Node coverage mocks initially exposed a missing optional-parser guard;
+restored it, and all 53 pass. The real browser accepts both page-scoped and held-
+container calls while preserving an ordinary custom method. A mock author retries
+only the invalid sibling and retains the valid scoped case. No paid model is used
+by these checks. Independent audit found no remaining blocker or answer injection.
+
+Additional read-only GitHub investigation does not support a DSL dependency-loss
+or short-draft explanation. The retained history and creation nodes have no
+structured dependencies to lose; explicit textual references survive in their
+local work orders, with definitions in the shared source. History uses the direct
+short draft only in 8b-full after a split; core and 8caf use ordinary reasoned
+seven-scenario units. Creation uses reasoned eight-scenario units in all three.
+Real trace settings show enabled/64000 or disabled/8192 as appropriate, not an
+inference from reported reasoning tokens. Both paths miss relationship scope.
+No extra equivalent prompt sentence or budget increase was added on this evidence.
+
+The selected Sheet run remains active and has no new independent score. Its
+compiler, source and grader are unchanged. No further generation, package, upload
+or caffeinate extension was launched. Temporary test apps were removed by their
+fixtures; the active output remains untouched and dist retains its two packages.

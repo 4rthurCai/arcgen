@@ -1,5 +1,6 @@
 """Only explicit literal exact-name calls qualify for source annotations."""
 
+import hashlib
 import unittest
 
 from arcgen import locators, source_locators
@@ -26,13 +27,19 @@ class LocatorTest(unittest.TestCase):
             text = 'async function actions(page) { return page.' + call + '; }'
             self.assertEqual(source_locators.compile_test(text, entries), text)
 
-    def test_exact_source_names_gain_only_diagnostic_annotations(self):
+    def test_exact_source_annotations_require_receiver_evidence(self):
         entries = {'R:1': {'name':'Archive','role':'button'}, 'R:2': {'name':'ARCHIVE','role':'button'}}
         for name in ('Archive', 'ARCHIVE'):
             text = "page.getByRole('button', { name: '" + name + "', exact: true })"
-            compiled = source_locators.compile_test(text, entries)
+            self.assertEqual(source_locators.compile_test(text, entries), text)
+            evidence = {'sha256': hashlib.sha256(text.encode()).hexdigest(), 'calls': {str(len(text)): 'page'}}
+            compiled = source_locators.compile_test(text, entries, bindings=evidence)
             self.assertTrue(compiled.startswith(text + '.describe('), compiled)
             self.assertIn('button ' + name, compiled)
+            evidence['calls'][str(len(text))] = 'unknown'
+            self.assertEqual(source_locators.compile_test(text, entries, bindings=evidence), text)
+            with self.assertRaisesRegex(source_locators.SourceBindingError, 'does not match'):
+                source_locators.compile_test('// changed\n' + text, entries, bindings=evidence)
 
 
 if __name__ == '__main__':

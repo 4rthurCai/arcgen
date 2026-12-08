@@ -17,6 +17,21 @@ provider and source-authored-suite differences. No default profile promotion or
 online upload follows automatically. While it runs, continue the concrete GitHub
 relationship-scope investigation and neutral offline checks.
 
+Current offline correction: source-locator compilation must preserve authored
+receiver scope. Reject a scoped source ID used on a held Locator instead of
+silently adding its parent again. Optional annotations of ordinary getByRole calls
+must require a verified Playwright receiver; custom methods stay unchanged. Reuse
+the existing TypeScript binder, cover fixture aliases, shadowing, helpers and Unicode
+positions with neutral controls, and keep the live Sheet compiler frozen. No new
+dependency, business rule or paid run is selected by this correction.
+The correction now passes 65 focused and retained controls, including real browser
+scope/custom-method execution and partial-draft recovery. Review also caught an
+older implicit placement branch that relied on the variable name page; it now uses
+the same receiver proof. Unrelated data-property writes cannot invalidate that
+proof. GitHub history/branch omissions occur in both direct and reasoned writer
+calls, and the relevant source definitions remain present. No budget increase or
+additional equivalent author instruction follows from that investigation.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```
