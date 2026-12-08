@@ -11,7 +11,7 @@ from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
 
-from arcgen import acceptance_drafts, acceptance_policy, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -337,7 +337,7 @@ def container_root(text: str) -> str:
     return TEST_FIXTURES.sub(fixtures, text)
 
 
-def without_bypasses(text: str, rejected=None, *, violations=None) -> tuple[str, list[str]] | None:
+def without_bypasses(text: str, rejected=None, *, violations=None, on_reject=None) -> tuple[str, list[str]] | None:
     """Drop rejected top-level tests, preserving shared code and at least one runnable test."""
     if rejected is None and violations is None:
         rejected = lambda block: re.search(FORBIDDEN, block)
@@ -350,12 +350,15 @@ def without_bypasses(text: str, rejected=None, *, violations=None) -> tuple[str,
     offset = 0
     for block in blocks:
         test = TEST.match(block)
-        invalid = rejected(block) if rejected else any(offset <= hit['start'] < offset + len(block) for hit in violations)
+        hits = [hit for hit in violations or () if offset <= hit['start'] < offset + len(block)]
+        invalid = rejected(block) if rejected else bool(hits)
         offset += len(block)
         if not invalid:
             kept.append(block)
         elif test:
             removed.append(test.group(1))
+            if on_reject:
+                on_reject(test.group(1), hits)
         else:
             return None
     if not removed or not any(TEST.match(block) for block in kept):
@@ -520,6 +523,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         repair_split = part_number is not None and after_cutoff and split_repairs[0] > 0
         attempts = 1 if part_number is not None and not repair_split else 2
         removed, attempt = [], [0]
+        notes = acceptance_diagnostics.ValidationNotes(group, ids)
 
         @lru_cache(maxsize=16)
         def forbidden_calls(text):
@@ -543,6 +547,15 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             return acceptance_drafts.fixture_role_calls(output, text, app_install)
 
         def validate(text, completed=None, direct=False, in_place=False):
+            try:
+                return validate_content(text, completed, direct, in_place)
+            except ValueError as error:
+                affected = getattr(error, 'affected', None)
+                selected = [sid for sid in ids if sid in affected] if affected else completed or ids
+                notes.record('draft_validation', text, selected, error)
+                raise
+
+        def validate_content(text, completed, direct, in_place):
             if completed is None:
                 attempt[0] += 1
             removed.clear()
@@ -550,6 +563,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             text = typed_draft(acceptance_drafts.module_text(text))
             text = TITLE_PUNCTUATION.sub(r'\1', text)
             if draft_steps and (weak := _weak_drafts(text, {sid: draft_steps[sid] for sid in completed or ids}, test_parts(text))):
+                notes.record('source_assertion', text, weak,
+                    'Missing source-step binding or an awaited assertion of the Then outcome.')
                 def weak_test(block):
                     test = TEST.match(block)
                     return test and test[1] in weak
@@ -571,12 +586,15 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             # Preserve their existing safe-subset path even with feedback available.
             if found and (can_drop or (repair_split and completed is None
                     and re.search(r'\btest\s*\.\s*describe\s*\(', text))):
-                kept = without_bypasses(text, violations=violations)
+                kept = without_bypasses(text, violations=violations, on_reject=lambda sid, hits:
+                    notes.record('author_policy', text, [sid], 'Forbidden syntax: '
+                        + ', '.join(sorted({hit['label'] for hit in hits}))))
                 if not kept and re.search(r'\btest\s*\.\s*describe\s*\(', text):
                     if app_install is not None:
                         app_install.result()
                     kept = acceptance_drafts.without_grouped_bypasses(output, text, set(ids) - set(removed),
-                        forbidden_calls, draft_steps)
+                        forbidden_calls, draft_steps, on_reject=lambda sid, stage, reason:
+                            notes.record(stage, text, [sid], reason))
                     grouped_subset = bool(kept)
                 if kept:
                     text, dropped = kept
@@ -595,10 +613,13 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     raise
                 source_header = (test_parts(text) or {}).get('header', '')
                 def invalid_binding(block):
+                    candidate = source_header + block if TEST.match(block) else block
                     try:
-                        compile_source(source_header + block if TEST.match(block) else block)
+                        compile_source(candidate)
                         return False
-                    except ValueError:
+                    except ValueError as error:
+                        test = TEST.match(block)
+                        notes.record('source_binding', candidate, [test[1]] if test else ids, error)
                         return True
                 kept = without_bypasses(text, invalid_binding)
                 if not kept:
@@ -702,18 +723,30 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 parts = test_parts(combined)
                 if require_assertion:
                     if not parts:
+                        notes.record('declaration_parser', combined, bodies,
+                            'Could not verify standalone test declarations in the candidate prefix.')
                         return {}
                     weak.update(set(bodies) - set(parts['checked']))
                 if draft_steps:
                     weak.update(_weak_drafts(combined, {sid: draft_steps[sid] for sid in bodies}, parts))
             for sid, body in bodies.items():
+                candidate = header + body
                 if sid in weak:
+                    notes.record('source_assertion', candidate, [sid],
+                        'Missing source-step binding or an awaited outcome assertion in the candidate callback.')
                     continue
                 try:
-                    if forbidden_calls(header + body):
+                    if violations := forbidden_calls(candidate):
+                        notes.record('author_policy', candidate, [sid], 'Forbidden syntax: '
+                            + ', '.join(sorted({hit['label'] for hit in violations})))
                         continue
-                    compile_source(header + body)
-                except ValueError:
+                except ValueError as error:
+                    notes.record('author_policy', candidate, [sid], error)
+                    continue
+                try:
+                    compile_source(candidate)
+                except ValueError as error:
+                    notes.record('source_binding', candidate, [sid], error)
                     continue
                 kept[sid] = body
             return kept
@@ -777,6 +810,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 if list(bodies) != [sid for sid in ids if sid in bodies] or forbidden_calls(header):
                     raise
                 # Listing does not run assertions. Also check the original callback and the helpers it calls.
+                unchecked = [sid for sid in bodies if sid not in parts['checked']]
+                if unchecked:
+                    notes.record('source_assertion', text, unchecked,
+                        'No verified awaited outcome assertion in these candidate callbacks or their called helpers.')
                 kept = usable_bodies(header, {sid: body for sid, body in bodies.items()
                     if sid in parts['checked'] and sid not in affected})
                 if not kept or len(kept) == len(ids):

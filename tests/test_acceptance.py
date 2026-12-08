@@ -554,12 +554,15 @@ test('B open', async ({page}) => {
                 except ValueError:
                     if i==attempts-1:raise
         with TemporaryDirectory() as directory, patch.object(acceptance,'command',side_effect=command), \
-                patch.object(llm,'ask_text',side_effect=model):
+                patch.object(llm,'ask_text',side_effect=model), patch.object(acceptance.log, 'record') as trace:
             report=acceptance.generate(tree,Path(directory),SimpleNamespace(result=lambda:{'ok':True}))
         self.assertEqual(report['groups']['ROOT'],{'scenarios':2,'listed':1,'removed':['A-2']})
         self.assertEqual(report['unlisted'], ['A-2'])
         self.assertNotIn('evaluate',listed[0])
         self.assertIn("test('A-1 reads'",listed[0])
+        evidence = [call.kwargs for call in trace.call_args_list if call.args == ('acceptance_validation',)]
+        self.assertTrue(any(item['scenarios'] == ['A-2'] and item['stage'] == 'author_policy'
+            and 'evaluate' in item['reason'] for item in evidence), evidence)
 
     def test_bypass_in_shared_code_or_every_test_is_not_stripped(self):
         head="import {test} from '../harness/acceptance_fixture.cjs';\n"

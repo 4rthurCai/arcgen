@@ -12609,3 +12609,45 @@ There is no evidence this boundary defect caused its observed cut-offs. The live
 compiler remains 309078f, with the same source and suite. Caffeinate 92544 is still
 within its original seven-hour duration. No generation, zip or online upload was
 added, no live output was cleaned, and dist retains the two existing packages.
+
+### 2026-12-08 - Keep bounded evidence for rejected author candidates
+
+The live Sheet report names one removed scenario but lacks its second-draft
+validation cause. Read-only review found concrete gaps: per-block source-binding
+failures and usable_bodies' weak/policy/binding filters discard their exception
+details, while scoped subset saves can exclude a bad declaration without a full
+response rejection. A neutral repeated-bypass control confirmed that the adopted
+suite correctly omitted the bad test but emitted no reason for that exclusion.
+
+Added compiler-only acceptance_validation events at those actual checks, plus
+normal/grouped draft validation and source-assertion filtering. Each records its
+stage, the checked candidate's SHA-256/character count, assigned scenario IDs and
+a scrubbed bounded reason; it does not archive another full draft. Candidates may
+subsequently be corrected, so events are not final removal or scoring claims.
+The final generation report remains unchanged. The app's file tools and shell
+cannot read these trace or author-generation paths. Prompts, retry admission,
+assertions, listing and adoption rules are unchanged, with no new model requests.
+
+Independent review found two issues in the first patch: trace I/O failure could
+interrupt sibling retention, and raw authored titles could carry unknown/unbounded
+IDs into the event. Diagnostic writes now tolerate I/O/encoding failure; only
+assigned IDs appear, with count and length bounds. Unknown/omitted/shortened IDs
+are identified as such. Reasons are redacted and limited to 600 characters, group
+and ID labels to 160, at most eight ID labels per event, and 32 deduplicated events
+plus one explicit limit notice per unit. Invalid Unicode cannot break this path.
+Follow-up review found no remaining blocker.
+
+Validation: 27 retained coverage controls pass in 0.106s. Eight parser/policy/
+diagnostic tests pass in 41.480s, including nine real author recovery subcases:
+bad source ID, missing awaited assertion and invalid Promise locator, each with
+normal tracing, a simulated trace-volume failure, and a successful correction.
+The first two variants retain byte-identical suites; corrections recover full
+coverage despite earlier rejection events. Two additional interrupted-prefix/
+grouped-window tests and the updated grouped diagnostic control pass in 11.738s.
+The latter is already among the eight, so this is 37 distinct passing tests.
+Cached dependencies and fake model replies only; no install or paid call.
+
+This cannot reconstruct the live Sheet's already missing historical diagnostic.
+Its original compiler and suite were not edited; generation has reached frontend
+grid construction. There is still no new independent score or release package.
+No additional generation, upload, caffeinate duration or output cleanup was added.

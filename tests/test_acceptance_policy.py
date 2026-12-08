@@ -79,11 +79,15 @@ const samples = {caption: "import('sample')", note: 'page.waitForTimeout'};
 
     def test_grouped_recovery_uses_original_positions_and_shared_setup(self):
         text = HEADER + "test.describe('Fetch examples', () => {\n" + GOOD + BAD + '\n});\n'
+        rejected = []
         kept, removed = acceptance_drafts.without_grouped_bypasses(
-            self.out, text, {'A', 'B'}, self.findings, {})
+            self.out, text, {'A', 'B'}, self.findings, {},
+            on_reject=lambda sid, stage, reason: rejected.append((sid, stage, reason)))
         self.assertEqual(removed, ['B'])
         self.assertIn(GOOD, kept)
         self.assertEqual(self.findings(kept), [])
+        self.assertEqual({(sid, stage) for sid, stage, _ in rejected},
+            {('B', 'author_policy'), ('B', 'source_assertion')})
         shared = text.replace(GOOD, 'test.beforeEach(async ({page}) => { await page.evaluate(() => 1); });\n' + GOOD)
         self.assertIsNone(acceptance_drafts.without_grouped_bypasses(
             self.out, shared, {'A', 'B'}, self.findings, {}))

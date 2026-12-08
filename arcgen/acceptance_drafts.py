@@ -414,7 +414,7 @@ def has_source_step(titles, step):
     return any(re.search(r'(?<![\w.-])' + re.escape(step) + r'(?![\w.-])', title) for title in titles)
 
 
-def without_grouped_bypasses(output, text, expected, forbidden_calls, draft_steps):
+def without_grouped_bypasses(output, text, expected, forbidden_calls, draft_steps, *, on_reject=None):
     """Remove only individually identified tests, leaving every group's setup intact."""
     if not (output / 'node_modules/typescript').is_dir():
         return None
@@ -431,7 +431,8 @@ def without_grouped_bypasses(output, text, expected, forbidden_calls, draft_step
     removed, offset = [], 0
     for chunk in chunks:
         sid, body = chunk[:2]
-        invalid = any(offset <= hit['start'] < offset + len(body) for hit in violations)
+        hits = [hit for hit in violations if offset <= hit['start'] < offset + len(body)]
+        invalid = bool(hits)
         offset += len(body)
         if sid is None:
             if invalid:
@@ -439,6 +440,12 @@ def without_grouped_bypasses(output, text, expected, forbidden_calls, draft_step
             continue
         if invalid or not chunk[2] or (draft_steps and not has_source_step(chunk[3], draft_steps[sid])):
             removed.append(sid)
+            if on_reject:
+                if invalid:
+                    on_reject(sid, 'author_policy', 'Forbidden syntax: '
+                        + ', '.join(sorted({hit['label'] for hit in hits})))
+                if not chunk[2] or (draft_steps and not has_source_step(chunk[3], draft_steps[sid])):
+                    on_reject(sid, 'source_assertion', 'Missing source-step binding or an awaited outcome assertion.')
     if not removed or len(removed) == len(ids):
         return None
     clean = ''.join(chunk[1] for chunk in chunks if chunk[0] not in removed)

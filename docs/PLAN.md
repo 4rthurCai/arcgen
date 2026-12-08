@@ -92,6 +92,20 @@ checks retaining completed authored work after closure. No model call was made.
 Review found no blocker; admission and idle caps do not cancel in-flight requests
 or interrupt a wait. The live Sheet run remains on its original immutable compiler.
 
+Next offline evidence correction: retain the actual validation reason when the
+author excludes a declaration during safe-subset recovery. Current reports can
+list a removed scenario without its reason. Record bounded, deduplicated compiler-
+only diagnostics with check stage, candidate hash and assigned IDs; distinguish
+historical rejected candidates from final unlisted scenarios. Preserve prompts,
+draft acceptance, retries, coverage and scores. Do not expose authored test code
+to the app session, reconstruct a missing historical cause, or run another model.
+The correction passes 37 distinct relevant controls, including real TypeScript
+and Playwright listing. Source-binding, missing-assertion and invalid-locator-value
+cases retain the same valid sibling with a working or failed diagnostic trace;
+successful correction still restores full author coverage. Review closed trace
+I/O interference and unbounded/unknown-ID fields. Historical Sheet's missing
+diagnostic remains unavailable; the live frozen kit is unchanged.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```
