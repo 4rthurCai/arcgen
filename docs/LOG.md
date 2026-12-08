@@ -13052,3 +13052,43 @@ evidence required for the selected comparisons. Dist still has only the two
 existing packages. No extra model call, grade, upload or caffeinate extension was
 started. Continue the offline compiler correction and scoped-source investigation
 before selecting another whole-app generation.
+
+### 2026-12-08 - Preserve text and React identity around empty JSX decorations
+
+The fixed Vite spacing pass used to insert an unconditional space around an
+optional icon-only button. Neutral React controls reproduce Parcel-7 becoming
+Parcel-7 followed by a space, including when the condition is false. A confirmed
+own-check failure has the same compiler cause. Independent CSV import already
+passes and export stops earlier, so this is not a claimed independent score gain.
+
+The transformation now distinguishes rendered text from a bounded set of empty
+native decorations. Word separators bridge those decorations without creating
+leading/trailing text. One unknown short-circuit decoration is evaluated once;
+its actual numeric 0/NaN result receives necessary spacing, while an element is
+returned unchanged as a direct sibling. React 18's ignored bigint, explicit
+spaces, punctuation, ordinary scalar expressions and structural/custom parents
+retain their behavior. SVG text/title, attribute-supplied children, unknown
+components, ref and editable content remain opaque. Invalid JSX returns unchanged
+and a second transform is idempotent. No application source file is rewritten.
+
+Both reviewers found important intermediate defects. A Fragment-based prototype
+remounted keyed and unkeyed buttons and lost focus in real Chromium; the final
+implementation adds no child grouping. Scalar short circuits without JSX had
+incorrectly gained separators, and dynamic words on either side of a decoration
+could become concatenated. Neutral controls now catch both. Multiple adjacent
+unknown conditionals retain the previous spacing rather than introducing a new
+React grouping. This is intentionally not a universal whitespace inference rule.
+Final read-only review found no blocker in this scope.
+
+Validation: nine distinct tests pass across the final affected checks: six new
+spacing controls, two retained form controls, and the production router control
+with its public starter and all 14 browser scenarios. The final six spacing
+tests take 2.965s and include cached TypeScript checking, actual Vite output, raw
+DOM text, click behavior, draft retention, DOM identity and keyboard focus.
+The last production fixture initially had a zero-size empty editable span; it
+was given a real editable box and rerun without weakening its text assertion.
+Logs are /private/tmp/arc-jsx-spacing-final-focused-20261208.log and
+/private/tmp/arc-jsx-spacing-verified-20261208.log (the latter records the fixture
+failure and the passing retained integrations). No model call, benchmark run,
+artifact upload, live output mutation or caffeinate extension occurred. Sheet's
+independent result remains 87/100. Continue source-applicability analysis next.

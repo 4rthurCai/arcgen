@@ -108,6 +108,14 @@ Locator、`poll`、`resolves/rejects` 等异步断言仍需等待；不会执行
 它是查询快照；修改查询时先 `new URLSearchParams(params)`，再用 `navigate` 应用新 URL。
 同文档片段链接交给浏览器处理，以保留目标滚动、`hashchange` 和历史行为；这项处理不改变跨页面的客户端导航。
 
+构建时的 `jsx-spacing` 保留 JSX 换行两侧词语之间的分隔，但不会仅因空的原生图标节点而在值的首尾补空格。
+可选图标的短路表达式仍可能渲染数字 `0` 或 `NaN`；转换只求值一次，仅为这种实际文字补必要分隔，
+元素本身仍是原父级的直接子节点，不增加 Fragment 或数组，以保留 React 的节点身份与焦点。
+多个相邻未知条件继续沿用此前的间距行为。显式空格、SVG 文字、未知组件、展开属性、`children`、
+`dangerouslySetInnerHTML`、`ref` 和 `contentEditable` 等可能提供文字的节点不视为空装饰。
+这是对渲染子树的有限判断，不证明任意事件处理器永远不会改写 DOM。转换只作用于构建产物，
+解析失败保留原文，重复转换不增加分隔；不改模型源文件或验收文字断言。
+
 默认模式把需求原文写进只读的 `frontend/src/lib/source-copy.ts`。测试编译器从同一份需求独立解析 ID，
 将明确的父子区域展开成带范围的精确定位器。TypeScript 绑定器区分 fixture Page、已持有的 Locator 和无法确认的对象，
 支持页面别名、生命周期回调及标准 Page 类型的辅助函数参数。带 `@` 的 ID 已包含父区域，只能从确认的 Page 开始；

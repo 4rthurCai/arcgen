@@ -266,6 +266,25 @@ relax text assertions. First verify positive and negative render controls, then
 run the affected scaffold checks. No paid author/generation or live edit is
 selected by this correction.
 
+The spacing correction now passes nine distinct focused/retained tests: six
+transform/production checks, two form checks and the router integration (its
+starter plus all 14 navigation/dialog checks). Actual DOM text, keyed and
+unkeyed node/focus retention, editable/ref-supplied text and once-only expression
+evaluation are covered. Review rejected an intermediate Fragment transformation
+because it remounted nodes; the final implementation returns elements unchanged
+as direct siblings. Multiple adjacent unknown conditionals deliberately keep
+their previous spacing. This is a bounded compiler fix, not a measured additional
+independent point. No new paid run or upload follows from these offline checks.
+
+Next investigation: validate whether clause applicability survives the actual
+source-to-builder and source-to-author views. The two Sheet regressions retain
+their wording but broaden a workflow-specific exception by matching only shared
+parameter values. Preserve that distinction, and prepare source-only neutral
+contrasts in which identical parameters have different explicit applicability.
+Inspect both matching and nonmatching conditions and at least two valid
+implementations before selecting any author/generation experiment. Do not add
+benchmark messages, coordinates or test identities to runtime logic or prompts.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```
