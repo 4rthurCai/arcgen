@@ -664,8 +664,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                         log.info(f'Test helper check unavailable for {group}: ' + log.one_line(error, 220))
                     elif error.strip():
                         raise acceptance_drafts.TestTypeError(output, path, text, error,
-                            problem='Undefined test value or browser lookup. Use a declared helper or an installed '
-                            'Playwright locator for the control described by the source')
+                            problem='Invalid test value or browser operation. Use declared helpers and correctly '
+                            'await their results before using a Playwright locator; preserve the source behavior')
                 code, error = command(output, [only, '--list'], target, timeout=60)
                 report = _take(target)
             listed = list(specs(json.loads(report))) if report else []

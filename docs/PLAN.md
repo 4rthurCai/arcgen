@@ -1,6 +1,6 @@
 # PLAN
 
-## 0. Current instruction (2026-12-03)
+## 0. Current instruction (2026-12-08)
 
 The user has expanded the goal: improve a lightweight requirement-to-website
 agent's general generation ability AND obtain verifiable benchmark scores.
@@ -10,6 +10,55 @@ BookStack/Keep full-pass baseline and cost constraints. GitHub and Sheet are now
 development/regression tasks, not evidence of generalization to unseen tasks.
 The design direction in [WEB_AGENT_GENERALIZATION_PROPOSAL.md](WEB_AGENT_GENERALIZATION_PROPOSAL.md)
 is adopted for investigation, not treated as already proven or implemented.
+
+Priority update: the user's immediate priority is to raise GitHub and Sheet
+independent scores as far as possible. Keep source fidelity and the no-answer-
+injection boundary, but defer unrelated runtime audits. The Sheet 30a820a run is
+terminal at 81/100 independent and 83/100 verified own tests. All manifests,
+the frozen app and the full independent report validate. Against 80c8438 it gained
+13 and regressed eight; against d6afd4d it gained three and regressed seven.
+Generation took 31271.2s and reported 32,876,833 tokens, including 31,597,056
+cached input tokens, with 45 failed calls lacking usage. Its after-repair archive
+has the same 62 files and modes as the final graded app, so reuse final 81/100.
+The selected before-feedback Linux grade is running; no new whole-app generation
+is selected yet. The user authorized a fresh seven-hour background caffeinate.
+
+Immediate work: repair the demonstrated transport-classification gap that ended
+repair at step 153: HTTP 400 with a structured exact HTTP/2 stream-ID / PROTOCOL_ERROR /
+received-from-peer message. Preserve genuine request-validation failures and
+streaming-unsupported fallback; route only verified transport syntax to existing
+bounded recovery. Next validate the four authored scenarios whose locator matcher
+receives an unawaited async helper's Promise, without weakening assertions or
+changing the frozen suite. Combine these with source-based analysis of the 19
+independent failures before choosing the next candidate. The neutral operation
+author unit remains selected but unstarted; its cleared temporary dependencies
+must be restored and hash-verified before execution. Prioritize these concrete
+run defects before that additional measurement.
+
+The two deterministic corrections now pass their focused offline checks:
+40 model-client controls and 33 author/coverage controls (three new Promise
+controls plus 30 retained syntax/coverage checks). The new diagnostics identify
+23 invalid matcher receivers across the four frozen clipboard scenarios. A
+separate temporary synchronous-helper control has no remaining value diagnostics;
+the archived suite stays unchanged. The normal writer control retains a valid
+scenario and requests only the bad one again. Independent audit found no blocker.
+These checks do not establish a new independent score.
+
+Source/trace review separates eight measured product failures from eleven
+independent first blockers that add or contradict source conditions. Prioritize
+native event callbacks writing the previous object after a switch, clipboard
+payload fidelity, the source's actual commit gesture, adjacent-item activation
+after deletion, and reference identity after reorder. The clipboard payloads are
+already wrong before backend/undo processing, so do not attribute all of them to
+the formula engine. Existing authored Enter-based checks do not prove a required
+selection-change commit. A neutral browser reproduction confirms stale callback
+identity, but keyed remounting, updated refs and effect resubscription are all
+valid solutions. Any later static finding must be advisory, separate from the
+runtime-name stop gate. Do not hardcode the grader's lowercase error strings,
+extra menu labels, global object counts or artificial intermediate values.
+
+Earlier selection details and provenance follow. Their historical live-run
+statements do not supersede the terminal status and immediate priorities above.
 
 Current execution order:
 1. Sheet 80c8438 is terminal at 76/100 independent (previous d6afd4d: 85/100).

@@ -15,6 +15,7 @@ const project = testModule
       target: ts.ScriptTarget.ES2022, skipLibCheck: true, allowJs: true}}
   : frontendProject();
 const program = ts.createProgram(project.fileNames, project.options);
+const testValues = testModule ? require('./test_values.cjs')(ts, program.getTypeChecker()) : null;
 const selected = requested.length && !testModule ? requested.map(p => path.resolve(root, p)) : project.fileNames;
 const unresolved = new Set([2304, 2552, 18004, 2693, 1361]);
 function unknownBrowserLookup(issue, token) {
@@ -37,7 +38,11 @@ for (const filename of selected) {
   for (const issue of program.getSemanticDiagnostics(source)) {
     if (issue.start === undefined) continue;
     const token = ts.getTokenAtPosition(source, issue.start);
-    if (!unresolved.has(issue.code) && !unknownBrowserLookup(issue, token)) continue;
+    const access = token.parent;
+    const unknownPromiseMember = testModule && [2339, 2551].includes(issue.code)
+      && ts.isPropertyAccessExpression(access) && access.name === token
+      && testValues.promiseValue(access.expression);
+    if (!unresolved.has(issue.code) && !unknownBrowserLookup(issue, token) && !unknownPromiseMember) continue;
     if (ts.findAncestor(token, ts.isTypeNode) || ts.isTypeOfExpression(token.parent)) continue;
     const pos = source.getLineAndCharacterOfPosition(issue.start);
     const location = testModule ? '(' + (pos.line + 1) + ',' + (pos.character + 1) + '): error '
@@ -45,6 +50,11 @@ for (const filename of selected) {
     console.log(path.relative(root, filename) + location + 'TS' + issue.code + (testModule ? ': ' : ' ')
       + ts.flattenDiagnosticMessageText(issue.messageText, ' '));
     if (++shown === 6 && !testModule) process.exit(0);
+  }
+  if (testModule) for (const issue of testValues.matcherIssues(source)) {
+    const pos = source.getLineAndCharacterOfPosition(issue.start);
+    console.log(path.relative(root, filename) + '(' + (pos.line + 1) + ',' + (pos.character + 1)
+      + '): error TS90001: ' + issue.message);
   }
   if (!testModule) for (const issue of eventLifetime(ts, source, program.getTypeChecker())) {
     console.log(path.relative(root, filename) + ':' + issue.line + ' ' + issue.message);

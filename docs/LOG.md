@@ -12075,3 +12075,81 @@ React effect scheduling or an entire rendered application. Independent review
 found no blocker. No retained task's failure has been attributed to this bug and
 no benchmark score gain is claimed. Temporary test files were context-managed;
 no dependency install, model call, package, upload or active-kit change occurred.
+
+### 2026-12-08 - Verify Sheet 81 and repair two feedback/infrastructure defects
+
+Resumed after the user's pause/resume and revalidated the current worktree and
+terminal state instead of reusing old PIDs. The original worker/compiler/monitor
+have exited. load_run validates the full manifest, frozen archive and all 100
+independent results for Sheet 30a820a: 81/100 independent, final own 83/100 at
+revision 45, all 100 scenarios listed. Against 80c8438's 76, the case pairing is
+13 gains, eight regressions, 11 common failures and 68 common passes. Against
+d6afd4d's 85 it is three gains, seven regressions, 12 common failures and 78 common
+passes. This is a combined-revision comparison, not a causal effect estimate.
+
+Final report records 31271.2s generation (8h 41m), 303.3s independent grading,
+32,592,208 input tokens (31,597,056 cached, 995,152 uncached), and 284,625 output
+tokens. Reasoning 110,766 is included in output. Total reported tokens are
+32,876,833. There are 395 calls and 45 failed calls without usage: 32 interrupted
+streams, 11 connection errors and two HTTP 400 errors. These reported tokens
+do not establish the unreported usage of failed calls or a complete API bill.
+
+Both captured boundaries are retained. Independent review finds the after-repair
+archive's 62 application files identical to final in paths, content and file
+modes; final adds 13 ordinary parent-directory entries. Reuse final 81 as an
+equivalent-execution-input grade, not a separately executed phase grade. The
+already selected before-feedback Linux grade was launched from its validated
+archive and remains in progress at this entry. No app regeneration followed.
+
+Source/network review identifies eight real first-blocking product errors: four
+clipboard payload failures, one cross-sheet paste routed to the previous sheet,
+one missing commit on selection change, one wrong adjacent-sheet selection after
+deletion, and one reorder leaving formula row references unchanged. These include
+all seven regressions against d6afd4d. The other eleven first blockers add or
+conflict with source conditions: four case-sensitive lowercase error matches,
+a forced timestamp-inside-link structure, a shared-database global link count,
+two intermediate formula-change assumptions, access to a filtered-out row, and
+two extra filter labels/steps. None of this proves their later assertions pass.
+No generated app or independent suite was patched to accommodate these choices.
+
+The repair session ended at step 153 on an HTTP 400 HTTP/2 peer PROTOCOL_ERROR,
+before receiving a token, despite available repair budget. Its exact message is
+retained but its raw SDK body is not. Existing handling recognized TCP connection
+resets only. The classifier now also accepts the precise structured stream-ID /
+PROTOCOL_ERROR / received-from-peer form, with no parameter and an optional
+request ID. It reaches existing bounded capacity recovery before the broad
+streaming-option fallback, retaining history and streaming configuration. Genuine
+parameter errors, extra prose, other protocol codes and status codes are excluded.
+This does not claim to address all 45 provider failures. All 40 model-client
+controls pass in 0.09s with mocked requests, including the SDK's parsed error
+shape and the unchanged unsupported-streaming behavior.
+
+Four own clipboard scenarios instead failed because an async helper returning a
+Locator was passed directly to a Locator matcher. Awaiting the assertion does
+not await its argument. A new small test-values diagnostic uses the existing
+TypeScript checker and lexical fixture binding: only proven standard Promise
+receivers of known Locator matchers are rejected. Existing semantic errors for
+nonexistent Promise members (such as click) are surfaced too. Awaited receivers,
+generic scalar checks, resolves/rejects/poll, custom classes, bare any and uncertain
+union types are preserved. The check sends scoped author feedback before test
+adoption; it does not modify selectors, gestures or expected values.
+
+Three new controls pass in 6.48s, including a normal writer invocation with mocked
+model replies that retains the good scenario and retries only the bad scenario.
+Thirty retained syntax/coverage controls pass in 4.56s. Replaying the frozen
+draft through the checker in a temporary directory identifies 23 bad matcher
+sites in exactly the four failing source scenarios. A temporary synchronous-
+helper control clears these diagnostics; the archived test's hash is unchanged.
+The first ad-hoc replay command had an unmatched parenthesis and did not run; the
+corrected command produced the recorded result. Independent code review found
+no blocker in either fix. No new independent score or measured token saving is
+claimed for these changes.
+
+The old temporary author kit/dependencies were cleared while paused. Offline
+verification refused to run that experiment. Restored the existing dependency
+lock in a new temporary workspace from npm's local cache for the offline controls,
+without adding dependencies or loading .env. The prepared paid author unit is
+still unstarted. The user now prioritizes GitHub/Sheet scores and wants related
+fixes combined before another whole-app test; PLAN records that order. A freshly
+authorized caffeinate runs in the background for seven hours (PID 92544), with
+its macOS assertions confirmed. No release package or online submission was made.

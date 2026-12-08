@@ -107,6 +107,10 @@ def _proxy_connection_reset(error) -> bool:
     if not isinstance(detail, dict):
         return False
     message = detail.get('message')
+    if isinstance(message, str) and detail.get('param') is None and re.fullmatch(
+            r'stream error: stream ID \d+; PROTOCOL_ERROR; received from peer'
+            r'(?: \(request id: [\w.-]+\))?', message, re.I):
+        return True
     if isinstance(message, str) and not detail.get('param') and re.fullmatch(
             r'Post "https?://[^"\s]+": (?:read|write) tcp [^\s]+:\d+->[^\s]+:\d+: '
             r'(?:read|write): connection reset by peer(?: \(request id: [\w.-]+\))?', message, re.I):

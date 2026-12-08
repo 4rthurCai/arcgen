@@ -128,6 +128,46 @@ class CachedTokensTest(unittest.TestCase):
 
 
 class CapacityTest(unittest.TestCase):
+    def test_http2_peer_protocol_error_uses_existing_capacity_recovery(self):
+        import json
+        from openai import OpenAI
+        message = 'stream error: stream ID 17; PROTOCOL_ERROR; received from peer'
+        request = SimpleNamespace(url='https://gateway.invalid/chat/completions')
+        with OpenAI(api_key='fixture', base_url='https://gateway.invalid') as sdk:
+            for detail in ({'message': message}, {'message': message + ' (request id: fixture-17)'},
+                           {'type': 'server_error', 'param': None, 'message': message}):
+                reply = SimpleNamespace(status_code=400, text=json.dumps({'error': detail}), request=request,
+                                        is_closed=False, headers={})
+                error = sdk._make_status_error_from_response(reply)
+                with self.subTest(detail=detail), patch.object(llm, 'client') as client, \
+                        patch.dict(llm._stream, {llm.MODEL: True}):
+                    create = client.return_value.chat.completions.create
+                    create.side_effect = error
+                    with self.assertRaises(llm.CapacityError):
+                        llm._complete([{'role': 'user', 'content': 'Continue'}], 'agent:peer', False,
+                                      tools=[{'type': 'function'}])
+                    self.assertEqual(create.call_count, 1)
+                    self.assertTrue(llm._stream[llm.MODEL])
+
+    def test_protocol_error_words_do_not_turn_request_validation_into_retries(self):
+        from openai import APIStatusError
+        message = 'stream error: stream ID 17; PROTOCOL_ERROR; received from peer'
+        request = SimpleNamespace(url='https://gateway.invalid/chat/completions')
+        cases = [(400, {'message': message, 'param': 'stream'}),
+                 (400, {'message': message, 'param': 'messages'}),
+                 (400, {'message': 'Invalid argument: ' + message}),
+                 (400, {'message': message + ' was found in the input'}),
+                 (400, {'message': message.replace('PROTOCOL_ERROR', 'CANCEL')}),
+                 (400, {'message': message.replace('17', 'unknown')}),
+                 (400, {'message': message.replace('; received from peer', '')}),
+                 (400, {'message': 'stream is not supported'}),
+                 (422, {'message': message}), (401, {'message': message}), (400, message)]
+        for status, body in cases:
+            error = APIStatusError(str(body), response=SimpleNamespace(
+                status_code=status, request=request, headers={}), body=body)
+            with self.subTest(status=status, body=body):
+                self.assertFalse(llm._proxy_connection_reset(error))
+
     def test_transport_reset_in_gateway_message_uses_bounded_recovery(self):
         import json
         from openai import OpenAI

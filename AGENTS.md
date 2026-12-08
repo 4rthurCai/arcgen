@@ -57,6 +57,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `clock.py` | requirement clock from the source (fixed or advancing); compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `locators.py` / `source_locators.py` | preserve ordinary role/text locator filters; explicit source IDs resolve exact names, literal text and declared scopes, while already exact literal source role matches receive diagnostic annotations |
 | `acceptance.py` / `acceptance_fixture.cjs` / `failure_reporter.cjs` | immutable requirement tests, listing and execution. A generated test that destructures or imports a nonexistent `container` gets it bound to its page before listing. Ordered diagnostics share a server across two scenarios. The reporter captures the browser operation and target at failure when available |
+| `test_values.cjs` / `runtime_names.cjs` | author-time diagnostics for proven standard Promise values passed directly to fixture Locator matchers or used through nonexistent members. Preserve awaited receivers, scalar assertions, resolves/rejects/poll, custom and unknown types. Return affected scenarios to the existing scoped author retry; never rewrite locators or expected values |
 | `acceptance_drafts.py` / `acceptance_parts.cjs` | inspect top-level generated tests with the app's TypeScript parser. Short drafts need a source step and a matcher or fixture assertion in their callback or a helper they call. Retain independently compiled and listed tests when retrying a partially valid unit. |
 | `scenario_checks.py` / `scenario_fixture.cjs` | source-derived browser checks for feedback across navigation, named children, formatted values, distinct result rows and consecutive selections. Test authors can also use the fixture's `expectRecordSet` with the source collection, record and identity locators |
 | `agent.py` / `agent_tools.py` | single-agent build (default, `ARC_SINGLE_AGENT=1`: one session writes every module file from shared source and a file ownership index, Layout and entry page first, then module by module) and whole-app function-calling repair continuing that session, scoped file tools, test gates, spill/pruning, budgets and best-source restore |
@@ -187,6 +188,9 @@ request. JSON calls (spec, vision) retry a cut-off reply without reasoning (abou
 extra attempts, and a spec stage that still fails gets one fresh try after a 60 s pause.
 A broken stream keeps the text it delivered; file-generating calls save its complete file blocks before
 shrinking, so only missing files are requested again.
+An HTTP 400 with a structured exact HTTP/2 stream-ID PROTOCOL_ERROR received-from-peer message,
+and no parameter field, follows that bounded capacity recovery rather than disabling streaming
+or ending repair. Ordinary request validation and unsupported-option fallbacks retain their behavior.
 Acceptance tests are written in units of at most 8 scenarios and split per requirement after a 502.
 Numbered capacity splits share one extra validation-feedback allowance per original unit. Only a
 complete rejected draft may reserve it; ordinary request-window checks still govern admission.
