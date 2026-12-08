@@ -15,7 +15,7 @@ const tests = [];
 const names = new Set();
 const imports = [];
 let importsOnly = true;
-const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload', 'expectSelectedLabel', 'expectCopiedText']);
+const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectSelectedLabel', 'expectCopiedText']);
 if (file.parseDiagnostics.length) {
     if (process.argv[2] === '--author-policy') {
         process.stdout.write(ts.flattenDiagnosticMessageText(file.parseDiagnostics[0].messageText, '\n'));
@@ -56,8 +56,12 @@ const host = ts.createCompilerHost(options);
 host.getSourceFile = name => name === file.fileName ? file : undefined;
 const checker = ts.createProgram([file.fileName], options, host).getTypeChecker();
 function declaration(node) {
-    return ts.isIdentifier(node) ? checker.getSymbolAtLocation(node)?.declarations?.[0] : undefined;
+    if (!node || !ts.isIdentifier(node)) return;
+    const symbol = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
+        ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node);
+    return symbol?.declarations?.[0];
 }
+const callable = require('./draft_functions.cjs')(ts, file, {declaration});
 if (fixtureImport) {
     let result = text;
     for (const stmt of file.statements) {
@@ -99,7 +103,7 @@ if (fixtureImport) {
 }
 function fixtureName(node) {
     const decl = declaration(node);
-    if (decl && ts.isImportSpecifier(decl)
+    if (decl && ts.isImportSpecifier(decl) && !decl.isTypeOnly && !decl.parent.parent.isTypeOnly
             && decl.parent.parent.parent.moduleSpecifier.text === '../harness/acceptance_fixture.cjs')
         return (decl.propertyName ?? decl.name).text;
 }
@@ -191,14 +195,7 @@ if (fixtureRoles) {
     return;
 }
 function callback(node) {
-    if (!node) return;
-    while (ts.isParenthesizedExpression(node)) node = node.expression;
-    if (ts.isIdentifier(node)) {
-        const decl = declaration(node);
-        node = decl && ts.isVariableDeclaration(decl) ? decl.initializer : decl;
-    }
-    while (node && ts.isParenthesizedExpression(node)) node = node.expression;
-    if (node && (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node))) return node.body;
+    return callable(node)?.body;
 }
 
 // getByRole normalizes surrounding whitespace even for exact names. Two
@@ -338,16 +335,35 @@ const eventReview = require('./event_draft.cjs')(ts, file,
 const synchronousAssertion = require('./assertion_draft.cjs')(ts, file,
     {declaration, fixtureName, browserKind: browserBindings.kind});
 function evidence(body) {
-    const titles = [], visited = new Set();
+    const titles = [], visited = new Map();
+    let parameters = new Map(), frames = 0;
     let checked = false, conflict = false, paddedConflict = false, stepId;
     const unionActions = new Set();
     const pasteActions = new Set();
     const labelFields = new Set(), nativeFields = new Set();
-    function follow(node) {
-        if (!node || visited.has(node)) return;
-        visited.add(node);
+    function follow(node, bindings = parameters) {
+        if (!node || frames >= 256) return;
+        const key = [...bindings].map(([decl, kind]) => decl.pos + ':' + kind).sort().join('|');
+        const seen = visited.get(node) || new Set();
+        if (seen.has(key)) return;
+        seen.add(key); visited.set(node, seen); frames++;
+        const previous = parameters;
+        parameters = bindings;
         if (ts.isBlock(node)) walk(node);
         else { settled(node); walk(node); } // an expression-bodied callback returns its promise
+        parameters = previous;
+    }
+    function followCall(target, args = [], fresh = false) {
+        const fn = callable(target);
+        if (!fn?.body) return;
+        const bindings = new Map(parameters);
+        fn.parameters.forEach((param, index) => {
+            const known = ts.isIdentifier(param.name) && !param.dotDotDotToken
+                && !param.initializer && !args.some(ts.isSpreadElement);
+            bindings.set(param, known ? fresh && index === 0 ? 'page'
+                : browserBindings.kind(args[index], new Set(), parameters) : 'unknown');
+        });
+        follow(fn.body, bindings);
     }
     function settled(node) {
         while (node && (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node)))
@@ -360,7 +376,15 @@ function evidence(body) {
                 || (ts.isIdentifier(command) && command.text === 'undefined');
             pasteActions.add(omitted ? 'shortcut' : 'menu');
         }
-        if (fixtureName(fn) === 'withFreshSession') follow(callback(node.arguments[1]));
+        if (fixtureName(fn) === 'withFreshSession' && !node.questionDotToken
+                && node.arguments.length === 2 && !node.arguments.some(ts.isSpreadElement)
+                && browserBindings.kind(node.arguments[0], new Set(), parameters) === 'page')
+            followCall(node.arguments[1], [], true);
+        // Reload is an action, not an assertion. Inspect the callback that the
+        // trusted fixture actually runs on both sides of that action.
+        if (fixtureName(fn) === 'expectAcrossReload' && !node.questionDotToken
+                && node.arguments.length === 3 && !node.arguments.some(ts.isSpreadElement)
+                && browserBindings.kind(node.arguments[0], new Set(), parameters) === 'page') followCall(node.arguments[2]);
         if (fixtureChecks.has(fixtureName(fn))) checked = true;
         if (ts.isPropertyAccessExpression(fn)) {
             const target = fn.expression;
@@ -409,7 +433,7 @@ function evidence(body) {
         } else {
             const previous = stepId;
             stepId = undefined;
-            follow(callback(fn));
+            if (!node.questionDotToken) followCall(fn, node.arguments);
             stepId = previous;
         }
     }

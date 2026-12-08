@@ -2,6 +2,15 @@
 
 ## 0. Current instruction (2026-12-08)
 
+Latest execution status: no generation or grade is running. Sheet 309078f is
+terminal at 87/100 independent. The one selected 597c4dd source-only author
+comparison ended after 103.918s with nine HTTP 429 responses (Free allocated
+quota exceeded), no adopted draft and no reported token usage on those calls.
+This establishes no change in author quality. Do not relaunch it or infer API
+credit balance from that response. Continue offline callback evidence correction
+and GitHub relationship/provenance controls; no further paid attempt or upload
+is selected. Earlier commands below describe completed, immutable attempts.
+
 Selected next local generation (2026-12-08): one Sheet run at immutable compiler
 `309078f54721ff947bdec8dd0111e547db2208cf`, with `full-early` and phase artifacts.
 This combines the verified transport, author-value, event/clipboard and early-
@@ -361,13 +370,34 @@ generation or upload is selected. While the author runs, reproduce the separate
 draft-check traversal gap for assertions/actions inside the trusted
 expectAcrossReload callback; keep any fix outside the frozen author compiler.
 
+Terminal update: the selected author used immutable
+597c4dda76ab0bbe61def9525db691a060dcf8b7. Audit matched all 125 exported files;
+only acceptance.PROMPT differs from the earlier measured compiler. Source,
+runner and dependency settings are unchanged. The nine quota errors returned no
+draft or usage. Retain outputs/neutral-applicability-author-597c4dd as a failed
+attempt; do not substitute a handwritten draft or a replacement model call.
+
+The separate offline correction follows actual reload callbacks instead of
+counting the wrapper as an assertion. Share local-function binding proof with the
+event checker, retain stable aliases and page arguments at each helper call, and
+decline reassigned bindings, uncalled generators and custom same-named methods.
+The callback's external-paste and event diagnostics remain attributed to its
+scenario. Empty wrappers cannot establish assertion presence. This is not proof
+of source outcome coverage. Preserve the frozen author compiler and all graded
+apps. Continue the neutral GitHub relationship/provenance investigation after
+this round; do not add another equivalent generic data-preservation reminder.
+The selected 25 regression tests pass. A separate old/current parser comparison
+of nine historical authored files retains all 61 checked scenarios and the same
+71 source-step titles/order, with unchanged event and selection diagnostics.
+
+Historical command for the completed Sheet run:
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```
 
-Expected directory: `outputs/upstream-linux-sheet-309078f54721-full-early-phases`.
-This selection supersedes earlier statements below that no next whole-app run is
-selected. Do not launch a duplicate if its started marker already exists.
+Completed directory: `outputs/upstream-linux-sheet-309078f54721-full-early-phases`.
+Its result is retained for comparison. No duplicate whole-app run is selected.
 
 The user has expanded the goal: improve a lightweight requirement-to-website
 agent's general generation ability AND obtain verifiable benchmark scores.

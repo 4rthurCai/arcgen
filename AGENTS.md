@@ -160,6 +160,10 @@ first-pass, second-fail replay, the tool quotes the failed source step when it c
 evidence for checking setup and source contradictions, not an automatic dispute or score change. Scenarios explicitly
 requiring a browser reload can be checked against Navigation Timing. Use `expectAcrossReload` when the source
 requires the same scoped state on both sides of that reload.
+The draft checker follows this helper's invoked callback; the wrapper alone is not
+an assertion. Shared `draft_functions.cjs` resolves stable local function aliases,
+excluding reassigned bindings and uniterated generators. Helper page arguments are
+checked per call site. This establishes assertion presence, not source coverage.
 Working notes saved through `remember` survive build/repair and compaction; a new compilation clears them.
 Tool dispatch checks Python argument binding before execution. Rejected field names receive bounded
 missing/unknown-field diagnostics plus the public required/optional fields, without argument values.

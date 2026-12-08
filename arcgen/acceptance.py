@@ -401,7 +401,7 @@ def _lexical_draft_evidence(text):
         body = code[test.end():end]
         titles[test[1]] = [m[2] for m in re.finditer(r"""await\s+test\.step\(\s*(['"\x60])([^\n]*?)\1""", text[test.end():end])
             if body.startswith('await', m.start())]
-        for call in re.finditer(r'\bawait\s+expect(ExactText|TextToken|(?:Named)?RecordSet|AcrossReload|CopiedText|SelectedLabel|(?:\s*\.\s*(?:soft|poll))?)\s*\(', body):
+        for call in re.finditer(r'\bawait\s+expect(ExactText|TextToken|(?:Named)?RecordSet|CopiedText|SelectedLabel|(?:\s*\.\s*(?:soft|poll))?)\s*\(', body):
             if call[1].isalpha():  # exported assertion helper
                 checked.add(test[1])
                 break

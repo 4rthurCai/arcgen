@@ -12,7 +12,7 @@ from arcgen import acceptance, acceptance_drafts, llm
 from arcgen.requirements import Requirement, Tree
 
 
-HEADER = "import {test, expect as verify} from '../harness/acceptance_fixture.cjs';\n"
+HEADER = "import {test, expect as verify, expectAcrossReload as recheck} from '../harness/acceptance_fixture.cjs';\n"
 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'requires cached TypeScript and Playwright')
@@ -93,10 +93,12 @@ class SynchronousDraftTest(unittest.TestCase):
         good = self.draft('A', assertion)
         for capped in (False, True):
             with self.subTest(capped=capped):
-                first = HEADER + good + ('// end-test A\ntest(\'B unfinished' if capped else self.draft('B', "await page.goto('/');"))
+                first = HEADER + good + ('// end-test A\ntest(\'B unfinished' if capped else
+                    self.draft('B', "await recheck(page, 'state', async () => {});"))
                 responses = [SimpleNamespace(finish_reason='length' if capped else 'stop',
                     message=SimpleNamespace(content=first)), SimpleNamespace(finish_reason='stop',
-                    message=SimpleNamespace(content=HEADER + self.draft('B', assertion)))]
+                    message=SimpleNamespace(content=HEADER + self.draft('B',
+                        "await recheck(page, 'state', async () => {" + assertion + '});')))]
                 with patch.object(llm, '_complete', side_effect=responses) as model:
                     result = acceptance.generate(tree, self.out, SimpleNamespace(result=lambda:{'ok':True}), workers=1)
                 self.assertEqual(result['listed'], 2, result)

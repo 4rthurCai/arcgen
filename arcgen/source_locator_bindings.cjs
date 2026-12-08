@@ -21,6 +21,8 @@ module.exports = function sourceLocatorBindings(ts, file, {declaration, fixtureN
                 && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) writes(node.left);
         if ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node))
                 && [ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken].includes(node.operator)) writes(node.operand);
+        if ((ts.isForOfStatement(node) || ts.isForInStatement(node))
+                && !ts.isVariableDeclarationList(node.initializer)) writes(node.initializer);
         ts.forEachChild(node, mutations);
     }
     mutations(file);

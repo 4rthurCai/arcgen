@@ -13196,3 +13196,51 @@ dependency, package, online submission or caffeinate is part of this round.
 Three no-model source/immutability/attribution controls pass in 0.019s, and
 git diff --check passes. These checks do not measure the revised author's output;
 that is the purpose of the explicitly selected blind trial.
+
+### 2026-12-08 - follow executed reload checks while the author trial runs
+
+The selected paired author attempt used immutable
+597c4dda76ab0bbe61def9525db691a060dcf8b7. Independent audit reproduced its Git
+archive and all 125 exported file hashes. The only compiler difference from
+4387ef2 is the complete-display guidance; source, runner and dependency settings
+are byte-identical. The attempt ended in 103.918s with no adopted scenario. All
+nine requests returned HTTP 429, Free allocated quota exceeded, and none returned
+token usage. This is an infrastructure outcome, not a failed application or a
+measurement of the wording change. No automatic replacement was launched.
+Evidence stays in outputs/neutral-applicability-author-597c4dd. Removed only its
+terminal dependency symlink and private harness, preserving frozen inputs and
+reports. No balance or billing inference is made from missing usage.
+
+While it ran, reproduced an independent self-test evidence defect: an empty
+expectAcrossReload callback counted as an assertion, while real assertions and
+invalid event/paste operations inside it were not inspected. The wrapper now
+contributes evidence through its actual callback. Shared local-function resolution
+tracks symbol identity, aliases and assignments; call-site page evidence survives
+ordinary helper parameters without trusting similarly named custom objects.
+Separate argument environments prevent one call from suppressing another.
+
+Review found and closed three boundaries: a replaced let callback could still
+contribute its obsolete assertion; a harmless stable alias could lose a real
+assertion; and an uniterated async generator could falsely contribute its body.
+The binding checks also record for-of/in assignments to an existing page binding
+without treating an unrelated loop-local declaration as an overwrite. Stable
+unmodified let functions remain supported. None of these changes rewrites an
+assertion, fixture operation, expected value or generated application.
+
+The selected 25 no-model regression tests pass in 74.830s, covering real browser
+event transport, field selection and scope, synchronous observations, partial
+draft retention and callback evidence. Five affected checks pass again in 2.323s
+after the reviewed alias/generator/loop edges. The empty reload wrapper is now
+rejected as an unverified short draft, and its corrected callback can be adopted
+without discarding the valid sibling. This is local harness evidence and adds no
+independent GitHub/Sheet points. No dependency, release package, online upload or
+caffeinate was added.
+
+Final system review replayed the 29 historical reload-wrapper occurrences in nine
+authored files from five frozen runs. Both parsers accepted all 61 contained
+scenarios; their 71 source-step titles/order, event findings and selection
+diagnostics match exactly. Root rechecked each source hash and the complete
+comparison fields. The separately labeled offline-reload-parser-review.json
+beside the failed author attempt records current parser hashes and those results;
+it is not a model output or an application score. git diff --check and the
+affected Python compile checks also pass.

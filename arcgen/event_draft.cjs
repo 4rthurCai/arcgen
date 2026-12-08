@@ -1,11 +1,11 @@
 // A function in literal event data cannot cross Playwright's argument serializer.
 // This is bounded call-site evidence, not a general serializability/type checker.
 module.exports = function eventDraft(ts, file, {declaration, fixtureName, browserKind}) {
-    const changed = new Set();
+    const callable = require('./draft_functions.cjs')(ts, file, {declaration});
     let replaced = false;
     function write(node) {
         node = unwrap(node);
-        if (ts.isIdentifier(node)) changed.add(declaration(node));
+        if (ts.isIdentifier(node)) return;
         else if (ts.isPropertyAccessExpression(node)) {
             if (node.name.text === 'dispatchEvent') replaced = true;
         } else if (ts.isElementAccessExpression(node)) {
@@ -28,20 +28,6 @@ module.exports = function eventDraft(ts, file, {declaration, fixtureName, browse
                 || ts.isNonNullExpression(node) || ts.isTypeAssertionExpression(node)
                 || ts.isSatisfiesExpression(node))) node = node.expression;
         return node;
-    }
-    function callable(node, seen = new Set()) {
-        node = unwrap(node);
-        if (node && ts.isIdentifier(node)) {
-            const decl = declaration(node);
-            if (!decl || seen.has(decl) || changed.has(decl)) return;
-            seen.add(decl);
-            if (ts.isVariableDeclaration(decl)) {
-                if (!(decl.parent.flags & ts.NodeFlags.Const)) return;
-                return callable(decl.initializer, seen);
-            }
-            node = decl;
-        }
-        if (node && (ts.isFunctionDeclaration(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node))) return node;
     }
     function functionValue(node, path = 'eventInit') {
         node = unwrap(node);
@@ -108,6 +94,9 @@ module.exports = function eventDraft(ts, file, {declaration, fixtureName, browse
                     follow(callable(node.arguments[1]), [], bindings);
             } else if (fixtureName(fn) === 'withFreshSession' && kind(node.arguments[0], bindings) === 'page') {
                 follow(callable(node.arguments[1]), [], bindings, true);
+            } else if (fixtureName(fn) === 'expectAcrossReload' && node.arguments.length === 3
+                    && kind(node.arguments[0], bindings) === 'page') {
+                follow(callable(node.arguments[2]), [], bindings);
             } else {
                 follow(callable(fn), node.arguments, bindings);
             }

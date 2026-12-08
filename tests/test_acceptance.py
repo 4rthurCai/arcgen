@@ -211,6 +211,8 @@ class CoverageTest(unittest.TestCase):
             "await expectTextToken(page.getByRole('main'), '42');": True,
             "await expectCopiedText(page.getByRole('button'), '42');": True,
             "await expectSelectedLabel(page.getByRole('combobox'), 'Amber');": True,
+            "await expectAcrossReload(page, 'state', async () => {});": False,
+            "await expectAcrossReload(page, 'state', async () => { await expect(page).toHaveTitle('Board'); });": True,
             "await readDownloadBytes(download);": False,
             "/* await expectCopiedText(control, '42'); */": False,
             "await expect(page.getByRole('main'));": False,

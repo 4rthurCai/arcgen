@@ -13,7 +13,7 @@ from arcgen import acceptance, acceptance_drafts, llm, request_window
 from arcgen.requirements import Requirement, Tree
 
 
-HEADER = "import {test,expect,withFreshSession} from '../harness/acceptance_fixture.cjs';\n"
+HEADER = "import {test,expect,withFreshSession,expectAcrossReload} from '../harness/acceptance_fixture.cjs';\n"
 FIELD = "page.getByRole('button',{name:'Dock',exact:true})"
 BAD = "await FIELD.dispatchEvent('paste',{clipboardData:{getData:()=> 'Parcel'}});".replace('FIELD', FIELD)
 
@@ -51,6 +51,7 @@ class EventDraftTest(unittest.TestCase):
             'CLOSURE': 'async function sendHere(){' + BAD + '} await sendHere();',
             'STEP': "await test.step('SETUP',async()=>{" + BAD + '});',
             'FRESH': 'await withFreshSession(page,async(other)=>{' + BAD.replace('page.', 'other.') + '});',
+            'RELOAD': "await expectAcrossReload(page,'retained state',async()=>{" + BAD + '});',
             'RETURNED': 'const fire=async()=> ' + BAD.removeprefix('await ').removesuffix(';') + ';await fire();',
             'LAST_METHOD': f"await {FIELD}.dispatchEvent('click',{{fn:1,fn(){{}}}});",
             'TRUE_ARM': 'true && ' + BAD,
@@ -74,6 +75,10 @@ class EventDraftTest(unittest.TestCase):
                                         '[fire]=[async()=>{}];await fire();',
             'UNUSED': 'async function unused(){' + BAD + '}',
             'LISTENER': "page.on('load',async()=>{" + BAD + '});',
+            'UNAWAITED_RELOAD': "expectAcrossReload(page,'retained state',async()=>{" + BAD + '});',
+            'CUSTOM_RELOAD': "{const expectAcrossReload=async(p,label,use)=>{}; "
+                             "await expectAcrossReload(page,'custom',async()=>{" + BAD + '});}',
+            'GENERATOR_RELOAD': "await expectAcrossReload(page,'state',async function*(){" + BAD + '});',
             'FALSE': 'if(false){' + BAD + '}',
             'RETURN': 'return;' + BAD,
             'BRANCH_RETURN': 'if(true)return;' + BAD,
@@ -96,6 +101,56 @@ class EventDraftTest(unittest.TestCase):
         self.assertEqual(parts['eventPayloads']['PAGE'][0]['path'], 'eventInit.nested[0].listener')
         self.assertEqual(parts['header'] + ''.join(parts['bodies'].values()), draft.strip())
 
+    def test_reload_requires_callback_evidence_and_retains_nested_actions(self):
+        header = HEADER.replace('expectAcrossReload}', 'expectAcrossReload as recheck,pasteExternalText}')
+        checked = "await expect(page.getByRole('status')).toHaveText('Saved');"
+        valid = {
+            'INLINE': "await recheck(page,'state',async()=>{" + checked + '});',
+            'RETURNED': "return recheck(page,'state',async()=>{" + checked + '});',
+            'NAMED': 'const check=async()=>{' + checked + "};await recheck(page,'state',check);",
+            'STABLE_LET': 'let check=async()=>{' + checked + "};await recheck(page,'state',check);",
+            'ALIAS': 'const check=async()=>{' + checked + "};const observe=check;await recheck(page,'state',observe);",
+            'PARAMETER': "async function run(p:any){await recheck(p,'state',async()=>{" + checked
+                         + '});}await run(page);',
+            'CALL_SITES': "async function run(p:any){await recheck(p,'state',async()=>{" + checked
+                          + '});}await run(other);await run(page);',
+            'LOCAL_LOOP': "async function run(p:any){for(const row of []){} await recheck(p,'state',async()=>{"
+                          + checked + '});}await run(page);',
+            'NESTED': "await recheck(page,'state',async()=>{await test.step('READBACK',async()=>{" + checked + '});});',
+        }
+        invalid = {
+            'EMPTY': "await recheck(page,'state',async()=>{});",
+            'ACTION_ONLY': "await recheck(page,'state',async()=>{await page.getByRole('button').click();});",
+            'UNUSED': "const unused=async()=>{await recheck(page,'state',async()=>{" + checked + '});};',
+            'DETACHED': "recheck(page,'state',async()=>{" + checked + '});',
+            'CUSTOM': "const recheck=async(p,label,use)=>{};await recheck(page,'state',async()=>{" + checked + '});',
+            'DEAD': "await recheck(page,'state',async()=>{if(false){" + checked + '}});',
+            'OPAQUE_PAGE': "await recheck(other,'state',async()=>{" + checked + '});',
+            'REASSIGNED': 'let check=async()=>{' + checked + "};check=async()=>{};await recheck(page,'state',check);",
+            'MUTATED_FUNCTION': 'async function check(){' + checked
+                                + "}({check}={check:async()=>{}});await recheck(page,'state',check);",
+            'CYCLE': "const check=otherCheck;const otherCheck=check;await recheck(page,'state',check);",
+            'GENERATOR': "await recheck(page,'state',async function*(){" + checked + '});',
+            'NAMED_GENERATOR': 'async function* check(){' + checked + "}await recheck(page,'state',check);",
+            'REASSIGNED_PAGE': "async function run(p:any){for(p of [other]){} await recheck(p,'state',async()=>{"
+                               + checked + '});}await run(page);',
+        }
+        def bare(sid, body):
+            return f"test('{sid} source outcome',async({{page}})=>{{{body}}});\n"
+        source = header + ''.join(bare(sid, body) for sid, body in (valid | invalid).items())
+        parts = acceptance_drafts.split(self.out, source)
+        self.assertEqual(parts['checked'], list(valid))
+        self.assertEqual(parts['steps']['NESTED'], ['READBACK'])
+        action = "await recheck(page,'state',async()=>{await pasteExternalText(page,'Parcel');" + BAD + '});'
+        parts = acceptance_drafts.split(self.out, header + bare('A', action))
+        self.assertEqual(parts['externalPastes'], {'A':['shortcut']})
+        self.assertEqual(list(parts['eventPayloads']), ['A'])
+        type_only = header.replace('expectAcrossReload as recheck', 'type expectAcrossReload as recheck')
+        parts = acceptance_drafts.split(self.out, type_only + bare('A', action + checked))
+        self.assertEqual(parts['externalPastes'], {})
+        self.assertEqual(parts['eventPayloads'], {})
+        self.assertEqual(parts['checked'], ['A'])  # The real assertion outside the erased import remains.
+
     def test_grouped_and_tail_helpers_still_report_only_their_callers(self):
         for draft in (
                 HEADER + case('BAD', 'await paste(page);') + case('GOOD', '')
@@ -110,7 +165,7 @@ class EventDraftTest(unittest.TestCase):
         tree = Tree('R', {'R':Requirement('R', 'Editor', '', None,
             scenarios=[{'id':sid} for sid in ('A','B','C')])})
         siblings = {sid:case(sid, '') for sid in ('A','C')}
-        helper = 'async function prepare(page:any){' + BAD + '}\n'
+        helper = 'async function prepare(page:any){' + "await expectAcrossReload(page,'state',async()=>{" + BAD + '});}\n'
         bad = case('B', 'await prepare(page);')
         for mode in ('repair', 'closed', 'capped'):
             calls = []
