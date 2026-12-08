@@ -1725,6 +1725,17 @@ test('declared state', async ({page}) => {
 test('incorrect state', async ({page}) => {
   await expect(page.getByRole('button').describe('arc-source 4 R:1 button Inbox')).toHaveAttribute('current','true',{timeout:100});
 });
+test('observed state without source owner', async ({page}) => {
+  const btn = page.getByRole('button').describe('arc-locator 4 button Inbox');
+  await expect(btn).toBeVisible();
+  await expect(btn).toHaveAttribute('current','page');
+  await expect(btn).toHaveAttribute('checked','literal');
+  await expect(btn).toHaveAttribute('pressed','custom');
+  await expect(btn).not.toHaveAttribute('current','true');
+});
+test('observed incorrect state', async ({page}) => {
+  await expect(page.getByRole('button').describe('arc-locator 4 button Inbox')).toHaveAttribute('current','true',{timeout:100});
+});
 async function fragments(page, content) {
   await page.goto('/');
   const span = '<span role="region" aria-label="Match abc">' + content + '</span>';
@@ -1752,12 +1763,16 @@ test('duplicated actions', async ({page}) => { await fragments(page, '<button>ab
             with acceptance.on_disk(out, {'assertions.spec.ts': spec}):
                 result = acceptance._report(out, 'assertions', [], SimpleNamespace(log_tail=lambda: ''),
                     {'ARC_TEST_URL': 'http://app.test', 'ARC_SOURCE_BINDINGS': str(bindings)}, time.monotonic() + 60)
-            self.assertEqual((result['total'], result['passed']), (8, 4), result)
+            self.assertEqual((result['total'], result['passed']), (10, 5), result)
             self.assertTrue(result['tests']['matching fragments']['passed'])
             for label in ['wrong fragment text', 'duplicated actions']:
                 self.assertIn('twice in one container', result['errors'][result['tests'][label]['error']])
             self.assertTrue(result['tests']['declared state']['passed'])
             self.assertFalse(result['tests']['incorrect state']['passed'])
+            self.assertTrue(result['tests']['observed state without source owner']['passed'])
+            self.assertEqual(result['tests']['observed state without source owner']['verified_source'],
+                ['arc-locator 4 button Inbox'])
+            self.assertFalse(result['tests']['observed incorrect state']['passed'])
             self.assertTrue(result['tests']['poll first assertion']['passed'])
             for title, passed in [('soft first assertion', True), ('failure continues', False)]:
                 self.assertEqual(result['tests'][title]['passed'], passed)

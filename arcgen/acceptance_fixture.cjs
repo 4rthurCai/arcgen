@@ -96,7 +96,7 @@ async function rememberFailedPage(page, error) {
 
 function recordLocator(locator) {
   const label = locator.description();
-  if (label?.startsWith('arc-source ')) locator.page()[VERIFIED]?.add(label);
+  if (label?.startsWith('arc-source ') || label?.startsWith('arc-locator ')) locator.page()[VERIFIED]?.add(label);
 }
 
 function locatorAssertions(assertion, locator, positive = true, soft = false) {
@@ -113,7 +113,7 @@ function locatorAssertions(assertion, locator, positive = true, soft = false) {
         // checked and selected can also be HTML attributes, so keep those literal.
         if (property === 'toHaveAttribute' && ['current', 'pressed', 'expanded'].includes(options[0])
             && bindings.states?.[options[0]]?.includes(options[1])
-            && /^arc-source \d+ \S+ (?:button|link) /.test(locator.description() || ''))
+            && /^(?:arc-source \d+ \S+|arc-locator \d+) (?:button|link) /.test(locator.description() || ''))
           options[0] = 'aria-' + options[0];
         let result;
         try {

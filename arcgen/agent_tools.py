@@ -320,7 +320,7 @@ def _native_option_clicks(failing, errors):
         action = row.get('failed_operation') or {}
         if not prior or prior[-1].get('operation') != 'Click' or action.get('operation') != 'Click':
             continue
-        owner = re.fullmatch(r'arc-source \d+ \S+ combobox (.+)', prior[-1].get('target', ''))
+        owner = re.fullmatch(r'(?:arc-source \d+ \S+|arc-locator \d+) combobox (.+)', prior[-1].get('target', ''))
         choice = locators.CALL.fullmatch(action.get('target', ''))
         if not owner or not choice or choice[2] != 'option' or not choice[3]:
             continue

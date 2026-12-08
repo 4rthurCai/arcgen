@@ -120,7 +120,11 @@ def compile_test(text, entries, outcomes=None, file_inputs=None, *, bindings=Non
         if (role in locators.CONTENT_NAMED or cid is None or bindings is None
                 or receiver(m) not in {'page', 'locator'}):
             return m[0]
-        return annotated(m[0], cid, m)
+        # Matching a catalog name proves no requirement owner: the same control
+        # can serve another view whose prose did not produce a separate entry.
+        # Preserve the exact query and observation, without attributing a source ID.
+        label = f'arc-locator {m.start()} {role} {name}'
+        return m[0] + f'.describe({json.dumps(label)})'
 
     def replace_id(m):
         cid = m[2]

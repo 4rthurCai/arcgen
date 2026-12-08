@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+import time
 import unittest
 from unittest.mock import patch
 
@@ -31,9 +32,9 @@ class SourceLocatorBindingsTest(unittest.TestCase):
             self.skipTest('ARC_TEST_APP_MODULES must point to the cached application dependencies')
         (self.out / 'node_modules').symlink_to(Path(modules).resolve(), target_is_directory=True)
 
-    def compile(self, text):
+    def compile(self, text, entries=ENTRIES):
         proof = acceptance_drafts.locator_bindings(self.out, text, None)
-        return source_locators.compile_test(text, ENTRIES, bindings=proof)
+        return source_locators.compile_test(text, entries, bindings=proof)
 
     def harness(self):
         cached = os.getenv('ARC_TEST_HARNESS')
@@ -145,6 +146,31 @@ test('A 🗂 uses the declared container', async ({page: browser}) => {
             self.assertEqual(code, 0, message)
             report = json.loads(target.read_text())
             self.assertEqual(report['stats']['expected'], 1)
+
+    def test_browser_observation_keeps_exact_scope_without_inventing_source_ownership(self):
+        self.harness()
+        entries = {'DIRECTORY:1': {'name':'Search', 'role':'searchbox', 'requirement':'DIRECTORY'}}
+        draft = HEADER + """
+test('A scoped search', async ({page}) => {
+  await page.setContent('<section role="region" aria-label="Directory"><input type="search" aria-label="Search" value="unchanged"></section>' +
+    '<section role="region" aria-label="Details"><input type="search" aria-label="Search"></section>');
+  const details = page.getByRole('region', {name:'Details',exact:true});
+  const field = details.getByRole('searchbox', {name:'Search',exact:true});
+  await field.fill('local query');
+  await expect(field).toHaveValue('local query');
+  await expect(page.getByRole('region', {name:'Directory',exact:true}).getByRole('searchbox', {name:'Search',exact:true})).toHaveValue('unchanged');
+});
+"""
+        compiled = self.compile(draft, entries)
+        self.assertNotIn('arc-source ', compiled)
+        self.assertNotIn('DIRECTORY:1', compiled)
+        with acceptance.on_disk(self.out, {'observed.spec.ts': compiled}):
+            result = acceptance._report(self.out, 'observed', [], SimpleNamespace(log_tail=lambda: ''), {},
+                time.monotonic() + 30)
+        self.assertEqual((result['passed'], result['total']), (1, 1), result)
+        observed = result['tests']['A scoped search']['verified_source']
+        self.assertTrue(observed)
+        self.assertTrue(all(item.startswith('arc-locator ') and item.endswith(' searchbox Search') for item in observed))
 
     def test_writer_retains_valid_scoped_sibling_after_binding_rejection(self):
         self.harness()

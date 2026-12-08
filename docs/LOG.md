@@ -12651,3 +12651,39 @@ This cannot reconstruct the live Sheet's already missing historical diagnostic.
 Its original compiler and suite were not edited; generation has reached frontend
 grid construction. There is still no new independent score or release package.
 No additional generation, upload, caffeinate duration or output cleanup was added.
+
+### 2026-12-08 - Keep ordinary locator observations free of guessed source IDs
+
+Read-only GitHub review found the repository-local Search locator annotated with
+the global search requirement ID in the frozen 8b507e1f full suite. Both behaviors
+remain in the requirements and author input, but the extracted catalog has only
+one exact searchbox/Search pair. A uniqueness check would therefore still assign
+the wrong owner. Neutral declaration-order controls also reproduced attribution
+switching when two source records share a role/name.
+
+Ordinary exact locators on lexically verified Playwright receivers now retain
+their original query/filter/scope bytes and receive only a role/name/callsite
+observation label. Explicit bySource calls retain source IDs and existing scope
+checks. The fixture records both label kinds without changing counts or snapshot
+ranking. Existing bounded native ARIA-state assertions keep their behavior;
+native-option diagnostics can use either kind, while a source-format diagnostic
+still requires an actual explicit source ID. No author prompt, model request,
+application rule or task-specific answer was added.
+
+Validation: 30 locator/source/feedback controls pass in 0.054s, and eight real
+binder/browser/author-recovery controls pass. A ninth selection initially used
+the wrong unittest class and produced only a loader error; the correctly selected
+fixture test passes separately in 3.784s. This is 39 distinct passing checks.
+Browser controls verify that a Details search changes only that region even when
+the source catalog contains only a Directory search record; assertions observe
+the exact field without claiming Directory ownership. Existing positive and
+negative native-state assertions retain their results. Explicit-ID observations
+and source-format diagnostics also retain their behavior. Cached dependencies and
+local controls only, without .env, installation or paid calls. Independent review
+found no blocker or evidence of task-specific assertion weakening.
+
+The metadata defect does not establish the cause of the four independent GitHub
+search failures, so no score recovery is claimed. Sheet's immutable 309078f run
+continues its first build; no terminal independent result is available. Its kit,
+app and suite remain unchanged by this round. No additional generation, package,
+upload, caffeinate renewal or live-output cleanup was performed.

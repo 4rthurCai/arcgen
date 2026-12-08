@@ -106,6 +106,23 @@ successful correction still restores full author coverage. Review closed trace
 I/O interference and unbounded/unknown-ID fields. Historical Sheet's missing
 diagnostic remains unavailable; the live frozen kit is unchanged.
 
+Next offline provenance correction: a normal exact locator does not prove its
+requirement owner. A frozen GitHub repository search was annotated with the global
+search requirement's ID; the source retains both behaviors, but the global catalog
+has only one extracted exact pair. Therefore checking catalog uniqueness alone
+cannot fix this. Keep ordinary query/filter/scope bytes unchanged and report only
+their observed exact role/name/callsite. Reserve source-ID attribution for explicit
+bySource calls, preserving their scope checks. Retain existing observed-locator
+bookkeeping and native ARIA-state assertion behavior without claiming an owner.
+Use neutral controls for shared names, a single extracted global name, scoped
+receivers, explicit IDs and declaration-order changes. Do not attribute the four
+independent search failures to this metadata defect or edit the live Sheet kit.
+The correction passes 39 distinct focused controls, including actual browser
+scope/observation and native-state assertions. Explicit IDs and existing
+source-only format diagnostics remain intact. Independent review found no
+blocker. This changes provenance rather than lookup semantics, test outcomes or
+score accounting; no generated-app score is established by these controls.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

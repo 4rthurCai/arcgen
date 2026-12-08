@@ -139,6 +139,7 @@ class ToolsTest(unittest.TestCase):
                          ('A:1', 'A:2'), (r'/^\d+$/', '/^42$/'), (').toHaveText', ').not.toHaveText')]:
             with self.subTest(new=new):
                 self.assertNotIn('matches the format', digest(error.replace(old, new)))
+        self.assertNotIn('matches the format', digest(error.replace('arc-source 52 A:1', 'arc-locator 52')))
 
     def test_test_results_come_back_as_a_compact_digest(self):
         notice = 'This build did not import 1 of the modules under src/pages (Profile.tsx).'
@@ -173,7 +174,8 @@ class ToolsTest(unittest.TestCase):
                    '  - attempting click action\n    - element is not visible\n')
         def failure(error, prior=owner, action=click):
             return {'passed':False, 'error':error, 'previous_actions':[prior], 'failed_operation':action}
-        rows = {'S1':failure('html'), 'S2':failure('html'), 'S3':failure('absent'),
+        rows = {'S1':failure('html'),
+                'S2':failure('html', {**owner, 'target':'arc-locator 45 combobox Delivery'}), 'S3':failure('absent'),
                 'S4':failure('custom'), 'S5':failure('disabled'),
                 'S6':failure('html', {**owner, 'target':'arc-source 45 R:1 button Delivery'}),
                 'S7':failure('html', action={**click, 'operation':'Expect'})}
