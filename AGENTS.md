@@ -168,7 +168,10 @@ not arrive and to write one file (build) or one edit (repair) per turn. Further 
 60, 120, 240 and 480 s. After the first cut-off the next request disables thinking. A successful response restores
 the configured setting. Another cut-off after the last wait ends ordinary retries. An unfinished build whose
 last attempt overlapped background test writing can wait for those writers and probe once in the same session.
-This uses the original step and cost limits. Build requests cap their idle timeout by the remaining build time.
+This uses the original step and cost limits. Build and repair request admission checks their dynamic phase
+reserve before and after network/rate waits, including retries and compatibility fallbacks. Each admitted
+request recomputes its idle timeout from the remaining phase time. A closed window is a deadline, not a
+cut-off; completed in-flight replies remain usable. Local confirmed offline time remains excluded.
 A stream retry whose local backoff reaches the phase reserve ends the phase before sleeping. Agent turns may
 output 12K tokens. Page/dialog feedback review includes a shared guarded plain-text value as well as alerts;
 it is advisory and does not infer that repeated record values are errors. Existing JSX scans may send

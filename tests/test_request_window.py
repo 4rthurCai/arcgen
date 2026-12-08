@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from arcgen import llm, request_window
+from arcgen import agent, llm, request_window
 
 
 def reply(text):
@@ -31,6 +31,113 @@ class RequestWindowTest(unittest.TestCase):
 
     def expire(self, *args, **kwargs):
         self.left = 0
+
+    def agent_choice(self, building):
+        return agent._agent_choice([{'role': 'assistant', 'reasoning_content': 'prior'}],
+            'build:one' if building else 'agent:one', {'free': True}, 500,
+            lambda: self.left, SimpleNamespace(building=building, cut_offs=0), True)
+
+    def test_agent_checks_its_window_after_network_and_rate_waits(self):
+        for building in (True, False):
+            for wait in (self.gate.before_request, llm.RATE.wait):
+                with self.subTest(building=building, wait=wait):
+                    self.left = 12
+                    wait.side_effect = self.expire
+                    try:
+                        with self.assertRaises(request_window.Closed):
+                            self.agent_choice(building)
+                    finally:
+                        wait.side_effect = None
+                    self.create.assert_not_called()
+                    request_window.check()  # A completed agent call restores its caller's scope.
+
+    def test_agent_idle_timeout_uses_time_left_after_each_wait(self):
+        for building in (True, False):
+            for after_wait, expected in ((12, 2), (.25, .25)):
+                with self.subTest(building=building, after_wait=after_wait):
+                    self.left = 30
+                    llm.RATE.wait.side_effect = lambda: setattr(self, 'left', after_wait)
+                    self.agent_choice(building)
+                    self.assertEqual(self.create.call_args.kwargs['timeout'], expected)
+
+    def test_agent_internal_retry_cannot_outlive_the_phase(self):
+        for building in (True, False):
+            with self.subTest(building=building):
+                self.left = 12
+                self.create.reset_mock()
+                self.create.return_value = reply('')
+                llm.provider_wait.side_effect = self.expire
+                with self.assertRaises(request_window.Closed):
+                    self.agent_choice(building)
+                self.create.assert_called_once()
+
+    def test_agent_completed_response_is_retained_after_window_closes(self):
+        def completed(**kwargs):
+            self.expire()
+            return reply('finished')
+        self.create.side_effect = completed
+        for building in (True, False):
+            with self.subTest(building=building):
+                self.left = 12
+                choice, kept = self.agent_choice(building)
+                self.assertEqual(choice.message.content, 'finished')
+                self.assertTrue(kept)
+                request_window.check()
+
+    def test_agent_reconnect_replay_keeps_the_same_window(self):
+        self.create.side_effect = llm.StreamInterrupted('disconnected')
+        def reconnected(_):
+            self.expire()
+            return True
+        self.gate.recovered.side_effect = reconnected
+        for building in (True, False):
+            with self.subTest(building=building):
+                self.left = 12
+                self.create.reset_mock()
+                with self.assertRaises(request_window.Closed):
+                    self.agent_choice(building)
+                self.create.assert_called_once()
+
+    def test_agent_compatibility_and_reasoning_fallback_keep_the_window(self):
+        from openai import APIStatusError
+        for building in (True, False):
+            for message in ('reasoning_content required', 'stream unsupported'):
+                with self.subTest(building=building, message=message):
+                    def rejected(**kwargs):
+                        self.expire()
+                        raise APIStatusError(message, response=SimpleNamespace(status_code=400,
+                            request=SimpleNamespace(url='https://example.invalid/chat/completions'), headers={}),
+                            body=None)
+                    self.left = 12
+                    self.create.reset_mock()
+                    self.create.side_effect = rejected
+                    llm._stream.clear()
+                    with self.assertRaises(request_window.Closed):
+                        self.agent_choice(building)
+                    self.create.assert_called_once()
+
+    def test_agent_successful_fallback_recomputes_idle_timeout(self):
+        from openai import APIStatusError
+        for building in (True, False):
+            for message in ('reasoning_content required', 'stream unsupported', ''):
+                with self.subTest(building=building, message=message):
+                    self.left = 30
+                    self.create.reset_mock()
+                    llm._stream.clear()
+                    def request(**kwargs):
+                        if self.create.call_count == 1:
+                            self.left = 12
+                            if not message:
+                                return reply('')
+                            raise APIStatusError(message, response=SimpleNamespace(status_code=400,
+                                request=SimpleNamespace(url='https://example.invalid/chat/completions'), headers={}),
+                                body=None)
+                        return reply('completed')
+                    self.create.side_effect = request
+                    choice, kept = self.agent_choice(building)
+                    self.assertEqual(choice.message.content, 'completed')
+                    self.assertEqual(kept, message != 'reasoning_content required')
+                    self.assertEqual([call.kwargs['timeout'] for call in self.create.call_args_list], [20, 2])
 
     def test_closed_window_makes_no_call_and_scope_restores_default(self):
         with request_window.scope(lambda: 0), self.assertRaises(request_window.Closed):

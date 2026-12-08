@@ -8,7 +8,7 @@ _remaining = ContextVar('model_request_remaining', default=None)
 
 class Closed(RuntimeError):
     def __init__(self, partial=''):
-        super().__init__('Test-writing request window ended; retaining completed tests')
+        super().__init__('Model request window ended; retaining completed work')
         self.partial = partial
         self.direct_draft = False
 

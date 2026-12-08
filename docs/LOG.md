@@ -12573,3 +12573,39 @@ to the application session. Its generator has encountered additional interrupted
 responses and continues bounded retries in the original isolated kit. No terminal
 independent score, completed token total or new package is claimed. The existing
 monitor and caffeinate were not replaced; dist still contains its two packages.
+
+### 2026-12-08 - Respect foreground phase reserves after request waits
+
+The system reviewer reproduced a foreground request admitted with zero phase time
+left: _agent_choice computed a numeric timeout before llm's rate wait, and unlike
+the author it did not establish a request_window scope. Neutral controls also
+showed a stale timeout of 20 seconds after a wait left 12 seconds or 0.25 seconds.
+Before the change, the four focused tests produced eight failed subcases and two
+errors; only retaining a completed in-flight response already worked.
+
+Build and repair now scope the complete request and reasoning fallback to the
+existing dynamic remaining-time callback, including their existing reserves.
+llm checks after network and rate waits and computes a callable idle timeout at
+actual admission, again on internal retries and compatibility fallback. Closed
+admission is explicitly a deadline rather than a model failure/cut-off. Complete
+in-flight replies remain usable and the author's partial-reply recovery is retained.
+Confirmed offline time still comes from pipeline.remaining, not a fresh wall-clock
+deadline. This does not forcibly interrupt existing waits or cancel active streams.
+The cutoff counter, thinking policy, step limits and budgets are unchanged.
+
+Validation: the request/agent/client/reconnect set ran 146 tests in 1.413s, with
+145 passes and one opt-in local-server test skipped. That real SDK interrupted-
+stream test then passed separately in 0.224s. Two real TypeScript/Playwright-listing
+author window checks passed in 2.888s, retaining complete work and a valid partial
+prefix without admitting another unit. This is 148 distinct passing controls,
+using mock providers or a local HTTP server, no .env or paid model calls. The first
+post-change run exposed a test asserting a build-only reporting field on repair;
+corrected that test while retaining the deadline/no-recovery assertions for both.
+Independent read-only review found no blocker and no task-specific data changes.
+
+The live Sheet worker 23095 and monitor 23944 remain active; the app has reached
+frontend engine/store generation and there is no terminal independent result.
+There is no evidence this boundary defect caused its observed cut-offs. The live
+compiler remains 309078f, with the same source and suite. Caffeinate 92544 is still
+within its original seven-hour duration. No generation, zip or online upload was
+added, no live output was cleaned, and dist retains the two existing packages.

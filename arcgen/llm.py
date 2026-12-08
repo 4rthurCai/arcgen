@@ -372,8 +372,6 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     options = {"model": model, "messages": messages, "max_tokens": max_tokens or MAX_OUTPUT_TOKENS}
     if tools:
         options['tools'] = tools
-    if timeout is not None:
-        options['timeout'] = timeout
     if json_mode and _json_mode.get(model, True):
         options["response_format"] = {"type": "json_object"}
     if thinking and _reasoning.get((model, True), True):
@@ -389,8 +387,13 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         attempt += 1
         request_window.check(partial)
         generation = network.before_request()
+        request_window.check(partial)
         RATE.wait()  # outside the timing, so waiting for the rate limit is not a slow failure
         request_window.check(partial)  # a network/rate wait may have consumed the request window
+        if timeout is not None:
+            # Foreground phases supply a live clock. Refresh after waits and on every retry;
+            # ordinary callers retain their fixed timeout and in-flight responses remain usable.
+            options['timeout'] = timeout() if callable(timeout) else timeout
         started, timing = time.monotonic(), {}
         received_usage = None
         try:

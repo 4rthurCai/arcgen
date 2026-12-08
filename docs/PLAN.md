@@ -77,6 +77,21 @@ Review closed namespace/group test-control and method-call gaps. Interrupted
 syntax keeps its incomplete-standalone diagnostic and remains rejected. No
 additional generated-app score is established by these no-model controls.
 
+Next offline request correction: foreground build/repair currently calculate their
+idle timeout before rate/network waits, without a request-admission scope. A real
+client-control reproduction admits a request after the remaining phase time reaches
+zero. Reuse the dynamic phase clock and reserve through every retry/fallback,
+recompute the idle timeout immediately before admission, and report a closed window
+as deadline rather than a broken stream. Keep completed in-flight responses and
+offline-time accounting intact. Use fake-provider controls only; do not change the
+live Sheet kit or its thinking policy, and do not attribute its cut-offs to this
+boundary defect without evidence.
+The correction now passes 148 distinct controls: request/agent/client tests,
+the real SDK against a local interrupted-stream server, and two real parser/listing
+checks retaining completed authored work after closure. No model call was made.
+Review found no blocker; admission and idle caps do not cancel in-flight requests
+or interrupt a wait. The live Sheet run remains on its original immutable compiler.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

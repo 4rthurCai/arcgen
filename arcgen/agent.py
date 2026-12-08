@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import wait
 
-from arcgen import acceptance, build_context, build_probe, codegen, config, files, hook_rules, llm, log, requirements, web_profile
+from arcgen import acceptance, build_context, build_probe, codegen, config, files, hook_rules, llm, log, request_window, requirements, web_profile
 from arcgen.agent_context import prune
 from arcgen.agent_tools import Tools, schema
 from arcgen.agent_turns import TurnRunner
@@ -206,17 +206,18 @@ def _agent_choice(messages, label, spec, cap, remaining, turns, keep_reasoning):
     def idle_timeout():
         seconds = remaining()
         if seconds <= 0:
-            raise llm.CapacityError(f'{label}: phase time exhausted before model request')
+            raise request_window.Closed()
         return min(seconds, TURN_IDLE_SECONDS, max(1, seconds - 10))
 
-    try:
-        choice = llm._complete(messages, label, False, cap, tools, timeout=idle_timeout(), **options)
-    except llm.ReasoningRejected:
-        keep_reasoning = False
-        for message in messages:
-            message.pop('reasoning_content', None)
-        choice = llm._complete(messages, label + ':without-reasoning', False, cap, tools,
-            timeout=idle_timeout(), **options)
+    with request_window.scope(remaining):
+        try:
+            choice = llm._complete(messages, label, False, cap, tools, timeout=idle_timeout, **options)
+        except llm.ReasoningRejected:
+            keep_reasoning = False
+            for message in messages:
+                message.pop('reasoning_content', None)
+            choice = llm._complete(messages, label + ':without-reasoning', False, cap, tools,
+                timeout=idle_timeout, **options)
     return choice, keep_reasoning
 
 
@@ -327,6 +328,10 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
                 last_prompt, last_prune = 0, step
                 continue
             reason = 'context_limit'
+            log.record('agent_stopped', reason=reason, error=str(error))
+            break
+        except request_window.Closed as error:
+            reason = 'deadline'
             log.record('agent_stopped', reason=reason, error=str(error))
             break
         except (llm.CapacityError, llm.StreamInterrupted) as error:
@@ -446,6 +451,10 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None, cap
                 last_prompt, last_prune = 0, step
                 continue
             reason = 'context_limit'
+            log.record('build_stopped', reason=reason, error=str(error))
+            break
+        except request_window.Closed as error:
+            reason = 'deadline'
             log.record('build_stopped', reason=reason, error=str(error))
             break
         except (llm.CapacityError, llm.StreamInterrupted) as error:

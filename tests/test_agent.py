@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from arcgen import agent, acceptance, llm, pipeline, scaffold
+from arcgen import agent, acceptance, llm, pipeline, request_window, scaffold
 from arcgen.agent_tools import Tools
 from arcgen.requirements import Requirement, Tree
 
@@ -1280,20 +1280,33 @@ class SingleAgentBuildTest(unittest.TestCase):
         self.assertEqual((session['reason'], session['steps'], session['cut_off_recoveries']), ('deadline', 2, 1))
         sleep.assert_not_called()
         drain.assert_not_called()
-        self.assertTrue(all(0 < call.kwargs['timeout'] <= 25 for call in model.call_args_list))
+        self.assertTrue(all(0 < call.kwargs['timeout']() <= 25 for call in model.call_args_list))
 
     def test_repair_request_and_reasoning_fallback_respect_the_final_reserve(self):
         available = agent.REPAIR_RESERVE_SECONDS + .5
         def reject(*args, **kwargs):
             nonlocal available
-            self.assertEqual(kwargs['timeout'], .5)
+            request_window.check()
+            self.assertEqual(kwargs['timeout'](), .5)
             available = agent.REPAIR_RESERVE_SECONDS
             raise llm.ReasoningRejected('provider rejected prior reasoning')
 
         with patch.object(llm, '_complete', side_effect=reject) as model:
             report = agent.run(self.out, self.spec, self.tree, result(0, 2), {}, lambda: available)
-        model.assert_called_once()
+        self.assertEqual(model.call_count, 2)  # The second client entry rejects before admission.
         self.assertEqual(report['reason'], 'deadline')
+
+    def test_closed_admission_stops_build_and_repair_without_cutoff_recovery(self):
+        for building in (True, False):
+            with self.subTest(building=building), \
+                    patch.object(llm, '_complete', side_effect=request_window.Closed), \
+                    patch.object(agent.TurnRunner, 'recover_cut_off') as recover:
+                stopped = (agent.build(self.out, self.spec, self.tree, {}, lambda: 10000) if building else
+                    agent.run(self.out, self.spec, self.tree, result(0, 2), {}, lambda: 10000))
+                self.assertEqual(stopped['reason'], 'deadline')
+                if building:
+                    self.assertEqual(stopped['cut_off_recoveries'], 0)
+                recover.assert_not_called()
 
     def test_build_counts_assumed_cache_and_recovers_a_truncated_turn(self):
         truncated = SimpleNamespace(finish_reason='length', message=SimpleNamespace(
