@@ -12736,3 +12736,49 @@ trimming, so no global trim ban or new prompt was added. That finding remains
 diagnostic evidence for a later selected author measurement. The current Sheet
 generation remains frozen at 309078f, now reaching its first browser journey.
 There is no new final report, independent score, paid run, package or upload.
+
+### 2026-12-08 - Separate deliberate empty seeds from untouched starters
+
+The system reviewer verified why the live full-early diagnostic had not run:
+build step 7 explicitly wrote backend/src/db/tables/seed.json as [] plus newline,
+and the tool correctly returned unchanged. Its bytes still matched the starter,
+so placeholders() blocked the probe after repeated successful build/start browse
+calls, even after the 99 listed author scenarios were finalized. The other five
+starters had been replaced. An older frozen run likewise replaced the empty array
+with a group containing zero rows, which changes serialization without adding
+startup records. Do not equate those byte differences with source completeness.
+
+Added a narrowly scoped compiler-memory decision for an explicitly authored,
+valid empty seed array in free mode. Its digest binds the source view and current
+file bytes. An identical write can establish that decision without dirtying source,
+incrementing revision or invalidating a tested snapshot. Reads, browse and
+unobserved same-byte shell commands do not establish it; observed shell rewrites
+use the existing normal write checks. Other starter files remain subject to the
+same byte-based gate. Source seed-identity checks still independently demand
+required records, so acknowledgment does not mean the dataset satisfies the task.
+
+Build returns this decision through the internal session to initial checks and
+repair; a new compilation starts without it. Actual seed changes revoke it, and
+best full-suite snapshots retain their own decision for rollback. Restoring an
+older unacknowledged empty starter cannot borrow a later decision. No app-source
+marker, default seed row, runtime behavior, model prompt or test assertion was
+added. Review caught a report-filter omission that would have persisted the digest;
+the modules report now explicitly excludes it, and a pipeline control verifies
+both the in-memory handoff and absence from the durable report.
+
+Validation: all four initial readiness controls failed before the correction.
+The corrected implementation passes 128 relevant tests in 3.101s, including eight
+new controls plus existing build, repair, hook and free-mode coverage. The source
+coverage control was then strengthened to use an actual Seed prerequisites
+declaration, proving that missing Parcel Q7 still blocks finish. One additional
+pipeline-report control passes in 0.026s, for 129 distinct passing tests. Its first
+selection used a misspelled unittest class and only produced a loader error;
+the correctly selected test executed successfully. Model responses, test results
+and browser readiness are mocked here; filesystem/shell/tool/hook/session paths
+are real. No independent application pass rate follows from this measurement.
+
+The live Sheet worker and monitor remain the original processes and compiler
+309078f. No live app or own-suite file was edited, no second generation or model
+probe was started, and no package/upload/caffeinate renewal was performed. The
+selected experiment must report its actual early trigger, if any, separately from
+its final independent outcome. Dist still holds the two existing release files.

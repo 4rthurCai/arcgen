@@ -174,7 +174,8 @@ class PhaseArtifactsTest(unittest.TestCase):
         self.assertEqual(spec_mode['config']['values']['REQUESTED_WEB_PROFILE'], 'core')
         self.assertEqual(spec_mode['config']['values']['WEB_PROFILE'], 'full')
 
-    def run_pipeline(self, enabled=True, *, executable=True, interrupt=False, first_exit=0, repair_error=False, early=False):
+    def run_pipeline(self, enabled=True, *, executable=True, interrupt=False, first_exit=0, repair_error=False, early=False,
+                     starter_decision=None):
         events = []
         def author(*args, **kwargs):
             acceptance.suite(self.output).clear()
@@ -191,7 +192,7 @@ class PhaseArtifactsTest(unittest.TestCase):
                 self.assertEqual(captured['status'], 'captured')
                 events.append('early feedback')
                 self.app.write_text('completed build')
-            return {'steps': 4, 'reason': 'finished', **({'early_probe': {'status': 'completed',
+            return {'steps': 4, 'reason': 'finished', 'starter_decision': starter_decision, **({'early_probe': {'status': 'completed',
                 'feedback_enqueued': True, 'feedback_response_received': True}} if early else {})}
         def checks(*args):
             events.append('build check')
@@ -205,6 +206,7 @@ class PhaseArtifactsTest(unittest.TestCase):
             return {'passed': 0, 'total': 1, 'tests': {}}
         def repair(*args):
             events.append('repair')
+            self.assertEqual(args[6].get('starter_decision'), starter_decision)
             self.app.write_text('selected repaired source')
             if repair_error:
                 raise RuntimeError('synthetic repair failure')
@@ -224,6 +226,12 @@ class PhaseArtifactsTest(unittest.TestCase):
                 stack.enter_context(patch.object(target, name, **values))
             report = pipeline.run(self.source, self.output)
         return report, events
+
+    def test_starter_decision_is_handed_off_but_excluded_from_durable_reports(self):
+        decision = 'session-only-source-proof'
+        report, _ = self.run_pipeline(enabled=False, starter_decision=decision)
+        self.assertNotIn('starter_decision', report['stages']['modules'])
+        self.assertNotIn(decision, (self.output / '.arcgen/report.json').read_text())
 
     def test_early_pipeline_capture_is_not_replaced_by_completed_build_or_repair(self):
         report, events = self.run_pipeline(early=True)

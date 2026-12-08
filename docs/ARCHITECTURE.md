@@ -91,6 +91,10 @@ flowchart TD
 这依赖同一 TypeScript 绑定器确认 Page/Locator、fixture 导入及已解析的读取结果；只确认断言存在，不证明业务结果覆盖。
 Locator、`poll`、`resolves/rejects` 等异步断言仍需等待；不会执行的已知短路分支和循环不提供同步断言证据。
 首次校验等待已有的解析器安装 future，避免依赖尚未就绪时误删合法测试。实际 matcher、期望值及测试计分不变。
+空 seed 数组可以是完整的启动数据。显式写入它会在编译器会话内记录与需求、文件字节绑定的处理决定，
+即使它与默认 `[]` 相同，也不再被当作未处理的 starter；单纯读取、浏览和同字节 shell 命令不会取得这个决定。
+决定随构建/修复交接及完整测试快照传递，新编译重新确认，持久报告不保存它。确认不改变源码 revision 或测试缓存，
+不代表数据覆盖已验证，也不豁免来源规定的记录或其他 starter。
 
 共享路由的 `useSearchParams()` 在 URL 查询字符串不变时保留对象身份，避免依赖它的 effect 因自己的结果或无关渲染而重跑。
 它是查询快照；修改查询时先 `new URLSearchParams(params)`，再用 `navigate` 应用新 URL。

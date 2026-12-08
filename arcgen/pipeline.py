@@ -233,7 +233,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
                 args += (lambda context: _probe_capture(report, output, tree, context),)
             session = _guarded(agent.build, *args)
             report.stage("modules", single_agent=True,
-                **{key: value for key, value in session.items() if key not in ("messages", "keep_reasoning")})
+                **{key: value for key, value in session.items() if key not in ("messages", "keep_reasoning", "starter_decision")})
         else:
             modules = codegen.generate_all(spec, tree, descriptions, output)
             failed = [module for module in spec["modules"] if modules[module["id"]]["status"] != "ok"]
@@ -267,7 +267,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         if built['build_exit'] == 0 and built.get('page_module_notice'):
             initial['page_module_notice'] = built['page_module_notice']
         report.stage('acceptance_initial', **initial)
-        checker = agent.Tools(output, spec, tree, initial, remaining)
+        checker = agent.Tools(output, spec, tree, initial, remaining, starter_decision=session.get('starter_decision'))
         evidence = {'checks':_guarded(checker.check)}
         if SPEC_STAGE and built['build_exit'] == 0 and remaining() > 90:  # the probe visits the spec's pages
             evidence['browser'] = _guarded(browser_check.check, output, spec, tree, 'browser-initial', min(120,remaining()-30))

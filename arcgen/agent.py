@@ -231,7 +231,7 @@ def _test_pending(state):
 
 
 def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cny=0):
-    state = Tools(output, spec, tree, initial, remaining)
+    state = Tools(output, spec, tree, initial, remaining, starter_decision=(session or {}).get('starter_decision'))
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     # Steps are cheap once the history is cached; the budget is the real limit
     # (Lite prestashop 537fd0a88308 hit 84 steps with half its budget left).
@@ -529,4 +529,5 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None, cap
         report['early_probe'] = early.report
     (output / '.arcgen').mkdir(parents=True, exist_ok=True)
     (output / '.arcgen/build.json').write_text(json.dumps(report, indent=2))
-    return {**report, 'messages':messages, 'keep_reasoning':keep_reasoning}
+    return {**report, 'messages':messages, 'keep_reasoning':keep_reasoning,
+        'starter_decision': state.starters.export()}

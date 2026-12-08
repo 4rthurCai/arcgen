@@ -8,7 +8,7 @@ import time
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
-from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, wording, web_profile
+from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, starter_state, wording, web_profile
 from arcgen import spec as specs
 from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 from arcgen.edit_context import mismatch
@@ -435,7 +435,7 @@ def _replay_contract_note(tree, order, runs):
 
 
 class Tools:
-    def __init__(self, output, spec, tree, initial, remaining):
+    def __init__(self, output, spec, tree, initial, remaining, *, starter_decision=None):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
         self.initial = self.latest = initial
         self.best_result = {} if any(initial.get(k) for k in ('build_error', 'server_error', 'runner_error')) else initial
@@ -457,6 +457,7 @@ class Tools:
         self.notes = notes.read_text() if notes.is_file() else ''
         self.disputed, self.history, self.reverts = {}, [], 0
         self.free = bool(spec.get('free'))
+        self.starters = starter_state.EmptySeed(self.output, tree, self.free, starter_decision)
         self.roots = ('frontend/src', 'backend/src', 'frontend/public') if self.free else ('frontend/src', 'backend/src')
         # Without a spec the template libraries are fixed too; with one, module ownership keeps them read-only.
         self.fixed = free_scaffold.fixed(scaffold.owned(spec)) if self.free else {}
@@ -511,6 +512,7 @@ class Tools:
             target = self.path(path, write=True)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
+        self.starters.restore()
         self.dirty = True
         self.revision += 1
 
@@ -626,6 +628,7 @@ class Tools:
         target.parent.mkdir(parents=True, exist_ok=True)
         changed = not target.is_file() or target.read_bytes() != content.encode('utf-8')
         if changed:
+            self.starters.invalidate(str(target.relative_to(self.output)))
             target.write_text(content)
             self.dirty = True
             self.revision += 1
@@ -633,6 +636,8 @@ class Tools:
         if broken:  # a full run would only report the build failure, a minute later
             return f'{path}: written, but it does not parse; fix this before run_tests:\n{broken}'
         result = f'{path}: {len(content.splitlines())} lines written' if changed else f'{path}: unchanged'
+        if self.starters.written(str(target.relative_to(self.output)), content.encode('utf-8')):
+            result += '\nRecorded explicit empty seed decision; source-required records remain independently checked.'
         if changed and path.endswith('.tsx'):
             roles = self._picker_note(path, content) + lint.button_link_problems(content, path)
             if roles:
@@ -723,6 +728,8 @@ class Tools:
     def _after_shell(self, before, after):
         """App files a command changed get what write_file gives them: normalisation, the interop rule, a parse check."""
         notes, parsed = [], []
+        if before.get(starter_state.SEED) != after.get(starter_state.SEED):
+            self.starters.invalidate(starter_state.SEED)
         for path, raw in sorted(after.items()):
             if before.get(path) == raw:
                 continue
@@ -752,6 +759,8 @@ class Tools:
                 notes.append(f'{path}: does not parse:\n{broken}')
             else:
                 parsed.append(path)
+                if self.starters.written(path, after[path]):
+                    notes.append('Recorded explicit empty seed decision; source-required records remain independently checked.')
                 if path.endswith('.tsx'):
                     notes.extend(self._picker_note(path, content))
                 if web_profile.feedback(self.spec) and (note := checks.list_order(self.output, path, content)):
@@ -822,6 +831,7 @@ class Tools:
                     if lost:
                         result['unobserved_source'] = len(lost)
                     self.best_score, self.best, self.best_result = score, self.snapshot(), result
+                    self.starters.checkpoint()
                     self.best_revision = self.revision
                     self.stalled = 0
             if self._regressed(result):
@@ -1085,11 +1095,12 @@ class Tools:
             'disputes': self.disputed}, ensure_ascii=False, indent=2)
 
     def placeholders(self):
-        """Module files still holding the scaffold stub, i.e. not written yet, in build order."""
+        """Unfinished starters, retaining an explicit, source-bound empty-seed decision."""
         stubs = scaffold.stubs(self.spec)
         order = {path: i for i, path in enumerate(specs.work_files(self.spec) or stubs)}
         return sorted((path for path, stub in stubs.items() if path not in self.compiler
-            and (self.output / path).is_file() and (self.output / path).read_bytes() == stub.encode('utf-8')),
+            and (self.output / path).is_file() and (self.output / path).read_bytes() == stub.encode('utf-8')
+            and not self.starters.complete(path, stub.encode('utf-8'))),
             key=lambda path: (order.get(path, len(order)), path))
 
     def spill(self, value):

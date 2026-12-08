@@ -139,6 +139,23 @@ the missing one. First validation waits for the existing parser installation.
 Review closed a dead short-circuit/loop false positive. No runtime matcher or
 expected value was changed, and no paid model call or benchmark score is claimed.
 
+Next offline readiness correction: the live Sheet explicitly wrote a valid empty
+seed array at build step 7. Because its bytes equal the starter, placeholders()
+still blocks the opt-in early diagnostic after successful browser startup. Track
+that explicit free-mode decision in compiler session state, bind it to source and
+current seed bytes, and carry it through the build/repair handoff. A fresh compile
+must start without the decision; snapshots must restore their own decision, not
+borrow a later acknowledgment. Keep unchanged-source revisions/test-cache evidence,
+other starter gates and source seed-identity checks intact. Shell commands count
+only observable seed changes, never guessed same-byte writes. Do not modify the
+active run or claim its early diagnostic executed.
+The correction passes 129 distinct controls, including the real Tools/probe gate,
+mocked build/repair handoff, rollback, actual source seed-identity extraction and
+pipeline report isolation. Empty acknowledgment changes neither app bytes nor a
+tested revision. Review caught and closed unintended persistence in the modules
+report. The live 309078f kit is unchanged; its earlier gate blockage remains part
+of the experiment's evidence rather than a retroactively successful diagnostic.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

@@ -10,7 +10,8 @@ MODEL_TEMPLATE_FILES = {"frontend/src/style.css"}
 
 LAYOUT = ('import type { ReactNode } from "react";\n\n'
     "export default function Layout({ children }: { children: ReactNode }) {\n  return <div>{children}</div>;\n}\n")
-# Starters in build order: the shell and the entry page first. Each still equal to its starter is unfinished.
+# Starters in build order: the shell and entry page first. An explicit empty seed
+# decision is tracked separately; other unchanged starters remain unfinished.
 STARTERS = {
     "frontend/src/components/Layout.tsx": LAYOUT,
     "frontend/src/pages/HomePage.tsx": "export default function HomePage() {\n  return <main><h1>HomePage</h1></main>;\n}\n",
