@@ -12,6 +12,7 @@ from itertools import groupby
 from pathlib import Path
 
 from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen.acceptance_prefix import completed_prefix
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -364,17 +365,6 @@ def without_bypasses(text: str, rejected=None, *, violations=None, on_reject=Non
     if not removed or not any(TEST.match(block) for block in kept):
         return None
     return ''.join(kept), removed
-
-
-def completed_prefix(partial, ids):
-    """Only consider explicitly completed tests. Never append code to the stream."""
-    marks = list(re.finditer(r'^// end-test (\S+)[ \t]*(?:\r?\n|\Z)', partial, re.MULTILINE))
-    if marks and not marks[-1][0].endswith('\n') and marks[-1][1] not in ids:
-        marks.pop()  # the connection may have cut the next ID in half
-    completed = [mark[1] for mark in marks]
-    if not marks or len(set(completed)) != len(completed) or not set(completed).issubset(ids):
-        return None
-    return partial[:marks[-1].end()], completed
 
 
 def _short_draft_steps(scenarios, *, small_task=False):
@@ -768,7 +758,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             return inspect_draft(TITLE_PUNCTUATION.sub(r'\1', source.strip()))
 
         def marked_parts(text, assigned_ids):
-            prefix = completed_prefix(text, assigned_ids)
+            prefix = completed_prefix(text, assigned_ids, test_parts)
             parts = test_parts(prefix[0]) if prefix else None
             if parts and list(parts['bodies']) == prefix[1] == [sid for sid in assigned_ids if sid in parts['bodies']]:
                 return parts
@@ -966,7 +956,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             return {**details, 'listed': len(listed), 'reused': retry.reused}
         except request_window.Closed as error:
             details = {'request_window_closed': True}
-            if prefix := completed_prefix(error.partial, ids):
+            if prefix := completed_prefix(error.partial, ids, test_parts):
                 try:
                     validate(prefix[0], completed=prefix[1], direct=error.direct_draft)
                     details['recovered'] = prefix[1]
@@ -978,7 +968,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         except llm.CapacityError as error:
             recovered = []
             details = {}
-            if prefix := completed_prefix(error.partial, ids):
+            if prefix := completed_prefix(error.partial, ids, test_parts):
                 try:
                     validate(prefix[0], completed=prefix[1], direct=error.direct_draft)
                     recovered = prefix[1]

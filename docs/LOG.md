@@ -12782,3 +12782,51 @@ The live Sheet worker and monitor remain the original processes and compiler
 probe was started, and no package/upload/caffeinate renewal was performed. The
 selected experiment must report its actual early trigger, if any, separately from
 its final independent outcome. Dist still holds the two existing release files.
+
+### 2026-12-08 - Retain complete authored tests with repeated end markers
+
+System review found a concrete interruption-recovery loss in an already adopted
+GitHub author file: the author placed the same end-test comment before and after
+one complete declaration. The old marker selector rejected every prefix with
+duplicate IDs, before TypeScript could verify the real declaration. Cutting the
+frozen file at lines 30, 32 or 35 reproduced that loss; the actual declaration
+ends at line 29 and its genuine trailing marker is line 30. This establishes a
+recovery defect, not that any recorded independent failure was caused by it.
+
+Moved prefix selection into a focused helper. The ordinary unique-marker path
+is unchanged. Duplicated comments receive at most eight raw prefix candidates,
+validated by the existing TypeScript splitter. Each retained unique declaration
+must have an actual matching single-line comment after its end and before the
+next declaration, and declarations must follow assigned source order. Leading
+markers, marker-shaped strings/block comments, crossed owners, unknown IDs and
+duplicate actual declarations cannot supply that proof. Parsing failure refuses
+the fallback. Prefix slicing uses the original reply's own offsets, avoiding
+mixing Unicode/normalized TypeScript positions with raw response positions.
+
+Output caps, capped scoped repairs, closed request windows and capacity failures
+all use the fallback before their original source/assertion checks, standalone
+compilation and exact Playwright listing. No assertion, expected value, app code,
+source prompt, recovery request allowance or score accounting was changed.
+Independent audit found no blocker in the diff. Its eight-candidate bound applies
+to one fallback attempt, not all later normalization/validation parser calls.
+
+The initial neutral Closed replay retained 0/2 before the fix and 1/2 after it,
+with the missing scenario still unlisted. Exact-byte frozen-file checks now keep
+only the original prefix through line 30 at cuts 30/32/35; cuts 13/29 cannot
+establish a completed test. A first capped-repair fixture incorrectly supplied
+a headerless scoped reply to the separate direct-draft split path. The controls
+now exercise reasoned capped repair and direct capped splitting independently.
+All model replies are mocked and dependency installations use the existing cache.
+The final relevant regression passes all 54 tests in 159.597s, including ten new
+controls and retained window, cap, scoped-retry, syntax, coverage and type checks.
+This round's controls compile/list tests; they do not establish browser pass
+counts, an independent application score or measured token savings.
+
+The unchanged live Sheet run has now entered repair. Its opt-in early diagnostic
+did execute at build step 152, revision 67: 1/2, feedback enqueued and received,
+with a captured phase archive. The seed serialization change that unblocked it
+still contained zero rows in both groups. Its later initial full own suite is
+76/99, a separate measurement, not independent grading. The old starter gate
+delayed the early probe about 1140s after the first startable browse; no score
+effect is inferred. No extra paid generation, live mutation, new package,
+online upload, caffeinate renewal or output cleanup was performed.

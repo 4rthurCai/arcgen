@@ -156,6 +156,26 @@ tested revision. Review caught and closed unintended persistence in the modules
 report. The live 309078f kit is unchanged; its earlier gate blockage remains part
 of the experiment's evidence rather than a retroactively successful diagnostic.
 
+Next offline author correction: a repeated end-test comment currently discards
+the entire interrupted prefix even when a real complete declaration has its own
+trailing marker. Preserve the ordinary fast path, and use bounded parser-backed
+recovery for duplicated markers. Require unique assigned declarations in source
+order and a real matching comment after every retained declaration. Leading
+comments and marker-shaped strings cannot establish completion. Keep standalone
+compilation, source checks, listing and assertions intact across output caps,
+closed request windows and capacity failures. Use neutral controls and do not
+attribute an historical benchmark failure to the reproduced truncation alone.
+No new paid run or live-kit mutation is selected.
+The correction passes 54 focused/retained controls, including ten new tests and
+real TypeScript/Playwright listing across all recovery paths. Original frozen
+GitHub bytes now recover precisely the complete first declaration at three
+truncation points, and still reject the two cuts without a real tail marker.
+Audit found no blocker; no benchmark score or token saving is measured here.
+The live Sheet has separately entered repair after 76/99 initial own tests. Its
+early probe finally executed at build step 152 with 1/2, captured source and
+confirmed feedback receipt. Record that observed delayed trigger, keeping it
+distinct from full-suite and independent scores. The compiler remains 309078f.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

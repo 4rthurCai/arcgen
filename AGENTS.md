@@ -222,6 +222,11 @@ retry supplies the missing declarations in the same file, with the original setu
 After an interrupted test response, a marked prefix can survive if its source bindings, TypeScript
 check and Playwright listing agree on the assigned IDs. Only missing scenarios are sent to the
 remaining writers. The generation report records recovered IDs separately from execution results.
+Duplicate end-test comments use a bounded parser-backed fallback in acceptance_prefix.py: every
+retained unique declaration needs its own actual trailing comment and assigned source order.
+Leading markers and marker-shaped strings cannot prove completion. The fallback inspects at most
+eight raw prefix candidates and rejects unavailable parsing or duplicate actual declarations;
+ordinary unique-marker recovery and all existing validation gates remain in place.
 
 ## Local environment
 

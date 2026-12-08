@@ -514,4 +514,18 @@ const conflicts = tests.filter(test => test.conflict).map(test => test.id);
 const paddedConflicts = tests.filter(test => test.paddedConflict).map(test => test.id);
 const unionActions = Object.fromEntries(tests.filter(t => t.unionActions.length).map(t => [t.id, t.unionActions]));
 const labelSelections = tests.filter(t => t.labelSelection).map(t => t.id);
-process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes, labelSelections}));
+// Scan only trivia after a real declaration. Mark-shaped text inside a test,
+// template or block comment is not proof that its declaration was completed.
+const marked = tests.filter(({id, end}, i) => {
+    const tail = text.slice(end, tests[i + 1]?.start ?? text.length);
+    const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, tail);
+    for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+        if (token !== ts.SyntaxKind.SingleLineCommentTrivia) continue;
+        const pos = end + scanner.getTokenPos();
+        if (pos && text[pos - 1] !== '\n') continue;
+        const match = /^\/\/ end-test (\S+)[ \t]*$/.exec(scanner.getTokenText());
+        if (match?.[1] === id) return true;
+    }
+    return false;
+}).map(t => t.id);
+process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes, labelSelections, marked}));
