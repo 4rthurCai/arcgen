@@ -445,7 +445,7 @@ def without_grouped_bypasses(output, text, expected, forbidden_calls, draft_step
                     on_reject(sid, 'author_policy', 'Forbidden syntax: '
                         + ', '.join(sorted({hit['label'] for hit in hits})))
                 if not chunk[2] or (draft_steps and not has_source_step(chunk[3], draft_steps[sid])):
-                    on_reject(sid, 'source_assertion', 'Missing source-step binding or an awaited outcome assertion.')
+                    on_reject(sid, 'source_assertion', 'Missing source-step binding or a completed outcome assertion.')
     if not removed or len(removed) == len(ids):
         return None
     clean = ''.join(chunk[1] for chunk in chunks if chunk[0] not in removed)

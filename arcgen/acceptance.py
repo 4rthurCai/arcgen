@@ -564,14 +564,14 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             text = TITLE_PUNCTUATION.sub(r'\1', text)
             if draft_steps and (weak := _weak_drafts(text, {sid: draft_steps[sid] for sid in completed or ids}, test_parts(text))):
                 notes.record('source_assertion', text, weak,
-                    'Missing source-step binding or an awaited assertion of the Then outcome.')
+                    'Missing source-step binding or a completed assertion of the Then outcome.')
                 def weak_test(block):
                     test = TEST.match(block)
                     return test and test[1] in weak
                 kept = without_bypasses(text, weak_test) if can_drop else None
                 if not kept:
                     raise ValueError(f'{weak[0]}: include test.step with source step {draft_steps[weak[0]]} '
-                        'and an awaited assertion of the Then outcome in the test body.')
+                        'and an assertion of the Then outcome in the test body. Await asynchronous assertions.')
                 text, removed[:] = kept
             text = container_root(text)
             try:
@@ -733,7 +733,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 candidate = header + body
                 if sid in weak:
                     notes.record('source_assertion', candidate, [sid],
-                        'Missing source-step binding or an awaited outcome assertion in the candidate callback.')
+                        'Missing source-step binding or a completed outcome assertion in the candidate callback.')
                     continue
                 try:
                     if violations := forbidden_calls(candidate):
@@ -761,6 +761,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         def test_parts(text):
             source = typed_draft(acceptance_drafts.module_text(text))
+            if app_install is not None:
+                app_install.result()  # The same parser is required by final validation; do not reject before it is ready.
             if not (output / 'node_modules/typescript').is_dir():
                 return None
             return inspect_draft(TITLE_PUNCTUATION.sub(r'\1', source.strip()))
@@ -813,7 +815,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 unchecked = [sid for sid in bodies if sid not in parts['checked']]
                 if unchecked:
                     notes.record('source_assertion', text, unchecked,
-                        'No verified awaited outcome assertion in these candidate callbacks or their called helpers.')
+                        'No verified completed outcome assertion in these candidate callbacks or their called helpers.')
                 kept = usable_bodies(header, {sid: body for sid, body in bodies.items()
                     if sid in parts['checked'] and sid not in affected})
                 if not kept or len(kept) == len(ids):

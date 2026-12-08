@@ -332,6 +332,9 @@ function constantValue(node) {
     return ts.isLiteralExpression(node) || [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword].includes(node.kind);
 }
 const choices = require('./choice_draft.cjs')(ts, file, {declaration, fixturePage, fixtureName});
+const browserBindings = require('./source_locator_bindings.cjs')(ts, file, {declaration, fixturePage, fixtureName});
+const synchronousAssertion = require('./assertion_draft.cjs')(ts, file,
+    {declaration, fixtureName, browserKind: browserBindings.kind});
 function evidence(body) {
     const titles = [], visited = new Set();
     let checked = false, conflict = false, paddedConflict = false, stepId;
@@ -425,6 +428,14 @@ function evidence(body) {
             if (branch) walk(branch);
             return;
         }
+        if ((ts.isWhileStatement(node) && node.expression.kind === ts.SyntaxKind.FalseKeyword)
+                || (ts.isForStatement(node) && node.condition?.kind === ts.SyntaxKind.FalseKeyword)) {
+            if (node.initializer) walk(node.initializer);
+            return;
+        }
+        // Nested calls may be in an unexecuted short-circuit/conditional arm.
+        // Returned matchers and expression callbacks already pass through settled.
+        if (ts.isExpressionStatement(node) && synchronousAssertion(node.expression)) checked = true;
         if (ts.isAwaitExpression(node) || ts.isReturnStatement(node)) settled(node.expression);
         ts.forEachChild(node, walk);
     }

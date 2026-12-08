@@ -99,5 +99,7 @@ module.exports = function sourceLocatorBindings(ts, file, {declaration, fixtureN
         ts.forEachChild(node, visit);
     }
     visit(file);
-    return {sha256: require('node:crypto').createHash('sha256').update(file.text).digest('hex'), calls};
+    // The in-process classifier is shared by draft checks; JSON evidence still
+    // contains only the source hash and serialized call positions.
+    return {sha256: require('node:crypto').createHash('sha256').update(file.text).digest('hex'), calls, kind};
 };

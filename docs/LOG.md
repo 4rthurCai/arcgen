@@ -12687,3 +12687,52 @@ search failures, so no score recovery is claimed. Sheet's immutable 309078f run
 continues its first build; no terminal independent result is available. Its kit,
 app and suite remain unchanged by this round. No additional generation, package,
 upload, caffeinate renewal or live-output cleanup was performed.
+
+### 2026-12-08 - Retain synchronous assertions of resolved browser values
+
+Independent review reproduced a legitimate author draft rejected as unchecked:
+expect(await row.count()).toBe(1) has already awaited the browser read, and its
+generic matcher is synchronous. The original collector only recognized an outer
+await/return. The initial two neutral parser controls passed the negative cases
+but missed eight valid forms, including held values, aliases, soft/not assertions,
+browser titles, and exact arrays. This can remove a declaration in short-draft,
+capped-prefix or scoped-retry recovery even though it executes its assertion.
+
+Added a focused source-only classifier for direct fixture synchronous matchers
+over confirmed resolved Page/Locator reads. It shares the existing lexical browser
+binder, supports const aliases, and refuses unknown values, pending Promises,
+overridden read methods, type-only/shadowed expect imports and Locator objects.
+Poll/resolves/rejects and fixture async helpers retain their await/return rules.
+This preserves assertions; it does not rewrite a matcher, expected value, query
+or application behavior. The same existing parser install future is now awaited
+before checking evidence, avoiding an early lexical fallback rejection. Error
+messages describe completed assertions rather than requiring a redundant await
+around a synchronous value matcher; the shared author prompt is unchanged.
+
+Review found a new false presence from false && expect(count).toBe(1). Limited
+the new recognition to directly executed statements and excluded known false
+while/for bodies; added short-circuit, ternary and loop controls. Returned
+matchers and expression-bodied callbacks retain the existing settled path.
+Follow-up review independently verified that the direct assertion remains counted
+and the dead alternatives do not. These checks establish assertion presence,
+not the semantic completeness of a Then clause or a full control-flow proof.
+
+Validation: 43 retained/focused checks pass in 21.613s, covering the new boundary,
+existing matcher/helper behavior, source bindings, Promise values, syntax and
+coverage recovery. Four other distinct new tests verify overridden/type-only
+bindings, normal/capped recovery, real browser results and delayed installation,
+for 47 distinct passing tests overall. The first runtime attempt had no cached
+browsers link and executed no browser assertions; after adding that fixture link,
+the browser and delayed-install controls passed in 3.416s. The correct local data
+case passes; wrong count and wrong content both fail. Recovery preserves the
+original valid declaration and requests only the missing scenario, while the
+delayed-parser case lists its first draft without another mock model call.
+All replies were mocked, dependencies cached, and temporary fixtures cleaned up.
+
+GitHub source review separately found an original-string validation policy
+implemented with premature trimming in one frozen app, while its own tests used
+only another invalid-name example. A second source policy explicitly requires
+trimming, so no global trim ban or new prompt was added. That finding remains
+diagnostic evidence for a later selected author measurement. The current Sheet
+generation remains frozen at 309078f, now reaching its first browser journey.
+There is no new final report, independent score, paid run, package or upload.

@@ -123,6 +123,22 @@ source-only format diagnostics remain intact. Independent review found no
 blocker. This changes provenance rather than lookup semantics, test outcomes or
 score accounting; no generated-app score is established by these controls.
 
+Next offline author correction: a synchronous value assertion such as
+expect(await a verified Locator's count()).toBe(1) currently supplies no checked
+evidence unless the entire matcher is awaited. This can reject valid short drafts
+or discard them during partial recovery. Recognize only confirmed fixture
+synchronous matchers on resolved ordinary browser-read values. Keep poll,
+resolves/rejects, Locator assertions and unknown/Promise values subject to their
+existing await/return requirement. Cover real runtime failure detection and
+recovery with neutral values; do not equate a matcher with business coverage,
+add a new author prompt, or change the live Sheet kit.
+The correction passes 47 distinct focused/retained controls. Real browser checks
+keep the correct count/content case passing and reject both wrong-value variants;
+normal and interrupted recovery retain the original declaration and request only
+the missing one. First validation waits for the existing parser installation.
+Review closed a dead short-circuit/loop false positive. No runtime matcher or
+expected value was changed, and no paid model call or benchmark score is claimed.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```
