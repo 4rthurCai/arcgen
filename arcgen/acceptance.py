@@ -103,7 +103,10 @@ scoped exact-name link.or(button). Use .or() for a single action's explicitly in
 duplicate matches must fail. If the source promises distinct visible targets can each perform an action,
 when verifying that action exercise each separately from its starting view and check the same scoped result.
 Do not add those actions to a scenario that only checks visibility or filtering.
-Check the named value in its region. Use toContainText for DOM text, including contenteditable text.
+Check the named value in its stated scope. When the source specifies an element's complete displayed
+value, use toHaveText with that value in its required format, including for contenteditable text.
+Use toContainText for a required fragment of larger content. In a region with several fields, verify
+each required label and its complete value; a bare numeric substring does not establish that value.
 Use toHaveValue (literal or regex) for a native field's current value; its initial DOM text is separate.
 Keep its spelling in this view, including case. A named area without a role marker ("Order
 list appears") is getByRole('region', {name}) (navigation for navigations). Assert a metric in the source's display format, using the current value. A plain numeric status holds only its number.

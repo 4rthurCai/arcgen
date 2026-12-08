@@ -338,6 +338,29 @@ from a passing control. Retain the GitHub relationship/operation investigation;
 this measurement has not yet fixed those whole-app omissions. No further paid
 call, app generation or upload is selected.
 
+Next source-bound author correction (2026-12-08): the production prompt itself
+unconditionally says to use toContainText for DOM text. The frozen author follows
+that instruction even for a source-declared complete value. Replace that blanket
+instruction with source-dependent complete-value versus fragment guidance,
+preserving required formatting, native field values and multi-field scope. Do not
+add an English-pattern hard gate: a substring assertion can also be a legitimate
+readiness check before a complete assertion, and the source-name index does not
+establish these display contracts. No assertion or expected result is rewritten.
+
+Select one paired source-only author measurement at the immutable commit containing
+this correction, pinned in its prepared manifest before launch. Reuse the exact
+neutral source and runner from neutral-applicability-author-4387ef2, with the same
+600-second request admission window, exclusive started marker, shared generation
+lock, current authorized .env and cached dependencies. No control implementations,
+handwritten draft or failure information enter the author's inputs. Freeze its
+adopted draft before replaying the nine original controls and the two already
+observed display-only numeric mutations. Review correct controls and all failure
+targets, not just aggregate counts. A single pair is diagnostic evidence, not a
+model-quality estimate or GitHub/Sheet score. No replacement attempt, whole-app
+generation or upload is selected. While the author runs, reproduce the separate
+draft-check traversal gap for assertions/actions inside the trusted
+expectAcrossReload callback; keep any fix outside the frozen author compiler.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

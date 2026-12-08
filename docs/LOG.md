@@ -13175,3 +13175,24 @@ The short-source result does not establish whole-task or long-context quality,
 and adds no GitHub/Sheet points. No production prompt, release package, online
 upload or caffeinate changed. Completed author dependency links/harness are
 removed; frozen sources, requests, drafts and evidence remain available.
+
+### 2026-12-08 - distinguish complete display values from text fragments
+
+The previous blind author's numeric false passes exposed a conflicting production
+instruction: acceptance.PROMPT told every DOM-text assertion to use toContainText.
+The source explicitly required a complete stored number. Corrected that guidance
+to use the source's complete display format, retaining substring matching for
+fragments, multi-field scope and native field-value assertions. No source grammar,
+matcher rewriting or benchmark value is added. In particular, finding a substring
+assertion cannot alone reject a test that also makes a complete observation.
+
+The next selected measurement is one source-only author unit at this correction's
+immutable commit, with the exact prior neutral source and unchanged runner. Its
+manifest will pin the revision before launch. It will reuse the two correct and
+seven faulty controls plus the two separately established numeric-display faults.
+The generated draft, requests and results remain separate from the earlier
+frozen evidence. No new whole-app score is yet established or claimed. No new
+dependency, package, online submission or caffeinate is part of this round.
+Three no-model source/immutability/attribution controls pass in 0.019s, and
+git diff --check passes. These checks do not measure the revised author's output;
+that is the purpose of the explicitly selected blind trial.
