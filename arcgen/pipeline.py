@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from arcgen import acceptance, agent, browser_check, checks, clock, codegen, files, free_scaffold, llm, log, requirements, scaffold
-from arcgen import phase_artifacts, spec as specs, vision
+from arcgen import phase_artifacts, spec as specs, vision, web_profile
 from arcgen.config import COMPILE_EXTRA_ROUNDS, COMPILE_REPAIR_ROUNDS, DEADLINE_SECONDS, SINGLE_AGENT, SPEC_STAGE
 from arcgen.parallel import parallel_map
 
@@ -135,6 +135,16 @@ def _build_and_smoke(output, spec, tree) -> dict:
         'smoke':checks.smoke(output, spec, tree) if not code else {}}
 
 
+def _probe_capture(report, output, tree, context):
+    """Capture before early execution; a missing requested recorder prevents the experiment."""
+    recorder = getattr(report, 'artifacts', None)
+    if recorder is None:
+        return {'status': 'unavailable' if os.getenv('ARC_PHASE_ARTIFACTS') == '1' else 'not_requested'}
+    report.save()  # Current usage, without falsely completing the modules stage.
+    return recorder.capture('before-feedback', tree, report.data, {'build_exit': 0},
+        dict(acceptance.suite(output)), suite_eligible=True, context=context)
+
+
 def _cleanup(output: Path) -> None:
     if os.getenv("ARC_KEEP_BUILD") == "1":
         return
@@ -218,7 +228,10 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
             if install_code != 0:  # still write the app: the platform's own install at deploy may succeed
                 log.info("npm install failed; building without node_modules (no shell builds or browse)")
         if SINGLE_AGENT or not SPEC_STAGE:
-            session = _guarded(agent.build, output, spec, tree, descriptions, remaining, tests)
+            args = (output, spec, tree, descriptions, remaining, tests)
+            if web_profile.early_probe(spec):
+                args += (lambda context: _probe_capture(report, output, tree, context),)
+            session = _guarded(agent.build, *args)
             report.stage("modules", single_agent=True,
                 **{key: value for key, value in session.items() if key not in ("messages", "keep_reasoning")})
         else:

@@ -2,7 +2,7 @@
 
 from arcgen import config
 
-PROFILES = ('full', 'core-guidance', 'core-feedback', 'core')
+PROFILES = ('full', 'core-guidance', 'core-feedback', 'core', 'full-early')
 OPTIONAL_HOOKS = {'dialog_feedback', 'edited_routes', 'route_semantics'}
 
 CORE_RULES = """Implement the complete UI and backend described by the supplied requirements and reference images.
@@ -26,7 +26,7 @@ CORE_DATA_PLAN = """2. Derive the schema, startup data, relationships and state 
 def name(spec=None):
     selected = config.WEB_PROFILE
     if selected not in PROFILES:
-        raise ValueError('ARC_WEB_PROFILE must be full, core-guidance, core-feedback or core')
+        raise ValueError('ARC_WEB_PROFILE must be one of: ' + ', '.join(PROFILES))
     free = bool(spec.get('free')) if spec is not None else not config.SPEC_STAGE
     return selected if free else 'full'
 
@@ -37,3 +37,7 @@ def guidance(spec=None):
 
 def feedback(spec=None):
     return name(spec) not in ('core-feedback', 'core')
+
+
+def early_probe(spec=None):
+    return name(spec) == 'full-early'

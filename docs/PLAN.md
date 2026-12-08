@@ -25,17 +25,15 @@ The selected before-feedback Linux grade is terminal at 4/100; final 81 gained
 whole-app generation is selected yet. The user authorized a fresh seven-hour
 background caffeinate.
 
-Immediate work: repair the demonstrated transport-classification gap that ended
-repair at step 153: HTTP 400 with a structured exact HTTP/2 stream-ID / PROTOCOL_ERROR /
-received-from-peer message. Preserve genuine request-validation failures and
-streaming-unsupported fallback; route only verified transport syntax to existing
-bounded recovery. Next validate the four authored scenarios whose locator matcher
-receives an unawaited async helper's Promise, without weakening assertions or
-changing the frozen suite. Combine these with source-based analysis of the 19
-independent failures before choosing the next candidate. The neutral operation
-author unit remains selected but unstarted; its cleared temporary dependencies
-must be restored and hash-verified before execution. Prioritize these concrete
-run defects before that additional measurement.
+The transport-classification gap that ended repair at step 153 is fixed: only the
+structured HTTP/2 stream-ID / PROTOCOL_ERROR / received-from-peer message routes
+to bounded recovery; genuine validation failures and unsupported-stream fallback
+remain distinct. The invalid Promise locator assertions are also diagnosed, and
+the 19 independent failures have been source-reviewed. The neutral operation-author
+unit is now terminal, with one adopted scenario and two unlisted after interrupted
+streams. Do not restart it. Current work finishes the opt-in early diagnostic and
+reviews GitHub's source/author/data-operation evidence before selecting another
+whole-app generation.
 
 The two deterministic corrections now pass their focused offline checks:
 40 model-client controls and 33 author/coverage controls (three new Promise
@@ -80,14 +78,47 @@ the final independent gain of 77 includes later changes and is not attributable
 to that edit alone. Investigate earlier source-based entry feedback, preserving
 its real pre-feedback phase boundary, hidden suite and full-score bookkeeping;
 do not hardcode default names or globally assume omitted form fields are optional.
-This mechanism remains under review, not enabled by the present candidate.
+This mechanism is implemented only in the opt-in full-early profile. Default full
+behavior is unchanged; no independent improvement has yet been measured.
 
 After verifying the terminal Sheet prerequisite and restoring the exact pinned
-compiler/source/runner/dependency hashes, the already selected 37d5ad3 operation
-author unit has started. One local generation lock, one worker, one three-scenario
-unit, the original 600-second admission window and source-only inputs are retained.
-Wait for and freeze its adopted draft, then review/replay it unchanged. Continue
-independent fixes while it runs; do not modify that invocation's compiler or inputs.
+compiler/source/runner/dependency hashes, the selected 37d5ad3 operation author unit
+ran once: 951.247s, 3 calls, 2 interrupted calls without usage, 3520 reported input
+tokens (2048 cached) and 2900 output tokens. APPLY is adopted; REPLACE and REQUEST
+are unlisted. The original 600-second admission window admitted the second stream
+before closing; it was not a hard in-flight deadline. Inputs and draft remain frozen.
+
+Implemented offline experiment: an opt-in `full-early` Web profile, leaving
+`full` unchanged. Once the complete adopted own suite is immutable and the current
+source revision has built and started through browse, allow one bounded diagnostic
+of at most two listed source scenarios, chosen in source order. Pre-list the exact
+selection under the existing hidden-suite lock; include listing and execution in
+one 60-second window. Keep the normal full initial suite and repair bookkeeping.
+Before execution, capture the actual earlier source boundary when instrumentation
+is requested. Record its trigger/step/revision distinctly from a completed build;
+never replace an unavailable earlier boundary with later bytes. Feedback must be
+bounded browser/source evidence, not test code or an inferred whole-app score.
+Verify readiness, isolation, deadline, exact identity and phase provenance with
+neutral controls. This authorizes no additional whole-app model run or default
+profile promotion. The source-only author measurement is now terminal: one of
+three scenarios adopted after two interrupted streams; replay that frozen case
+only as partial author evidence, not as a complete three-operation result.
+The original APPLY replay is blocked before business assertions: exact getByLabel
+does not match a wrapped native select whose label text includes its options,
+although exact getByRole matches its declared accessible name. Retain that valid
+layout failure. A separately identified offline replay may use explicit label/for
+associations uniformly in all six APPLY controls, keeping the adopted draft,
+source, business mutations and pinned compiler unchanged. This isolates operation
+assertions from the demonstrated label-layout assumption; it does not erase the
+original failures or justify a complete author-capability claim.
+The explicit-label replay is complete: both correct variants pass; status-only,
+wrong revision, wrong destination and erased unrelated data all fail after reload
+at their data assertions. The source/author/compiler hashes are unchanged. This
+supports APPLY's authored operation checks, not the two unlisted operations or
+general locator robustness. Do not add a redundant global mutation/preservation
+rule on this evidence. The next investigation is a concrete GitHub source-to-author
+trace for branch/commit/merge data, while retaining its independent failure groups
+as diagnostic evidence rather than source instructions.
 
 Earlier selection details and provenance follow. Their historical live-run
 statements do not supersede the terminal status and immediate priorities above.

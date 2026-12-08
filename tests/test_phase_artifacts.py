@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from arcgen import acceptance, agent, free_scaffold, llm, phase_artifacts as artifacts, pipeline, requirements, shell
+from arcgen import acceptance, agent, config, free_scaffold, llm, phase_artifacts as artifacts, pipeline, requirements, shell
 
 
 class PhaseArtifactsTest(unittest.TestCase):
@@ -174,19 +174,25 @@ class PhaseArtifactsTest(unittest.TestCase):
         self.assertEqual(spec_mode['config']['values']['REQUESTED_WEB_PROFILE'], 'core')
         self.assertEqual(spec_mode['config']['values']['WEB_PROFILE'], 'full')
 
-    def run_pipeline(self, enabled=True, *, executable=True, interrupt=False, first_exit=0, repair_error=False):
+    def run_pipeline(self, enabled=True, *, executable=True, interrupt=False, first_exit=0, repair_error=False, early=False):
         events = []
         def author(*args, **kwargs):
             acceptance.suite(self.output).clear()
             acceptance.suite(self.output).update(self.tests if executable else {})
             return {'listed': int(executable), 'scenarios': 1}
         def build(*args):
-            args[-1].result()  # Finalized test basis; no test feedback is used by the builder.
+            args[5].result()  # Finalized test basis; no test feedback is used by the builder.
             events.append('build')
             self.app.write_text('first build')
             if interrupt:
                 raise KeyboardInterrupt()
-            return {'steps': 1, 'reason': 'finished'}
+            if early:
+                captured = args[6]({'trigger': 'build-probe', 'build_step': 3, 'source_revision': 2})
+                self.assertEqual(captured['status'], 'captured')
+                events.append('early feedback')
+                self.app.write_text('completed build')
+            return {'steps': 4, 'reason': 'finished', **({'early_probe': {'status': 'completed',
+                'feedback_enqueued': True, 'feedback_response_received': True}} if early else {})}
         def checks(*args):
             events.append('build check')
             return {'build_exit': first_exit if events.count('build check') == 1 else 0, 'smoke': {'ok': first_exit == 0}}
@@ -195,7 +201,7 @@ class PhaseArtifactsTest(unittest.TestCase):
             if enabled:
                 manifests = list((self.output / '.arcgen/phase-artifacts').glob('*/before-feedback/manifest.json'))
                 self.assertEqual(len(manifests), 1)
-                self.assertEqual(json.loads(manifests[0].read_text())['build_exit'], first_exit)
+                self.assertEqual(json.loads(manifests[0].read_text())['build_exit'], 0 if early else first_exit)
             return {'passed': 0, 'total': 1, 'tests': {}}
         def repair(*args):
             events.append('repair')
@@ -205,6 +211,7 @@ class PhaseArtifactsTest(unittest.TestCase):
             return {'before': 0, 'after': 1, 'steps': 1, 'reason': 'passed', 'restored': True}
         with ExitStack() as stack:
             stack.enter_context(patch.dict(os.environ, {'ARC_PHASE_ARTIFACTS': '1' if enabled else '0'}))
+            stack.enter_context(patch.object(config, 'WEB_PROFILE', 'full-early' if early else 'full'))
             for target, name, values in [
                 (pipeline, 'SPEC_STAGE', {'new': False}), (pipeline, 'SINGLE_AGENT', {'new': True}),
                 (pipeline.log, 'configure', {}), (pipeline.checks, 'npm_install', {'return_value': (0, '')}),
@@ -217,6 +224,37 @@ class PhaseArtifactsTest(unittest.TestCase):
                 stack.enter_context(patch.object(target, name, **values))
             report = pipeline.run(self.source, self.output)
         return report, events
+
+    def test_early_pipeline_capture_is_not_replaced_by_completed_build_or_repair(self):
+        report, events = self.run_pipeline(early=True)
+        self.assertEqual(events, ['build', 'early feedback', 'build check', 'initial feedback', 'repair', 'build check'])
+        attempt, = (self.output / '.arcgen/phase-artifacts').iterdir()
+        before = json.loads((attempt / 'before-feedback/manifest.json').read_text())
+        self.assertEqual(before['capture_context'], {'trigger': 'build-probe', 'build_step': 3, 'source_revision': 2})
+        self.assertIsNone(before['smoke_ok'])
+        self.assertNotIn('modules', before['measurements']['stages'])
+        with tarfile.open(attempt / 'before-feedback/app.tar.gz') as tar:
+            self.assertEqual(tar.extractfile('frontend/src/Draft.tsx').read(), b'first build')
+        self.assertTrue(report['stages']['modules']['early_probe']['feedback_response_received'])
+
+    def test_missing_requested_recorder_skips_probe_and_failed_capture_cannot_be_replaced(self):
+        report = pipeline.Report(self.output)
+        with patch.dict(os.environ, {'ARC_PHASE_ARTIFACTS': '1'}):
+            self.assertEqual(pipeline._probe_capture(report, self.output, self.tree, {}), {'status': 'unavailable'})
+        with patch.dict(os.environ, {'ARC_PHASE_ARTIFACTS': '0'}):
+            self.assertEqual(pipeline._probe_capture(report, self.output, self.tree, {}), {'status': 'not_requested'})
+        recorder = self.recorder()
+        package = self.output / 'package.json'
+        original = package.read_bytes()
+        package.unlink()
+        context = {'trigger': 'build-probe', 'build_step': 3, 'source_revision': 2}
+        first = recorder.capture('before-feedback', self.tree, self.report, self.built, self.tests,
+                                 suite_eligible=True, context=context)
+        self.assertEqual(first['status'], 'unavailable')
+        package.write_bytes(original)
+        self.assertEqual(self.capture(recorder), first)
+        self.assertEqual(self.manifest(recorder)['capture_context'], context)
+        self.assertFalse((recorder.directory / 'before-feedback/app.tar.gz').exists())
 
     def test_pipeline_captures_failed_build_before_feedback_and_selected_final_bytes(self):
         report, events = self.run_pipeline(first_exit=1)

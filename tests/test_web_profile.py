@@ -50,9 +50,12 @@ class WebProfileTest(unittest.TestCase):
                 self.assertIn('ChoiceField', system)
                 self.assertIn('ModalDialog', system)
                 self.assertIn('3. Write the shared Layout', agent.free_build_rules())
-                if name in ('full', 'core-feedback'):
+                if name in ('full', 'core-feedback', 'full-early'):
                     self.assertEqual(system, agent.SOLO_FREE)
-                    self.assertEqual(agent.free_build_rules(), agent.FREE_BUILD_RULES)
+                    if name != 'full-early':
+                        self.assertEqual(agent.free_build_rules(), agent.FREE_BUILD_RULES)
+                    else:
+                        self.assertTrue(agent.free_build_rules().startswith(agent.FREE_BUILD_RULES))
                 else:
                     self.assertLess(len(system), len(agent.SOLO_FREE))
                     self.assertNotIn('record\'s original and final positions', system)

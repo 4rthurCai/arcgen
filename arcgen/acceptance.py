@@ -1055,6 +1055,39 @@ def run(output, tree, serial, grep=None, rebuild=True, timeout=600):
         return _run(output, tree, serial, grep, rebuild, timeout)
 
 
+def probe(output, tree, ids, timeout=60):
+    """One diagnostic subset, pre-listed under the same lock; never a full checkpoint."""
+    if not 1 <= len(ids) <= 2 or len(set(ids)) != len(ids) or any(
+            not isinstance(sid, str) or not sid or re.search(r'\s', sid) for sid in ids):
+        raise ValueError('Probe needs one or two distinct scenario IDs')
+    deadline = time.monotonic() + min(60, timeout)
+    grep = r'(?:^|\s)(?:' + '|'.join(re.escape(sid) for sid in ids) + r')(?=\s|$)'
+    unavailable = {'passed': 0, 'total': 0, 'tests': {}, 'runner_error': 'Probe selection was not verified'}
+    with on_disk(output, dict(suite(output))):
+        target = output / '.arcgen/acceptance-build-probe-list.json'
+        if time.monotonic() >= deadline:
+            return dict(unavailable, runner_error='Probe deadline reached before listing')
+        code, _ = command(output, ['--grep', grep, '--list'], target,
+                          timeout=min(10, deadline - time.monotonic()))
+        try:
+            raw = json.loads(_take(target) or '{}')
+            listed = list(specs(raw))
+            # grep also matches describe/file/project titles. Refuse any extra match before executing.
+            if (code or raw.get('errors') or sorted(s['title'].partition(' ')[0] for s in listed) != sorted(ids)
+                    or any(len(s.get('tests', [])) != 1 for s in listed)):
+                return unavailable
+        except (ValueError, KeyError, TypeError):
+            return unavailable
+        if time.monotonic() >= deadline:
+            return dict(unavailable, runner_error='Probe deadline reached after listing')
+        result = _execute(output, tree, 'build-probe', grep, False, deadline)
+        if (not any(result.get(key) for key in ('runner_error', 'server_error', 'build_error'))
+                and sorted(title.partition(' ')[0] for title in result.get('tests', {})) != sorted(ids)):
+            result['runner_error'] = 'Probe execution did not match its listed scenarios'
+        _show('build-probe', grep, result, min(60, timeout) - max(0, deadline - time.monotonic()))
+        return result
+
+
 def _run(output, tree, serial, grep, rebuild, timeout):
     started = time.monotonic()
     summary = _execute(output, tree, serial, grep, rebuild, started + timeout)
@@ -1122,7 +1155,11 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
                 if result.get('runner_error') or not result['passed']:
                     break
             return {'runs': runs}
+        if serial == 'build-probe' and time.monotonic() >= deadline:
+            return {'passed': 0, 'total': 0, 'tests': {}, 'runner_error': 'Probe deadline reached after server startup'}
         result = _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline, clicks, scenarios)
+        if serial == 'build-probe':
+            result['_app_origin'] = server.url
         if notice:
             result['page_module_notice'] = notice
         if not grep and not result.get('runner_error'):

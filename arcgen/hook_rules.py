@@ -40,12 +40,16 @@ def track_build(ctx, name, args, result):
         # Its last browser assertion may fail even though the build succeeded.
         built = str(result).startswith('Fresh database; steps run until the first failure:')
     else:
+        # A shell command can alter emitted bundles without changing a source revision.
+        ctx.memory.pop('browsed_at', None)
         # A workspace-only build or a later successful command cannot attest to the root build.
         command = str(args.get('command', '')).strip()
         built = str(result).partition('\n')[0] == 'exit 0' and re.fullmatch(
             r'npm[ \t]+run[ \t]+build(?:[ \t]+2>&1)?(?:[ \t]*\|[ \t]*tail(?:[ \t]+(?:-\d+|-n[ \t]*\d+))?)?', command)
     if built:
         ctx.memory['built_at'] = ctx.state.revision
+        if name == 'browse':
+            ctx.memory['browsed_at'] = ctx.state.revision
 
 
 def track_full_run(ctx, name, args, result):

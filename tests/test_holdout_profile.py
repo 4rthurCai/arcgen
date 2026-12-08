@@ -32,7 +32,7 @@ class HoldoutProfileTest(unittest.TestCase):
 
     def test_profiles_have_distinct_stable_identities_and_legacy_defaults(self):
         selections = [Experiment(name, capture) for name in PROFILES for capture in (False, True)]
-        self.assertEqual(len({value.suffix() for value in selections}), 8)
+        self.assertEqual(len({value.suffix() for value in selections}), 2 * len(PROFILES))
         self.assertEqual(Experiment().suffix(), '')
         self.assertEqual(Experiment.from_record({'old': 'metadata'}), Experiment())
         for value in selections:

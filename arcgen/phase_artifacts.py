@@ -173,7 +173,7 @@ class Recorder:
         temp.write_bytes(_json(record))
         temp.replace(self.directory / 'attempt.json')
 
-    def capture(self, label, tree, report, built, tests, *, suite_eligible, feedback_completed=None):
+    def capture(self, label, tree, report, built, tests, *, suite_eligible, feedback_completed=None, context=None):
         if label not in ('before-feedback', 'after-repair'):
             raise ValueError('Unknown capture boundary')
         if label in self.captures:
@@ -184,7 +184,8 @@ class Recorder:
         started = time.monotonic()
         manifest = {'boundary': label, 'suite_eligible': suite_eligible, 'initial_feedback_completed': feedback_completed,
             'build_exit': built.get('build_exit'), 'smoke_ok': built.get('smoke', {}).get('ok'),
-            'measurements': measurements(report)}
+            'measurements': measurements(report),
+            'capture_context': context or {'trigger': 'build-complete' if label == 'before-feedback' else 'after-repair'}}
         try:
             provenance = _provenance(self.source, tree, self.output, tests)
             if self.basis is None:

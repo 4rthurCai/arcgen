@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import PurePosixPath
 
-PROFILES = ('full', 'core-guidance', 'core-feedback', 'core')
+PROFILES = ('full', 'core-guidance', 'core-feedback', 'core', 'full-early')
 
 
 @dataclass(frozen=True)
@@ -47,6 +47,8 @@ class Experiment:
         needed = []
         if self.web_profile != 'full':
             needed.append('web_profile.py')
+        if self.web_profile == 'full-early':
+            needed.append('build_probe.py')
         if self.phase_artifacts:
             needed.append('phase_artifacts.py')
         if any(not (agent / 'arcgen' / name).is_file() for name in needed):
@@ -70,9 +72,35 @@ def compiler_launch(env_file, started, command, experiment):
             'env', *experiment.overrides(), *command]
 
 
+def capture_context(record, profile):
+    """Old captures followed build completion; early profiles must state their actual boundary."""
+    label = record.get('boundary')
+    if label not in ('before-feedback', 'after-repair'):
+        raise ValueError('Invalid phase boundary')
+    value = record.get('capture_context')
+    if value is None:
+        if profile == 'full-early':
+            raise ValueError('Early profile is missing its capture context')
+        return {'trigger': 'build-complete' if label == 'before-feedback' else 'after-repair',
+                'inferred_legacy': True}
+    if not isinstance(value, dict):
+        raise ValueError('Invalid phase capture context')
+    trigger = value.get('trigger')
+    if trigger == 'build-probe':
+        if (label != 'before-feedback' or profile != 'full-early'
+                or set(value) != {'trigger', 'build_step', 'source_revision'}
+                or any(type(value[k]) is not int or value[k] < 0 for k in ('build_step', 'source_revision'))):
+            raise ValueError('Invalid early phase capture context')
+    elif value != {'trigger': 'build-complete' if label == 'before-feedback' else 'after-repair'}:
+        raise ValueError('Invalid completed phase capture context')
+    return dict(value)
+
+
 def phase_evidence(app, report, requested):
     """Describe observed captures separately from requested instrumentation; never infer a score."""
     summary = {'requested': requested, 'status': 'not_requested' if not requested else 'absent'}
+    if 'early_probe' in report.get('stages', {}).get('modules', {}):
+        summary['probe_outcome'] = report['stages']['modules']['early_probe']
     if not requested or not report.get('phase_artifacts'):
         return summary
     relative = report['phase_artifacts']
@@ -107,6 +135,8 @@ def phase_evidence(app, report, requested):
                     if sha != record.get('archive_sha256'):
                         raise ValueError('Changed phase archive')
                     state['archive_sha256'] = sha
+                    profile = record.get('provenance', {}).get('config', {}).get('values', {}).get('WEB_PROFILE', 'full')
+                    state['capture_context'] = capture_context(record, profile)
                     # Byte availability is not a successful build or complete provenance validation.
                     state['build_exit'] = record.get('build_exit') if type(record.get('build_exit')) is int else None
                     for key in ('smoke_ok', 'suite_eligible', 'initial_feedback_completed'):

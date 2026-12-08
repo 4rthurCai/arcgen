@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import wait
 
-from arcgen import acceptance, build_context, codegen, config, files, hook_rules, llm, log, requirements, web_profile
+from arcgen import acceptance, build_context, build_probe, codegen, config, files, hook_rules, llm, log, requirements, web_profile
 from arcgen.agent_context import prune
 from arcgen.agent_tools import Tools, schema
 from arcgen.agent_turns import TurnRunner
@@ -115,6 +115,10 @@ def free_system():
 
 
 def free_build_rules():
+    if web_profile.early_probe({'free': True}):
+        return FREE_BUILD_RULES + ('\nThis experimental profile may supply one bounded source-scenario '
+            'diagnostic during build. It does not replace the complete suite after finish. '
+            'Compare any feedback with the original source; continue implementing all requirements.')
     if web_profile.guidance({'free': True}):
         return FREE_BUILD_RULES
     before, rest = FREE_BUILD_RULES.split('\n2. ', 1)
@@ -377,7 +381,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     return report
 
 
-def build(output, spec, tree, descriptions, remaining, test_generation=None):
+def build(output, spec, tree, descriptions, remaining, test_generation=None, capture_probe=None):
     """Single-agent mode: one session writes every module file from the work orders; run() continues it."""
     state = Tools(output, spec, tree, {'passed':0, 'total':0, 'tests':{}}, remaining)
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
@@ -385,6 +389,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
     budget = build_budget(scenarios)
     hooks = Hooks(hook_rules.default_hooks(spec), Context(state, 'build', remaining, budget))
     turns = TurnRunner(state, building=True, hooks=hooks)
+    early = build_probe.Probe(test_generation, capture_probe) if web_profile.early_probe(spec) else None
 
     def build_remaining():
         return remaining() - BUILD_RESERVE_SECONDS
@@ -422,13 +427,20 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
         if pruned:
             prune(messages, state)
             last_prune = step
+        if early:
+            note = early.maybe_run(state, hooks.context.memory, step - 1, build_remaining)
+            if note:
+                _note(messages, [note])
         _note(messages, hooks.before_model())
         before = llm.thread_usage()
         competing = test_generation is not None and not test_generation.done()
         warm_build_prefix = False
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
+            includes_probe = early and early.note and any(message.get('content') == early.note for message in messages)
             choice, keep_reasoning = _agent_choice(messages, f'build:{step}', spec, cap, build_remaining, turns, keep_reasoning)
+            if includes_probe:
+                early.report['feedback_response_received'] = True
         except llm.ContextOverflow as error:
             if turns.recover_context(messages):
                 last_prompt, last_prune = 0, step
@@ -504,6 +516,8 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None):
         'context_recoveries':turns.context_recoveries, 'cut_off_recoveries':turns.cut_off_recoveries,
         'probed_after_writers':probed_after_writers,
         'hooks':hooks.counts, 'prompt_chars':prompt_chars, 'seconds':round(time.monotonic() - started, 1)}
+    if early:
+        report['early_probe'] = early.report
     (output / '.arcgen').mkdir(parents=True, exist_ok=True)
     (output / '.arcgen/build.json').write_text(json.dumps(report, indent=2))
     return {**report, 'messages':messages, 'keep_reasoning':keep_reasoning}

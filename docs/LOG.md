@@ -12233,3 +12233,77 @@ with 6721 characters received; its normal bounded recovery remains in progress.
 No draft/control outcome, new independent score or complete provider cost is
 claimed yet. The active experiment's compiler and inputs remain frozen. No new
 whole-app generation, package or upload was launched this round.
+
+### 2026-12-08 - Optional early source checks and completed operation-author measurement
+
+Implemented `full-early` as a separate opt-in experiment, keeping default full
+generation unchanged. Once writers finish, all starters are written and browse
+has built/started the current source, one probe selects at most two adopted
+scenarios in source order. The existing hidden-suite lock covers a fresh listing
+and execution in one 60-second window. A colliding ID in another describe/title
+is refused before execution; failed/incomplete listing, startup and execution do
+not establish a score. Shell calls invalidate readiness even if only emitted
+bundles changed. The normal full initial suite and repair checkpoint ranking,
+stall/dispute counters and regression restoration remain unchanged.
+
+Feedback contains public scenario/control identities and bounded observations
+from the actual test server origin. It excludes test titles, source frames, raw
+selectors, steps, request bodies and query parameters. Independent audit found
+that checking against the observed page's origin could admit external or different
+loopback-port content; the implementation now uses the live server's origin for
+page, ARIA and request evidence. It never rewrites product behavior or asserts
+that a source omission makes a field optional. Failed Given preparation may be
+an incomplete app or an authored-test assumption and must be checked against source.
+
+When phase artifacts are requested, exact source and the finalized adopted suite
+basis are captured before attempting the subset. Missing requested capture skips
+the probe. The early snapshot is explicitly identified by trigger, build step and
+source revision; later completed-build bytes never replace it. Terminal records
+separate probe outcome, feedback enqueued and whether a normal model call including
+that exact note returned. All-green or infrastructure-failed attempts may have a
+snapshot without model feedback. Phase grading/comparison preserve these distinctions
+and the legacy completed-build boundary. Legacy staged phase summaries remain
+byte-compatible; no new metadata is injected into an old frozen basis.
+
+Validation: 85 distinct focused/retained controls passed and one optional browser
+profile control was skipped. This includes eight probe unit controls, the real
+Chromium subset/full-suite flow, profile/phase/input/readout controls, hook checks
+and the nine existing single-agent build controls. The real browser test took
+8.234s: a broken default creation is reported with its visible rejection and
+HTTP 400; a required-field flow still rejects, the corrected default and prefilled
+flows pass, and the subsequent normal suite runs all three cases. A colliding
+describe title executes no test. Fixture tests verify source capture before probe,
+no later replacement, same-origin filtering, writer readiness and budget limits.
+One new phase test initially omitted its terminal marker and correctly failed;
+fixed the fixture. A deadline control found the probe overwriting a startup timeout
+with a selection-mismatch message; the original infrastructure cause is now retained.
+Both focused reruns passed. Independent audit found no remaining blocker. The new
+reader also revalidated the retained Sheet final 81/100 and historical first-build
+4/100 with the latter explicitly labeled as a legacy completed-build boundary.
+
+The selected source-only 37d5ad3 author unit ended after 951.247s. Of three model
+calls, two streams were interrupted without usage; the successful call reported
+3520 input tokens (2048 cached) and 2900 output tokens, including 2253 reasoning
+tokens. This is 6420 reported tokens, not complete consumption for the failed
+streams. Only APPLY was adopted and frozen (SHA-256 a8587aef556c8f1c79d847878186669f0682d2af0ffa91fea2b111d7c7fafc1a);
+REPLACE and REQUEST remain unlisted. The original 600-second window controlled
+request admission, so an already admitted stream could finish after it closed.
+Evidence: outputs/neutral-operation-author-37d5ad3/author.json and requests.jsonl.
+
+Unchanged-draft replay on the original six neutral APPLY controls stopped before
+business assertions: exact getByLabel did not match wrapped native-select labels
+including option text. A direct browser observation confirmed exact getByRole
+does match the declared combobox names, so this is a legitimate-layout locator
+assumption, not proof of broken business assertions. The archived failed replay
+remains intact. A separately selected uniform label/for control, with unchanged
+source, draft, compiler and four data mutations, completed all six: two correct
+variants pass, and status-only, wrong revision, wrong destination and removal of
+unrelated data fail at the readback assertions after reload. No author sees these
+control implementations. The second report retains original and modified server
+hashes plus the exact label-only change. Neither result covers the two unlisted
+scenarios or proves general author quality. No new author prompt rule follows.
+
+No new whole-app generation, package or upload was launched. The existing
+seven-hour caffeinate was verified running without renewal. The small terminal
+author evidence is retained; dependency links and its hidden harness are removed
+after validation. Dist still contains only the two previously retained packages.

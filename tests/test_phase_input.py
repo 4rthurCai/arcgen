@@ -112,6 +112,52 @@ class PhaseInputTest(unittest.TestCase):
             phases.stage(target, before, first)
         self.assertEqual((self.recorder.directory / 'before-feedback/app.tar.gz').read_bytes(), before)
 
+    def test_early_capture_roundtrip_retains_attempt_and_actual_feedback_outcome(self):
+        source = self.kit / 'requirements'
+        tree = requirements.load(source)
+        tests = {p.name: p.read_text() for p in (self.app / '.arcgen/e2e').glob('*.spec.ts')}
+        context = {'trigger': 'build-probe', 'build_step': 3, 'source_revision': 2}
+        # Completed all-green probes and unsuccessful probes are not evidence of model feedback.
+        outcome = {'status': 'completed', 'step': 3, 'revision': 2, 'passed': 1, 'total': 1,
+                   'feedback_enqueued': False, 'feedback_response_received': False}
+        with patch.object(config, 'WEB_PROFILE', 'full-early'), patch.object(config, 'SPEC_STAGE', False), \
+                patch.object(config, 'SINGLE_AGENT', True):
+            recorder = captures.Recorder(self.app, source)
+            recorder.pin_source(tree)
+            recorder.seal(tree)
+            recorder.capture('before-feedback', tree, {'elapsed': 7}, {'build_exit': 0}, tests,
+                             suite_eligible=True, context=context)
+            recorder.finish({}, state='returned')
+        report = {'phase_artifacts': recorder.directory.relative_to(self.app).as_posix(),
+                  'stages': {'modules': {'early_probe': outcome}}}
+        self.frozen.update(experiment=Experiment('full-early', True).metadata(),
+                           phase_artifacts=phase_evidence(self.app, report, True))
+        self.save(self.source / 'frozen.json', self.frozen)
+        prepared = phases.document(self.kit, 'manifest.json')
+        prepared['experiment'] = self.frozen['experiment']
+        self.save(self.kit / 'manifest.json', prepared)
+        _, summary = self.validate()
+        self.assertEqual(summary['capture_context'], context)
+        self.assertEqual(summary['probe_outcome'], outcome)
+        self.assertIsNone(summary['smoke_ok'])
+        self.assertIsNone(summary['self_passed'])
+        for changed in ({}, dict(outcome, revision=3), dict(outcome, feedback_response_received=True)):
+            self.frozen['phase_artifacts']['probe_outcome'] = changed
+            self.save(self.source / 'frozen.json', self.frozen)
+            with self.assertRaisesRegex(ValueError, 'probe/feedback'):
+                self.validate()
+
+    def test_legacy_phase_summary_stays_compatible_without_new_context_fields(self):
+        path = self.recorder.directory / 'before-feedback/manifest.json'
+        manifest = json.loads(path.read_text())
+        manifest.pop('capture_context')
+        self.save(path, manifest)
+        self.frozen['phase_artifacts']['boundaries']['before-feedback'].pop('capture_context')
+        self.save(self.source / 'frozen.json', self.frozen)
+        _, summary = self.validate()
+        self.assertNotIn('capture_context', summary)
+        self.assertNotIn('probe_outcome', summary)
+
     def test_source_compiler_vision_and_own_suite_drift_are_rejected(self):
         for path, message in (
             (self.kit / 'requirements/requirements.yaml', 'requirements'),

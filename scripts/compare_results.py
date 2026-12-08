@@ -8,9 +8,9 @@ from pathlib import Path
 import re
 
 if __package__:
-    from .holdout_profile import Experiment
+    from .holdout_profile import Experiment, capture_context
 else:
-    from holdout_profile import Experiment
+    from holdout_profile import Experiment, capture_context
 
 
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
@@ -92,6 +92,9 @@ def load_run(directory, expected, *, frozen_directory=None):
                 or set(provenance) != {'source', 'compiler', 'config', 'own_tests'}
                 or any(not hex_value(value, 64) for value in provenance.values())):
             raise ValueError('Missing or invalid phase identity')
+        if experiment.web_profile == 'full-early':
+            capture_context({'boundary': frozen['phase'], 'capture_context': frozen.get('capture_context')},
+                            experiment.web_profile)
     # score() copies this basis verbatim, adding only grader outcomes. Do not
     # accept a changed phase/attempt or report-only usage/profile/build claim.
     for field, value in frozen.items():
@@ -136,8 +139,10 @@ def describe(run):
     runtime = frozen.get('runtime_config') or {}
     return {**{k: result.get(k) for k in ('agent', 'passed', 'total', 'grading_seconds')},
         **{k: frozen.get(k) for k in ('self_passed', 'self_total', 'self_listed', 'self_test', 'generation_seconds',
-            'source_attempt', 'phase_manifest_sha256', 'phase_provenance', 'compilation_total')},
-        'phase': frozen.get('phase', 'final'), 'experiment': Experiment.from_record(frozen).metadata(),
+            'source_attempt', 'phase_manifest_sha256', 'phase_provenance', 'compilation_total', 'probe_outcome')},
+        'phase': frozen.get('phase', 'final'), 'capture_context': frozen.get('capture_context') or (
+            capture_context({'boundary': frozen['phase']}, Experiment.from_record(frozen).web_profile)
+            if frozen.get('phase') else None), 'experiment': Experiment.from_record(frozen).metadata(),
         'observed_web_profiles': frozen.get('observed_web_profiles'),
         'effective_web_profile': runtime.get('WEB_PROFILE'),
         'path': run['path'], 'frozen_path': run['frozen_path'], 'input_tokens': usage.get('prompt_tokens'),
@@ -185,10 +190,14 @@ def main():
         print(json.dumps(comparison, ensure_ascii=False, indent=2))
         return
     old, new = comparison['before'], comparison['after']
-    print(f"{comparison['task']}: {old['passed']}/{old['total']} [{old['phase']}, requested="
+    print(f"{comparison['task']}: {old['passed']}/{old['total']} [{old['phase']}, {old['capture_context']}, requested="
           f"{old['experiment']['web_profile']}] -> {new['passed']}/{new['total']} "
-          f"[{new['phase']}, requested={new['experiment']['web_profile']}]")
+          f"[{new['phase']}, {new['capture_context']}, requested={new['experiment']['web_profile']}]")
     print(', '.join(f'{key}={value}' for key, value in comparison['counts'].items()))
+    for label, value in (('before', old), ('after', new)):
+        if probe := value.get('probe_outcome'):
+            print(f"{label} early probe: {probe.get('status')}; feedback enqueued={probe.get('feedback_enqueued')}, "
+                  f"response received={probe.get('feedback_response_received')}")
     for group in ('gained', 'regressed', 'still_failing'):
         for row in comparison['cases'][group]:
             print(f"[{group}] {row['title']}")

@@ -10,7 +10,7 @@ import stat
 import tarfile
 import tempfile
 
-from holdout_profile import Experiment
+from holdout_profile import Experiment, capture_context
 
 BOUNDARIES = ('before-feedback', 'after-repair')
 MAX_BYTES = 64 * 1024 * 1024
@@ -115,6 +115,18 @@ def validate(source, label, kit):
             or values.get('REQUESTED_WEB_PROFILE') != experiment.web_profile
             or values.get('SPEC_STAGE') is not False or values.get('SINGLE_AGENT') is not True):
         raise ValueError('Phase runtime configuration differs from the selected free-mode experiment')
+    context = capture_context(manifest, experiment.web_profile)
+    if ('capture_context' in observed and observed['capture_context'] != context
+            or experiment.web_profile == 'full-early' and 'capture_context' not in observed):
+        raise ValueError('Frozen phase capture context differs from its manifest')
+    if context['trigger'] == 'build-probe':
+        probe = info.get('probe_outcome')
+        if (not isinstance(probe, dict) or probe.get('step') != context['build_step']
+                or probe.get('revision') != context['source_revision']
+                or probe.get('status') not in ('completed', 'unverified', 'unavailable')
+                or any(type(probe.get(k)) is not bool for k in ('feedback_enqueued', 'feedback_response_received'))
+                or probe['feedback_response_received'] and not probe['feedback_enqueued']):
+            raise ValueError('Early capture is missing its actual probe/feedback outcome')
     vision = app / '.arcgen/vision.json'
     vision_hash = digest(read(app, '.arcgen/vision.json')) if vision.exists() else None
     if vision_hash != provenance['vision_sha256']:
@@ -162,6 +174,8 @@ def validate(source, label, kit):
     summary = dict(agent=frozen['agent'], upstream=frozen['upstream'], task=frozen['task'],
         experiment=experiment.metadata(), phase=label, phase_manifest_sha256=digest(manifest_raw),
         source_attempt=location.name,
+        **({'capture_context': context} if 'capture_context' in manifest else {}),
+        **({'probe_outcome': info.get('probe_outcome')} if experiment.web_profile == 'full-early' else {}),
         app_sha256=manifest['archive_sha256'], build_exit=manifest.get('build_exit'), smoke_ok=manifest.get('smoke_ok'),
         self_passed=own_result.get('after'), self_total=own_result.get('total'), self_test=own_result.get('self_test'), self_listed=None,
         generation_seconds=measured.get('elapsed'), usage=measured.get('usage', {}),
