@@ -126,6 +126,12 @@ When an integer-only assertion rejects a status that matches a source-declared d
 digest cites the formatting requirement so repair can check the current view and values.
 A failed native-only selectOption on a non-select element cites the source action and asks for
 source/UI verification before changing markup or disputing the test; the failure still counts.
+Author validation retains a simple adaptive choice only when an awaited same-field select-tag
+intersection guards the direct native action and the opposite branch performs an awaited choice
+of the same label. Cached counts, trial clicks, absent alternatives and conditional action skipping
+do not supply that evidence. This does not verify option ownership or the source's final outcome;
+runtime locators and assertions stay unchanged. Other ambiguous label-only operations request the
+existing chooseOptionByLabel helper without claiming that the author supplied no fallback.
 Every passing own test also fails when its final page, or any page it acted on (checked before every locator
 action), has a link and a button sharing a name in one section, a field label equal to a container aria-label,
 two items in one collection with matching role, accessible label and visible text, two regions with one name in one

@@ -632,7 +632,9 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 native_labels = (test_parts(text) or {}).get('labelSelections', [])
                 if native_labels:
                     raise acceptance_drafts.InvalidScenarios(
-                        f'{native_labels[0]}: selectOption({{label}}) imposes native markup on a named combobox. '
+                        f'{native_labels[0]}: selectOption({{label}}) requires native markup for this operation, '
+                        'but no same-field native tag assertion or complete adaptive guard was verified. A popup fallback or '
+                        'a count of child options alone does not establish that tag. '
                         'Use chooseOptionByLabel on the same scoped field for ordinary label selection. '
                         'If the source explicitly requires native markup, also assert that this same field '
                         "has tagName SELECT or retain its source-defined native locator. Preserve separately "

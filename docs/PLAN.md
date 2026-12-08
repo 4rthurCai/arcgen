@@ -176,6 +176,28 @@ early probe finally executed at build step 152 with 1/2, captured source and
 confirmed feedback receipt. Record that observed delayed trigger, keeping it
 distinct from full-suite and independent scores. The compiler remains 309078f.
 
+Next offline author correction: native label-selection feedback currently calls
+an adaptive branch a native-only renderer requirement. A frozen GitHub rejected
+draft has a real popup alternative, though its option-count predicate does not
+prove the field's tag. Keep that uncertain predicate subject to correction, with
+accurate feedback. Recognize a same-field intersection with the select tag and
+an awaited count that proves the operation's branch is native. Do not exempt
+arbitrary conditionals, other fields, descendant options or swallowed errors.
+Verify preserved source bytes and real native/popup/ambiguous browser behavior
+with neutral controls; no test assertion or live kit may change. This selects
+no additional model run and claims no historical score recovery.
+The correction passes 12 focused/retained controls, with the final regression
+including real Chromium native, popup, conflicting-option and wrong-value cases.
+The valid adaptive declaration now lists on its first mocked reply, with its
+original test body intact. Review narrowed admission to a direct first native
+action, a real awaited opposite choice and an immediate count; missing branches,
+cached values, trial clicks and conditional skips remain subject to correction.
+This is limited structural evidence, not proof of option ownership or complete
+source coverage. The frozen GitHub option-count heuristic is still rejected with
+accurate feedback, so no recovery of its unlisted scenario is claimed. Live Sheet
+remains on 309078f and has reached 80/99 own tests during repair; independent
+grading is still pending.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

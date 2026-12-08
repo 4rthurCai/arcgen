@@ -12830,3 +12830,57 @@ still contained zero rows in both groups. Its later initial full own suite is
 delayed the early probe about 1140s after the first startable browse; no score
 effect is inferred. No extra paid generation, live mutation, new package,
 online upload, caffeinate renewal or output cleanup was performed.
+
+### 2026-12-08 - Distinguish an adaptive choice from a native-only assumption
+
+Read-only review of the frozen GitHub full author trace found its unlisted
+REQ-6.2.4 scenario had both a selectOption branch and a popup-click alternative.
+The feedback nevertheless said the draft imposed native markup. Its option-count
+predicate does not reliably prove the field's tag, so that original draft still
+needs correction; its existence does not establish a missing independent pass.
+A neutral browser replay of the extracted mechanism selected the correct value
+on native and single-popup controls, but an unscoped second matching popup
+correctly failed. An actual select-tag intersection plus an owned popup lookup
+worked across all three. The browser and trace observations remain separate.
+
+The author classifier now recognizes a deliberately narrow adaptive structure:
+an immediately awaited count of the same field intersected with the select tag,
+a direct first native selection on the proven branch, and a real awaited choice
+of the same label in the opposite branch. Existing source-declared native checks,
+the ordinary fixture helper, UI actions, strict queries and expected values are
+unchanged. Unproven predicates receive accurate feedback about missing type/action
+evidence rather than a claim that their popup alternative does not exist. No
+application renderer or source business rule is inferred from this check.
+
+Independent audit caught two rounds of overbroad eligibility before commit.
+Missing/empty alternatives and cached counts could skip required selection;
+trial clicks and native actions inside loops/switches could do the same. The
+implementation now rejects those paths, unknown intermediate conditionals,
+swallowed errors, different trigger fields and different choice labels. The
+limited alternative recognizer accepts either the real bound fixture helper or
+a same-field opening followed by an awaited exact-label option click. It does
+not prove that an authored option scope is correct, or that all source outcomes
+are asserted. Those locators and runtime assertions are preserved, not rewritten.
+Final read-only review found no remaining blocker in these concrete boundaries.
+
+Validation: the initial valid adaptive draft was rejected twice and listed 0/1;
+it now lists 1/1 after one mocked reply with the test body intact. One early
+byte-equality assertion also included existing import-spacing normalization;
+the corrected control compares the unchanged authored body. All 12 focused and
+retained tests pass in 40.432s, including actual TypeScript/listing, correction
+feedback, source syntax, scoped retry and native-contract checks. A further
+alias/shadow/await control on the same parser test passes after expanding its
+cases. The real browser matrix passes native, popup and scoped-conflict cases,
+while unscoped duplicate options and an incorrect expected value both fail.
+The retained explicit-native requirement still fails on a custom popup. Model
+replies were mocked and dependency installations reused the existing cache.
+
+The audit agent separately checked pinned 2662928..fe9213c and its git archive:
+124 files, only main.py, requirements.txt and arcgen/ at release scope. It found
+no hidden-suite input, task-answer injection or change to independent grading;
+this is a static pinned-diff audit, not official approval or a paid evaluation.
+The current choice change received its own incremental review above. The live
+Sheet worker remains the original immutable 309078f candidate and has improved
+its full own suite from 76/99 to 80/99 during repair. There is no terminal
+independent score yet. No extra model run, live mutation, package, upload,
+caffeinate renewal or output cleanup was performed this round.
