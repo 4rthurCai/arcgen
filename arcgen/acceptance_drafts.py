@@ -414,7 +414,7 @@ def has_source_step(titles, step):
     return any(re.search(r'(?<![\w.-])' + re.escape(step) + r'(?![\w.-])', title) for title in titles)
 
 
-def without_grouped_bypasses(output, text, expected, forbidden, draft_steps):
+def without_grouped_bypasses(output, text, expected, forbidden_calls, draft_steps):
     """Remove only individually identified tests, leaving every group's setup intact."""
     if not (output / 'node_modules/typescript').is_dir():
         return None
@@ -427,12 +427,22 @@ def without_grouped_bypasses(output, text, expected, forbidden, draft_steps):
     ids = [chunk[0] for chunk in declarations]
     if len(ids) != len(expected) or set(ids) != expected:
         return None
-    removed = [sid for sid, body, checked, titles in declarations if re.search(forbidden, body)
-        or not checked or (draft_steps and not has_source_step(titles, draft_steps[sid]))]
+    violations = forbidden_calls(text)
+    removed, offset = [], 0
+    for chunk in chunks:
+        sid, body = chunk[:2]
+        invalid = any(offset <= hit['start'] < offset + len(body) for hit in violations)
+        offset += len(body)
+        if sid is None:
+            if invalid:
+                return None  # Forbidden shared setup cannot be removed with an individual test.
+            continue
+        if invalid or not chunk[2] or (draft_steps and not has_source_step(chunk[3], draft_steps[sid])):
+            removed.append(sid)
     if not removed or len(removed) == len(ids):
         return None
     clean = ''.join(chunk[1] for chunk in chunks if chunk[0] not in removed)
-    return None if re.search(forbidden, clean) else (clean, removed)
+    return None if forbidden_calls(clean) else (clean, removed)
 
 
 def split(output, text):

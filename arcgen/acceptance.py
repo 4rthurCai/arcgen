@@ -11,7 +11,7 @@ from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
 
-from arcgen import acceptance_drafts, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import acceptance_drafts, acceptance_policy, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -305,8 +305,7 @@ def units(tree):
     return ([(tree.root, [tree.root])] if root.scenarios else []) + [u for c in root.children for u in split(c)]
 
 
-FORBIDDEN = (r'\b(?:require|import|fetch|eval)\s*\(|\.(?:request|evaluate|waitForTimeout|setTimeout)\b'
-    r'|test\.(?:skip|fixme|only|fail|setTimeout)\b')
+FORBIDDEN = acceptance_policy.LEGACY_PATTERN
 # 'SCN-1: name' fails coverage as 'SCN-1:' and costs a repair call (local Lite prestashop REQ-3.4).
 TITLE_PUNCTUATION = re.compile(r'''(\btest\s*\(\s*['"`][^\s'"`]+?)[:;,.]+(?=\s)''')
 TEST = re.compile(r'''test\s*\(\s*['"`]([^\s'"`]+)''')  # captures the scenario id that starts the title
@@ -338,9 +337,9 @@ def container_root(text: str) -> str:
     return TEST_FIXTURES.sub(fixtures, text)
 
 
-def without_bypasses(text: str, rejected=None) -> tuple[str, list[str]] | None:
+def without_bypasses(text: str, rejected=None, *, violations=None) -> tuple[str, list[str]] | None:
     """Drop rejected top-level tests, preserving shared code and at least one runnable test."""
-    if rejected is None:
+    if rejected is None and violations is None:
         rejected = lambda block: re.search(FORBIDDEN, block)
     lines = text.splitlines(keepends=True)
     starts = [i for i, line in enumerate(lines) if line.strip() and line[0] not in ' \t})]']
@@ -348,9 +347,12 @@ def without_bypasses(text: str, rejected=None) -> tuple[str, list[str]] | None:
         return None
     blocks = [''.join(lines[:starts[0]])] + [''.join(lines[a:b]) for a, b in zip(starts, starts[1:] + [len(lines)])]
     kept, removed = [], []
+    offset = 0
     for block in blocks:
         test = TEST.match(block)
-        if not rejected(block):
+        invalid = rejected(block) if rejected else any(offset <= hit['start'] < offset + len(block) for hit in violations)
+        offset += len(block)
+        if not invalid:
             kept.append(block)
         elif test:
             removed.append(test.group(1))
@@ -519,6 +521,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         attempts = 1 if part_number is not None and not repair_split else 2
         removed, attempt = [], [0]
 
+        @lru_cache(maxsize=16)
+        def forbidden_calls(text):
+            return acceptance_policy.findings(output, text, app_install)
+
         @lru_cache(maxsize=8)
         def compile_source(body):
             normalized = acceptance_drafts.source_text_arguments(output, body, app_install)
@@ -553,22 +559,29 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                         'and an awaited assertion of the Then outcome in the test body.')
                 text, removed[:] = kept
             text = container_root(text)
-            found = sorted({match.group(0) for match in re.finditer(FORBIDDEN, text)})
+            try:
+                violations = forbidden_calls(text)
+            except acceptance_policy.InvalidSyntax as error:
+                if completed is not None:
+                    raise ValueError('Incomplete standalone test module: ' + str(error)) from error
+                raise
+            found = sorted({hit['label'] for hit in violations})
             grouped_subset = False
             # Grouped callbacks cannot use the top-level scoped merge below.
             # Preserve their existing safe-subset path even with feedback available.
             if found and (can_drop or (repair_split and completed is None
                     and re.search(r'\btest\s*\.\s*describe\s*\(', text))):
-                kept = without_bypasses(text)
+                kept = without_bypasses(text, violations=violations)
                 if not kept and re.search(r'\btest\s*\.\s*describe\s*\(', text):
                     if app_install is not None:
                         app_install.result()
-                    kept = acceptance_drafts.without_grouped_bypasses(output, text, set(ids) - set(removed), FORBIDDEN, draft_steps)
+                    kept = acceptance_drafts.without_grouped_bypasses(output, text, set(ids) - set(removed),
+                        forbidden_calls, draft_steps)
                     grouped_subset = bool(kept)
                 if kept:
                     text, dropped = kept
                     removed.extend(dropped)
-                    found = []
+                    found = sorted({hit['label'] for hit in forbidden_calls(text)})
             imports = acceptance_drafts.module_paths(output, text, app_install)
             invalid_imports = set(imports) != {'../harness/acceptance_fixture.cjs'}
             if found or invalid_imports:
@@ -694,9 +707,11 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 if draft_steps:
                     weak.update(_weak_drafts(combined, {sid: draft_steps[sid] for sid in bodies}, parts))
             for sid, body in bodies.items():
-                if sid in weak or re.search(FORBIDDEN, body):
+                if sid in weak:
                     continue
                 try:
+                    if forbidden_calls(header + body):
+                        continue
                     compile_source(header + body)
                 except ValueError:
                     continue
@@ -759,7 +774,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 if not parts:
                     raise
                 header, bodies = parts['header'], parts['bodies']
-                if list(bodies) != [sid for sid in ids if sid in bodies] or re.search(FORBIDDEN, header):
+                if list(bodies) != [sid for sid in ids if sid in bodies] or forbidden_calls(header):
                     raise
                 # Listing does not run assertions. Also check the original callback and the helpers it calls.
                 kept = usable_bodies(header, {sid: body for sid, body in bodies.items()

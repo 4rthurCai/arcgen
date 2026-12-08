@@ -17,6 +17,10 @@ const imports = [];
 let importsOnly = true;
 const fixtureChecks = new Set(['expectExactText', 'expectTextToken', 'expectRecordSet', 'expectNamedRecordSet', 'expectAcrossReload', 'expectSelectedLabel', 'expectCopiedText']);
 if (file.parseDiagnostics.length) {
+    if (process.argv[2] === '--author-policy') {
+        process.stdout.write(ts.flattenDiagnosticMessageText(file.parseDiagnostics[0].messageText, '\n'));
+        process.exit(2);
+    }
     if (process.argv[2] !== '--source-locators') process.exit(1);
     // Let the existing draft/TypeScript validation report the syntax failure.
     process.stdout.write('null');
@@ -112,6 +116,10 @@ function fixturePage(binding) {
 if (process.argv[2] === '--source-locators') {
     process.stdout.write(JSON.stringify(require('./source_locator_bindings.cjs')(
         ts, file, {declaration, fixtureName, fixturePage})));
+    return;
+}
+if (process.argv[2] === '--author-policy') {
+    process.stdout.write(JSON.stringify(require('./acceptance_policy.cjs')(ts, file, {declaration, fixtureName})));
     return;
 }
 if (browserTypes) {

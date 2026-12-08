@@ -12523,3 +12523,53 @@ Worker 23095 and monitor 23944 are still live. Own-test writing has finished wit
 final independent result. The app is still building. The same seven-hour
 caffeinate 92544 remains active without extension. No other generation, new zip or
 online upload was started, and dist retains the two existing packages.
+
+### 2026-12-08 - Preserve literal UI text in author call checks and recovery
+
+During the same Sheet run, a neutral source-author reproduction found a real
+compiler false rejection. A valid getByText assertion for the visible sentence
+Use fetch(url) to read the public example was classified as a forbidden network
+call; the old safe-subset logic removed that entire test. Comments and test titles
+with similar syntax had the same risk. This is not a finding from an upstream
+test or an inferred reason for the current Sheet unit's one removed scenario.
+
+Added a source-only policy pass using the existing TypeScript parser and lexical
+fixture bindings. It identifies actual prohibited calls, property references and
+test controls; inert string, comment, regex and template text is unchanged, while
+template expressions are still inspected. Original module character positions
+drive top-level/grouped removal, so forbidden shared helpers or hooks reject the
+module rather than disappearing with an unrelated scenario. Retained and merged
+drafts are checked again. The normal author, capped/scoped recovery and local
+neutral probe use the same check. No authored module is executed by this pass.
+When dependencies are absent, the previous conservative regex remains the fallback;
+it is not AST proof. Syntax/parser failures never produce a successful AST result.
+This policy is author feedback, not a JavaScript execution sandbox.
+
+Independent review reproduced an initial AST regression for namespace fixture
+test.fail and a prior missing nested describe.only/skip check. Both are closed,
+including literal computed properties and import aliases. Actual method calls
+such as adapter.fetch remain rejected as under the old guard. Global Function,
+eval and fetch value references and ordinary dynamic-code sinks also stay checked,
+so moving a call into an inert string is not permission to execute that string.
+No task selectors, seed identities or prepared implementation were added.
+
+Validation: six new parser/recovery controls plus 27 retained coverage controls
+pass in 6.297s. Four existing real TypeScript/listing recovery tests exercise
+grouped setup, shared helpers, partial retries, interrupted prefixes and type
+annotations. Their initial 70.831s run passed three; the interrupted unclosed
+prefix remained rejected but its new message displaced the established Incomplete
+standalone diagnostic. Kept that distinction with a dedicated syntax exception.
+The affected test and all six new controls pass in 30.556s. This is 37 distinct
+passing controls in total, not a generated-app pass rate. All model responses in
+these controls are local mocks; existing cached dependencies were used, without
+installation or network/model calls. Temporary fixtures cleaned up themselves.
+
+The live Sheet's own author report lists 99 of 100 source scenarios. Its first
+rejected import unit used an unknown source locator; the second response adopted
+three of four declarations but retained no per-removal cause or raw final draft.
+That evidence cannot establish which check removed the remaining scenario or
+that this correction would recover it. Do not alter the live suite or supply it
+to the application session. Its generator has encountered additional interrupted
+responses and continues bounded retries in the original isolated kit. No terminal
+independent score, completed token total or new package is claimed. The existing
+monitor and caffeinate were not replaced; dist still contains its two packages.

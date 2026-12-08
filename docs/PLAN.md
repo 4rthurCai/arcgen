@@ -60,6 +60,23 @@ clocks are unchanged. The current 2662928 export received a complete separate
 anti-cheat audit: no confirmed errors and ten retained policy warnings. Its scope
 is that immutable export, not later uncommitted code or an official approval.
 
+Next offline author correction: the raw forbidden-call regex mistakes literal UI
+text such as fetch(url) for executed code and can remove a valid scenario. Use the
+existing TypeScript parser to classify actual forbidden syntax over the complete
+module, retain shared-code rejection and all recovery paths, and keep executable
+template substitutions and property references checked. Neutral controls must
+separate harmless strings/comments from real calls, aliases and computed literal
+properties. This is not a JavaScript sandbox. Sheet's one removed draft has no
+retained second-response cause, so do not attribute that omission to this defect.
+No new model run or live-kit edit is selected.
+The correction now passes 37 distinct focused/retained controls. The unchanged
+regex rejected a neutral help sentence containing fetch(url) and removed its
+whole test; the syntax-based path keeps it and still rejects real operations.
+Recovery retains and lists the valid sibling before requesting only the bad one.
+Review closed namespace/group test-control and method-call gaps. Interrupted
+syntax keeps its incomplete-standalone diagnostic and remains rejected. No
+additional generated-app score is established by these no-model controls.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

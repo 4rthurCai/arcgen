@@ -12,13 +12,12 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from arcgen import acceptance, acceptance_drafts, requirements
+from arcgen import acceptance, acceptance_drafts, acceptance_policy, requirements
 from arcgen.requirements import Requirement, Tree
 
 
@@ -97,7 +96,7 @@ def measure(draft, harness, modules, *, tree=None, modes=MODES, server_template=
     with TemporaryDirectory(prefix='arc-author-probe-') as folder:
         out = Path(folder)
         (out / 'node_modules').symlink_to(modules)
-        if (re.search(acceptance.FORBIDDEN, draft) or set(acceptance_drafts.module_paths(out, draft, None))
+        if (acceptance_policy.findings(out, draft) or set(acceptance_drafts.module_paths(out, draft, None))
                 != {'../harness/acceptance_fixture.cjs'}):
             raise ValueError('Draft must pass the authoring fixture-import and UI-only checks; it is not rewritten')
         acceptance.setup(out)
