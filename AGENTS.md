@@ -73,7 +73,10 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 The shared frontend router gives different path-parameter values separate page state. Query
 changes keep the page mounted. A route or spec page may declare `stateParams` when only some
 path parameters identify the record, as in a form whose other parameter selects its step.
-Link leaves downloads, alternate browsing targets and external destinations to the browser;
+useSearchParams returns a stable snapshot until the URL search changes; copy it with
+new URLSearchParams(params) before editing, then navigate to apply the query.
+Link leaves downloads, alternate browsing targets, external destinations and same-document
+fragment links (including an empty '#') to the browser;
 ordinary client navigation follows the anchor's actual href. Malformed encoded dynamic path
 segments do not match a route, allowing the fallback to render instead of throwing.
 

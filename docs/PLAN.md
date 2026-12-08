@@ -32,6 +32,20 @@ proof. GitHub history/branch omissions occur in both direct and reasoned writer
 calls, and the relevant source definitions remain present. No budget increase or
 additional equivalent author instruction follows from that investigation.
 
+Next offline correction, without touching the live run: validate the fixed router's
+query-object identity across unrelated renders and its same-document fragment links.
+A fresh URLSearchParams on every render can repeatedly trigger a consumer effect;
+intercepting an ordinary fragment with pushState suppresses native scrolling and
+hashchange. Reproduce both in the production scaffold, then preserve URL-driven
+query updates and ordinary browser fragment behavior. No task names, extra model
+calls or dependencies are part of this change.
+Both are reproduced and corrected: unchanged-query effects previously repeated
+to the control's cap of eight, and fragment navigation changed the address while
+leaving its target outside the viewport. The fixed production scaffold passes
+all 14 router/dialog/session checks plus the public starter check and typecheck.
+This is offline helper evidence, not a new GitHub/Sheet score. Preserve the mutable
+URLSearchParams API, documenting copy-before-edit rather than adding a new proxy.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

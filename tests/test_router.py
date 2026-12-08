@@ -47,11 +47,12 @@ test('Public starter renders without identity requests', async ({page}) => {
                 (out / name).write_text(source)
             shutil.copyfile(fixtures / 'App.tsx', out / 'frontend/src/App.tsx')
             shutil.copyfile(fixtures / 'DialogExample.tsx', out / 'frontend/src/DialogExample.tsx')
+            shutil.copyfile(fixtures / 'QueryExample.tsx', out / 'frontend/src/QueryExample.tsx')
             (out / 'frontend/public').mkdir(exist_ok=True)
             (out / 'frontend/public/report.txt').write_text('Reference: sample\n')
             types = checks.typecheck(out)
             self.assertFalse(types, types)
-            for name in ('navigation.spec.ts', 'session.spec.ts', 'boundaries.spec.ts'):
+            for name in ('navigation.spec.ts', 'session.spec.ts', 'boundaries.spec.ts', 'query.spec.ts'):
                 suite[name] = (fixtures / name).read_text()
             result = acceptance.run(out, tree, 'router', timeout=120)
-            self.assertEqual((result.get('total'), result['passed']), (12, 12), result)
+            self.assertEqual((result.get('total'), result['passed']), (14, 14), result)

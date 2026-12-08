@@ -12414,3 +12414,51 @@ The selected Sheet run remains active and has no new independent score. Its
 compiler, source and grader are unchanged. No further generation, package, upload
 or caffeinate extension was launched. Temporary test apps were removed by their
 fixtures; the active output remains untouched and dist retains its two packages.
+
+### 2026-12-08 - Stabilize query snapshots and preserve native fragment navigation
+
+Continued offline work while the same Sheet worker runs. The current task remains
+raising independent GitHub/Sheet scores with source fidelity; the previous locator
+round changed authoritative code and passed its controls. Process inspection
+confirmed worker 23095, monitor 23944 and the original seven-hour caffeinate 92544
+were live. No restart, new generation or caffeinate extension was needed.
+
+Two fixed-router defects were reproduced in the production scaffold. A consumer
+effect depending on useSearchParams stored a fresh result object after a read.
+The helper created a new URLSearchParams on every render, so the effect repeated
+until the deliberately bounded control reached eight reads instead of one. A
+same-document fragment Link changed the URL through pushState but prevented the
+browser's target scrolling and hashchange; the target's viewport ratio stayed zero.
+The prior 12 router cases still passed before these fixes, while both new cases
+failed at their intended observations. This does not claim that either defect
+caused a measured benchmark failure or measure a saved API-request count.
+
+useSearchParams now memoizes by the actual search string, retaining duplicate
+parameter order and URL decoding. The mutable URLSearchParams API is preserved;
+the helper contract and both build prompts tell callers to copy the snapshot
+before editing and navigate to apply it. Same-document fragment links, including
+an empty trailing #, use the browser default after the existing origin, protocol,
+userinfo, target, download and cancellation checks. Cross-document navigation
+behavior is unchanged; this test does not establish cross-document hash scrolling.
+
+Validation: production build and full typecheck pass. The public starter check
+and all 14 router/dialog/session browser cases pass (9.093s Python test duration).
+The query control covers unrelated state and its own result, duplicate query
+parameters, decoded values, browser back/forward and retained draft. The fragment
+control checks viewport entry, hashchange on navigation/back, empty-fragment
+return to the top, retained draft and no query-effect replay. Existing download,
+target, modified-click, dialog, record/state and account controls stay green.
+Independent review found no remaining blocker. This round used no paid model.
+
+The GitHub source-only follow-up found repository discovery in both retained Home
+implementations, with no source basis for putting repository-local issue/PR titles
+directly on Home. A real narrower collection difference remains: the account-menu
+source describes displaying organization memberships, while full only links to
+the organization directory and core shows the memberships. The source also allows
+entry through that directory. Keep this as an exact view-membership distinction;
+it does not explain or multiply the independent home-entry first blockers. No
+task-specific menu rule or grader answer was added.
+
+Sheet 309078f remains active in its immutable kit, with no terminal independent
+score. Subsequent repository changes cannot alter it. Temporary browser fixtures
+cleaned up their apps/servers and dist still contains only the retained two zips.

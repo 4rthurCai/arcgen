@@ -24,6 +24,8 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
   that shows data another module changes (a header count) to refetch it, instead of polling.
 - src/lib/router.tsx: Link({to, ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams();
   useSearchParams() returns URLSearchParams itself (not a [params, setParams] tuple); useLocation()
+  The query snapshot is stable until search changes. Copy with new URLSearchParams(params) before editing;
+  use navigate to apply the new query to the URL.
 - Dates: server and browser Date already follow the requirement clock (src/lib/clock.ts). Use new Date()
   and Date.now() normally; never hardcode today's date or read the time any other way.
 - src/lib/types.ts: the same Row types (without the password column) and User
@@ -106,6 +108,8 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
 - src/lib/router.tsx: Router({routes: [{path: "/items/:id", render: () => <ItemPage />}], fallback}); Link({to,
   ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams(); useSearchParams() returns
   URLSearchParams itself (not a [params, setParams] tuple); useLocation()
+  The query snapshot is stable until search changes. Copy with new URLSearchParams(params) before editing;
+  use navigate to apply the new query to the URL.
   Pages reset local state when path parameters change. For a multi-step route such as /items/:id/:step,
   set stateParams: ["id"] on the route to keep the item's draft across steps. Query changes preserve state.
 - Dates: server and browser Date already follow the requirement clock (src/lib/clock.ts). Use new Date()

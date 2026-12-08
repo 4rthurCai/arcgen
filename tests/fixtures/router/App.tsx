@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DialogExample } from "./DialogExample";
+import { QueryExample } from "./QueryExample";
 import { Link, navigate, Router, useLocation, useParams } from "./lib/router";
 function Redirect() {
   useEffect(() => { navigate("/items/b", { replace: true }); }, []);
@@ -50,6 +51,7 @@ export function App() {
     <label>Workspace<input /></label><p role="status" aria-label="Request">{done ? "Done" : "Idle"}</p>
     <Router routes={[
       { path: "/start", render: () => <Redirect /> },
+      { path: "/query", render: () => <QueryExample /> },
       { path: "/items/:id", render: editor },
       { path: "/forms/:id/:step", stateParams: ["id"], render: editor },
     ]} />

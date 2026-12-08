@@ -23,8 +23,10 @@ export function useLocation(): { pathname: string; search: string } {
   }, [href]);
 }
 
+/** Stable snapshot for the current query. Copy with new URLSearchParams(params) before editing. */
 export function useSearchParams(): URLSearchParams {
-  return new URLSearchParams(useLocation().search);
+  const { search } = useLocation();
+  return useMemo(() => new URLSearchParams(search), [search]);
 }
 
 export function matchRoute(pattern: string, pathname: string): Record<string, string> | null {
@@ -59,6 +61,10 @@ export function Link({ to, onClick, ...props }: AnchorHTMLAttributes<HTMLAnchorE
     const current = new URL(window.location.href);
     if (destination.origin !== current.origin || destination.protocol !== current.protocol
       || destination.username !== current.username || destination.password !== current.password) return;
+    // Native fragment navigation scrolls, updates focus and emits hashchange.
+    // pushState only changes the address; it cannot replace that browser behavior.
+    if (destination.pathname === current.pathname && destination.search === current.search
+      && destination.href.includes("#")) return;
     event.preventDefault();
     navigate(destination.href);
   };
