@@ -13092,3 +13092,86 @@ Logs are /private/tmp/arc-jsx-spacing-final-focused-20261208.log and
 failure and the passing retained integrations). No model call, benchmark run,
 artifact upload, live output mutation or caffeinate extension occurred. Sheet's
 independent result remains 87/100. Continue source-applicability analysis next.
+
+### 2026-12-08 - Trace exception scope and measure a blind author's decisions
+
+The two Sheet regressions are not explained by a lost DSL clause. System review
+reconstructed the actual frozen compiler inputs without a model. The full-early
+builder had 11,201 system and 94,430 user characters, exactly matching the run
+log's 105,631 total. The user hash is
+85f04740f38569dbd2709d726fad93fba0d36eaca47f5c47653acf3e3c3646ab.
+The author's 105,594-character shared source has hash
+b5e47d446ae51284f4177b049dbb4b8d228e9bcd95b9de9c8a6871774d7a511f;
+its local assignment is only 385 characters of IDs, controls and references.
+Both contain the ordinary numeric message and the complete workflow-specific
+exception in one paragraph. Secondary name, screenshot and scenario indexes do
+not independently repeat those messages. The source-copy/wording lookup therefore
+does not establish qualifier loss or explain why the model broadened the rule.
+
+The first ops write at build step 34 and before/after/final copies all hash to
+a4d267720aaf9dad90a03c6b2ea5e1d45aa4247da0e2222951e0fbb1c59b0677.
+It selects the exception using numeric parameters alone. The separate own author
+asks for that same overly broad result in two ordinary scenarios. This confirms
+first-build misunderstanding plus self-test agreement, not repair introducing
+the condition or a proven causal attention mechanism. Current/frozen prompt
+views match. Read-only reproduction is /private/tmp/arc-qualifiers-sheet-20261208.py.
+
+Added scripts/applicability_probe.py, outside the release export. Its neutral
+reading policy holds numeric values constant while varying mode and approval;
+out-of-range rejection preserves saved state, the specifically eligible exception
+saves a value, and an ordinary in-range submission keeps the ordinary result.
+Two valid implementations use explicit predicates/full navigation and a decision
+table/asynchronous submission. Seven faults remove conditions, broaden bounds,
+report success without its value or display a value without persisting it.
+The last has the same async UI as a correct implementation, so navigation style
+cannot by itself count as detection. Four offline tests pass in 33.799s,
+including nine browser replays, source retention, CLI immutability and ambiguous
+or unavailable step evidence. Their hand-authored draft is only a measurement
+control; it is never supplied to the model.
+
+Audit clarified the source's initially discretionary may into an explicit if-and-
+only-if acceptance contract before freezing it. Attribution uses the production
+source-step boundary matcher, declining ambiguous groups. The report only says
+whether failure steps match, not whether every source behavior is verified.
+Neither endpoint completeness nor arbitrary stale-feedback absence is claimed.
+
+The selected one-unit source-only trial used immutable compiler
+4387ef2e9b6b3133fbdc95075c4301444e515dc5 and the current authorized .env.
+Independent audit matched its git archive hash and all 125 exported file hashes,
+plus runner and source hashes. Preparation and guard checks made zero model
+calls; incomplete/wrong prerequisite, occupied lock and already-started attempt
+all refuse launch. The actual runner used the shared generation lock and a
+600-second admission window. It imported no control implementation or handwritten
+draft, and froze adopted bytes before browser replay. Dependency fingerprints
+cover the recorded TypeScript/Playwright files, not every browser binary.
+
+The author completed in 73.32s with one successful call, no retries/failures and
+1/1 adopted scenario. Usage is 19,098 reported tokens: 3,431 input (2,048 cached)
+and 15,667 output, of which 13,963 are reasoning. Model name is deepseek-flash
+with the configured low reasoning setting. The source hash is
+8afd7aad9c0f7e47fff346fab399617375090ebd2a1ad6daea1d6c8b813b62a2;
+adopted draft hash is
+c62323075ee6a9d5e7c29d057351f2163f226664f6f4a8ec5d6f11dca3caa3e9.
+Evidence is outputs/neutral-applicability-author-4387ef2/author.json,
+requests.jsonl and replay.json. Both correct controls pass; all seven faults
+fail at the intended business assertions. In the not-saved control, accepted
+43 is observed before reload and stored 30 causes failure after reload.
+
+Manual review confirms all seven steps, the six actual submissions and their
+before/after-reload checks, the stored-value sequence and the specified feedback.
+Automatic failure_steps stay unassigned and expected_failure_steps_matched stays
+false because the fixture's inner Before/After reload titles have no source IDs.
+Outer source steps remain in the original report. manual-review.json records
+the separate review without editing the original verdict or frozen draft.
+
+A substantive remaining weakness is the draft's substring numeric assertions.
+The separately labeled posthoc numeric-specificity.json changes only displayed
+saved values or limits by a factor of ten. The frozen author passes both wrong
+displays; the hand-authored exact-value control fails each at OPEN. This used
+four offline browser replays and no additional model call. It confirms a false-
+pass mechanism, but does not justify globally forbidding substring checks where
+the source actually asks for them. Investigate a source-bound correction next.
+The short-source result does not establish whole-task or long-context quality,
+and adds no GitHub/Sheet points. No production prompt, release package, online
+upload or caffeinate changed. Completed author dependency links/harness are
+removed; frozen sources, requests, drafts and evidence remain available.

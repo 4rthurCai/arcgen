@@ -26,7 +26,8 @@ validation cases whose more restricted wording exception was applied too broadly
 in the first build and repeated by the own author. Eleven other first blockers
 involve source/test mismatches, extra steps or shared-state assumptions; that
 does not prove downstream app behavior correct. Do not patch app answers to
-those locators or count them as passes. No next paid run or upload is selected.
+those locators or count them as passes. No next whole-app generation or upload is
+selected; the bounded source-only author measurement selected below is separate.
 Proceed with the already selected generic spacing correction below, then study
 how source exceptions retain their applicability through build and own tests.
 The spacing defect is a real own-check failure, not an established independent
@@ -284,6 +285,58 @@ contrasts in which identical parameters have different explicit applicability.
 Inspect both matching and nonmatching conditions and at least two valid
 implementations before selecting any author/generation experiment. Do not add
 benchmark messages, coordinates or test identities to runtime logic or prompts.
+
+The frozen source-chain review retains the complete condition in both real model
+inputs, with exact builder prompt length matching the run log. Source-name,
+scenario and screenshot summaries did not supply a detached exception string.
+The error was present at the first ops write and unchanged through final; own
+tests independently repeated it. Preserve the indexes and do not assert parser
+loss or a causal attention mechanism from this observation alone.
+
+Selected next minimal measurement (2026-12-08): one normal acceptance-author unit
+for scripts/applicability_probe.py's neutral source, using immutable compiler
+4387ef2, the current authorized .env, Node 24 and the existing cached dependencies.
+Only serialize its requirement tree for the author; no control implementations,
+handwritten draft, expected-failure table or benchmark artifacts enter messages.
+The two correct controls differ in predicate/table logic and full-navigation/async
+submission. Seven faults separate missing/broadened conditions, wrong side of a
+bound, success-only feedback and data visible before reload but never saved.
+Archive exact compiler/source/dependency hashes and normal request messages. Use
+the existing local-generation lock, an exclusive started marker and a 600-second
+request-admission window with ordinary bounded author validation/retries; an
+already admitted stream may finish later. No replacement attempt is selected.
+Freeze any adopted draft before replaying it unchanged on the nine controls.
+Manually review failure targets, all seven source steps, both sides of reload,
+ordinary success and exclusive feedback; step/polarity matching alone does not
+establish coverage. The numeric endpoints themselves are outside this measurement.
+This small source cannot establish long-context or whole-task capability. A pass
+does not justify another generic reminder; a semantic failure must be reproduced
+before changing production authoring. No app generation or online upload follows
+automatically from this trial.
+
+Terminal measurement: the selected 4387ef2 author completed one call in 73.32s,
+adopting 1/1 scenarios. Reported usage is 19,098 tokens: 3,431 input (2,048 cached)
+and 15,667 output, including 13,963 reasoning tokens. Its frozen draft passes
+both correct implementations and rejects all seven listed faults. Manual review
+of the actual nested step evidence confirms the intended before/after-reload
+failure points. The original automatic step-attribution field remains false:
+the fixture's inner Before/After reload descriptions do not carry source IDs.
+Keep that original report and the separate manual review; do not turn unassigned
+metadata into a passed whole-task or generalization score.
+
+This short-source author understood the conjunction without new instructions,
+so no additional generic exception reminder is justified. It nevertheless used
+substring numeric assertions. A separately labeled posthoc replay leaves both
+original draft and replay unchanged: displaying saved readings or limits scaled
+by ten still passes the authored draft, while the exact-value control fails in
+each case. Evidence is outputs/neutral-applicability-author-4387ef2, including
+numeric-specificity.json. Next investigate a source-bound correction for loose
+value assertions: first distinguish explicitly complete values from required
+substrings, formatted amounts and scoped collections. Do not globally rewrite
+toContainText, invent strictness absent from the source, or infer branch coverage
+from a passing control. Retain the GitHub relationship/operation investigation;
+this measurement has not yet fixed those whole-app omissions. No further paid
+call, app generation or upload is selected.
 
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
