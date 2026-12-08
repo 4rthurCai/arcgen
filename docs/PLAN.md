@@ -11,6 +11,17 @@ credit balance from that response. Continue offline callback evidence correction
 and GitHub relationship/provenance controls; no further paid attempt or upload
 is selected. Earlier commands below describe completed, immutable attempts.
 
+Current offline preparation: distinguish creation provenance from equal content.
+The retained GitHub source calls for creation from the selected revision; an
+identical document alone cannot prove that starting identity or inherited history.
+Use neutral plans with equal-content but distinct revisions, unchanged source
+state and a later source advancement. Two implementations may use derived or
+materialized history. Wrong-source, content-copy, omitted-ancestor, linked-head
+and source-mutation controls remain outside the release and author inputs.
+This complements the existing local/inherited/catalog scope counterexamples;
+it does not make inheritance or independence universal defaults. No model call
+or production prompt change is selected by this preparation.
+
 Selected next local generation (2026-12-08): one Sheet run at immutable compiler
 `309078f54721ff947bdec8dd0111e547db2208cf`, with `full-early` and phase artifacts.
 This combines the verified transport, author-value, event/clipboard and early-
@@ -389,6 +400,17 @@ this round; do not add another equivalent generic data-preservation reminder.
 The selected 25 regression tests pass. A separate old/current parser comparison
 of nine historical authored files retains all 61 checked scenarios and the same
 71 source-step titles/order, with unchanged event and selection diagnostics.
+
+Provenance preparation now passes four no-model checks (14 browser invocations).
+The content-only draft follows the same actions but misses four equal-content
+faults; its content check does catch the linked head once the source lesson changes.
+The source-aware draft passes both correct implementations and rejects all five
+faults at their expected observed fields/steps. Neither draft is a model output.
+The first replay exposed a navigation/reload race in the hand-written control;
+both drafts now wait for the source-declared target-plan heading before reload.
+No pre/post author comparison is inferred from that preparation change. Keep
+manual review: the scenario advances the source side, and does not independently
+exercise reverse advancement or reopen the unrelated equal-content plan.
 
 Historical command for the completed Sheet run:
 

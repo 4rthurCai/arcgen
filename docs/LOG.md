@@ -13244,3 +13244,46 @@ comparison fields. The separately labeled offline-reload-parser-review.json
 beside the failed author attempt records current parser hashes and those results;
 it is not a model output or an application score. git diff --check and the
 affected Python compile checks also pass.
+
+### 2026-12-08 - measure creation provenance independently of equal content
+
+The retained GitHub source and handlers already distinguish a selected starting
+revision from copied current content. Existing relation_probe controls static
+membership but does not exercise creating the derived object. Added the separate
+offline scripts/provenance_probe.py and its regression checks. No production
+prompt, parser or generated app changes in this round.
+
+The neutral source gives two plan revisions the same lesson but different IDs
+and ancestry. A new plan must begin at the selected existing revision, retain
+its history, leave the source unchanged and remain independent when the source
+advances. Correct controls derive history through parent links or materialize it;
+they also render the history differently. Five faults select the default source,
+copy only content into a new identity, omit ancestors, link mutable heads or change
+the source during creation. All behavior expectations are explicit in this neutral
+source. The stored representation is a control implementation, not a production
+requirement. Existing relation controls retain local-only and catalog-wide source
+counterexamples so inheritance is not promoted as a universal rule.
+
+Four no-model checks pass in 37.891s, including 14 browser invocations. Both drafts
+execute the same creation/selection/advance/reload actions. The content-only draft
+passes the four equal-content faults; it correctly fails the linked-head fault
+after the lesson changes. The source-aware draft also observes the initial ID,
+complete ordered history, preserved source and newly observed revision ID. It
+passes both correct implementations and rejects all five faults. Tests check
+each failure's field, matcher and source step, beyond pass/fail polarity.
+
+An initial hand-written replay failed on page.reload while the selection's form
+navigation was in progress. Added the current plan's public heading to the neutral
+source/control, and both drafts now await that heading after selection before
+reloading. This is measurement readiness work, not an author or application gain.
+The final controls are not identical to that initial preparation, and no frozen
+model output has been changed. The report retains assertion_review_required.
+Independent audit found no blocker, noting that reverse advancement and a separate
+reopening of the unrelated equal-content plan are outside this scenario.
+
+Source-only output, frozen draft bytes and refusal to overwrite an existing report
+are checked. The fixture's model access is mocked to fail in the browser tests.
+Both new files remain export-ignored with scripts/tests, and no dependencies are
+added. Logs are /private/tmp/arc-provenance-probe-ready-20261208.log. The API quota
+failure remains the latest provider evidence; no replacement attempt, full-task
+generation, release package, upload or caffeinate was started.
