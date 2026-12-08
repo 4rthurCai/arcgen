@@ -198,6 +198,35 @@ accurate feedback, so no recovery of its unlisted scenario is claimed. Live Shee
 remains on 309078f and has reached 80/99 own tests during repair; independent
 grading is still pending.
 
+Next offline measurement: preserve the reproduced disjoint-field lost-update
+failure as a neutral two-draft control. Frozen GitHub full overwrites a different
+field already committed by another open editor; core preserves it. Both pass the
+same single-page sequential control, and the source says each save changes only
+its selected field. Existing author instructions already state that rule, so do
+not append another equivalent reminder. Prepare a source-only probe with two
+correct implementations (field update and explicit stale-version rejection plus
+retry) and wrong full-record overwrite/status-only variants. Verify the controls
+without a model and freeze later authored bytes before replay. No author call is
+selected while the existing Sheet run is live; no new browse/multipage API or
+mandatory cross-tab rule follows automatically from this measurement.
+The preparation now passes two controls in 20.205s, including eight real browser
+replays. Sequential saves pass both correct variants and the stale-record bug;
+the two-draft flow passes both correct variants and rejects both faulty variants
+on visible saved-value assertions after reload. Conflict handling also reads the
+committed fields from the other page before retrying. Audit closed a fixture
+readiness race. These handwritten drafts validate the measurement only; no
+source-authored model draft, application fix or independent score is established.
+
+Next offline author correction: an invoked Playwright dispatchEvent currently
+accepts a literal function nested in its event argument at compile/list time,
+then repeatedly fails serialization before an application can receive it. Detect
+statically proven function values in a verified browser call and ask the author
+to correct only affected declarations, retaining valid siblings and their bytes.
+Use the existing source binder and reachable-helper analysis; ordinary event data,
+JSHandles, unrelated custom methods and unused helpers must not be rejected just
+for similar syntax. Do not widen source-paste triggers, rewrite authored actions
+or edit the running Sheet suite. Only offline/mock/browser controls are selected.
+
 ```sh
 .venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
 ```

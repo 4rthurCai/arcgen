@@ -12884,3 +12884,51 @@ Sheet worker remains the original immutable 309078f candidate and has improved
 its full own suite from 76/99 to 80/99 during repair. There is no terminal
 independent score yet. No extra model run, live mutation, package, upload,
 caffeinate renewal or output cleanup was performed this round.
+
+### 2026-12-08 - Measure stale drafts without prescribing an update architecture
+
+Read-only replay of the frozen GitHub full/core applications exposed a real
+data-loss difference. Both pass sequential edits of one record. With two already
+open editors changing different fields, the full application's name save also
+sends its old memo and overwrites the other editor's committed memo. The core
+application sends the selected field and preserves that memo. Reopened UI and
+SQLite agree, and a neighboring record is unchanged. The source says each save
+changes only the selected field. The independent test stops earlier at entry,
+so this evidence does not establish a recoverable independent point. Scratch
+evidence remains at /private/tmp/arc-disjoint-edit-20261208/result.json; both copied
+servers and browsers were closed.
+
+Existing author and application instructions already state the preservation
+rule. Instead of appending an equivalent reminder or adding a mandatory two-tab
+check everywhere, prepared a neutral source-only measurement in
+scripts/disjoint_edit_probe.py. Its two correct controls accept field-specific
+updates and an explicit stale-version rejection followed by retry. Its faulty
+controls overwrite a stale full record or acknowledge a save without storing it.
+The source allows both correct implementations and prescribes neither HTTP
+method nor schema. It specifies independent drafts, a visible conflict retaining
+draft/saved values, and final reopened values. A future author sees only source
+and normal instructions; freeze its bytes before replay. No author is selected
+or called this round, and the script does not load credentials.
+
+Independent audit caught a fixture readiness race: enabled edit buttons could
+discard a click before the initial data fetch returned. They now enable only
+after successful load/render. The strong hand-written control also checks saved
+values through the second page during a conflict before retry can mask a write.
+Final audit found no blocker. This covers the specified ordering, not every
+possible concurrent transaction or all conflict implementations.
+
+Validation: two tests pass in 20.205s, including eight cached Chromium replays.
+The sequential control passes the two correct implementations and the stale
+record overwrite; the two-draft control passes both correct implementations and
+fails both wrong ones on actual saved-value assertions after reload. All runs
+complete, with the same source/server hashes across the two control drafts.
+CLI validation preserves frozen CRLF bytes and refuses an existing report.
+Model access is mocked to fail if invoked. This validates the measurement, not
+model adoption, an application repair or a benchmark gain.
+
+The live immutable Sheet run separately reached 85/99 own tests; independent
+grading is still pending. Review found two persistent own failures from literal
+functions in dispatchEvent payloads, which Playwright rejects before app input.
+The next offline round will address that author boundary, leaving the live suite
+and compiler unchanged. No package, upload, extra paid run or caffeinate renewal
+was performed. This round created no output-directory artifacts.
