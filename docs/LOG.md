@@ -12307,3 +12307,57 @@ No new whole-app generation, package or upload was launched. The existing
 seven-hour caffeinate was verified running without renewal. The small terminal
 author evidence is retained; dependency links and its hidden harness are removed
 after validation. Dist still contains only the two previously retained packages.
+
+### 2026-12-08 - Start the combined Sheet candidate; isolate a GitHub scope blind spot
+
+Selected and prepared exactly one new local Sheet generation at
+309078f54721ff947bdec8dd0111e547db2208cf, with full-early and phase artifacts,
+upstream 4ea079aba16900d122b2eb1396eec573fc542f18 and the unchanged pinned Linux
+grader. Preparation verified the committed compiler/input/grader manifest and
+Playwright 1.57.0; the launcher loads .env only in the isolated compiler child.
+Worker 23095 started in outputs/upstream-linux-sheet-309078f54721-full-early-phases.
+One read-only monitor (23944) checks every 60 seconds and validates the complete
+independent result before its callback. No duplicate generation, online upload,
+additional paid author call or caffeinate extension was launched. The observed
+run has progressed into build and background own-test writing; it has no final
+independent score. Subsequent repository work cannot modify its isolated kit.
+
+While generation runs, read-only review located a common GitHub data defect.
+Three frozen original route handlers, with their own in-memory schema and seed,
+return incorrect branch-history memberships. Their public seed parent graph
+requires 2/3/3 entries across the compared base/child/sibling branches. The full
+8b507e1 and 8caf00f handlers each return 4/4/4, leaking sibling records; core-guidance
+8b507e1 returns 2/1/1, omitting shared ancestors from both children. The two 8b
+handlers are byte-identical at before-feedback and final boundaries. This is a
+specific product defect, not an attribution of the entire score gap.
+
+The pinned writers construct full source text containing the branch reference,
+parent relation and current-history clauses. Reconstructed source views are
+171496 characters for both 8b arms and 161310 for 8caf; the relevant real writer
+calls are retained in their traces. Raw outbound messages were not archived, so
+this is a code/input trace, not a claim that all transmitted bytes or model attention
+were observed. Own tests in all three runs pass while checking one known message
+or the selected branch name after reload. The existing author prompt already asks
+for included/out-of-scope witnesses; another equivalent global instruction is not
+supported. The confirmed gap is that those checks did not exercise the relationship.
+
+Added scripts/relation_probe.py as an offline measurement outside the release.
+Its neutral study-plan source distinguishes parent-derived, local-only and catalog-
+wide views. Each explicit source has two valid controls and two wrong-scope
+controls with identical task controls; the inherited view accepts runtime traversal
+and materialized membership. The other sources demonstrate why ancestry/exclusion
+must not become universal app rules. The optional CLI supplies only source to an
+author and replays frozen draft bytes later; it never calls a model or loads .env.
+
+Two real-browser measurement controls passed in 34.745s across 16 invocations.
+A selection-only handwritten draft passes both wrong-scope controls. A scoped
+ordered-membership readback rejects both wrong scopes for each of the three
+explicit source policies and accepts both correct layouts. This validates the
+measurement's post-reload assertions, not an author's ability, immediate update
+behavior or generated-agent scores. Audit corrected CRLF preservation in the CLI
+and renamed its aggregate to outcome polarity: setup failures must not be called
+scope detection. CLI output retains readback locations and the required assertion-
+review flag. A separate no-model CLI control passes, preserving frozen CRLF bytes
+and displaying those limitations. No production prompt or graph algorithm was
+injected from this probe. Independent audit found no answer injection or runtime
+coupling; scripts and tests remain export-ignored.

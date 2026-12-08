@@ -2,6 +2,29 @@
 
 ## 0. Current instruction (2026-12-08)
 
+Selected next local generation (2026-12-08): one Sheet run at immutable compiler
+`309078f54721ff947bdec8dd0111e547db2208cf`, with `full-early` and phase artifacts.
+This combines the verified transport, author-value, event/clipboard and early-
+diagnostic work since 30a820a. Keep upstream
+`4ea079aba16900d122b2eb1396eec573fc542f18`, the existing dependency locks and grader,
+and the current authorized .env configuration. One local generation at a time;
+no other paid author experiment while this run is active. Independently grade the
+frozen final app as usual. Its early-attempt snapshot differs from the historical
+completed-build boundary: record context and actual feedback separately, and do
+not treat a phase-score difference as evidence that first builds improved. Compare
+final independent outcomes with retained 81/100 and 85/100, acknowledging sampling,
+provider and source-authored-suite differences. No default profile promotion or
+online upload follows automatically. While it runs, continue the concrete GitHub
+relationship-scope investigation and neutral offline checks.
+
+```sh
+.venv/bin/python scripts/sheet_holdout.py --task sheet --revision 309078f54721ff947bdec8dd0111e547db2208cf --web-profile full-early --phase-artifacts
+```
+
+Expected directory: `outputs/upstream-linux-sheet-309078f54721-full-early-phases`.
+This selection supersedes earlier statements below that no next whole-app run is
+selected. Do not launch a duplicate if its started marker already exists.
+
 The user has expanded the goal: improve a lightweight requirement-to-website
 agent's general generation ability AND obtain verifiable benchmark scores.
 Prioritize lossless DSL semantics, complete first builds and repairs that remain
@@ -119,6 +142,25 @@ general locator robustness. Do not add a redundant global mutation/preservation
 rule on this evidence. The next investigation is a concrete GitHub source-to-author
 trace for branch/commit/merge data, while retaining its independent failure groups
 as diagnostic evidence rather than source instructions.
+
+While the selected Sheet run executes, the no-model relationship-scope
+measurement is now prepared and validated. Read-only execution of three frozen GitHub route handlers against
+their own seed graphs finds whole-repository history leaking sibling records in
+full/8caf and creation-branch filtering losing shared ancestors in core. The
+normalized source given to the author retains these relationship clauses; authored
+tests check one known record or selection name, not collection membership. Do not
+add another equivalent prompt sentence (the current prompt already asks for scope
+contrasts). Use neutral study plans with shared, selected-only and sibling-only
+lessons, two correct implementations and two wrong-scope controls. Include source
+counterexamples where local-only or catalog-wide membership is explicitly correct.
+Keep this tool outside the release; no additional model call is selected while
+the Sheet generation is live. A handwritten control verifies the measurement,
+not the author's behavior or a new independent score.
+The two browser controls passed (16 invocations across three source policies),
+and a CLI control preserves frozen draft bytes and explicit review limitations.
+Do not change production instructions from these handwritten checks. A later
+source-only author measurement must remain separate, wait for the current local
+generation to terminate, and be explicitly selected before spending tokens.
 
 Earlier selection details and provenance follow. Their historical live-run
 statements do not supersede the terminal status and immediate priorities above.
