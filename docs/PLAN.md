@@ -319,6 +319,20 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed source-semantics correction: inline example headings and headings with
+unknown conditional qualifiers no longer become unconditional startup obligations.
+The derived seed view accepts the existing standalone bare/prepared grammar;
+original source and lossless repeated-value sharing stay intact. Bare Given-step
+references retain the broader surface-uniqueness check so conditional/example
+datasets with the same name cannot make the pointer ambiguous. Seventy focused
+checks pass without skips, and all eight retained lite/GitHub/Sheet source/view/
+work-order fingerprints are unchanged. Both reviewers found no remaining blocker.
+One stale test mock was updated to the existing three-value request result;
+production model-call behavior is unchanged. This is not the cause of the live
+GitHub foreign-key error: its custom importer fixed the parent/child order while
+preserving the declared relation and reached startup. No duplicate startup gate,
+generated-app edit, new model request or measured independent gain.
+
 Keep dist/agent-105bd58.zip and dist/agent-e739dbf.zip. No new package, upload,
 online test, dependency or caffeinate is selected now. Retain frozen evidence;
 cleanup may remove only completed-run reinstallable data or use recoverable Trash,

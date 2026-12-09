@@ -111,10 +111,12 @@ def _compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 
 
-def _entries(text):
+def _entries(text, *, startup=False):
     offset, inside = 0, False
     for line in text.splitlines(keepends=True):
-        if HEADER.search(line):
+        if startup and (header := _VIEW_HEADER.fullmatch(line)):
+            inside = header[1] in (None, 'prepared before this scenario')
+        elif not startup and HEADER.search(line):
             inside = True
         elif inside and (match := ENTRY.match(line)):
             yield offset, match
@@ -124,8 +126,13 @@ def _entries(text):
 
 
 def given_entries(text: str):
-    """Every JSON dataset declaration in source order, including repeated names."""
-    for _, match in _entries(text):
+    """Unqualified startup declarations, in source order including repeated names.
+
+    Inline examples and unknown header qualifiers remain source for the model;
+    they cannot establish an unconditional startup obligation. Lossless prompt
+    sharing separately accepts rendered clause prefixes without interpreting them.
+    """
+    for _, match in _entries(text, startup=True):
         try:
             value = json.loads(match[2])
         except ValueError:
@@ -252,6 +259,8 @@ def _startup_refs(tree, merged, seed_refs):
         for name, value in given_entries(given):
             if name not in pending or _compact(value) != values[name]:
                 continue
+            # A step pointer must also distinguish same-named conditional/example
+            # data in the original Given. Content-bound shared refs above already do.
             if sum(m[1].strip() == name for _, m in _entries(given)) == 1:
                 refs[name] = f'Given in {sid}'
                 pending.remove(name)

@@ -15797,3 +15797,49 @@ This is a real observed startup failure; its generated custom seed path must be
 inspected before attributing it to the fixed initializer's ordering behavior.
 No own full-suite or independent result exists yet. The active kit, grader and
 retained dist packages remain unchanged; no new generation, upload or caffeinate.
+
+### 2026-12-09 - preserve conditional and example seed meanings
+
+Source-loaded neutral controls reproduced a deterministic semantic error: the
+startup extractor's unanchored heading search accepted a sentence's sample
+heading and titles qualified by only while training mode is active or not loaded
+at startup. It then told the builder to insert those records unconditionally,
+and the source-coverage stop hook required them. Two initial tests exposed five
+failing subcases. These are compiler-invented obligations, not missing source.
+
+The startup view now uses the existing standalone bare/prepared header grammar.
+Unknown qualifiers and inline headings retain their complete original source;
+they do not enter the automatic merged startup dataset. Lossless prompt sharing
+keeps its existing wider syntax because rendered clauses can have prefixes and
+sharing preserves each occurrence's context. Record identity, conflict handling,
+the original model source and runtime/test scoring remain unchanged.
+
+Review caught an intermediate reference ambiguity: a conditionally described
+dataset and a formal dataset can share a name in one Given. A bare Given in P
+reference then cannot distinguish the two. Candidate values remain strictly
+extracted, but step references keep the original wider surface-name uniqueness
+check. Exact content-bound shared references remain valid. Both new long-data
+subcases failed before this adjustment and passed after it.
+
+Seventy source/seed/wording/requirement/entry/empty-seed-handoff controls pass in
+0.618s without skips or model calls. A previously stale handoff mock returned two
+values while _agent_choice already returns three; its fixture now includes the
+usage object, with no production request change. Source, merged seeds, seed view,
+role index, source catalog, entry actions, existing-record view and complete work
+order fingerprints are unchanged across six retained lite inputs plus GitHub and
+Sheet. Both reviewers found no remaining blocker. Evidence:
+/private/tmp/arc-seed-scope-before-20261209.log,
+/private/tmp/arc-seed-pointer-before-20261209.log,
+/private/tmp/arc-seed-scope-final-20261209.log and
+/private/tmp/arc-seed-scope-fingerprints-20261209.json.
+
+Separately, the live GitHub step-40 failure came from its custom seedApplication
+inserting a child team before the referenced parent under immediate foreign keys.
+Step 43 swapped those rows without changing IDs or the declared three-level team
+relation. Step 47 observed successful server startup and a login response; its
+later account:null response does not verify session persistence. The fixed
+initializer's seed.json was empty, so its recent deferred-constraint fix did not
+execute this custom import. GitHub's source has no structured seed blocks for
+the extractor, so this round establishes no independent point gain. The frozen
+run, inputs and retained packages remain unchanged; no additional generation,
+online attempt or caffeinate was started.

@@ -159,8 +159,8 @@ class EmptySeedDecisionTest(unittest.TestCase):
                 'function':{'name':name, 'arguments':json.dumps(args)}}]}
             return SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw:copy.deepcopy(value)))
         with patch.object(agent, '_agent_choice', side_effect=[
-                (turn('write_file', path=SEED, content=EMPTY), True),
-                (turn('finish', summary='ready'), True)]):
+                (turn('write_file', path=SEED, content=EMPTY), True, {}),
+                (turn('finish', summary='ready'), True, {})]):
             session = agent.build(self.out, self.spec, self.tree, {}, lambda:3000)
         self.assertEqual(session['placeholders'], [])
         self.assertIsInstance(session['starter_decision'], str)

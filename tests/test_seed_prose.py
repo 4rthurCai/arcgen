@@ -5,7 +5,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from arcgen import contract, entry, requirements, seeds, source_copy, wording
+from arcgen import build_context, contract, entry, hook_rules, requirements, seeds, source_copy, wording
+from arcgen.agent_tools import Tools
+from arcgen.hooks import Context
 
 
 class SeedProseTest(unittest.TestCase):
@@ -174,6 +176,57 @@ class SeedProseTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(seeds.prose_view(text), (text, True))
                 self.assertEqual(requirements.prose_texts(self.load(given=text).nodes['R'])[1], text)
+
+    def test_example_and_conditional_headers_do_not_invent_startup_records(self):
+        cases = [
+            'The database starts empty. Its sample heading is Seed prerequisites:\n'
+            '- samples: [{"name":"Amber sample"}]',
+            'Seed prerequisites (only while training mode is active):\n'
+            '- samples: [{"name":"Amber sample"}]',
+            'Seed prerequisites (not loaded at startup):\n'
+            '- samples: [{"name":"Amber sample"}]',
+            'Seed prerequisites for the uploaded example:\n'
+            '- samples: [{"name":"Amber sample"}]',
+        ]
+        for given in cases:
+            with self.subTest(given=given), TemporaryDirectory() as directory:
+                tree = self.load(given=given)
+                self.assertEqual(seeds.extract(tree), ({}, []))
+                self.assertEqual(seeds.render(tree), '')
+                self.assertIn(given, build_context.render_free(tree, {}))
+                self.assertEqual(seeds.missing(Path(directory), tree), [])
+                tools = Tools(Path(directory), {'free': True, 'modules': []}, tree, {}, lambda: 60)
+                self.assertIsNone(hook_rules.source_coverage(Context(tools, 'build'), 'finish'))
+
+    def test_startup_headers_reset_scope_without_erasing_qualified_source(self):
+        given = ('Seed prerequisites:\n- supplies: [{"name":"Canvas"}]\n'
+            'Seed prerequisites (only while training mode is active):\n'
+            '- supplies: [{"name":"Amber sample"}]\n'
+            '  Seed prerequisites (prepared before this scenario):\r\n'
+            '  - supplies: [{"name":"Brush"}]\r\n')
+        tree = self.load(given=given)
+        self.assertEqual(seeds.extract(tree), ({'supplies': [{'name':'Canvas'}, {'name':'Brush'}]}, []))
+        self.assertEqual(requirements.existing_record_values(tree), {'Canvas':'S', 'Brush':'S'})
+        self.assertNotIn('Amber sample', seeds.render(tree))
+        self.assertIn(given.strip(), build_context.render_free(tree, {}))
+
+    def test_given_pointer_cannot_hide_ambiguity_with_a_qualified_dataset(self):
+        current = [{'id':i, 'name':f'Canvas {i}', 'note':'retained ' * 8} for i in range(12)]
+        sample = [{'id':i, 'name':f'Sample {i}'} for i in range(12)]
+        for header in ('Seed prerequisites (only while training mode is active):',
+                       'Its sample heading is Seed prerequisites:'):
+            with self.subTest(header=header):
+                given = (header + '\n- supplies: ' + json.dumps(sample)
+                    + '\nSeed prerequisites:\n- supplies: ' + json.dumps(current))
+                tree = self.load(given=given)
+                self.assertEqual(seeds.extract(tree), ({'supplies': current}, []))
+                rendered = seeds.render(tree, seed_refs={})
+                self.assertNotIn('Given in P', rendered)
+                self.assertIn('"name":"Canvas 11"', rendered)
+                self.assertNotIn('"name":"Sample 11"', rendered)
+                shared = seeds.render(tree, seed_refs={seeds._compact(current): '[[seed:2]]'})
+                self.assertIn('"supplies": [[seed:2]]', shared)
+                self.assertNotIn('Given in P', shared)
 
     def test_source_excerpt_uses_original_bytes_at_the_real_declaration(self):
         given = ('Seed prerequisites:\n- examples: [{"note":"Continue"}]\n'
