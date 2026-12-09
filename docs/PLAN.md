@@ -2,6 +2,25 @@
 
 ## 0. Current instruction (2026-12-09)
 
+Selected next feedback correction: repeated named-area checks lower-case the
+fallback aria-label and do not confirm the actual role/name or visibility. Neutral
+Chromium evidence shows Us/US, distinct aria-labelledby overrides and a hidden
+second region incorrectly fail. Use bounded exact candidates and the public role
+engine, grouping current matches by their nearest existing named owner in one
+observation. Preserve source-declared text-fragment exceptions using the confirmed
+name, genuine duplicates, other feedback branches and diagnostic order. Check the
+actual fixture as well as direct observations, with no paid call, live-kit change
+or claim that this caused a particular retained GitHub independent failure.
+Completed: all five selected checks pass without skips, including 47 direct
+browser controls, 11 real fixture cases and existing fragment/scoped-record/error
+evidence checks. The baseline fixture incorrectly failed three healthy areas;
+they now pass while both current and earlier true collisions still fail. Exact
+role observations retain case, effective names and nearest owners. Source
+fragment exemptions require the confirmed name, not an overridden fallback.
+Both reviewers found no blocker; initial aria-label candidate coverage remains
+intentionally bounded. No independent score or application improvement is
+inferred from this compiler-feedback correction.
+
 Selected next GitHub-related feedback correction: same-scope link/button name
 hazards currently use tag/text hints as a final verdict, unlike the header/page
 branch's public role-engine confirmation. This reports false conflicts for

@@ -15071,3 +15071,36 @@ does not establish that this branch caused the retained GitHub independent
 failures. Hints can still miss names such as image-only references and this is
 not a complete accessibility audit. No benchmark-specific rule, generated-app
 patch, new prompt, paid request, live-kit edit or independent score is introduced.
+
+### 2026-12-09 - preserve exact effective names in repeated-area checks
+
+The next audit found the neighboring repeated-area branch lower-casing fallback
+aria-label values and treating hidden areas as present. Neutral Chromium controls
+reproduced Us/US, North/South aria-labelledby overrides and an aria-hidden second
+region being reported as duplicates. The real fixture rejected all three healthy
+pages: its baseline was four passing controls of eleven rather than the intended
+seven. This establishes incorrect feedback, not a benchmark score delta.
+
+Candidate area identities now preserve case and include referenced-name hints.
+The public exact role query confirms current effective names and visibility,
+then one evaluateAll groups matching areas by their existing nearest named owner.
+Only that confirmed observation can report a collision. The source-derived
+pure-text fragment exception uses the effective name, so an overridden fallback
+cannot falsely authorize it. Other record, field and nested-action rules retain
+their logic and diagnostic order. Shared control-name hints are unchanged.
+
+All five selected checks pass in 31.561s with no skips: 47 direct Chromium
+controls, eleven actual fixture cases, and three existing regression tests for
+literal/observed states and fragments, source-named record scopes and retained
+failure evidence. Both current and earlier genuine collisions still fail; the
+three incorrectly rejected healthy area controls now pass. Missing area
+confirmation preserves independently confirmed local/header findings. Existing
+matching-fragment controls pass and false text or duplicated actions still fail.
+Baseline: /private/tmp/arc-area-names-before-20261209.log. Final evidence:
+/private/tmp/arc-area-names-final-20261209.log. Both reviewers found no blocker.
+
+The initial candidate selector intentionally remains bounded to its existing
+aria-label areas; complete accessibility coverage is not claimed. The sole
+frozen GitHub worker has progressed through build step 99 and remains unchanged.
+No generated application, scenario, prompt, budget, paid request or release was
+changed. GitHub's retained independent best remains 56/100; Sheet remains 87/100.

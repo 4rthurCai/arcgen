@@ -72,6 +72,30 @@ const localCases = [
     button('Icon','aria-labelledby="b"')), counts:[0,0]},
 ];
 
+const areaCases = [
+  {name:'areas preserve case', html:'<section aria-label="Us">First</section><section aria-label="US">Second</section>',
+    counts:{Us:1,US:1}},
+  {name:'areas use referenced names', html:'<span id="a">North</span><span id="b">South</span>' +
+    '<section aria-label="Unit" aria-labelledby="a">First</section><section aria-label="Unit" aria-labelledby="b">Second</section>',
+    counts:{Unit:0,North:1,South:1}},
+  {name:'areas ignore aria-hidden', html:'<section aria-label="Unit">First</section><div aria-hidden="true">' +
+    '<section aria-label="Unit">Second</section></div>', counts:{Unit:1}},
+  {name:'areas ignore CSS hidden', html:'<section aria-label="Unit">First</section>' +
+    '<section aria-label="Unit" style="visibility:hidden">Second</section>', counts:{Unit:1}},
+  {name:'areas confirm real duplicates', html:'<section aria-label="Unit">First</section><section aria-label="Unit">Second</section>',
+    counts:{Unit:2}, hazard:'Unit'},
+  {name:'areas confirm status duplicates', html:'<p role="status" aria-label="Count">1</p><p role="status" aria-label="Count">2</p>',
+    role:'status', counts:{Count:2}, hazard:'Count'},
+  {name:'areas retain nearest owner', html:'<section aria-label="North"><section aria-label="Unit">First</section></section>' +
+    '<section aria-label="South"><section aria-label="Unit">Second</section></section>', counts:{Unit:2}},
+  {name:'areas retain explicit roles', html:'<section role="status" aria-label="Unit">First</section>' +
+    '<section aria-label="Unit">Second</section>', counts:{Unit:1}},
+  {name:'area fragments use confirmed name', html:'<span id="a">Repeated</span><section aria-label="Document">' +
+    '<section aria-label="Match abc" aria-labelledby="a">abc</section>' +
+    '<section aria-label="Match abc" aria-labelledby="a">abc</section></section>',
+    counts:{Repeated:2,'Match abc':0}, fragments:[['Match ','',false]], hazard:'Repeated'},
+];
+
 (async () => {
   const browser = await chromium.launch({headless:true});
   const evidence = [];
@@ -106,6 +130,17 @@ const localCases = [
         evidence.push({name:control.name, counts, hazards});
       } finally { await page.close(); }
     }
+    for (const control of areaCases) {
+      const page = await browser.newPage();
+      try {
+        await page.setContent('<main>' + control.html + '</main>');
+        for (const [name,count] of Object.entries(control.counts))
+          assert.equal(await page.getByRole(control.role || 'region',{name,exact:true}).count(), count, control.name);
+        const hazards = await sharedNames(page, {fragments:control.fragments || []});
+        assert.deepEqual(hazards, control.hazard ? [control.hazard + ' (twice in one container)'] : [], control.name);
+        evidence.push({name:control.name, hazards});
+      } finally { await page.close(); }
+    }
     const page = await browser.newPage();
     try {
       await page.setContent(pair(link('Archive'), link('Archive')) +
@@ -128,6 +163,18 @@ const localCases = [
       }});
       assert.deepEqual(await sharedNames(localUnavailable), ['Archive (header and page)']);
       evidence.push({name:'unavailable local confirmation preserves header evidence'});
+      await page.setContent(pair(link('Archive'), link('Archive')) +
+        '<section><a href="#open">Open</a><button>Open</button></section>' +
+        '<section aria-label="Unit">First</section><section aria-label="Unit">Second</section>');
+      const areaUnavailable = new Proxy(page, {get(target, key) {
+        if (key === 'getByRole') return (role, options) => options.name === 'Unit'
+          ? {evaluateAll:async () => {throw new Error('Area observation interrupted');}}
+          : target.getByRole(role, options);
+        const value = target[key];
+        return typeof value === 'function' ? value.bind(target) : value;
+      }});
+      assert.deepEqual(await sharedNames(areaUnavailable), ['Open', 'Archive (header and page)']);
+      evidence.push({name:'unavailable area confirmation preserves other evidence'});
     } finally { await page.close(); }
   } finally { await browser.close(); }
   process.stdout.write(JSON.stringify(evidence) + '\n');

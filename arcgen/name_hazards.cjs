@@ -5,10 +5,20 @@ const SCOPES = [...SCOPE_TAGS, ...SCOPE_ROLES.map(role => `[role=${role}]`)].joi
 // A body sentinel lets otherwise unscoped controls share their document scope.
 const NEAREST_SCOPE = 'xpath=ancestor::*[' + [...SCOPE_TAGS, 'body'].map(tag => `self::${tag}`)
   .concat(SCOPE_ROLES.map(role => `@role="${role}"`)).join(' or ') + '][1]';
+const RECORD_ITEMS = '[role=row][aria-label],[role=listitem][aria-label],[role=article][aria-label],article[aria-label],' +
+  'tr[aria-label],li[aria-label]';
+const NAMED_SCOPES = RECORD_ITEMS + ',[role=region][aria-label],section[aria-label],[role=dialog][aria-label]';
+const REPEATED_AREAS = '[role=region][aria-label],section[aria-label],[role=status][aria-label]';
 
 async function sharedNames(page, {areas: declaredAreas = [], fragments = [], recordRegions = []} = {}) {
-  const sample = await page.evaluate(({scopes, declaredAreas, fragments, recordRegions}) => {
+  const sample = await page.evaluate(({scopes, items, named, repeatedAreas, declaredAreas, recordRegions}) => {
     const clean = text => (text || '').trim().replace(/\s+/g, ' ');
+    function nameHints(element, includeText = false) {
+      const labels = (element.getAttribute('aria-labelledby') || '').split(/\s+/)
+        .filter(Boolean).map(id => document.getElementById(id)).filter(Boolean);
+      return new Set([labels.map(label => label.textContent).join(' '), element.getAttribute('aria-label'),
+        ...(includeText ? [element.textContent] : [])].map(clean).filter(Boolean));
+    }
     const byScope = new Map();
     const found = [];
     // Collect hints for same-scope and header/page actions. Neither becomes a
@@ -23,10 +33,7 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
       // These are lookup hints, not an implementation of accessible-name computation.
       // Retain fallbacks: an IDREF can name an image through alt, for example.
       // Only the public role engine decides which hints are actual names below.
-      const labels = (element.getAttribute('aria-labelledby') || '').split(/\s+/)
-        .filter(Boolean).map(id => document.getElementById(id)).filter(Boolean);
-      const hints = new Set([labels.map(label => label.textContent).join(' '),
-        element.getAttribute('aria-label'), element.textContent].map(clean).filter(Boolean));
+      const hints = nameHints(element, true);
       const scope = element.parentElement?.closest(scopes) || null;
       const names = byScope.get(scope) || new Map();
       byScope.set(scope, names);
@@ -87,8 +94,6 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
       if (conflict) found.push(`${label} (label matches ${field.localName} and ${conflict.localName}[aria-label])`);
     }
     // Compare repeated records within a collection.
-    const items = '[role=row][aria-label],[role=listitem][aria-label],[role=article][aria-label],article[aria-label],' +
-      'tr[aria-label],li[aria-label]';
     const role = element => element.getAttribute('role') || ({TR: 'row', LI: 'listitem'})[element.tagName] || 'article';
     const collections = 'table,ul,ol,menu,dialog,[role=table],[role=grid],[role=treegrid],[role=list],[role=feed],' +
       'section[aria-label],section[aria-labelledby],[role=region],[role=dialog]';
@@ -102,30 +107,21 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
       names.add(key);
       seen.set(owner, names);
     }
-    const named = items + ',[role=region][aria-label],section[aria-label],[role=dialog][aria-label]';
     const containersOf = new Map();
-    function matchingFragment(el) {
-      const controls = 'a,button,input,select,textarea,[tabindex],[contenteditable],[onclick]';
-      if (!fragments.length || el.matches(controls) || el.querySelector(controls + ',[role]')) return false;
-      const text = clean(el.innerText);
-      const label = clean(el.getAttribute('aria-label'));
-      return text && fragments.some(([prefix, suffix, insensitive]) => {
-        if (!label.startsWith(prefix) || !label.endsWith(suffix)) return false;
-        const value = label.slice(prefix.length, label.length - suffix.length);
-        return insensitive ? value.toLowerCase() === text.toLowerCase() : value === text;
-      });
-    }
-    for (const element of document.querySelectorAll('[role=region][aria-label],section[aria-label],[role=status][aria-label]')) {
+    const areaCandidates = new Map();
+    for (const element of document.querySelectorAll(repeatedAreas)) {
       if (!element.getClientRects().length) continue;
       const owner = element.parentElement ? element.parentElement.closest(named) : null;
-      const names = containersOf.get(owner) || new Map();
+      const names = containersOf.get(owner) || new Set();
       containersOf.set(owner, names);
-      const key = (element.getAttribute('role') || 'region') + ':' + clean(element.getAttribute('aria-label')).toLowerCase();
-      const prior = names.get(key);
-      if (prior && !(owner && key.startsWith('region:') && matchingFragment(prior) && matchingFragment(element)))
-        found.push(clean(element.getAttribute('aria-label')) + ' (twice in one container)');
-      names.set(key, element);
+      for (const name of nameHints(element)) {
+        const pair = [element.getAttribute('role') || 'region', name];
+        const key = JSON.stringify(pair);
+        if (names.has(key)) areaCandidates.set(key, pair);
+        names.add(key);
+      }
     }
+    const nested = [];
     // Controls repeated within nested named areas may require independent scopes.
     const areas = 'nav[aria-label],[role=navigation][aria-label],section[aria-label],[role=region][aria-label],' +
       '[role=dialog][aria-label],form[aria-label]';
@@ -159,11 +155,11 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
       for (const [name, owners] of ownersByName) {
         if (!owners.has(area) || owners.size === 1) continue;
         if ([...owners].every(([owner, el]) => el && (owner === area || sourceRecordAction(owner, el)))) continue;
-        found.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`);
+        nested.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`);
       }
     }
-    return {found, headerCandidates, sameScopeCandidates: [...sameScopeCandidates]};
-  }, {scopes: SCOPES, declaredAreas, fragments, recordRegions});
+    return {found, nested, headerCandidates, sameScopeCandidates: [...sameScopeCandidates], areaCandidates:[...areaCandidates.values()]};
+  }, {scopes:SCOPES, items:RECORD_ITEMS, named:NAMED_SCOPES, repeatedAreas:REPEATED_AREAS, declaredAreas, recordRegions});
   const local = await Promise.all(sample.sameScopeCandidates.map(async name => {
     try {
       // Resolve both roles and intersect their nearest owners in one locator
@@ -172,6 +168,33 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
       const buttons = page.getByRole('button', {name, exact:true}).locator(NEAREST_SCOPE);
       return await links.and(buttons).count() ? name : null;
     } catch { return null; } // Missing role evidence is not a positive finding.
+  }));
+  const areas = await Promise.all(sample.areaCandidates.map(async ([role, name]) => {
+    const collision = await page.getByRole(role, {name, exact:true}).evaluateAll((matches, {role, name, named, repeatedAreas, fragments}) => {
+      const clean = text => (text || '').trim().replace(/\s+/g, ' ');
+      function matchingFragment(el) {
+        const controls = 'a,button,input,select,textarea,[tabindex],[contenteditable],[onclick]';
+        if (!fragments.length || el.matches(controls) || el.querySelector(controls + ',[role]')) return false;
+        const text = clean(el.innerText);
+        // The role engine has established this effective name; an overridden
+        // aria-label cannot authorize a source-fragment exception.
+        return text && fragments.some(([prefix, suffix, insensitive]) => {
+          if (!name.startsWith(prefix) || !name.endsWith(suffix)) return false;
+          const value = name.slice(prefix.length, name.length - suffix.length);
+          return insensitive ? value.toLowerCase() === text.toLowerCase() : value === text;
+        });
+      }
+      const owners = new Map();
+      for (const element of matches) {
+        if (!element.matches(repeatedAreas)) continue;
+        const owner = element.parentElement?.closest(named) || null;
+        const prior = owners.get(owner);
+        if (prior && !(owner && role === 'region' && matchingFragment(prior) && matchingFragment(element))) return true;
+        owners.set(owner, element);
+      }
+      return false;
+    }, {role, name, named:NAMED_SCOPES, repeatedAreas:REPEATED_AREAS, fragments}).catch(() => false);
+    return collision ? name + ' (twice in one container)' : null;
   }));
   const confirmed = await Promise.all(sample.headerCandidates.map(async ([role, name]) => {
     const collision = await page.getByRole(role, {name, exact:true}).evaluateAll((matches, declaredAreas) => {
@@ -198,7 +221,7 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
     }, declaredAreas).catch(() => false); // An unavailable confirmation must not discard other observations.
     return collision ? name + ' (header and page)' : null;
   }));
-  return [...new Set([...local.filter(Boolean), ...sample.found, ...confirmed.filter(Boolean)])];
+  return [...new Set([...local.filter(Boolean), ...sample.found, ...areas.filter(Boolean), ...sample.nested, ...confirmed.filter(Boolean)])];
 }
 
 module.exports = {sharedNames};

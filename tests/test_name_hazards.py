@@ -22,7 +22,7 @@ class NameHazardsTest(unittest.TestCase):
         run = subprocess.run(['node', str(script)], capture_output=True, text=True, timeout=60,
             env={**os.environ, 'PLAYWRIGHT_BROWSERS_PATH': str(Path(harness) / 'browsers')})
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(len(json.loads(run.stdout)), 37)
+        self.assertEqual(len(json.loads(run.stdout)), 47)
 
     def test_fixture_rejects_only_confirmed_current_or_earlier_collisions(self):
         harness = os.getenv('ARC_TEST_HARNESS')
@@ -39,6 +39,18 @@ class NameHazardsTest(unittest.TestCase):
             'earlier-distinct': ('<section><span id="a">Account</span><span id="b">Record</span>'
                 '<a href="#" aria-labelledby="a">Open</a><button aria-labelledby="b" '
                 'onclick="this.parentElement.remove()">Open</button></section>', 'Record'),
+            'area-case': ('<section aria-label="Us">First</section><section aria-label="US">Second</section>'
+                '<button>Continue</button>', 'Continue'),
+            'area-reference': ('<span id="a">North</span><span id="b">South</span>'
+                '<section aria-label="Unit" aria-labelledby="a">First</section>'
+                '<section aria-label="Unit" aria-labelledby="b">Second</section><button>Continue</button>', 'Continue'),
+            'area-hidden': ('<section aria-label="Unit">First</section><div aria-hidden="true">'
+                '<section aria-label="Unit">Second</section></div><button>Continue</button>', 'Continue'),
+            'area-collision': ('<section aria-label="Unit">First</section><section aria-label="Unit">Second</section>'
+                '<button>Continue</button>', 'Continue'),
+            'area-earlier-collision': ('<div id="old"><section aria-label="Unit">First</section>'
+                '<section aria-label="Unit">Second</section></div>'
+                '<button onclick="document.getElementById(\'old\').remove()">Continue</button>', 'Continue'),
         }
         with TemporaryDirectory(prefix='arc-name-fixture-') as directory:
             out = Path(directory)
@@ -55,11 +67,12 @@ class NameHazardsTest(unittest.TestCase):
             with acceptance.on_disk(out, {'names.spec.ts': '\n'.join(draft)}):
                 report = acceptance._report(out, 'names', [], SimpleNamespace(log_tail=lambda: ''), {}, time.monotonic() + 60)
             self.assertTrue(acceptance.completed_report(report), report)
-            self.assertEqual((report['passed'], report['total']), (4, 6), report)
+            self.assertEqual((report['passed'], report['total']), (7, 11), report)
             failed = {name for name, row in report['tests'].items() if not row['passed']}
-            self.assertEqual(failed, {'collision', 'earlier-collision'})
+            self.assertEqual(failed, {'collision', 'earlier-collision', 'area-collision', 'area-earlier-collision'})
             for name in failed:
-                self.assertIn('Strict-mode hazard. Names: Open', report['errors'][report['tests'][name]['error']])
+                target = 'Unit (twice in one container)' if name.startswith('area-') else 'Open'
+                self.assertIn('Strict-mode hazard. Names: ' + target, report['errors'][report['tests'][name]['error']])
 
 
 if __name__ == '__main__':
