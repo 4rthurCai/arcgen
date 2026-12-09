@@ -228,6 +228,36 @@ both run, using genuinely malformed source for the syntax-error control. Indepen
 audit found no remaining blocker. No independent score, model call or live-kit
 change follows from these checks.
 
+Next offline business-coverage preparation: the frozen GitHub core-guidance
+application updates branch content without advancing the linked review version,
+so it can show new differences with old approvals still current. The original
+source explicitly describes this invalidation in several operations; its own
+100/100 checks cover the operations separately. This is not evidence of parser
+loss or attribution to a particular independent failure. Prepare a neutral
+versioned-document review control that combines approval, editing, reload and
+another document's unchanged state. Include a source-defined standing approval
+policy that deliberately survives edits, two valid implementations and isolated
+faults for eligibility, history, annotation anchors and overbroad invalidation.
+Validate the measurement with handwritten strong and operation-isolated controls;
+those drafts do not measure the author. Keep implementations and expected faults
+outside production prompts and packages. No model call, production reminder,
+live-kit change or new whole-app run is selected by this preparation.
+The neutral control is now validated by three offline checks in 98.831s, including
+32 real browser scenario executions across two handwritten drafts. Operation-only
+assertions accept all six faults; lifecycle assertions reject each fault in exactly
+its affected policy, with failures at the dependent-state or peer-state assertion.
+Both correct variants pass. The healthy derived path uses policy/revision state;
+the stored path updates cached flags. Both drafts check immediate approval feedback.
+This validates the measurement, not model adoption or a whole-task score. The CLI
+prints source separately from implementations/faults, and both scripts/tests remain
+outside release archives. No production prompt or additional paid run is selected.
+An independent real-route replay of the frozen app confirms the defect: approval
+removes its review-required blocker, an unrelated branch edit leaves it unchanged,
+and a new commit on the reviewed branch exposes the new file while the stored
+comparison/review stay at the old revision with stale=0. A fresh read still omits
+the review-required blocker; a separate status-check blocker remains. The replay
+does not establish a particular independent lost point or successful merge.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and

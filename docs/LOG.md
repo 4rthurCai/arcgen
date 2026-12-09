@@ -13898,3 +13898,54 @@ new dependency, output run, package or upload was added. Temporary fixture apps
 and browsers cleaned up on exit. The immutable GitHub worker and sole monitor
 were verified live by actual PID state; the provider resumed one small write
 between further stream interruptions. No independent score gain is established.
+
+### 2026-12-08 - prepare cross-operation approval lifecycle measurement
+
+Read-only review of the frozen 8b507e1 core-guidance GitHub application found a
+split between current content and review state. File saving writes a new commit,
+but does not advance the linked pull-request comparison or invalidate reviews.
+The pull-request view derives changed files from the live branch while deriving
+approval eligibility from its older stored comparison. The original source
+explicitly describes advancement, review invalidation and historical comment
+anchors in multiple leaves. Its own 100/100 suite checks saves and approvals
+separately, without that transition on the same object. This is source/application
+evidence, not a parser-loss finding or an attribution of independent lost points.
+The independent real-route replay uses the frozen source and seed with a fresh
+in-memory database. After a normal approval, editing an unrelated branch leaves
+the PR unchanged. Editing its reviewed branch then exposes a new file on a fresh
+PR read, but retains the old comparison revision and old approval with stale=0.
+Its review-required blocker does not return. The separate status-check blocker
+still applies, so this is not evidence of a completed merge. Original evidence:
+/private/tmp/arc-core-pr-current-20261208/result.json. The temporary server closed.
+
+scripts/review_lifecycle_probe.py now defines a neutral document-review work
+order. Its two source policies intentionally differ: version-bound approvals
+expire when a new revision is saved, while standing approvals remain current.
+Both retain historical approvals and note anchors; a different document must
+remain unchanged. The flow approves two documents, edits one, reloads, checks
+the peer and approves the new revision. Two valid read strategies and six
+separate fault controls exercise old eligibility, lost history, lost or moved
+annotations, peer contamination and an overly broad standing-approval reset.
+Only rendered source may reach a future author; control implementations and
+expected faults stay outside author inputs and release archives.
+
+Three offline checks pass in 98.831s, including 32 actual browser scenario
+executions over two handwritten drafts. Log:
+/private/tmp/arc-review-lifecycle-20261208-final.log. The draft checking only
+individual operations accepts every faulty control. The lifecycle draft passes
+both valid variants and rejects each fault in exactly its affected policy. All
+observed failures are assertions at READBACK or PEER, rather than setup failures;
+missing, foreign-ID or infrastructure reports cannot count as fault detection.
+Source export contains both opposing policies without control mode names or code.
+
+Both reviewers found no remaining blocker. An initial successful control run
+preceded two review refinements: the healthy derived strategy now uses only
+policy/revision state while the stored strategy maintains flags, and both drafts
+check the immediate Approved feedback before proceeding. The final run above
+includes these changes. These are handwritten measurement controls, not new
+model-authored coverage, benchmark scores or proof of complete source coverage.
+No production prompt, app source, dependency, .env load or paid request changed.
+Temporary applications and browsers cleaned up; no new outputs directory or
+dist package was created. The same frozen GitHub worker and monitor were
+verified alive; it resumed backend writes and a successful build after the
+provider interruptions. The full independent result is still pending.
