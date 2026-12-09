@@ -1,7 +1,8 @@
 // A source-triggered advisory, not a permission oracle or an automatic rewrite.
 module.exports = (ts, source, constraints) => {
-  if (!constraints.length) return [];
+  if (!constraints.length || source.parseDiagnostics.length) return [];
   const findings = [];
+  let tableComparison;
   const unwrap = n => {
     while (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isNonNullExpression(n)) n = n.expression;
     return n;
@@ -44,11 +45,22 @@ module.exports = (ts, source, constraints) => {
         call.arguments.at(-1) === p && ts.isStringLiteralLike(call.arguments[0]) &&
         call.arguments[0].text.startsWith('/') ? p : null;
     }
-    return false;
+    return null;
   }
-  function permissionUse(node) {
+  function permissionUse(node, returned = false) {
     for (let child = node, p = node.parent; p; child = p, p = p.parent) {
-      if (ts.isPropertyAssignment(p)) return p.initializer === child && /^can[A-Z]/.test(p.name.text || '');
+      if (ts.isPropertyAssignment(p)) {
+        if (p.initializer !== child) return false;
+        if (/^can[A-Z]/.test(p.name.text || '')) return 'permission';
+        if (returned && ts.isObjectLiteralExpression(p.parent)) {
+          let object = p.parent;
+          while (ts.isParenthesizedExpression(object.parent) || ts.isAsExpression(object.parent)
+              || ts.isNonNullExpression(object.parent)) object = object.parent;
+          if (ts.isReturnStatement(object.parent) || ts.isArrowFunction(object.parent)
+              && object.parent.body === object) return 'returned';
+        }
+        return false;
+      }
       if (ts.isIfStatement(p)) {
         const handler = mutationHandler(p), response = handler?.parameters[1]?.name;
         return p.expression === child && response && ts.isIdentifier(response) && rejects(p.thenStatement, response.text);
@@ -73,6 +85,11 @@ module.exports = (ts, source, constraints) => {
         const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
         const threshold = ts.isStringLiteralLike(left.arguments[0]) ? left.arguments[0] : right.arguments[0];
         findings.push({line, expression: node.getText(source), key: left.expression.text + ':' + threshold.text});
+      } else if (permissionUse(node, true)) {
+        tableComparison ||= require('./role_table.cjs')(ts, source);
+        const match = tableComparison(node);
+        if (match) findings.push({...match, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+          expression: node.getText(source), returned: permissionUse(node, true) === 'returned'});
       }
     }
     ts.forEachChild(node, visit);
@@ -82,11 +99,19 @@ module.exports = (ts, source, constraints) => {
   const rule = constraints[0];
   // Repeated uses of one threshold must not hide a different operation's threshold.
   const byThreshold = new Map();
-  for (const finding of findings) if (!byThreshold.has(finding.key)) byThreshold.set(finding.key, finding);
+  for (const finding of findings) {
+    const previous = byThreshold.get(finding.key);
+    if (!previous || previous.returned && !finding.returned) byThreshold.set(finding.key, finding);
+  }
   const distinct = [...byThreshold.values()];
-  return [{line: findings[0].line, message: `Source ${rule.requirement} says "${rule.text}". ` +
-    'This file uses ordered role comparisons for permission decisions: ' +
-    distinct.slice(0, 3).map(f => `line ${f.line}: ${f.expression}`).join('; ') +
+  const description = distinct.every(f => f.returned)
+    ? 'This file includes returned role-threshold flags whose use sites are unverified: '
+    : distinct.some(f => f.returned)
+      ? 'This file includes permission decisions and returned role-threshold flags (returned-flag use sites are unverified): '
+      : 'This file uses ordered role comparisons for permission decisions: ';
+  return [{line: distinct[0].line, message: `Source ${rule.requirement} says "${rule.text}". ` +
+    description +
+    distinct.slice(0, 3).map(f => `line ${f.line}: ${f.expression}` + (f.returned ? ' (returned flag)' : '')).join('; ') +
     (distinct.length > 3 ? `; ${distinct.length - 3} other role thresholds omitted` : '') +
     '. Check whether this source rule governs the operation, then verify its explicit allowed and denied roles before changing it; ' +
     'a role ordering alone does not establish eligibility. This is a review lead, not proof of a defect.'}];

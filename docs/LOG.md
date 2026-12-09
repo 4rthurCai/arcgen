@@ -15611,3 +15611,53 @@ is compatibility evidence, not a new independent score. Evidence is retained in
 The existing 6ea3d4e GitHub worker remains active, with interrupted requests and
 bounded recovery in its log; no new own-suite or independent score exists.
 Its frozen kit, tests, configuration and two retained dist archives are unchanged.
+
+### 2026-12-09 - recognize numeric-table role thresholds in bounded feedback
+
+Continued GitHub investigation after 33179b3. The retained source explicitly
+rejects a cumulative role ladder and restricts four issue metadata operations.
+In the older core application, a single manage flag calculated from a numeric
+role table controls those operations. The existing scanner recognized the
+equivalent function-call form in 8caf but omitted the table lookup. Five neutral
+positive arms reproduced the missing advisory before implementation; no permission
+mutation request, grader rerun or new model generation was performed.
+
+The new role_table.cjs binds the actual declarations through the installed
+TypeScript checker. It recognizes one local numeric object and a threshold member
+from that same binding, with at most four same-function const aliases, zero null
+fallback and a conditional guarded by the same role input. Local mutation,
+escapes (including object shorthand), shadowed/different/unknown tables, getters,
+spreads and special __proto__ definitions do not establish this evidence. This
+is file-local analysis; an exported table is not certified immutable elsewhere.
+Existing explicit canX and mutation-denial uses retain their qualified message.
+A plain returned object flag gets weaker wording: its use sites are unverified.
+Only the original source constraint and at most three distinct code expressions
+reach the existing bounded nonblocking hook; the tool never computes allowed
+roles, modifies an app, changes a test or adds a model call.
+
+Review caught and closed a complete-scan failure: a top-level port-range check
+had no route handler, and dereferencing a false sentinel threw before the rest
+of the backend could be reviewed. A multi-file control now preserves a legitimate
+finding beside unrelated top-level conditions. Further controls cover shorthand
+escape, satisfies-wrapped writes, prototype syntax and stronger permission
+evidence taking precedence over a weaker returned flag at the same threshold.
+
+All 42 permission, reentrant-review, hook and file checks passed in 15.224s without
+skips. The actual production route_review scanned all 15 retained core backend
+TS files in 0.753s and returned exactly one source-bound advisory quoting the
+three original threshold expressions; all source hashes were unchanged and match
+the frozen app archive SHA-256
+16687ee77a3833c92a6f631bfe4cf743d608649d806de6e7df20c2652488ed62.
+Both reviewers found no blocker; system review separately reran the complete
+backend entry in 0.551s with the same one advisory and unchanged hashes.
+Evidence: /private/tmp/arc-role-table-before-20261209.log,
+/private/tmp/arc-role-table-final-20261209.log and
+/private/tmp/arc-role-table-retained-20261209.json.
+
+This closes a static feedback gap, not the generated app's business defect or a
+measured independent score loss. Destination-content/history requirements still
+reach the work order; the existing own checks do not mechanically prove their
+full relationship. No new generic reminder or unrelated snapshot-ranking change
+was selected. The immutable 6ea3d4e GitHub worker remains active (PID 18082, last
+observed build step 17), with no final result yet. No package, upload, extra paid
+run or caffeinate was started.

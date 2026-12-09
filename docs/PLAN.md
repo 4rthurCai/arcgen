@@ -258,6 +258,21 @@ All eight retained input packs have unchanged source, seeds, roles, catalog,
 entry, existing-record and work-order fingerprints. This establishes no score
 gain for these packs. No new model run or active-kit change was selected.
 
+Completed waiting-time correction: the source-gated ordered-role advisory now
+recognizes the same local literal numeric table and bounded stable const lookups.
+Plain returned object flags are explicitly described as having unverified use
+sites, not established authorization gates. No roles, source or assertions are
+rewritten. Local writes/escapes, shadowing, unknown tables, special prototype
+properties and unrelated display computations stay outside this evidence.
+Review also closed a top-level-condition exception that could abort the complete
+backend scan. All 42 permission/review/hook/file checks pass without skips.
+The unchanged retained core app's 15 backend source files match its frozen archive;
+the full production scanner returns one bounded advisory with its three actual
+threshold expressions. Both reviewers found no blocker. This is diagnostic
+coverage, not a repaired generated app, confirmed model adoption or independent
+score gain. Exported tables are inspected only within the current file. No extra
+model call, new generation or active-kit change was selected.
+
 ### Operational boundaries
 
 Keep dist/agent-105bd58.zip and dist/agent-e739dbf.zip. No new package, upload,

@@ -81,6 +81,89 @@ class PermissionReviewTest(unittest.TestCase):
         for tree in (None, source('Roles are cumulative.'), source('Editing requires permission.')):
             self.assertEqual(self.inspect(code, tree), [])
 
+    def test_same_numeric_table_and_stable_local_lookup_supply_advisory(self):
+        table = "const WEIGHTS = {Reader: 1, Curator: 2, Pilot: 3};\n"
+        variants = [
+            "function view(role) { return {canInspect: WEIGHTS[role] >= WEIGHTS.Curator}; }",
+            "function view(role) { const n = WEIGHTS[role] ?? 0; return {canInspect: n >= WEIGHTS['Curator']}; }",
+            "function view(role) { const n = role ? WEIGHTS[role] ?? 0 : 0; return {canInspect: n >= WEIGHTS.Curator}; }",
+            "app.patch('/records', (req,res) => { const n = WEIGHTS[req.role] ?? 0; if (WEIGHTS.Curator > n) return res.status(403).json({}); save(); });",
+        ]
+        for code in variants:
+            with self.subTest(code=code):
+                findings = self.inspect(table + code, source())
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn('Source ACCESS', findings[0])
+                self.assertIn('Curator', findings[0])
+                self.assertIn('not proof of a defect', findings[0])
+                self.assertNotIn('use sites are unverified', findings[0])
+        self.assertEqual(self.inspect(table + variants[0], source('Roles are cumulative.')), [])
+
+    def test_returned_plain_flags_are_reported_as_unverified_uses(self):
+        code = ("export const WEIGHTS: Record<string, number> = {Reader:1, Curator:2, Pilot:3};\n"
+            "export function flags(role: string | null) { const n = role ? WEIGHTS[role] ?? 0 : 0; "
+            "return {inspect: n >= WEIGHTS.Curator, fly: n >= WEIGHTS.Pilot}; }")
+        findings = self.inspect(code, source())
+        self.assertEqual(len(findings), 1, findings)
+        self.assertIn('returned role-threshold flags', findings[0])
+        self.assertIn('use sites are unverified', findings[0])
+        self.assertIn('n >= WEIGHTS.Curator', findings[0])
+        self.assertIn('n >= WEIGHTS.Pilot', findings[0])
+        self.assertNotIn('uses ordered role comparisons for permission decisions', findings[0])
+
+    def test_numeric_order_review_requires_same_literal_binding_and_a_relevant_use(self):
+        table = "const WEIGHTS = {Reader:1, Curator:2, Pilot:3};\n"
+        values = [
+            "const OTHER = {Reader:1, Curator:2}; function view(role) {return {canInspect: WEIGHTS[role] >= OTHER.Curator};}",
+            "function view(WEIGHTS, role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.Curator};}",
+            "function view(role) { let n = WEIGHTS[role]; return {canInspect: n >= WEIGHTS.Curator};}",
+            "function view(role) { const n = WEIGHTS[role]; function nested(n) {return {canInspect: n >= WEIGHTS.Curator};} }",
+            "function view(role) { const n = WEIGHTS[role]; return function() {return {canInspect: n >= WEIGHTS.Curator};}; }",
+            "WEIGHTS.Curator = 7; function view(role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.Curator};}",
+            "const alias = WEIGHTS; alias.Curator = 7; function view(role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.Curator};}",
+            "const config = {WEIGHTS}; config.WEIGHTS.Curator = 7; function view(role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.Curator};}",
+            "(WEIGHTS.Curator satisfies number) = 7; function view(role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.Curator};}",
+            "change(WEIGHTS); function view(role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.Curator};}",
+            "function view(role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.Unknown};}",
+            "const order = roles.sort((a,b) => WEIGHTS[a.role] - WEIGHTS[b.role]);",
+            "function view(role) {return {canInspect: ['Curator','Pilot'].includes(role)};}",
+            "const metric = WEIGHTS[role] >= WEIGHTS.Curator;",
+            "function view(role) {return {text: String(WEIGHTS[role] >= WEIGHTS.Curator)};}",
+            "app.post('/records',(req,res) => {if (WEIGHTS[req.role] < WEIGHTS.Curator) return res.status(400).json({});});",
+            "function view(role) {const n = flag ? WEIGHTS[role] : 0; return {canInspect: n >= WEIGHTS.Curator};}",
+        ]
+        for code in values:
+            with self.subTest(code=code):
+                self.assertEqual(self.inspect(table + code, source()), [])
+        for other in ("let WEIGHTS = {Reader:1, Curator:2};", "const WEIGHTS = load();",
+                      "const WEIGHTS = {Reader:1, Curator:'two'};", "const WEIGHTS = {...base, Curator:2};",
+                      "const WEIGHTS = {Reader:1, __proto__:2};", 'const WEIGHTS = {Reader:1, "__proto__":2};'):
+            self.assertEqual(self.inspect(other + "function view(role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.Curator};}", source()), [])
+
+    def test_real_permission_use_wins_dedup_over_an_earlier_returned_flag(self):
+        code = ("const WEIGHTS = {Reader:1, Curator:2};\n"
+            "function first(role) {return {inspect: WEIGHTS[role] >= WEIGHTS.Curator};}\n"
+            "app.patch('/records', (req,res) => {if (WEIGHTS[req.role] < WEIGHTS.Curator) return res.status(403).json({});});")
+        findings = self.inspect(code, source())
+        self.assertEqual(len(findings), 1, findings)
+        self.assertIn('line 3: WEIGHTS[req.role] < WEIGHTS.Curator', findings[0])
+        self.assertNotIn('use sites are unverified', findings[0])
+        self.assertNotIn('WEIGHTS[role] >= WEIGHTS.Curator', findings[0])
+
+    def test_proto_literal_is_not_a_numeric_own_member(self):
+        for key in ('__proto__', '"__proto__"'):
+            code = (f'const WEIGHTS = {{Reader:1, {key}:2}}; '
+                'function view(role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.__proto__};}')
+            self.assertEqual(self.inspect(code, source()), [])
+
+    def test_top_level_nonpermission_conditions_do_not_abort_other_file_findings(self):
+        control = "if (low < high) { log('display range'); }\nif (level(role) < level('Curator')) {}"
+        (self.file.parent / 'range.ts').write_text(control)
+        findings = self.inspect("const WEIGHTS={Reader:1,Curator:2}; function view(role) {return {canInspect: WEIGHTS[role] >= WEIGHTS.Curator};}", source())
+        self.assertEqual(len(findings), 1, findings)
+        self.assertIn('actions.ts:', findings[0])
+        self.assertEqual((self.file.parent / 'range.ts').read_text(), control)
+
     def test_repeated_threshold_does_not_hide_a_different_permission(self):
         code = '\n'.join("function view%s(role) { return {canEdit: level(role) >= level('%s')}; }" % (i, role)
                          for i, role in enumerate(['Writer'] * 6 + ['Moderator']))
@@ -91,16 +174,19 @@ class PermissionReviewTest(unittest.TestCase):
         self.assertEqual(findings[0].count("level('Writer')"), 1)
 
     def test_edit_hook_reports_source_evidence_once_without_blocking(self):
-        code = "app.post('/records', (req,res) => { if (level(req.role) < level('Curator')) return res.status(403).json({}); });"
-        self.file.write_text(code)
-        state = Tools(self.out, {'free': True}, source(), {}, lambda: 10000)
-        context = Context(state, 'build')
-        args = {'path': str(self.file.relative_to(self.out))}
-        effect = hook_rules.edited_routes(context, 'write_file', args, '1 lines written')
-        self.assertIn('Source ACCESS', effect.note)
-        self.assertFalse(effect.block)
-        self.assertIsNone(hook_rules.edited_routes(context, 'write_file', args, '1 lines written'))
-        self.assertEqual(self.file.read_text(), code)
+        variants = ["app.post('/records', (req,res) => { if (level(req.role) < level('Curator')) return res.status(403).json({}); });",
+            "const WEIGHTS = {Reader:1,Curator:2}; function view(role) {return {inspect: WEIGHTS[role] >= WEIGHTS.Curator};}"]
+        for code in variants:
+            with self.subTest(code=code):
+                self.file.write_text(code)
+                state = Tools(self.out, {'free': True}, source(), {}, lambda: 10000)
+                context = Context(state, 'build')
+                args = {'path': str(self.file.relative_to(self.out))}
+                effect = hook_rules.edited_routes(context, 'write_file', args, '1 lines written')
+                self.assertIn('Source ACCESS', effect.note)
+                self.assertFalse(effect.block)
+                self.assertIsNone(hook_rules.edited_routes(context, 'write_file', args, '1 lines written'))
+                self.assertEqual(self.file.read_text(), code)
 
     def test_unrelated_comparisons_explicit_sets_and_non_denials_are_not_flagged(self):
         variants = [
