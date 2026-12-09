@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, source_snapshot, starter_state, wording, web_profile
-from arcgen import spec as specs
+from arcgen import repair_runtime, spec as specs
 from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 from arcgen.edit_context import mismatch
 from arcgen.rejected_write import RejectedWrite, fingerprint
@@ -463,8 +463,13 @@ def _replay_contract_note(tree, order, runs):
 
 
 class Tools:
-    def __init__(self, output, spec, tree, initial, remaining, *, starter_decision=None):
+    def __init__(self, output, spec, tree, initial, remaining, *, starter_decision=None, runtime=None):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
+        self.runtime = runtime
+        if runtime is not None:
+            if not spec.get('free'):
+                raise ValueError('Historical runtime requires free-mode repair')
+            runtime.verify(self.output)
         self.initial = self.latest = initial
         self.best_result = initial if acceptance.completed_report(initial) else {}
         self.dirty, self.partial, self.finished = False, False, False
@@ -492,8 +497,8 @@ class Tools:
         self.starters = starter_state.EmptySeed(self.output, tree, self.free, starter_decision)
         self.roots = ('frontend/src', 'backend/src', 'frontend/public') if self.free else ('frontend/src', 'backend/src')
         # Without a spec the template libraries are fixed too; with one, module ownership keeps them read-only.
-        self.fixed = free_scaffold.fixed(scaffold.owned(spec)) if self.free else {}
-        self.compiler = set(scaffold.owned(spec)) | set(self.fixed)
+        self.fixed = free_scaffold.fixed(scaffold.owned(spec)) if self.free and runtime is None else {}
+        self.compiler = set(runtime.fixed) if runtime is not None else set(scaffold.owned(spec)) | set(self.fixed)
         self.best_source = self.source_state()
         self.best = self.best_source.files()
         self.restore_error = None
@@ -515,7 +520,7 @@ class Tools:
             raise ValueError(f'Paths start at the app root: frontend/{relative} or backend/{relative}')
         if not allowed or '.env' in name.parts or 'node_modules' in name.parts:
             raise ValueError('Only app source, spec, vision and spill files are readable; the UI tests are hidden')
-        if write and (relative in self.compiler or not self._owned(relative)):
+        if write and not self._writable_source(relative):
             raise ValueError('Read-only path: writes require model ownership')
         return path
 
@@ -539,11 +544,13 @@ class Tools:
         return self.source_state().files()
 
     def _writable_source(self, name):
-        return name not in self.compiler and self._owned(name)
+        return (name not in self.compiler and self._owned(name)
+                and (self.runtime is None or not self.runtime.protects(name)))
 
     def source_state(self):
         return source_snapshot.capture(self.output, self.roots, self._writable_source)
 
+    @repair_runtime.guarded
     def restore(self):
         # An initial snapshot without a completed full run is not a recovery point.
         if self.best_revision is None:
@@ -783,6 +790,7 @@ class Tools:
         updated = content.replace(old, new, 1)
         return self._write_file(path, updated, rejected) if rejected else self.write_file(path, updated)
 
+    @repair_runtime.guarded
     def check(self):
         roles = contract.check(self.output, self.spec, self.tree, review_titles=True, review_current=True)
         current = roles.pop('aria_current', {})
@@ -795,11 +803,13 @@ class Tools:
                 'source_text_review': wording.review(self.output, self.tree),
                 'source_names_in_capitals': wording.shouted(self.output, self.tree)} if self.free else {})}
 
+    @repair_runtime.guarded
     def browse(self, steps):
         if not self.free:
             raise ValueError('No browser in this mode')
         return browse.run(self.output, self.tree, browse.parse(steps), save_snapshot=self.write_spill)
 
+    @repair_runtime.guarded
     def shell(self, command, timeout=None):
         if not self.free:
             raise ValueError('No shell in this mode')
@@ -810,11 +820,18 @@ class Tools:
         self._build_after_shell = True
         before_source = self.source_state()
         before = before_source.files()
-        result = shell.run(self.output, command, timeout)
-        changed = [path for path, text in self.fixed.items()
-            if not (self.output / path).is_file() or (self.output / path).read_bytes() != text.encode('utf-8')]
+        if self.runtime is not None:
+            try:
+                result = shell.run(self.output, command, timeout)
+            finally:
+                changed = self.runtime.restore(self.output)
+        else:
+            result = shell.run(self.output, command, timeout)
+            changed = [path for path, text in self.fixed.items()
+                if not (self.output / path).is_file() or (self.output / path).read_bytes() != text.encode('utf-8')]
+            if changed:
+                files.write(self.output, {path: self.fixed[path] for path in changed})
         if changed:
-            files.write(self.output, {path: self.fixed[path] for path in changed})
             result += '\nRestored compiler-owned files the command changed: ' + ', '.join(changed)
         after_source = self.source_state()
         after = after_source.files()
@@ -876,6 +893,7 @@ class Tools:
             notes.append(note)
         return notes
 
+    @repair_runtime.guarded
     def run_tests(self, grep=None, automatic=False, fresh=False):
         """automatic: a run the auto_test hook started. It can set a new best, but its result says nothing about
         whether the session's own fixes work, so it never counts toward a stall."""
@@ -899,6 +917,8 @@ class Tools:
         try:
             result = acceptance.run(self.output, self.tree, self.serial, grep, self.dirty or self._build_after_shell,
                 timeout)
+            if self.runtime is not None:
+                self.runtime.verify(self.output)
         finally:
             self.test_seconds['selected' if grep else 'full'] += time.monotonic() - started
         self._build_after_shell = False
@@ -960,6 +980,7 @@ class Tools:
             for title, t in result.get('tests', {}).items()
             for check in t.get('verified_source', ())}
 
+    @repair_runtime.guarded
     def replay_tests(self, first, second):
         order = []
         known = {**self.initial.get('tests', {}), **self.latest.get('tests', {})}
@@ -1216,9 +1237,10 @@ class Tools:
 
     def placeholders(self):
         """Unwritten or missing required files, with source-bound empty-seed evidence."""
-        stubs = scaffold.stubs(self.spec)
+        stubs = self.runtime.starters if self.runtime is not None else scaffold.stubs(self.spec)
         work = specs.work_files(self.spec)
-        required = free_scaffold.REQUIRED_STARTERS if self.free else set(work)
+        required = (self.runtime.required if self.runtime is not None else
+                    free_scaffold.REQUIRED_STARTERS if self.free else set(work))
         order = {path: i for i, path in enumerate(work or stubs)}
         left = []
         for path, stub in stubs.items():
@@ -1259,6 +1281,7 @@ class Tools:
             except FileExistsError:
                 continue
 
+    @repair_runtime.guarded
     def dispatch(self, name, args):
         self.calls[name] = self.calls.get(name, 0) + 1
         started = time.monotonic()
@@ -1274,6 +1297,8 @@ class Tools:
                 value = {'error': _binding_error(name, args, set(signature.parameters) - {'self'})}
             else:
                 value = getattr(self, name)(**args)
+        except repair_runtime.IntegrityError:
+            raise
         except Exception as error:
             value = {'error':f'{type(error).__name__}: {error}'}
         finally:

@@ -16285,3 +16285,48 @@ The separate lane locks must also coexist with the active legacy run. Current
 own-suite or independent result. No new model generation, regrade, dependency,
 package, upload or caffeinate was started. The current full-run lock remains in
 place until the repair lane's parallel isolation is implemented and verified.
+
+### 2026-12-09 - preserve historical runtime during cold repair
+
+The next local measurement needs to repair a fixed old application without silently
+installing the new template. Added an explicit optional Runtime supplied by the
+trusted local caller, with original compiler ownership/starter inventory and the
+archive's exact fixed bytes, modes and absent paths. Tools and agent.run use that
+inventory only in cold free-mode sessions. The default build/repair path is
+unchanged. The cold prompt lists actual old runtime files instead of promising
+current template APIs; current business guidance remains subordinate to their
+real exports. No historical messages or empty-seed decisions are invented.
+
+Shell cleanup restores changed historical files even on execution exceptions,
+using regular-file checks and atomic non-following leaf replacement. Parent links
+and nonempty directory conflicts are preserved and refused. Review reproduced two
+additional integrity leaks: direct writes below an absent protected file, and a
+restoration failure swallowed by tool dispatch followed by a counted own result.
+Protect exact path segments in both directions and permanently invalidate a
+failed restoration. Guards check test/browse/check/restore and tool execution;
+run_tests verifies before ranking. IntegrityError escapes dispatch and agent.run.
+A further real automatic-test hook replay found Hooks._fire could still swallow
+that exception and permit one more model request. It now propagates it too.
+
+All 150 runtime/snapshot/free-mode/agent/hook checks pass in 8.375s without skips
+or paid calls. Independent review replayed the original auto-test failure through
+agent.run/TurnRunner/Hooks: one simulated model entry, one simulated own run,
+zero pending tests, an immediate IntegrityError and no agent.json. Both reviewers
+found no remaining blocker. Log:
+/private/tmp/arc-repair-runtime-complete-20261209.log.
+
+Also validated all three indexed cohort phase inputs again, extracted ownership
+using their pinned compiler in a credential-free process, and unpacked each in a
+temporary directory. Tools initialization plus a real shell pwd retained identical
+full path/byte/mode indices: GitHub full 70 files, core-guidance 59, Sheet full 62;
+all have 32 historical fixed entries. Proof:
+/private/tmp/arc-fixed-runtime-proof-20261209.json. Temporary apps were removed;
+the original archives, running kit and dist packages were untouched. This is
+isolation evidence, not an independent score or measured repair improvement.
+
+The cold launcher, fixed-suite/current-harness provenance and generation/repair
+lane locks remain the next round. The active GitHub generation reached step 98
+(SearchPages), with no complete own or independent score. No new paid run,
+dependency installation, regrade, package or upload was started. Separately, the
+user requested 11h30 of background caffeinate; PID 80126 with -i -s -t 41400 was
+started and verified with pmset. It permits display sleep and expires itself.

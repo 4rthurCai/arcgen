@@ -14,7 +14,7 @@ files, write normalisation) stay in the tools, where no hook can turn them off.
 from dataclasses import dataclass, field
 from typing import Callable
 
-from arcgen import log
+from arcgen import log, repair_runtime
 
 EVENTS = ("before_model", "before_tool", "after_tool", "turn_end", "before_stop")
 PHASES = ("build", "repair")
@@ -66,6 +66,8 @@ class Hooks:
                 continue
             try:
                 effect = hook.run(self.context, *current())
+            except repair_runtime.IntegrityError:
+                raise  # A cold measurement with a changed runtime cannot continue through advisory recovery.
             except Exception as error:  # noqa: BLE001 - a broken advisory hook must not stop the session
                 log.record("hook_error", name=hook.name, on=event, error=f"{type(error).__name__}: {error}"[:300])
                 log.info(f"hook {hook.name} raised ({event}): {type(error).__name__}: {log.one_line(error, 200)}")

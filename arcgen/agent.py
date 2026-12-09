@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import wait
 
-from arcgen import acceptance, build_context, build_probe, codegen, config, files, hook_rules, llm, log, request_window, requirements, web_profile
+from arcgen import acceptance, build_context, build_probe, codegen, config, files, hook_rules, llm, log, repair_runtime, request_window, requirements, web_profile
 from arcgen.agent_context import prune
 from arcgen.agent_tools import Tools, schema
 from arcgen.agent_turns import TurnRunner
@@ -108,7 +108,10 @@ REPAIR_EXTENSION_STEPS = 25
 MAX_REPAIR_EXTENSIONS = 2
 
 
-def free_system():
+def free_system(runtime=None):
+    if runtime is not None:
+        guidance = codegen.FREE_RULES if web_profile.guidance({'free': True}) else web_profile.CORE_RULES
+        return runtime.instructions() + '\n\n' + SHELL_RULES + '\n\n' + guidance
     if web_profile.guidance({'free': True}):
         return SOLO_FREE
     return SOLO_FREE_PREFIX + web_profile.CORE_RULES
@@ -246,8 +249,11 @@ def _test_pending(state):
             raise
 
 
-def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cny=0):
-    state = Tools(output, spec, tree, initial, remaining, starter_decision=(session or {}).get('starter_decision'))
+def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cny=0, *, runtime=None):
+    if runtime is not None and (session is not None or not spec.get('free')):
+        raise ValueError('Historical runtime requires a fresh free-mode repair session')
+    state = Tools(output, spec, tree, initial, remaining, starter_decision=(session or {}).get('starter_decision'),
+                  **({'runtime': runtime} if runtime is not None else {}))
     scenarios = sum(len(n.scenarios) for n in tree.nodes.values())
     # Steps are cheap once the history is cached; the budget is the real limit
     # (Lite prestashop 537fd0a88308 hit 84 steps with half its budget left).
@@ -275,7 +281,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         messages.append(handoff_message)
         state.phase_context = (phase_instructions, handoff_message)
     else:
-        rules = (free_system() + '\n\n' if spec.get('free') else
+        rules = ((free_system(runtime) if runtime is not None else free_system()) + '\n\n' if spec.get('free') else
             codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
         messages = [{'role':'system', 'content':rules + repair_rules(spec)}, {'role':'user', 'content':'Source requirements:\n' + requirements.prompt(tree)
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
@@ -359,6 +365,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             reason = 'deadline' if action == 'deadline' else 'model_error'
             log.record('agent_stopped', reason=reason, error=str(error))
             break
+        except repair_runtime.IntegrityError:
+            raise  # A contaminated cold-repair measurement must not run pending tests or freeze.
         except Exception as error:
             reason = 'tools_unsupported' if isinstance(error,llm.ToolsUnsupported) else 'model_error'
             log.record('agent_stopped', reason=reason, error=str(error))

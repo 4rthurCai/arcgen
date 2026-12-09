@@ -350,6 +350,21 @@ benchmarks/stage-evaluation/cases.json. See docs/STAGE_EVALUATION.md.
 Repair-lane implementation follows as its own round, including the fixed-runtime
 boundary and separate locks. No new paid run or online upload is selected here.
 
+Completed cold-runtime boundary: an explicitly supplied historical inventory now
+controls repair ownership, fixed bytes/modes/absences and starter comparisons.
+Current template helpers are neither installed nor promised by the cold prompt.
+Fixed path ancestors/descendants cannot be written. Successful shell restoration
+preserves the original runtime; an unrecoverable change permanently invalidates
+the measurement and propagates through dispatch, automatic hooks and agent.run
+before more requests or checkpoint ranking. Default generation is unchanged.
+All 150 runtime/source/repair/hook regression checks pass without skips. Three
+verified cohort archives also retain identical file membership, bytes and modes
+after initialization plus a real pwd (70/59/62 files, 32 fixed in each).
+Both reviewers found no blocker after reproducing and closing ownership and
+swallowed-integrity exceptions. Launcher integration, current-harness provenance,
+fresh initial feedback and separate lane locks remain the next round; do not
+claim a cold-repair score or start a second paid run before that verification.
+
 Completed offline author correction: a neutral missing fixture export passes
 ordinary author validation and Playwright listing, then fails on its first call
 in Chromium. The existing TypeScript program now reports that proven missing
@@ -506,7 +521,10 @@ preserving the declared relation and reached startup. No duplicate startup gate,
 generated-app edit, new model request or measured independent gain.
 
 Keep dist/agent-105bd58.zip and dist/agent-e739dbf.zip. No new package, upload,
-online test, dependency or caffeinate is selected now. Retain frozen evidence;
+online test or dependency is selected now. On December 9 the user explicitly
+requested 11h30 of caffeinate: PID 80126 was started in the background with
+-i -s -t 41400 and its two power assertions were verified. It expires itself;
+do not spawn another from this historical instruction. Retain frozen evidence;
 cleanup may remove only completed-run reinstallable data or use recoverable Trash,
 never active files. Keep temporary controls outside outputs where possible.
 
