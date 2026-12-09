@@ -319,6 +319,21 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed offline author correction: a neutral missing fixture export passes
+ordinary author validation and Playwright listing, then fails on its first call
+in Chromium. The existing TypeScript program now reports that proven missing
+export at a direct call of the imported binding. Callback-local faults use the
+existing scoped retry and preserve good siblings; shared-helper faults stay
+shared. Unused/type-only imports, shadowed names, optional calls, unrelated modules
+and unresolved module evidence remain distinct. No guessed replacement, test
+rewrite, added attempt or score change. This is static binding validation, like
+the existing Promise receiver checks; dormant unsupported calls remain invalid
+author code, not evidence of execution or business coverage. All seven new
+controls pass in 29.855s; the seven existing Promise/scoped-retry controls also
+passed. Both reviewers found no blocker, including independent real-browser and
+lexical-binding controls. No active GitHub cause or independent gain is claimed;
+the running kit and closed source-rule trial are unchanged.
+
 Completed offline author-recovery correction: a neutral real-parser/listing
 control retains a valid first scenario but refuses a correct second scenario
 solely because it needs a documented fixture helper absent from the original

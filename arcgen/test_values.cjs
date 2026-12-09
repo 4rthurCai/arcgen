@@ -55,5 +55,36 @@ module.exports = function testValues(ts, checker) {
     visit(source);
     return issues;
   }
-  return {promiseValue, matcherIssues};
+  function fixtureImportCalls(source, diagnostics) {
+    const missing = new Map(), issues = [];
+    for (const diagnostic of diagnostics) {
+      if (![2305, 2724].includes(diagnostic.code) || diagnostic.start === undefined) continue;
+      const token = ts.getTokenAtPosition(source, diagnostic.start);
+      const binding = ts.findAncestor(token, ts.isImportSpecifier);
+      if (!binding || binding.isTypeOnly || binding.parent.parent.isTypeOnly) continue;
+      const declaration = binding.parent.parent.parent;
+      if (!ts.isImportDeclaration(declaration) || !ts.isStringLiteral(declaration.moduleSpecifier)
+        || declaration.moduleSpecifier.text !== '../harness/acceptance_fixture.cjs') continue;
+      const symbol = checker.getSymbolAtLocation(binding.name);
+      if (symbol) missing.set(symbol, diagnostic);
+    }
+    // Listing does not execute callbacks. Attribute a direct unavailable call to
+    // its actual use, so a valid sibling need not be regenerated. An unused
+    // import, optional call or locally shadowed name is outside this check.
+    // Like the other typed-call diagnostics this validates syntax/bindings,
+    // not reachability: a dormant call still names an unavailable operation.
+    function visit(node) {
+      if (ts.isCallExpression(node) && !node.questionDotToken) {
+        const callee = unwrap(node.expression);
+        const diagnostic = callee && ts.isIdentifier(callee)
+          && missing.get(checker.getSymbolAtLocation(callee));
+        if (diagnostic) issues.push({start: callee.getStart(source), code: diagnostic.code,
+          message: ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ')});
+      }
+      ts.forEachChild(node, visit);
+    }
+    if (missing.size) visit(source);
+    return issues;
+  }
+  return {promiseValue, matcherIssues, fixtureImportCalls};
 };

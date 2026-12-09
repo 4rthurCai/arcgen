@@ -47,7 +47,8 @@ let shown = 0;
 for (const filename of selected) {
   const source = program.getSourceFile(filename);
   if (!source || source.isDeclarationFile) continue;
-  for (const issue of program.getSemanticDiagnostics(source)) {
+  const diagnostics = program.getSemanticDiagnostics(source);
+  for (const issue of diagnostics) {
     if (issue.start === undefined) continue;
     const token = ts.getTokenAtPosition(source, issue.start);
     const access = token.parent;
@@ -63,10 +64,12 @@ for (const filename of selected) {
       + ts.flattenDiagnosticMessageText(issue.messageText, ' '));
     if (++shown === 6 && !testModule) process.exit(0);
   }
-  if (testModule) for (const issue of testValues.matcherIssues(source)) {
+  if (testModule) for (const issue of [
+    ...testValues.matcherIssues(source), ...testValues.fixtureImportCalls(source, diagnostics)
+  ]) {
     const pos = source.getLineAndCharacterOfPosition(issue.start);
     console.log(path.relative(root, filename) + '(' + (pos.line + 1) + ',' + (pos.character + 1)
-      + '): error TS90001: ' + issue.message);
+      + '): error TS' + (issue.code || 90001) + ': ' + issue.message);
   }
   if (!testModule) for (const issue of eventLifetime(ts, source, program.getTypeChecker())) {
     console.log(path.relative(root, filename) + ':' + issue.line + ' ' + issue.message);

@@ -16167,3 +16167,60 @@ step 84 and no complete own-suite or independent score. This change has no measu
 model-adoption, token or benchmark gain. No running kit, hidden evaluator, source
 input or retained package was changed; no new generation, dependency, package,
 upload or caffeinate was started.
+
+### 2026-12-09 - catch unavailable fixture calls before application repair
+
+Reviewed the retained GitHub full/core branch-creation evidence. Full's
+before-feedback and final code.ts are byte-identical (SHA-256
+c65f0843b927b7f82523a5a09afad343848251f1f81ef4d7a38968381b9a57fa).
+The branch reference points at the base commit while its branch-keyed file read
+returns no files. The author/build source retains the relevant description and
+ancestor rules; the builder's actual history retains the empty-directory browser
+observation. The own scenario checks selection/reload, not the file projection.
+Core projects base files differently. This does not establish DSL loss, feedback
+truncation or a reason to add another equivalent prompt. The old independent
+Home-navigation discrepancies also do not justify adding source-unsupported
+global repository/PR shortcuts.
+
+Selected a separate concrete author-validation defect. A neutral draft imports
+an unavailable named export from the compiler's fixture. Ordinary validation and
+real Playwright listing accept it; its first browser invocation then fails with
+TypeError even though the unchanged receipt application works. The existing
+allowJs TypeScript program reports the exact TS2305/2724 diagnostic, but the
+runtime-name filter omitted it. The default standalone tsc check without allowJs
+does not independently cover these CommonJS imports either.
+
+test_values.cjs now associates those exact fixture diagnostics with the actual
+import alias symbol and reports direct non-optional calls at their source
+locations. runtime_names.cjs reuses the same semantic diagnostics, without a
+second program or model request. The existing scoped retry retains the valid
+sibling and corrects only the affected callback; a shared-helper call remains a
+shared error. Unused/type-only imports, optional calls, local shadowing, unrelated
+modules and unresolved fixtures are outside this added check. It is static
+binding validation, not execution evidence: a dormant direct call still names an
+unavailable operation. Assertions, expected values, app files and scores are not
+rewritten. No helper replacement is inferred.
+
+Before controls reproduced silent acceptance and the browser failure. The first
+13-check run passed the existing seven Promise/retry controls and five of six new
+tests; one new test incorrectly searched the repr of a mock call for unescaped
+quotes. Inspecting its actual message fixed that test assertion. Seven final new
+checks pass in 29.855s without skips, including both browser outcomes, original
+good-body retention, actual calls in the unrelated/unresolved-module negatives,
+and the explicit dormant-call boundary. The implementation was unchanged between
+the 13-check run and final focused run apart from its explanatory comment.
+Both reviewers found no blocker. Independent three-arm browser replay passed the
+valid alias and failed both unavailable aliases; the new checker places their
+diagnostics only on those two call lines. Shadowed/optional counterparts have no
+diagnostic. Evidence: /private/tmp/arc-fixture-export-20261209/validation.json and
+execution.json; /private/tmp/arc-fixture-exports-before-20261209.log,
+/private/tmp/arc-fixture-calls-before-20261209.log,
+/private/tmp/arc-fixture-exports-final-20261209.log and
+/private/tmp/arc-fixture-exports-focused-20261209.log.
+
+The immutable GitHub 6ea3d4e worker has advanced through frontend SignInPage and
+SettingsPage at steps 85/86. No complete own suite or independent score exists.
+This defect is not attributed to that run, and no score/token gain is claimed.
+The user selected separate generation and fixed-input repair measurements next,
+with both outputs scored by the same final benchmark tests. Preparation follows
+this completed correction; no extra paid run or active-kit change occurred here.
