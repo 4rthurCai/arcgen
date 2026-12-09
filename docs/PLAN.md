@@ -24,6 +24,31 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected offline multi-record coverage measurement: retain the original scenario
+set and prepare separate description-derived diagnostics for a neutral operation
+required on two record types. Use the existing source-rule protocol/isolated
+runner, exact source citations and fresh databases. Both legal implementations
+must pass; second-type missing entry, transient persistence and cross-type writes
+must be observable through supported public journeys while the original
+single-type scenario still passes. Keep read-only and either-page counterfactual
+sources coherent, but do not execute a normative draft against them or claim
+runtime validation before their own controls exist. Navigation/setup failures
+remain unverified; missing entry is checked only after confirming the correct
+detail page. This prepares a later bounded author measurement, not production
+integration, discovery evidence, a full-task score or an extra paid request.
+The offline measurement now passes 15 distinct checks with no skips. The original
+single-type scenario passes on both valid implementations and all three faults;
+the separate diagnostic passes on both valid implementations and distinguishes
+missing second-type entry, post-reload loss and cross-type corruption. Each
+navigation context is verified before observation. Review added an exact immediate
+target-value wait and separate expected/received readback pairs, so an early
+failure cannot masquerade as corruption of the other type. The existing lifecycle
+diagnostics retain their outcomes under the shared runner. Counterfactuals remain
+source-only/not-run. Both reviewers found no remaining blocker. No production
+prompt/hook or paid generation changed. Whether a blind author can discover and
+correctly qualify these supplemental checks still requires a later selected
+measurement, after the current GitHub generation is terminal.
+
 Selected offline GitHub business correction: retained applications repeatedly
 count position mismatches or whole-file lengths instead of a minimal line
 difference. Add one compiler-owned, dependency-free backend text-diff helper that

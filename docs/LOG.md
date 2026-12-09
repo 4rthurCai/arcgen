@@ -14416,3 +14416,85 @@ business gap is a source operation required on multiple record types but impleme
 only on the one named in the enumerated scenarios. Source-rule controls should
 distinguish mandatory per-type behavior from read-only and either-page alternatives
 before testing model discovery; additional generic reminders alone are unproven.
+
+### 2026-12-08 - measure description coverage across record types
+
+Previous goal round made progress: 95b0257 was tested, reviewed, committed and
+pushed. Continued the GitHub business-coverage investigation while the same frozen
+full generation remained alive. No second paid request, new generation, package
+or submission was started.
+
+REQ-5.3.3 in the retained original GitHub source explicitly permits assigning an
+existing repository milestone from issue or pull-request details, with immediate
+storage and reload persistence. Its only enumerated scenario acts on an issue.
+The retained own tests and applications reviewed in the prior turn implement that
+scenario but omit the analogous pull-request operation. This is a source-coverage
+gap, not proof of a particular independent test loss. The data and UI names from
+that task do not enter the new controls or any production rule.
+
+Added scripts/record_scope_probe.py as a neutral extension of the existing
+source-rule measurement. Its public source has independently stored calibration
+records and maintenance work orders with the same display name. Distinct public
+collections and typed detail headings identify each record. The source specifies
+an already authorized scheduler, initial values, choice labels, immediate save,
+reload persistence and independence. Its sole enumerated scenario schedules only
+the calibration record. The supplementary RULE diagnostic instead schedules both
+records differently and checks both saved values through public navigation.
+
+The existing runner's execution path was extracted into replay_controls; normal
+lifecycle replay retains the original default source, controls and protocol.
+It still validates literal source citations/hashes, parser/fixture imports,
+complete assertions and exact test listing/selection. Every diagnostic/control
+gets a fresh server and database. Diagnostic results are never registered as
+source scenarios, merged into their count or passed to a compiler session.
+An empty candidate remains not_run, and empty/duplicate selected control sets
+cannot be reported as an observed experiment. This is an offline reviewed-code
+runner, not a JavaScript sandbox or a proof of citation interpretation.
+
+Two correct controls use a shared table keyed by type and record name or separate
+per-type tables with different internal option keys and wrapped display text.
+Three deliberate faults omit the maintenance editor, return a one-request saved
+display without storing the maintenance edit, or update every same-named record
+without its type. The original scenario passes on all five controls. The added
+diagnostic passes on both correct implementations and rejects each fault at its
+specified observation. Original scenario IDs/counts and suite/report registries
+remain unchanged.
+
+Context checks precede every business observation. Missing editor is asserted
+only after the maintenance heading is visible; reload and navigation check the
+correct typed page in SETUP before reading its saved value. A wrong-page control
+fails in SETUP and is unverified, not a business failure. Review found that a
+generic Scheduled status could already be visible after an earlier corrupting
+write. The draft now waits for the exact new Evening value before reload. Its
+matrix also checks the complete distinct error values: Evening versus Unassigned
+for transient maintenance state, Morning versus Evening only after returning to
+calibration for cross-type corruption. The first new error-text assertion used
+an incorrect 'Expected string' label; the captured Playwright report uses
+'Expected' and 'Received'. Only that assertion format was corrected and the
+affected matrix was rerun. Both reviewers found no remaining blocker.
+
+Counterfactual sources explicitly make the second type read-only or allow the
+editor on either one type. The either-page source changes its enumerated scenario
+to a read-only calibration visit so it does not silently force calibration editing.
+Neither negative source has prepared runtime controls: nonempty diagnostics are
+refused, while an empty candidate records not_run with semantic review required.
+They are inputs for later blind author review, not automatically proven negatives.
+
+All 15 distinct selected checks pass without skips: nine source/protocol checks
+in 1.359s and six real Chromium checks in 130.879s. The browser batch executes 61
+scenario/diagnostic cases, including the retained lifecycle positive/fault controls.
+It also rejects ambiguous selections before execution. After tightening the observation evidence, the
+affected ten-case matrix first failed only on the report-label spelling (31.109s),
+then passed in 28.958s with exact expected/received pairs. Logs:
+/private/tmp/arc-record-scope-20261208-unit.log,
+/private/tmp/arc-record-scope-20261208-browser.log,
+/private/tmp/arc-record-scope-20261208-readback.log and
+/private/tmp/arc-record-scope-20261208-final.log.
+
+The new source/control/test files remain under /scripts and /tests, which are
+export-ignored as directories; no control implementation is packaged. No key was
+loaded, no app or grader changed and no production author instruction was added.
+This establishes a discriminating measurement and one handwritten diagnostic,
+not automatic rule discovery, source-generalization success or a benchmark gain.
+Select a bounded blind author measurement only after the active GitHub generation
+has terminated and its evidence has been reviewed.

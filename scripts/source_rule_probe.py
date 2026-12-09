@@ -169,6 +169,15 @@ def _observation(report, raw, rid):
 
 def replay(manifest, draft, harness, modules, *, variant='normative', modes=lifecycle.MODES):
     tree = source_tree(variant)
+    if validate_manifest(manifest, tree) and variant != 'normative':
+        raise ValueError('Runtime controls are prepared only for the normative source; other inputs need separate review')
+    if any(mode not in lifecycle.MODES for mode in modes):
+        raise ValueError('Unknown runtime control')
+    return replay_controls(manifest, draft, harness, modules, tree=tree, modes=modes, server_template=lifecycle.SERVER)
+
+
+def replay_controls(manifest, draft, harness, modules, *, tree, modes, server_template):
+    """Reviewed offline controls only; no model call, scenario registration or app edit."""
     citations = validate_manifest(manifest, tree)
     result = {'kind': 'source-rule-diagnostic-probe', 'source_sha256': manifest['source_sha256'],
         'manifest_sha256': sha(json.dumps(manifest, ensure_ascii=False, sort_keys=True)),
@@ -176,8 +185,9 @@ def replay(manifest, draft, harness, modules, *, variant='normative', modes=life
         'source_scenarios': [s['id'] for n in tree.nodes.values() for s in n.scenarios], 'controls': {}}
     if not citations:
         return {**result, 'status': 'not_run', 'reason': 'No diagnostic selected'}
-    if variant != 'normative':
-        raise ValueError('Runtime controls are prepared only for the normative source; other inputs need separate review')
+    if (not isinstance(modes, (tuple, list)) or not modes
+            or any(not isinstance(mode, str) or not mode for mode in modes) or len(set(modes)) != len(modes)):
+        raise ValueError('Select distinct, nonempty runtime controls')
     if not harness or not modules:
         raise ValueError('Provide the cached harness and app modules')
     harness, modules = Path(harness).resolve(), Path(modules).resolve()
@@ -227,9 +237,7 @@ def replay(manifest, draft, harness, modules, *, variant='normative', modes=life
                         raise ValueError('Diagnostic selection is ambiguous: ' + rid)
                     selections[rid] = grep
                 for mode in modes:
-                    if mode not in lifecycle.MODES:
-                        raise ValueError('Unknown runtime control')
-                    body = lifecycle.SERVER.replace('MODE', json.dumps(mode), 1)
+                    body = server_template.replace('MODE', json.dumps(mode), 1)
                     server.write_text(body)
                     rows = {}
                     for index, rid in enumerate(citations):
