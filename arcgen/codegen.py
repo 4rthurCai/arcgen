@@ -129,6 +129,34 @@ def _prefix(spec: dict) -> str:
     return f"Application spec (the shared contract):\n{compact(spec)}\n\n"
 
 
+def _dependency_context(tree, ids):
+    """Extra source only: explicit targets include their subtree, not their siblings."""
+    visible = {ancestor for rid in ids for ancestor in tree.lineage(rid)}
+    original = set(visible)
+    pending = list(visible)
+    expanded = set()
+    while pending:
+        rid = pending.pop()
+        for target in tree.nodes[rid].dependencies:
+            if target not in tree.nodes or target in expanded:
+                continue
+            # A target may already be visible as an ancestor without its children.
+            # Keep traversal separate from source deduplication in that case.
+            stack = [target]
+            while stack:
+                current = stack.pop()
+                if current in expanded:
+                    continue
+                expanded.add(current)
+                stack.extend(tree.nodes[current].children)
+                for ancestor in tree.lineage(current):
+                    if ancestor not in visible:
+                        visible.add(ancestor)
+                        pending.append(ancestor)
+    additional = visible - original
+    return [rid for rid in tree.nodes if rid in additional]
+
+
 def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
     ids = [rid for rid in module.get("requirements") or [] if rid in tree.nodes]
     checklist = {p['id']: p for p in contract.for_module(tree, module)}
@@ -152,7 +180,17 @@ def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
             current = stack.pop()
             expanded.append(current)
             stack.extend(tree.nodes[current].children)
-    references = list(dict.fromkeys(image["reference"] for rid in expanded for ancestor in tree.lineage(rid)
+    dependencies = _dependency_context(tree, expanded)
+    source_ids = expanded + dependencies
+    source_label = 'Your requirements'
+    dependency_note = ''
+    if dependencies:
+        source_label = 'Source requirements for your module and its dependencies'
+        dependency_note = ('Additional dependency context only: '
+            + json.dumps(dependencies, ensure_ascii=False) + '.\n'
+            'These references do not assign files or UI to this module. Implement only its assigned '
+            'requirements and delegated UI; keep the spec ownership and widget contracts.\n')
+    references = list(dict.fromkeys(image["reference"] for rid in source_ids for ancestor in tree.lineage(rid)
         for image in tree.nodes[ancestor].images))
     paths = "\n".join(f"- {path}" for path in module_files(module, spec))
     widgets = [f"Implement {w['component']} (default export, no props), rendered on {w['page']} at "
@@ -174,7 +212,7 @@ def _module_context(spec: dict, module: dict, tree, descriptions: dict) -> str:
         "layout_ui IDs only; forms and business UI still belong to their declared owners.\n" if module.get("layout") else "")
     return (f"Your module: {module['id']} - {module.get('summary', '')}\n{shell}"
         f"Write ALL of these files:\n{paths}\nYou may add helpers under frontend/src/components/{module['id']}/.\n\n"
-        f"Your requirements:\n{requirements.prompt(tree, expanded)}\n"
+        f"{dependency_note}{source_label}:\n{requirements.prompt(tree, source_ids)}\n"
         f"Exact role/name checklist:\n{contract.checklist(tree, module, list(checklist.values()))}\n"
         f"Page-specific UI bindings (another page never counts):\n{chr(10).join(bindings) or '(none)'}\n"
         f"Your URL state contract (writer/reader and values are fixed):\n{compact(url_state)}\n"

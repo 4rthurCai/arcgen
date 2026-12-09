@@ -258,6 +258,40 @@ comparison/review stay at the old revision with stale=0. A fresh read still omit
 the review-required blocker; a separate status-check blocker remains. The replay
 does not establish a particular independent lost point or successful merge.
 
+Read-only review now confirms that the approval transition is required by source
+descriptions but is not triggered by the enumerated scenarios. All three retained
+GitHub author inputs contain the rule. Exact scenario-ID listing prevents a new
+journey from becoming a separate own test; combining unrelated scenario steps
+would also change what that source ID means. Keep any future description-derived
+diagnostics separate from scenario counts, snapshot ranking and independent
+scores. The neutral lifecycle control currently spells the whole journey out in
+its scenarios, so it does not measure discovery from descriptions. A later bounded
+experiment needs source-only rules, opposite policies and unsupported-rule controls;
+no production diagnostic or paid extraction is selected here.
+
+Next offline input correction: optional per-module spec generation renders its
+assigned/delegated subtrees and ancestors but omits explicit dependency targets'
+source bodies. Add source-only dependency closure, including a target's subtree,
+its ancestors and further explicit dependencies. Merely displaying an ancestor
+must not expand its unrelated children. Keep original source order, unresolved
+IDs and exact text; terminate cycles and deduplicate shared source/images. Mark
+added context separately from implementation ownership, without widening file,
+widget or UI assignments. When no source is added preserve the old prompt bytes.
+Verify actual generate/repair requests with canned model responses. Default free
+generation already has all source, so this is not a GitHub/Sheet score explanation.
+No live-kit change, new dependency or paid request is selected.
+
+The dependency correction now passes 42 selected checks in 2.239s, including real
+module generation and repair with canned replies. Opposite referenced policies
+previously produced identical inputs; both now reach the request with distinct
+source. Eight dependency-free contexts remain byte-identical to HEAD before this
+change. Independent review compared 3,125 graph/assignment combinations with a
+separate fixed-point implementation and found no mismatch; both reviewers found
+no blocker. Explicit dependency on the root can include the whole source tree,
+which is a declared-reference cost boundary, not implicit ownership expansion.
+The single frozen GitHub worker has resumed another backend write and remains
+active. No independent score change, model call, package or upload is added.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and

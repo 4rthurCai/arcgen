@@ -13949,3 +13949,57 @@ Temporary applications and browsers cleaned up; no new outputs directory or
 dist package was created. The same frozen GitHub worker and monitor were
 verified alive; it resumed backend writes and a successful build after the
 provider interruptions. The full independent result is still pending.
+
+### 2026-12-08 - retain explicit dependency source in per-module requests
+
+Continued source/application review while the immutable GitHub run was active.
+Both reviewers confirmed a business-coverage boundary in its older review flows:
+the descriptions require invalidating approvals after a new comparison revision,
+but the listed scenarios never advance that same reviewed branch after approval.
+The full description reaches all three frozen authors. Exact assigned-ID listing
+rejects additional tests, and the individual scenarios do not authorize inventing
+that transition inside an existing ID. This is neither parser loss nor evidence
+that the author skipped a required action. The current neutral lifecycle fixture
+explicitly includes the combined journey in its scenarios, so its fault detection
+does not establish discovery of description-only obligations. Any future such
+diagnostic needs a separate source-backed namespace and evidence, without changing
+scenario denominators or checkpoint decisions. No production diagnostic or model
+extraction was added in this round.
+
+A separate confirmed ingestion problem in optional spec/per-module generation is
+now fixed. The work order showed an explicit Depends on ID without the referenced
+requirement's body when that requirement was outside the module's assigned and
+delegated source. A neutral pair of opposing referenced approval policies produced
+identical generation context before the fix. Module context now follows explicit
+source dependencies, retaining their target subtrees, ancestors, further references
+and screenshot descriptions. An ancestor displayed only for hierarchy does not
+expand its other children. Explicitly referencing that same ancestor later does
+include its subtree. Distinct traversal and visibility sets terminate cycles and
+avoid dropping targets that were already present as context.
+
+Additional source is rendered once in original order and explicitly marked as
+context only. File paths, exact-name checklist, UI owners, URL-state and widget
+contracts still come from the original module/spec. Unknown references stay in
+the original source line. With no additional source, the previous prompt and
+screenshot order remain unchanged. Explicit dependency on the root can include
+the whole tree; that is the cost of the declared reference, not a new module
+assignment. The full-source default free builder is unchanged.
+
+All 42 selected checks pass in 2.239s: module dependency controls, build context,
+navigation, page/widget ownership, staged generation and partial output. The seven
+new checks exercise chains, diamonds, cycles, parent targets, ancestor dependencies,
+delegated UI, unknown IDs and actual generation/repair calls with canned replies.
+Both opposing policies now appear distinctly in both request paths; their source
+scenarios and screenshot facts survive. The actual collector still refuses a
+foreign module page. Input source and spec objects remain unchanged.
+
+A direct comparison with the pre-change HEAD confirms eight unchanged contexts
+are byte-identical and the two opposite dependency policies were previously
+indistinguishable. Evidence: /private/tmp/arc-module-dependencies-20261208.json.
+Independent system review compared 3,125 dependency-graph/assignment combinations
+against a separate fixed-point algorithm with no mismatch. Both reviewers found
+no remaining blocker. No .env read, model call, new dependency, live-kit change,
+output directory, package or upload was added. The GitHub worker and sole monitor
+were checked live; generation resumed an organization-route write after provider
+interruptions. The independent result remains pending. These input-integrity
+checks do not establish a GitHub or Sheet score improvement.
