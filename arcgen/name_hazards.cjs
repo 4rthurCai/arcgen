@@ -1,25 +1,18 @@
 // Inspect rendered controls at action boundaries as well as on the final page.
-const SCOPES = 'section,nav,header,footer,main,aside,form,article,li,tr,[role=region],[role=dialog],' +
-  '[role=navigation],[role=banner],[role=row],[role=listitem]';
+const SCOPE_TAGS = ['section','nav','header','footer','main','aside','form','article','li','tr'];
+const SCOPE_ROLES = ['region','dialog','navigation','banner','row','listitem'];
+const SCOPES = [...SCOPE_TAGS, ...SCOPE_ROLES.map(role => `[role=${role}]`)].join(',');
+// A body sentinel lets otherwise unscoped controls share their document scope.
+const NEAREST_SCOPE = 'xpath=ancestor::*[' + [...SCOPE_TAGS, 'body'].map(tag => `self::${tag}`)
+  .concat(SCOPE_ROLES.map(role => `@role="${role}"`)).join(' or ') + '][1]';
 
 async function sharedNames(page, {areas: declaredAreas = [], fragments = [], recordRegions = []} = {}) {
   const sample = await page.evaluate(({scopes, declaredAreas, fragments, recordRegions}) => {
     const clean = text => (text || '').trim().replace(/\s+/g, ' ');
     const byScope = new Map();
-    for (const element of document.querySelectorAll('a[href],button,[role=link],[role=button]')) {
-      if (!element.getClientRects().length) continue;
-      const name = clean(element.getAttribute('aria-label') || element.textContent);
-      if (!name) continue;
-      const scope = element.parentElement ? element.parentElement.closest(scopes) : null;
-      const names = byScope.get(scope) || new Map();
-      byScope.set(scope, names);
-      const roles = names.get(name) || new Set();
-      names.set(name, roles);
-      roles.add(element.matches('[role=button],button') ? 'button' : 'link');
-    }
     const found = [];
-    byScope.forEach(names => names.forEach((roles, name) => { if (roles.size > 1) found.push(name); }));
-    // Compare header and page actions in their declared scopes.
+    // Collect hints for same-scope and header/page actions. Neither becomes a
+    // finding until the public role engine confirms the actual roles and names.
     const chrome = 'header,[role=banner],nav,[role=navigation]';
     const places = new Map();
     for (const element of document.querySelectorAll('a[href],button,[role=link],[role=button]')) {
@@ -34,13 +27,21 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
         .filter(Boolean).map(id => document.getElementById(id)).filter(Boolean);
       const hints = new Set([labels.map(label => label.textContent).join(' '),
         element.getAttribute('aria-label'), element.textContent].map(clean).filter(Boolean));
+      const scope = element.parentElement?.closest(scopes) || null;
+      const names = byScope.get(scope) || new Map();
+      byScope.set(scope, names);
       for (const name of hints) {
+        const roles = names.get(name) || new Set();
+        names.set(name, roles);
+        roles.add(role);
         const key = JSON.stringify([role, name]);
         const where = places.get(key) || [];
         places.set(key, where);
         where.push(element);
       }
     }
+    const sameScopeCandidates = new Set();
+    byScope.forEach(names => names.forEach((roles, name) => { if (roles.size > 1) sameScopeCandidates.add(name); }));
     // A page-root lookup is ambiguous, but the two scoped actions can both be valid.
     let sourceAreas;
     function hasSeparateOwner(control, other) {
@@ -161,8 +162,17 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
         found.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`);
       }
     }
-    return {found, headerCandidates};
+    return {found, headerCandidates, sameScopeCandidates: [...sameScopeCandidates]};
   }, {scopes: SCOPES, declaredAreas, fragments, recordRegions});
+  const local = await Promise.all(sample.sameScopeCandidates.map(async name => {
+    try {
+      // Resolve both roles and intersect their nearest owners in one locator
+      // query, so an earlier link observation cannot outlive its role/name.
+      const links = page.getByRole('link', {name, exact:true}).locator(NEAREST_SCOPE);
+      const buttons = page.getByRole('button', {name, exact:true}).locator(NEAREST_SCOPE);
+      return await links.and(buttons).count() ? name : null;
+    } catch { return null; } // Missing role evidence is not a positive finding.
+  }));
   const confirmed = await Promise.all(sample.headerCandidates.map(async ([role, name]) => {
     const collision = await page.getByRole(role, {name, exact:true}).evaluateAll((matches, declaredAreas) => {
       const chrome = 'header,[role=banner],nav,[role=navigation]';
@@ -188,7 +198,7 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
     }, declaredAreas).catch(() => false); // An unavailable confirmation must not discard other observations.
     return collision ? name + ' (header and page)' : null;
   }));
-  return [...new Set([...sample.found, ...confirmed.filter(Boolean)])];
+  return [...new Set([...local.filter(Boolean), ...sample.found, ...confirmed.filter(Boolean)])];
 }
 
 module.exports = {sharedNames};

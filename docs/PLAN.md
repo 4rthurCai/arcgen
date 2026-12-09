@@ -2,6 +2,28 @@
 
 ## 0. Current instruction (2026-12-09)
 
+Selected next GitHub-related feedback correction: same-scope link/button name
+hazards currently use tag/text hints as a final verdict, unlike the header/page
+branch's public role-engine confirmation. This reports false conflicts for
+distinct aria-labelledby names, overridden roles and CSS-hidden controls, and
+the fixture can turn an otherwise passing own test into a failure. Confirm both
+exact roles/names and their actual nearest shared scope before reporting this
+branch. Retain genuine collisions, other hazard checks and source scopes. Verify
+native/explicit roles, name precedence, visibility, separate containers, missing
+observations and actual fixture pass/fail behavior with neutral pages. No paid
+request, new prompt, source scenario change, live-kit edit or independent score
+claim is selected. The retained GitHub name failures do not by themselves prove
+this particular false-positive branch caused their failures.
+Completed: the old code fails the neutral distinct-IDREF control. All six selected
+checks now pass, including 37 direct browser controls, six actual fixture cases
+and existing navigation/scoped-record regressions. Exact link and button locators
+project to their nearest owners and intersect in one public selector query,
+avoiding mixed observations across two moments. Healthy distinct names, overridden
+roles and hidden controls stay passing; real current/earlier collisions still
+fail. Both reviewers found no blocker. Candidate discovery remains bounded and
+does not prove complete accessible-name coverage. No benchmark or score change
+is established.
+
 Selected next offline correction: a rejected context compaction currently writes
 an unreferenced copy of the old history before checking whether its checkpoint is
 smaller. Admit the exact candidate archive path before exclusive creation and

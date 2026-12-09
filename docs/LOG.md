@@ -15036,3 +15036,38 @@ Partial disk-write cleanup is unchanged and not claimed by these controls.
 The sole frozen 8b13f30 GitHub generation remains active and unchanged. No extra
 paid call, new source-rule trial, application mutation, package or score follows
 from this correction.
+
+### 2026-12-09 - confirm actual roles and names before local collision feedback
+
+Continued GitHub-focused review while its sole immutable generation runs. System
+review reproduced false same-scope link/button conflicts: the branch grouped
+DOM tags and text without applying accessible-name precedence, overridden roles
+or CSS visibility. The real acceptance fixture can change an otherwise passing
+test into a failure from that finding. The original code failed the new distinct
+aria-labelledby control by reporting Open despite neither role having that name.
+
+Local collision hints now share the existing header candidate pass, then require
+exact Playwright link and button names under the same nearest scope. Their actual
+owner locators intersect in one public selector query. An earlier two-query
+implementation passed static controls, but review identified a mixed-observation
+window if a still-connected control changed its name. Replacing retained element
+handles with the locator intersection closes that window without a second
+accessible-name algorithm or DOM markers. Normal unscoped HTML uses body as its
+document owner. Missing confirmation supplies no positive finding; other recorded
+hazards and their prior ordering remain intact.
+
+All six selected checks pass: 37 direct browser controls for header/local names,
+visibility, role overrides, nested owners and interrupted confirmation; six real
+fixture cases retain four healthy pages and reject only the two genuine current
+or earlier collisions; four existing fixture/navigation tests preserve strict
+ambiguity, distinct record scopes, changed destinations and original error
+evidence. No test was skipped. Final focused run:
+/private/tmp/arc-local-names-final-20261209.log. Existing regressions:
+/private/tmp/arc-local-names-regression-20261209.log. Baseline reproduction:
+/private/tmp/arc-local-names-before-20261209.log.
+
+Both reviewers found no blocker. This repairs incorrect compiler feedback; it
+does not establish that this branch caused the retained GitHub independent
+failures. Hints can still miss names such as image-only references and this is
+not a complete accessibility audit. No benchmark-specific rule, generated-app
+patch, new prompt, paid request, live-kit edit or independent score is introduced.

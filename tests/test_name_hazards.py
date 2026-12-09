@@ -1,10 +1,15 @@
-"""Real exact-role controls for proactive header/page ambiguity checks."""
+"""Real exact-role controls for proactive same-scope and header/page ambiguity checks."""
 
 import json
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
+import time
+from types import SimpleNamespace
 import unittest
+
+from arcgen import acceptance
 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'requires cached Chromium')
@@ -17,7 +22,44 @@ class NameHazardsTest(unittest.TestCase):
         run = subprocess.run(['node', str(script)], capture_output=True, text=True, timeout=60,
             env={**os.environ, 'PLAYWRIGHT_BROWSERS_PATH': str(Path(harness) / 'browsers')})
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(len(json.loads(run.stdout)), 19)
+        self.assertEqual(len(json.loads(run.stdout)), 37)
+
+    def test_fixture_rejects_only_confirmed_current_or_earlier_collisions(self):
+        harness = os.getenv('ARC_TEST_HARNESS')
+        if not harness:
+            self.skipTest('provide ARC_TEST_HARNESS')
+        cases = {
+            'distinct': ('<section><span id="a">Account</span><span id="b">Record</span>'
+                '<a href="#" aria-labelledby="a">Open</a><button aria-labelledby="b">Open</button></section>', 'Record'),
+            'overridden': ('<section><a href="#" role="menuitem">Open</a><button>Open</button></section>', 'Open'),
+            'hidden': ('<section><a href="#" style="visibility:hidden">Open</a><button>Open</button></section>', 'Open'),
+            'collision': ('<section><a href="#">Open</a><button>Open</button></section>', 'Open'),
+            'earlier-collision': ('<section><a href="#">Open</a>'
+                '<button onclick="this.parentElement.remove()">Open</button></section>', 'Open'),
+            'earlier-distinct': ('<section><span id="a">Account</span><span id="b">Record</span>'
+                '<a href="#" aria-labelledby="a">Open</a><button aria-labelledby="b" '
+                'onclick="this.parentElement.remove()">Open</button></section>', 'Record'),
+        }
+        with TemporaryDirectory(prefix='arc-name-fixture-') as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            for name in ('node_modules', 'browsers'):
+                (out / '.arcgen/harness' / name).symlink_to(Path(harness).resolve() / name, target_is_directory=True)
+            draft = ["import {test,expect} from '../harness/acceptance_fixture.cjs';"]
+            for case, (html, action) in cases.items():
+                draft.append(f"""test('{case}', async ({{page}}) => {{
+                    await page.setContent({json.dumps('<h1>Ready</h1>' + html)});
+                    await page.getByRole('button', {{name:{json.dumps(action)},exact:true}}).click();
+                    await expect(page.getByRole('heading', {{name:'Ready',exact:true}})).toBeVisible();
+                }});""")
+            with acceptance.on_disk(out, {'names.spec.ts': '\n'.join(draft)}):
+                report = acceptance._report(out, 'names', [], SimpleNamespace(log_tail=lambda: ''), {}, time.monotonic() + 60)
+            self.assertTrue(acceptance.completed_report(report), report)
+            self.assertEqual((report['passed'], report['total']), (4, 6), report)
+            failed = {name for name, row in report['tests'].items() if not row['passed']}
+            self.assertEqual(failed, {'collision', 'earlier-collision'})
+            for name in failed:
+                self.assertIn('Strict-mode hazard. Names: Open', report['errors'][report['tests'][name]['error']])
 
 
 if __name__ == '__main__':
