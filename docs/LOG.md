@@ -15491,3 +15491,50 @@ production branch. Its in-memory Git archive check found exactly 138 regular
 files (136 under arcgen, main.py and requirements.txt), without experiment scripts,
 graders, outputs or credentials. No release archive was written. This bounded
 range/export review is not a full external anti-cheat certification.
+
+### 2026-12-09 - remove the template's small JSON transport ceiling
+
+The compiler-owned app.ts used express.json() before model-owned routes. The
+pinned body-parser default is 102,400 bytes, so later route middleware cannot
+allow a longer request that was already rejected. Source-supported long Unicode
+text can exceed that byte count while remaining within its character limit. This
+is a shared transport defect, not evidence that a particular independent test
+lost a point. Real HTTP controls against the old template reproduced 413 in all
+four document/batch and plain/gzip arms, before any application persistence.
+
+The parser now has a uniform 10 MiB decoded-byte ceiling. Strict object/array
+parsing, content-type handling, error isolation and route-owned validation stay
+unchanged. The chosen allowance is an engineering bound, not a requirement-derived
+business limit; concurrent memory use and external proxy limits remain separate.
+No task identifiers, response answers, new dependencies or paid model calls were
+added. The active 6ea3d4e kit and its generation remain unchanged.
+
+All five real HTTP tests passed in 22.082s without skips, after actual TypeScript
+checking and production build. Multibyte documents and arrays persist and read
+back the same values through plain/gzip input. Complete JSON bodies at exactly
+10 MiB succeed, while one extra byte returns 413 for Content-Length, chunked,
+gzip and gzip+chunked transports. Rejected input does not call the route or replace
+the preceding stored value; the sentinel stays out of logs and health remains
+available. Existing malformed input, downstream errors and partial-response
+termination controls also pass. Both reviewers found no blocker. The document
+control is not a GitHub comment-length test, and no score gain is inferred.
+Evidence: /private/tmp/arc-json-body-before-20261209.log and
+/private/tmp/arc-json-body-after-20261209.log.
+
+Separate waiting-time analysis verified three partial-persistence defects in the
+old GitHub 8b507e1 core-guidance app. Archive SHA-256
+16687ee77a3833c92a6f631bfe4cf743d608649d806de6e7df20c2652488ed62 matches its frozen
+record. All 59 archive files match the scratch source, and a fresh TypeScript
+compile produces the same 15 backend JS files. Independent in-memory databases
+start from the same serialized fixture. Normal create/comment/edit operations
+succeed; injected second-write failures respectively retain a new issue, a new
+comment without activity, or an activity entry without the edit. Source clauses
+require unchanged affected state on persistence failure. This identifies actual
+business defects and a coverage gap, not three scored failures. The fixture is
+not claimed to be the upstream initial database.
+
+Provenance and six-arm results are in
+/private/tmp/arc-issue-storage-provenance-q7moyl42/verification.json and arms.jsonl.
+No blanket multi-write scanner is added: source-to-operation scope is not proven
+by two writes, and a separate failure-audit record may legitimately survive. The
+closed source-rule author experiment is not reopened by this finding.

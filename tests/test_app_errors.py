@@ -1,6 +1,7 @@
 """Real HTTP controls for compiler-owned parsing and error response boundaries."""
 
 import gzip
+import http.client
 import json
 import os
 from pathlib import Path
@@ -9,19 +10,33 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from arcgen import checks, free_scaffold, scaffold
 from arcgen.requirements import Requirement, Tree
 
 
+JSON_BODY_BYTES = 10 * 1024 * 1024
+
+
 ROUTES = '''import type {Express} from 'express';
 import type Database from 'better-sqlite3';
-export function registerRoutes(app: Express, _db: Database.Database) {
+export function registerRoutes(app: Express, db: Database.Database) {
   let calls = 0;
+  db.exec('CREATE TABLE payloads (id INTEGER PRIMARY KEY, body TEXT NOT NULL)');
   app.post('/api/echo', (request, response) => {
     calls++;
     response.json({body: request.body, calls});
+  });
+  app.post('/api/payload', (request, response) => {
+    calls++;
+    db.prepare('INSERT OR REPLACE INTO payloads (id, body) VALUES (1, ?)').run(JSON.stringify(request.body));
+    response.status(201).json({saved:true});
+  });
+  app.get('/api/payload', (_request, response) => {
+    const row = db.prepare('SELECT body FROM payloads WHERE id = 1').get() as {body:string} | undefined;
+    response.json(row ? JSON.parse(row.body) : null);
   });
   app.get('/api/calls', (_request, response) => response.json({calls}));
   app.get('/api/denied', (_request, response) => response.status(422).json({error:'Fixture business condition'}));
@@ -63,7 +78,16 @@ class AppErrorTest(unittest.TestCase):
         if not cls.server.start(15):
             raise AssertionError(cls.server.log_tail())
 
-    def request(self, path, data=None, headers=None):
+    def request(self, path, data=None, headers=None, *, chunked=False):
+        if chunked:
+            connection = http.client.HTTPConnection(urllib.parse.urlsplit(self.server.url).netloc, timeout=5)
+            try:
+                body = (data[i:i + 16_384] for i in range(0, len(data), 16_384))
+                connection.request('POST', path, body=body, headers=headers or {}, encode_chunked=True)
+                with connection.getresponse() as response:
+                    return response.status, json.loads(response.read())
+            finally:
+                connection.close()
         request = urllib.request.Request(self.server.url + path, data=data, headers=headers or {})
         try:
             response = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=3)
@@ -78,7 +102,6 @@ class AppErrorTest(unittest.TestCase):
         invalid = [
             (('{"note":"' + sentinel).encode(), {}, 400, 'Invalid request body'),
             (b'42', {}, 400, 'Invalid request body'),  # Preserve express.json's strict object/array policy.
-            (json.dumps({'note': sentinel + 'x' * 110_000}).encode(), {}, 413, 'Request body too large'),
             (b'{}', {'Content-Type':'application/json; charset=iso-8859-1'}, 415, 'Unsupported request encoding'),
             (b'{}', {'Content-Encoding':'unsupported-fixture'}, 415, 'Unsupported request encoding'),
             (b'not a gzip stream', {'Content-Encoding':'gzip'}, 400, 'Invalid request body'),
@@ -107,6 +130,45 @@ class AppErrorTest(unittest.TestCase):
         log = self.server.log_path.read_text()
         self.assertIn('Fixture runtime failure', log)
         self.assertIn('Fixture downstream failure', log)
+
+    def test_multibyte_document_and_batch_bodies_persist_without_loss(self):
+        text = '文档📘\\\"\n' * 30_000
+        values = [{'text':text}, [{'index':i, 'text':text[:20_000]} for i in range(10)]]
+        for value in values:
+            encoded = json.dumps(value, ensure_ascii=False).encode('utf-8')
+            self.assertGreater(len(encoded), 102_400)
+            for body, headers in [(encoded, {}), (gzip.compress(encoded), {'Content-Encoding':'gzip'})]:
+                with self.subTest(array=isinstance(value, list), compressed=bool(headers)):
+                    self.assertEqual(self.request('/api/payload', body,
+                        {'Content-Type':'application/json', **headers}), (201, {'saved':True}))
+                    self.assertEqual(self.request('/api/payload'), (200, value))
+
+    def test_json_limit_counts_complete_decompressed_bytes_for_each_transport(self):
+        sentinel = 'SYNTHETIC_LIMIT_INPUT_MUST_NOT_BE_LOGGED'
+        prefix, suffix = ('{"text":"' + sentinel).encode(), b'"}'
+        exact = prefix + b'x' * (JSON_BODY_BYTES - len(prefix) - len(suffix)) + suffix
+        too_large = exact[:-2] + b'x' + suffix
+        self.assertEqual(len(exact), JSON_BODY_BYTES)
+        self.assertEqual(len(too_large), JSON_BODY_BYTES + 1)
+        for compressed in (False, True):
+            headers = {'Content-Type':'application/json'}
+            if compressed:
+                headers['Content-Encoding'] = 'gzip'
+            for chunked in (False, True):
+                with self.subTest(compressed=compressed, chunked=chunked):
+                    before = self.request('/api/calls')[1]['calls']
+                    body = gzip.compress(exact) if compressed else exact
+                    self.assertEqual(self.request('/api/payload', body, headers, chunked=chunked),
+                        (201, {'saved':True}))
+                    body = gzip.compress(too_large) if compressed else too_large
+                    self.assertEqual(self.request('/api/payload', body, headers, chunked=chunked),
+                        (413, {'error':'Request body too large'}))
+                    self.assertEqual(self.request('/api/calls')[1]['calls'], before + 1,
+                        'over-limit requests must not reach the application')
+                    self.assertEqual(self.request('/api/payload'), (200, json.loads(exact)),
+                        'rejected input must not replace the prior complete value')
+        self.assertNotIn(sentinel, self.server.log_path.read_text())
+        self.assertEqual(self.request('/api/health'), (200, {'status':'ok'}))
 
     def test_error_after_response_headers_terminates_the_partial_body(self):
         script = r'''

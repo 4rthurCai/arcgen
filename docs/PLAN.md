@@ -215,6 +215,24 @@ with the incomplete provider-failed app. A Sheet pair, online run and another
 source-rule request are not queued. No new package or caffeinate is selected.
 Continue actual useful work during waits, not paid parallel generation.
 
+Completed waiting-time correction: the immutable backend's default JSON parser
+rejects a body above 100 KiB before application routes can apply source-defined
+field limits. Use one task-independent 10 MiB ceiling on decoded request bytes
+for document/batch JSON; retain strict parsing, content types, parser-error
+isolation and application validation. Five real HTTP tests pass in 22.082s,
+including multibyte persistence/readback, exact byte boundaries across compressed
+and chunked transport, and refusal before route execution. Both reviewers found
+no blocker. This is a bounded transport allowance, not
+an inferred business limit, concurrency guarantee or measured score gain. Keep
+the active 6ea3d4e kit unchanged.
+
+Separate retained business evidence: an isolated storage fault in three old
+8b507e1 core-guidance issue operations leaves a primary row or history entry
+behind. Archive source and recompiled JS match the controls. The source requires
+unchanged affected state on persistence failure, but two writes alone cannot
+establish shared atomicity (independent failure audit may be intentional). No
+global transaction scanner or new source-rule author request is selected.
+
 ### Operational boundaries
 
 Keep dist/agent-105bd58.zip and dist/agent-e739dbf.zip. No new package, upload,

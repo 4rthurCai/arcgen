@@ -145,8 +145,11 @@ directories, permissions and atomic writes. It neither accesses the filesystem n
 unvisited entries after a conflict. Exact identity alone does not forbid editing a file.
 The backend handles JSON-parser 400/413/415 errors before application routes,
 returning generic JSON without logging the parser's attached request body. Parser
-options and size limits are unchanged; downstream business errors retain their
-own handling. Unexpected errors still use the server's 500 path. If response
+strictness and content-type handling retain their defaults. The JSON body ceiling
+is 10 MiB of decoded bytes, including compressed/chunked requests; source-defined
+field limits remain application validation. This per-request transport ceiling
+does not establish upstream proxy limits or concurrent memory use. Downstream
+business errors retain their own handling. Unexpected errors still use the server's 500 path. If response
 headers were already sent, error handling delegates to Express to terminate the
 partial response. This is not general application-log redaction.
 

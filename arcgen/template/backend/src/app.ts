@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 
 export function createApp(connection: Database.Database) {
   const app = express();
-  app.use(express.json());
+  // A byte ceiling for JSON documents/batches, separate from application field limits.
+  // body-parser applies this after decompression, including chunked requests.
+  app.use(express.json({ limit: 10 * 1024 * 1024 }));
   // Only errors from the JSON parser reach this handler. Its error objects can
   // contain the submitted body; return a generic input error without logging it.
   app.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
