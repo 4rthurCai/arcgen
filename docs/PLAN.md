@@ -233,6 +233,15 @@ unchanged affected state on persistence failure, but two writes alone cannot
 establish shared atomicity (independent failure audit may be intentional). No
 global transaction scanner or new source-rule author request is selected.
 
+Completed reporting correction: a completed own suite with only disputed failures
+previously got the same passed terminal reason as an actual all-pass suite.
+The dispute cap, measured counts, ranking and stop timing are unchanged;
+disputes_remaining is separate from passed, including final re-verification.
+A recorded reason is a model claim, not automatically verified source
+contradiction. All 121 agent/final-evidence/hook controls passed in 5.432s,
+covering disputed failures, passing rows with old disputes, non-disputed
+failures and invalidated final evidence without paid model calls.
+
 ### Operational boundaries
 
 Keep dist/agent-105bd58.zip and dist/agent-e739dbf.zip. No new package, upload,

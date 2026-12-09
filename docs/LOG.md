@@ -15538,3 +15538,29 @@ Provenance and six-arm results are in
 No blanket multi-write scanner is added: source-to-operation scope is not proven
 by two writes, and a separate failure-audit record may legitimately survive. The
 closed source-rule author experiment is not reopened by this finding.
+
+### 2026-12-09 - keep disputed failures distinct from all-pass completion
+
+Independent review identified a terminal-label defect: after a completed 9/10
+own suite, recording a dispute for its only failure caused completion_reason()
+and the final repair report to say passed. The measured numerator, denominator
+and best checkpoint remained 9/10. A neutral actual repair-loop control reproduced
+the misleading reason before editing, with no model request.
+
+The same stop conditions now return disputes_remaining while failed rows remain.
+An old dispute does not downgrade a row that subsequently passes. Non-disputed
+failures, pending edits, incomplete coverage and unavailable entry checks retain
+their existing handling. Final restore/recheck invalidation also recognizes the
+new label, so an interrupted recheck cannot leave a verified completion claim.
+Dispute admission and its 10% cap are unchanged; the docstring and length-error
+message accurately describe a stored model claim rather than automatic semantic
+verification. No test body, expected value, score or checkpoint ranking changes.
+
+All 121 selected agent, final-evidence and lifecycle-hook controls passed in
+5.432s without skips. New controls cover a 9/10 disputed stop with zero further
+model/test calls, preservation of the raw result and best checkpoint, and a
+restored recheck that fails and becomes unverified. Both reviewers found no
+blocker in the termination/final-verification paths. Evidence:
+/private/tmp/arc-dispute-status-before-20261209.log and
+/private/tmp/arc-dispute-status-after-20261209.log. This makes reporting truthful;
+it does not recover independent points or validate any particular dispute.

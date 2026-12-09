@@ -679,9 +679,15 @@ class ToolsTest(unittest.TestCase):
     def test_dispute_cap_and_gate(self):
         self.state.latest = result(9)
         self.state.dispute_test('test 9','REQ-1 explicitly requires a button; this generated test instead demands a link.')
-        self.assertTrue(self.state.passed())
+        self.assertFalse(self.state.passed())
+        self.assertEqual(self.state.completion_reason(), 'disputes_remaining')
+        self.assertEqual(self.state.latest['passed'], 9)
         with self.assertRaises(ValueError):
             self.state.dispute_test('test 8','x'*60)
+        self.state.latest = result(10)
+        self.assertTrue(self.state.passed(), 'an old dispute cannot downgrade an actually passing suite')
+        self.state.latest = result(8)
+        self.assertEqual(self.state.completion_reason(), '', 'non-disputed failures still require repair')
         self.state.dirty = True
         self.assertFalse(self.state.passed())
 

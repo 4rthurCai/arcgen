@@ -228,7 +228,10 @@ app root (builds, a server on a free port, curl) and browse (flows in Chromium a
 At the repair step limit, pending edits receive a full-suite run. A new best pass count in the preceding
 25 steps can extend repair by 25 steps, at most twice, within its phase budget and deadline.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
-capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
+capped at 10%, and never counted as passed tests. A dispute records the model's claim, not an automatically
+verified source contradiction. If only disputed failures remain, repair may stop with disputes_remaining;
+passed requires every measured test to pass. Invalid final evidence revokes either completion label.
+Static/browser checks supply evidence, not repair rounds.
 Only completed full-suite reports establish a rollback checkpoint, including a real zero-pass run.
 Without one, a runner failure or deadline preserves current files and seed decisions as unverified.
 Incomplete reports cannot rank snapshots, count as stalled repair or establish completion; restored

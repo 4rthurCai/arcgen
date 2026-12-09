@@ -1071,10 +1071,11 @@ class Tools:
         return digest
 
     def dispute_test(self, name, reason):
+        """Record a model claim, without validating its source contradiction or changing scores."""
         if name not in self.initial.get('tests', {}) or name in self.disputed:
             raise ValueError('Use an undisputed exact test name')
         if len(self.disputed) >= len(self.initial['tests']) // 10 or len(reason.strip()) < 40:
-            raise ValueError('Dispute cap reached or missing precise source contradiction')
+            raise ValueError('Dispute cap reached or reason shorter than 40 characters')
         self.disputed[name] = reason
         log.record('test_dispute', name=name, reason=reason)
         return {'disputed':self.disputed}
@@ -1109,6 +1110,8 @@ class Tools:
             return ''
         if self.latest.get('scenario_coverage'):
             return 'coverage_incomplete'
+        if any(not test['passed'] for test in tests.values()):
+            return 'disputes_remaining'
         return 'entry_unverified' if self.latest.get('entry_unavailable') else 'passed'
 
     def passed(self):

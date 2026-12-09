@@ -84,6 +84,41 @@ class FinalEvidenceTest(unittest.TestCase):
         self.assertEqual((report['after'], report['total']), (2, 3))
         self.assertEqual(report['self_test']['final']['status'], 'verified')
 
+    def test_disputed_failure_can_stop_without_claiming_an_all_pass_result(self):
+        self.initial = completed(9, 10)
+        self.tree.nodes['ROOT'].scenarios = [{'id':f'S{i}', 'steps':[]} for i in range(10)]
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
+        reason = 'The source allows either presentation; this generated check expects one.'
+        self.state.dispute_test('S9 record', reason)
+        original = copy.deepcopy(self.initial)
+        report, run = self.run_exit(AssertionError('No new work or pending verification'))
+        run.assert_not_called()
+        self.assertEqual(report['reason'], 'disputes_remaining')
+        self.assertEqual(report['steps'], 0)
+        self.assertEqual((report['after'], report['total']), (9, 10))
+        self.assertEqual(report['self_test']['final']['status'], 'verified')
+        self.assertEqual(report['self_test']['best_checkpoint']['passed'], 9)
+        self.assertEqual(report['disputes'], {'S9 record':reason})
+        self.assertEqual(self.state.latest, original)
+        self.assertFalse(self.state.passed())
+
+    def test_disputed_completion_does_not_survive_a_failed_restored_recheck(self):
+        self.initial = completed(10, 10)
+        self.tree.nodes['ROOT'].scenarios = [{'id':f'S{i}', 'steps':[]} for i in range(10)]
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
+        self.edit()
+        with patch.object(acceptance, 'run', return_value=completed(9, 10)):
+            self.state.run_tests()
+        self.state.dispute_test('S9 record', 'The source allows either presentation; this check expects one.')
+        report, run = self.run_exit([{'passed':0, 'tests':{}, 'runner_error':'Restored check interrupted'}])
+        self.assertEqual(run.call_count, 1)
+        self.assertTrue(report['restored'])
+        self.assertEqual(report['reason'], 'verification_failed')
+        self.assertIsNone(report['after'])
+        self.assertEqual(report['self_test']['final']['status'], 'unverified')
+        self.assertEqual(report['self_test']['best_checkpoint']['passed'], 10)
+        self.assertEqual(self.page.read_bytes(), b'original\r\n')
+
     def test_selected_run_and_expired_fresh_attempt_do_not_replace_complete_history(self):
         with patch.object(acceptance, 'run', return_value=completed(1, 1)):
             self.state.run_tests('S0')

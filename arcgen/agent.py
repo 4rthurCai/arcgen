@@ -378,7 +378,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     final_completion = state.completion_reason() if final_tests['status'] == 'verified' else ''
     if final_completion:
         reason = final_completion
-    elif reason in ('passed', 'entry_unverified', 'coverage_incomplete'):
+    elif reason in ('passed', 'disputes_remaining', 'entry_unverified', 'coverage_incomplete'):
         reason = 'verification_failed'
     used = {k:llm.thread_usage()[k]-v for k,v in usage.items()}
     timing = _phase_time('repair', state, used, started)
