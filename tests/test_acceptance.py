@@ -1784,7 +1784,7 @@ test('duplicated actions', async ({page}) => { await fragments(page, '<button>ab
         spec = """import {test,expect} from '../harness/acceptance_fixture.cjs';
 test.beforeEach(async ({page}) => {
   await page.route('http://app.test/**', route => route.fulfill({contentType:'text/html',
-    body:'<textarea aria-label="Memo">old contents</textarea><div contenteditable role="textbox" aria-label="Editor">custom text</div>'}));
+    body:'<textarea aria-label="Memo">old contents</textarea><div contenteditable role="textbox" aria-label="Editor">custom text</div><p role="status" aria-label="Updated">5 minutes ago</p><p>Ready</p>'}));
   await page.goto('/');
 });
 const memo = page => page.getByRole('textbox', {name:'Memo'}).describe('arc-source 1 R:1 textbox Memo');
@@ -1797,11 +1797,24 @@ test('live value', async ({page}) => {
   await expect(page.getByRole('textbox',{name:'Memo'})).toContainText('old contents');
   const editor = page.getByRole('textbox',{name:'Editor'}).describe('arc-source 2 R:2 textbox Editor');
   await expect(editor).toContainText('custom');
+  await expect(editor).toHaveText('custom text');
+  await expect(page.getByRole('status',{name:'Updated',exact:true})).toContainText('ago');
+  await expect(page.getByText('Ready',{exact:true})).toBeVisible();
 });
 test('missing persisted value', async ({page}) => {
   await memo(page).fill('incorrect');
   await expect.soft(memo(page)).toHaveValue('old contents', {timeout:150});
   await expect(page.getByRole('textbox',{name:'Editor'}).describe('arc-source Editor')).toBeVisible();
+});
+test('wrong editable matcher', async ({page}) => {
+  await expect(page.getByRole('textbox',{name:'Editor'})).toHaveValue('custom text', {timeout:150});
+});
+test('wrong native text matcher', async ({page}) => {
+  await memo(page).fill('fresh contents');
+  await expect(memo(page)).toHaveText('fresh contents', {timeout:150});
+});
+test('fragment is not standalone text', async ({page}) => {
+  await expect(page.getByText('ago',{exact:true})).toBeVisible({timeout:150});
 });"""
         with TemporaryDirectory() as directory:
             out = Path(directory)
@@ -1814,11 +1827,17 @@ test('missing persisted value', async ({page}) => {
             with acceptance.on_disk(out, {'fields.spec.ts': spec}):
                 result = acceptance._report(out, 'fields', [], SimpleNamespace(log_tail=lambda: ''),
                     {'ARC_TEST_URL': 'http://app.test'}, time.monotonic() + 60)
-            self.assertEqual((result['total'], result['passed']), (2, 1), result)
+            self.assertEqual((result['total'], result['passed']), (5, 1), result)
             self.assertTrue(result['tests']['live value']['passed'])
             failed = result['tests']['missing persisted value']
             self.assertIn('toHaveValue', result['errors'][failed['error']])
             self.assertIn('arc-source Editor', failed['verified_source'])
+            for title, message in [('wrong editable matcher', 'Not an input element'),
+                                   ('wrong native text matcher', 'old contents'),
+                                   ('fragment is not standalone text', 'element(s) not found')]:
+                row = result['tests'][title]
+                self.assertFalse(row['passed'], row)
+                self.assertIn(message, result['errors'][row['error']])
 
     def test_empty_app_and_uncaught_error_must_coincide(self):
         root = '<div id="root"></div>'

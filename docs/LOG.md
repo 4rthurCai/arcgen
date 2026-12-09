@@ -13287,3 +13287,31 @@ Both new files remain export-ignored with scripts/tests, and no dependencies are
 added. Logs are /private/tmp/arc-provenance-probe-ready-20261208.log. The API quota
 failure remains the latest provider evidence; no replacement attempt, full-task
 generation, release package, upload or caffeinate was started.
+
+### 2026-12-08 - remove contradictory text-assertion guidance
+
+System review found older author instructions contradicted the newer distinction
+between complete displayed values, required fragments and native live field
+values. Removed the blanket editable-value toHaveValue instruction, limited
+standalone exact text to literal standalone messages, and scoped fragment checks
+to their source-defined container. A semantic message description does not fix
+all wording; specified literal words, punctuation, numbers and case stay binding.
+Pre-action value assertions now follow an explicit source requirement and use
+the actual control's text or native value. No matcher, expected value or source
+grammar is mechanically rewritten. The net prompt change is 77 characters.
+
+Extended the existing real-browser value regression, rather than adding another
+author experiment. The correct scenario checks a changed textarea's live value,
+its separate initial DOM text, complete contenteditable text, a required fragment
+in a named status and a standalone exact message. The original incorrect saved
+value still fails. Three new negative controls fail for the expected cause:
+toHaveValue on contenteditable, DOM-text matching of a textarea's changed value,
+and treating a required fragment as standalone exact text. The single unittest
+passes in 4.942s with all five internal outcomes and concrete failure messages
+verified. Log: /private/tmp/arc-text-contracts-20261208.log. git diff --check passes.
+
+This establishes the browser distinction and removes conflicting instructions;
+it does not measure what a new model-authored draft will do. The failed 597c4dd
+quota attempt remains the latest provider evidence and .env has not been modified
+since that attempt. No model tokens, new application score, dependency, package,
+online submission or caffeinate are part of this round.

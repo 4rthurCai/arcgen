@@ -22,6 +22,22 @@ This complements the existing local/inherited/catalog scope counterexamples;
 it does not make inheritance or independence universal defaults. No model call
 or production prompt change is selected by this preparation.
 
+Next offline correction from system review: remove contradictory acceptance
+guidance that treats every editable surface as a native value field and every
+shown phrase as standalone exact text. Preserve the existing source-dependent
+complete-value/fragment/native-field distinctions, and require a pre-action value
+observation only when the source calls for it. Semantic message descriptions
+must not erase any specified literal wording, formatting or case. Verify with
+real native/editable/text-fragment controls, without introducing a matcher rewrite
+or business-specific rule. The current model quota failure leaves effectiveness
+on newly authored tests unmeasured; no further model call is selected.
+The existing real-browser fixture now verifies complete contenteditable text,
+native live values, scoped fragments and standalone literal text. It also rejects
+the three conflicting matcher choices and retains the earlier persistence failure.
+All five internal outcomes match their expected cause (one pass and four expected
+failures). This is browser-semantics evidence, not an authored-suite or app-score
+gain; no paid retry or new release is selected.
+
 Selected next local generation (2026-12-08): one Sheet run at immutable compiler
 `309078f54721ff947bdec8dd0111e547db2208cf`, with `full-early` and phase artifacts.
 This combines the verified transport, author-value, event/clipboard and early-

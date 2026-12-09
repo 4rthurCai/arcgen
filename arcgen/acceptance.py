@@ -92,8 +92,9 @@ or constrain its locator to that tag. Preserve that native requirement when usin
 Use selectOption({value}) for a specified native stored value. Keep separately required opening, option
 activation or keyboard gestures. A custom choice of unspecified role that updates a field defaults to a button.
 Records the source names by a pattern ("Record
-<identity>") are located by that name, never by their text alone. A phrase a Then says is shown, quoted or not,
-is getByText(phrase, {exact:true}) letter for letter. Resolve dynamic names from scenario data and scope
+<identity>") are located by that name, never by their text alone. Locate standalone literal messages with
+getByText(text, {exact:true}); a required fragment stays a fragment inside its stated scope.
+Resolve dynamic names from scenario data and scope
 item controls inside the named item. Use the specified landmark or container. A page title or button name alone does not
 declare a parent region. With no stated scope, locate the exact control on the page. Use .first(), .last()
 or zero-based .nth() only on the record or control whose position the source specifies. When the position
@@ -111,9 +112,10 @@ Use toHaveValue (literal or regex) for a native field's current value; its initi
 Keep its spelling in this view, including case. A named area without a role marker ("Order
 list appears") is getByRole('region', {name}) (navigation for navigations). Assert a metric in the source's display format, using the current value. A plain numeric status holds only its number.
 Check captions and stated qualifiers in the summary. After each action check its visible confirmation in the named status.
-For an unquoted message check its stated words in order (/missing.*title/i), numbers as digits (/at least 8 characters/i).
+When the source describes a message's meaning without fixing its wording, check that meaning in its stated scope.
+Preserve any specified literal words, numbers, punctuation and case.
 For a description, check the supplied text or its stated subject and details inside the description itself.
-When a control displays a value, assert its own visible text before activating it. For a conditional
+Verify a control's pre-action displayed value when the source requires it, using its text or native field value as appropriate. For a conditional
 step on page entry, wait for either allowed action to appear before choosing the branch.
 status/alert/region/dialog names require
 aria-label; assert the source's literal ARIA states. Do not guess selectors, labels, paths or seed values.
@@ -126,7 +128,7 @@ Use an actionable locator for a record that the source makes selectable.
 To verify saved content, reopen its record through the specified UI if needed. When the source
 requires restoring the active record, assert its identity after reload or return, before clicking it.
 Explicit requirement role/name markers take priority over screenshot decoration. Locate repeated actions by
-their role in the specified view. Check an editable value on its named field with toHaveValue.
+their role in the specified view.
 Do not copy decorative asterisks/colons into labels or impose a control type unsupported by either source.
 Do not invent requirements beyond the source; do not weaken source assertions to accommodate an app.
 For a rejected change, check any specified error and each field the source says stays filled or clears before leaving.
