@@ -13801,3 +13801,52 @@ package or upload was added. Temporary controls cleaned up. The same GitHub
 worker remains active; stream interruptions are being retried in its original
 session. Optional spec dependency context and default missing-symbol injection
 have separately reproduced issues retained for later rounds.
+
+### 2026-12-08 - bind actual helper uses before adding imports
+
+Independent Tools/TypeScript/React probes confirmed three problems in the old
+whole-file missing-import regexes. A printed multiline React import example was
+rewritten to contain an extra hook. An unrelated local useState declaration
+prevented a different component's missing React hook from being imported, leaving
+a runtime ReferenceError. A valid const {api} binding received a duplicate import,
+introducing TS2440 even though esbuild still rendered the local value. Evidence
+and corrected replays are under /private/tmp/arc-import-bindings-20261208/.
+
+The normalizer now parses actual module code and binds each supported use of the
+existing helper allowlist. Bare calls, intrinsic helper component identifiers in
+JSX, and uiText indexing can receive imports only when unbound. Literal text,
+comments, properties, local declarations, parameters, destructuring, existing
+imports, type-only names and ambient declarations remain intact. Unbound write
+targets, including destructuring, updates and loop targets, prevent injection
+of that name. Other TypeScript app source supplies global binding context, with
+no library/dependency resolution or app execution. Module collection also passes
+its accepted source peers so same-batch declarations need not be on disk first.
+Source-root redirection and nested symbolic links are skipped.
+
+Compatible named imports receive new names only when their actual specifier
+equals the selected canonical helper. Aliases, comments, trailing commas and
+import attributes retain their source bytes; incompatible imports are not merged.
+New static imports append after a newline, preserving directives, shebangs and
+leading comment attachment. This uses ordinary module import hoisting. Scripts
+without import/export stay unchanged, since adding their first import would
+remove existing declarations from shared global scope. Missing parser or invalid
+syntax likewise preserves source for normal build diagnostics. Helper names and
+dependencies were not expanded.
+
+All 128 selected checks pass in 81.063s with no skips: new missing-import controls,
+import-path identity, compile guards, agent writes, partial/split collection and
+real production form validation. Log:
+/private/tmp/arc-binding-regressions-20261208.log. Real React/TypeScript controls
+verify the original three fixes, local and outer bindings, helper imports beside
+a same-named business module, and positive Link/api/uiText/hook behavior. Script
+and same-batch ambient controls preserve source scope; bound/type-only names,
+mutations, property calls, malformed source and no-parser controls remain
+unchanged. A script test checks preservation before adding its external API
+declaration, so that declaration cannot hide an erroneous first import.
+
+Both reviewers found no remaining blocker, and the original independent probes
+now render the expected literal example, Ready state and business/shared values.
+No model request, .env load, dependency installation, package, upload or new
+outputs directory was added. Temporary controls cleaned up on exit. The current
+GitHub run remains frozen at 8b13f30 and is still recovering provider stream
+interruptions; these compiler checks do not establish an independent score gain.

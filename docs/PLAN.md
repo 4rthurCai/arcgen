@@ -187,6 +187,28 @@ spec path and whole-file missing-import regex errors in the default writer.
 Retain those as separate candidates; do not mix their changes into the hierarchy
 round. The default free builder and acceptance authors receive the full source.
 
+Next offline writer correction: missing-import regexes mutate a printed import
+example, miss an unbound React hook because of an unrelated local declaration,
+and add a conflicting import beside an existing destructured binding. These are
+reproduced with actual Tools writes, React rendering and TypeScript checks. Use
+source-only syntax/binding evidence for the existing helper allowlist; preserve
+literal data, real local/import/type bindings and uncertain writes. Merge only
+into a real compatible import of the same helper module, otherwise append a
+top-level import without changing directive prologues or leading comments. Leave
+unparseable source or unavailable parser untouched for ordinary build feedback.
+Verify writer/collector behavior, real compile/runtime outcomes and positive
+helper repairs. No new helper names, dependency, paid call or live-kit change.
+The correction now passes 128 selected offline checks with no skips, including
+actual React rendering, TypeScript compilation, Tools and collector writes and
+the preceding production form pipeline. The three original failures are fixed;
+ordinary missing helpers still work without merging into a different business
+module. Review also closed script-to-module scope changes and accepted same-batch
+ambient declarations: scripts remain unchanged and the collector supplies its
+accepted source peers. The binder reads only app source, skips symlinks and uses
+noLib/noResolve; it does not execute code or inspect hidden tests. Both reviewers
+found no remaining blocker. No independent score improvement follows from this
+round, and the sole frozen GitHub run continues with its original compiler.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and
