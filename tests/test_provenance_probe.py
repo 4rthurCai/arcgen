@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from arcgen import acceptance, build_context, llm, requirements
 from scripts import provenance_probe as probe
+from scripts.acceptance_probe import measure
 
 
 def draft(strong):
@@ -114,8 +115,10 @@ class ProvenanceProbeTest(unittest.TestCase):
         result = probe.replay(draft(False), self.harness, self.modules)
         for mode, row in result['controls'].items():
             self.assertTrue(row['complete'], row)
-            self.assertIs(row['passed'], mode != 'linked-head', row)
+            self.assertIs(row['passed'], mode not in ('linked-head', 'missing-projection'), row)
         self.assertEqual(result['controls']['linked-head']['failure']['group'], 'INDEPENDENCE')
+        self.assertEqual(result['controls']['missing-projection']['failure']['group'], 'READBACK')
+        self.assertIn('Current lesson', result['controls']['missing-projection']['failure']['target'])
         self.assertFalse(result['outcome_polarity_matched'])
 
     def test_source_observations_distinguish_identity_history_and_later_independence(self):
@@ -129,9 +132,18 @@ class ProvenanceProbeTest(unittest.TestCase):
                 self.assertEqual(point['group'], probe.EXPECTED_FAILURES[mode])
                 self.assertEqual(point['operation'], 'toHaveText')
                 self.assertIn('Revision history' if mode == 'local-history' else
-                    'Current lesson' if mode == 'linked-head' else 'Current revision', point['target'])
+                    'Current lesson' if mode in ('linked-head', 'missing-projection') else 'Current revision', point['target'])
         self.assertNotEqual(result['controls']['derived']['server_sha256'],
                             result['controls']['materialized']['server_sha256'])
+
+    def test_identity_and_history_alone_miss_unavailable_inherited_content(self):
+        # Source advancement still checks its new lesson; only the reusable
+        # current-content readback is removed from this otherwise complete draft.
+        without_current_readback = draft(True).replace('await expect(lesson).toHaveText(title);', '')
+        result = measure(without_current_readback, self.harness, self.modules, tree=probe.source_tree(),
+                         modes=('derived', 'materialized', 'missing-projection'), server_template=probe.SERVER)
+        self.assertTrue(all(row['complete'] and row['passed'] for row in result['controls'].values()), result)
+        self.assertTrue(result['assertion_review_required'])
 
 
 if __name__ == '__main__':

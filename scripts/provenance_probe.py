@@ -51,8 +51,9 @@ def source_tree():
              'its new revision and history. The existing revisions are unchanged.'}]}])})
 
 
-MODES = ('derived', 'materialized', 'default-source', 'content-copy', 'local-history', 'linked-head', 'change-source')
-EXPECTED_FAILURES = dict(zip(MODES[2:], ('READBACK', 'READBACK', 'READBACK', 'INDEPENDENCE', 'SOURCE')))
+MODES = ('derived', 'materialized', 'default-source', 'content-copy', 'local-history',
+         'linked-head', 'change-source', 'missing-projection')
+EXPECTED_FAILURES = dict(zip(MODES[2:], ('READBACK', 'READBACK', 'READBACK', 'INDEPENDENCE', 'SOURCE', 'READBACK')))
 SERVER = r"""const {createServer}=require('node:http');
 const {DatabaseSync}=require('node:sqlite');
 const mode=MODE, db=new DatabaseSync(process.env.DATABASE_URL);
@@ -85,11 +86,12 @@ function advance(s,lesson){
 }
 function view(s){
  const id=head(s,s.selected);
+ const lesson=mode==='missing-projection'&&Object.hasOwn(s.origins,s.selected)?'':s.revisions[id].lesson;
  const item=rid=>rid+' '+s.revisions[rid].lesson;
  return '<h1>Plans</h1><form method="post" action="/plans"><label for="plan">Plan</label>'+
  '<select id="plan" name="plan" onchange="this.form.requestSubmit()">'+Object.keys(s.heads).map(name=>
  '<option'+(s.selected===name?' selected':'')+'>'+name+'</option>').join('')+'</select></form>'+
- '<h2>Plan '+s.selected+'</h2><section aria-label="Current revision">'+id+'</section><section aria-label="Current lesson">'+s.revisions[id].lesson+'</section>'+
+ '<h2>Plan '+s.selected+'</h2><section aria-label="Current revision">'+id+'</section><section aria-label="Current lesson">'+lesson+'</section>'+
  '<ul aria-label="Revision history">'+history(s,s.selected).map(rid=>'<li aria-label="'+item(rid)+'">'+
  (mode==='materialized'?'<span>'+rid+'</span> <span>'+s.revisions[rid].lesson+'</span>':item(rid))+'</li>').join('')+'</ul>'+
  '<form method="post" action="/create"><label for="new">New plan</label><input id="new" name="name"/><button>Create plan</button></form>'+

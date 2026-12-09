@@ -24,6 +24,26 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected next offline GitHub provenance control: retained route evidence shows a
+new branch with the correct head ID but unavailable content. The existing neutral
+provenance source already requires content as well as identity/history, but all
+fault controls can still read content from that head. Add a missing-content
+projection fault without changing the author source, plus a metadata-only control
+that demonstrates this fault can escape identity/history checks. Existing content
+and complete drafts must reject it at the content observation, while both valid
+implementations remain accepted. Keep the scope precise: this single-value source
+does not cover a separate browsable collection or actual gated mutation. No paid
+call, production prompt/helper, live-kit edit or new independent score is selected.
+Five checks pass in 61.626s with no skips, including 19 real browser executions.
+Both full and content-only drafts reject the new fault at READBACK/Current lesson.
+Removing just the repeated current-content readback leaves ID/history and the
+source's advancement assertion intact, yet that draft accepts the new fault.
+Both valid implementations pass all three draft variants. The author source is
+byte-identical to the prior revision, SHA-256
+cb260f78edf0413da4bd8a59823ff6084593bf2ec8adddddde223cb79aa5d817.
+Review found no blocker. This validates a readback contrast, not author discovery,
+storage corruption detection, collection completeness or a benchmark improvement.
+
 Selected next offline diagnostic correction: a whole-test Playwright timeout can
 leave an active OBSERVE matcher in the failure reporter, and source_rule_probe
 currently treats that as an observation failure. Classify raw timedOut results

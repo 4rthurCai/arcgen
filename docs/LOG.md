@@ -14798,3 +14798,42 @@ Verified frozen GitHub worker 19610 and monitor 20724 alive at about 6h48. It la
 completed build step 77 and entered existing bounded recovery after step 78's
 cut-off. No final result is available; independent GitHub best remains 56/100 and
 Sheet remains 87/100. New diagnostics and helpers do not establish a score gain.
+
+### 2026-12-08 - distinguish current content from correct revision metadata
+
+Previous round 7b6d639 is committed and pushed. The retained full GitHub route
+replay shows correct branch-head metadata with unavailable file contents. Reviewed
+the existing provenance controls before adding another prompt or helper. Their
+source already requires the current lesson, revision and complete history, and
+the strong draft checks all three. However, every existing fault still resolves
+the current lesson from its selected revision. The measurement had no case where
+identity/history remain correct but the new object's visible content is missing.
+
+Added only missing-projection to the existing neutral runtime controls. It blanks
+Current lesson for a newly created plan while retaining stored lesson records,
+head identity, history, the source plan and other behavior. This isolates one
+read projection; it is not a missing-database-row simulation and does not claim
+coverage of an independently browsable file collection. The implementation and
+fault modes remain outside generation inputs and release archives.
+
+The author source is unchanged, verified byte-for-byte against 7b6d639. SHA-256:
+cb260f78edf0413da4bd8a59823ff6084593bf2ec8adddddde223cb79aa5d817.
+Existing strong and content-only handwritten drafts both fail on the new control
+at READBACK/Current lesson. A third draft removes only the reusable current-lesson
+assertion. It still verifies revision IDs, complete history and the source's later
+Fieldwork content, but passes the missing-content control. Correct titles in the
+history therefore cannot substitute for reading the new plan's current contents.
+Both valid implementations pass all three draft variants.
+
+All five checks pass in 61.626s, no skips, with 19 actual browser scenario executions.
+Log: /private/tmp/arc-provenance-projection-20261208.log. Both reviewers found no
+blocker. This measures a diagnostic contrast, not model discovery, complete
+application correctness or a new independent score. No model call, production
+prompt/helper, live-kit change, package or upload was added.
+
+The lifecycle review also clarifies its boundary: old-eligibility distinguishes
+an old revision's approval being reused as current readiness, and opposite
+standing/version policies remain present. It does not separately model a second
+status-check predicate or execute an authorized mutation. These two broader
+claims must not be inferred from its passing controls. Select further coverage
+only when that distinction matters to a concrete author trial or source rule.
