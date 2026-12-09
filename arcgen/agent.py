@@ -176,6 +176,14 @@ def _spent(start, assumed=0):
     return used
 
 
+def _prefix_estimate(before, after, last_prompt, pruned):
+    if not config.ASSUME_PREFIX_CACHE or pruned:
+        return 0
+    unknown = after.get('cache_unreported_prompt_tokens', 0) - before.get('cache_unreported_prompt_tokens', 0)
+    prompt = after['prompt_tokens'] - before['prompt_tokens']
+    return max(0, min(unknown, prompt, last_prompt))
+
+
 def _phase_time(phase, state, used, started):
     """Non-overlapping wall time in the foreground session. Background test writers have their own usage."""
     elapsed = time.monotonic() - started
@@ -308,8 +316,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             turns.cut_offs = 0
             after = llm.thread_usage()
             prompt = after['prompt_tokens'] - before['prompt_tokens']
-            if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
-                assumed += min(prompt, last_prompt)  # the previous request is a prefix of this one
+            assumed += _prefix_estimate(before, after, last_prompt, pruned)
             last_prompt = prompt
             status, _ = turns.apply(choice, messages, keep_reasoning, step)
             turns.progress(step, (time.monotonic() - started) / 60, _spent(usage, assumed), cost(_spent(usage, assumed)), budget)
@@ -498,8 +505,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None, cap
         prompt = after['prompt_tokens'] - before['prompt_tokens']
         cached = after['cached_prompt_tokens'] - before['cached_prompt_tokens']
         warm_build_prefix = 0 < prompt < REPAIR_PRUNE_TOKENS and prompt / 2 <= cached <= prompt
-        if config.ASSUME_PREFIX_CACHE and not pruned and after['cached_prompt_tokens'] == before['cached_prompt_tokens']:
-            assumed += min(prompt, last_prompt)
+        assumed += _prefix_estimate(before, after, last_prompt, pruned)
         last_prompt = prompt
         status, _ = turns.apply(choice, messages, keep_reasoning, step)
         turns.progress(step, (time.monotonic() - started) / 60, _spent(usage, assumed), cost(_spent(usage, assumed)), budget)

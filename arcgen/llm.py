@@ -146,7 +146,9 @@ def _collect(stream, timing: dict | None = None) -> ChatCompletion:
     timing.setdefault('chars', 0)
     try:
         for chunk in stream:
-            usage = getattr(chunk, 'usage', None) or usage
+            reported = getattr(chunk, 'usage', None)
+            if reported is not None:
+                usage = reported  # Cumulative snapshots, not increments.
             for choice in getattr(chunk, 'choices', None) or []:
                 if finish is not None:
                     break  # Only usage may change after our single requested choice is complete.
@@ -175,6 +177,7 @@ def _collect(stream, timing: dict | None = None) -> ChatCompletion:
         # A single-choice request is complete at its finish frame. Only optional usage / EOF follows.
         timing['trailer_interrupted'] = True
     finally:
+        timing['usage'] = usage  # Preserve received accounting even when no complete choice can be returned.
         timing['stream_chars'] = {'content': sum(map(len, content)), 'reasoning': sum(map(len, reasoning)),
             'tool_arguments': sum(len(slot['arguments']) for slot in calls.values())}
         with suppress(Exception):  # cleanup cannot invalidate a finish frame or replace a read error
@@ -208,6 +211,7 @@ class ReasoningRejected(ModelError):
 
 def _usage_totals():
     return {"calls": 0, "failed": 0, "prompt_tokens": 0, "completion_tokens": 0, "cached_prompt_tokens": 0,
+        "cache_unreported_prompt_tokens": 0,
         "reasoning_tokens": 0, "seconds": 0.0, "first_token_seconds": 0.0, "stream_seconds": 0.0,
         "provider_wait_seconds": 0.0}
 
@@ -225,10 +229,11 @@ class Usage:
         prefix = re.split(r'[:\s]', label, maxsplit=1)[0]
         phase = {'agent':'repair', 'module':'build', 'build':'build', 'vision':'vision',
             'spec':'spec', 'acceptance':'acceptance'}.get(prefix, 'compile' if prefix.startswith('compile-fix') else 'other')
-        prompt = getattr(usage, 'prompt_tokens', 0) or 0
-        cached = _reported_cache(usage)
-        output = getattr(usage, 'completion_tokens', 0) or 0
-        reasoning = reasoning_tokens(usage)
+        reported = _usage_fields(usage)
+        prompt = reported['prompt_tokens'] or 0
+        cached = reported['cached_prompt_tokens']
+        output = reported['completion_tokens'] or 0
+        reasoning = reported['reasoning_tokens'] or 0
         if failed and not failure:
             failure = 'unspecified'
         with self.lock:
@@ -239,7 +244,7 @@ class Usage:
                 'cached_input':0, 'uncached_input':0, 'cache_unreported_input':0, 'output':0, 'reasoning':0})
             bucket['calls'] += 1
             bucket['calls_without_usage'] += int(usage is None)
-            if cached is None or not 0 <= cached <= prompt:
+            if cached is None:
                 bucket['cache_unreported_input'] += prompt
             else:
                 bucket['cached_input'] += cached
@@ -256,6 +261,7 @@ class Usage:
                 totals["prompt_tokens"] += prompt
                 totals["completion_tokens"] += output
                 totals["cached_prompt_tokens"] += cached or 0
+                totals["cache_unreported_prompt_tokens"] += prompt if cached is None else 0
                 totals["reasoning_tokens"] += reasoning
 
 
@@ -286,20 +292,45 @@ def thread_usage() -> dict:
         return dict(_thread_totals())
 
 
-def reasoning_tokens(usage) -> int:
+def _token_count(value):
+    """Invalid optional provider telemetry must not corrupt totals or interrupt recovery."""
+    if isinstance(value, str) and re.fullmatch(r'[0-9]+', value):
+        try:
+            value = int(value)
+        except ValueError:
+            return None
+    return value if type(value) is int and value >= 0 else None
+
+
+def _reported_reasoning(usage):
     details = getattr(usage, "completion_tokens_details", None)
-    return int((details.get("reasoning_tokens", 0) if isinstance(details, dict)
-        else getattr(details, "reasoning_tokens", 0)) or 0)
+    count = _token_count(details.get('reasoning_tokens') if isinstance(details, dict)
+        else getattr(details, 'reasoning_tokens', None))
+    output = _token_count(getattr(usage, 'completion_tokens', None))
+    return count if count is not None and output is not None and count <= output else None
+
+
+def reasoning_tokens(usage) -> int:
+    return _reported_reasoning(usage) or 0
 
 
 def _reported_cache(usage):
+    """A valid reported count, including zero; absent or invalid telemetry is unknown."""
     hit = getattr(usage, "prompt_cache_hit_tokens", None)
     if hit is None:
         details = getattr(usage, "prompt_tokens_details", None)
         hit = details.get('cached_tokens') if isinstance(details, dict) else getattr(details, 'cached_tokens', None)
     if hit is None and isinstance(getattr(usage, "model_extra", None), dict):
         hit = usage.model_extra.get("prompt_cache_hit_tokens")
-    return int(hit) if hit is not None else None
+    hit = _token_count(hit)
+    prompt = _token_count(getattr(usage, 'prompt_tokens', None))
+    return hit if hit is not None and prompt is not None and hit <= prompt else None
+
+
+def _usage_fields(usage) -> dict:
+    return {'prompt_tokens': _token_count(getattr(usage, 'prompt_tokens', None)),
+        'completion_tokens': _token_count(getattr(usage, 'completion_tokens', None)),
+        'cached_prompt_tokens': _reported_cache(usage), 'reasoning_tokens': _reported_reasoning(usage)}
 
 
 def cached_tokens(usage) -> int:
@@ -409,6 +440,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
                 break
             seconds = time.monotonic() - started
             USAGE.add(response.usage, seconds, failure='empty_response', label=label)
+            _record_failed_usage(response.usage, label, attempt, 'empty_response')
             # Tool sessions already have bounded cut-off recovery. Give an isolated empty reply one quick retry.
             if retries >= (1 if tools else MAX_RETRIES):
                 reason = 'provider returned an empty response after retries'
@@ -423,7 +455,10 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
                 partial = error.partial  # an empty retry must not erase already delivered source
             status = getattr(error, 'status_code', None)
             kind = f'http_{status}' if status is not None else type(error).__name__
+            if received_usage is None:
+                received_usage = timing.get('usage')
             USAGE.add(received_usage, seconds, failure=kind, label=label)
+            _record_failed_usage(received_usage, label, attempt, kind)
             if isinstance(error, (APIConnectionError, StreamInterrupted)) and network.recovered(generation):
                 if replays >= MAX_RECONNECT_REPLAYS:
                     raise CapacityError(f'{label}: connection repeatedly lost during this request', partial) from error
@@ -505,22 +540,25 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     USAGE.add(response.usage, seconds, first_token_after=first - started if first is not None else None, label=label)
     choice = response.choices[0] if response.choices else None
     usage = response.usage
-    completion = getattr(usage, "completion_tokens", None)
-    reported_cache = _reported_cache(usage)
+    reported = _usage_fields(usage)
+    completion, reported_cache = reported['completion_tokens'], reported['cached_prompt_tokens']
     log.record("model_call", label=label, model=model, seconds=round(seconds, 2),
         thinking_request=options.get("extra_body", {}).get("thinking", {}).get("type", "provider_default"),
         output_limit=options["max_tokens"],
-        prompt_tokens=getattr(usage, "prompt_tokens", None), completion_tokens=completion,
-        cached_prompt_tokens=reported_cache,
-        reasoning_tokens=reasoning_tokens(usage) if usage is not None else None,
+        **reported,
         finish=getattr(choice, "finish_reason", None), trailer_interrupted=timing.get('trailer_interrupted', False),
         **_timing(started, timing))
     speed = f" {completion / max(.1, started + seconds - first):.0f} tok/s" if first and completion else ""
     log.info(f"model {label} {seconds:.0f}s" + (f" (first token {first - started:.0f}s)" if first else "")
-        + f" in {log.tokens(getattr(usage, 'prompt_tokens', 0))} (cached {log.tokens(reported_cache) if reported_cache is not None else 'unknown'})"
+        + f" in {log.tokens(reported['prompt_tokens'])} (cached {log.tokens(reported_cache) if reported_cache is not None else 'unknown'})"
         + f" out {log.tokens(completion)} (reasoning {log.tokens(reasoning_tokens(usage) if usage else 0)}){speed}"
         + f" {getattr(choice, 'finish_reason', None)}")
     return choice
+
+
+def _record_failed_usage(usage, label: str, attempt: int, failure: str):
+    if usage is not None:
+        log.record('model_failed_usage', label=label, attempt=attempt, failure=failure, **_usage_fields(usage))
 
 
 def _timing(started: float, timing: dict) -> dict:

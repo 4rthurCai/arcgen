@@ -230,6 +230,14 @@ start/end lines. Run artifacts: `<out>/.arcgen/` holds `trace.jsonl` (every mode
 The final log and `report.json` (`usage.tokens_by_phase`) separate cached, uncached and
 cache-unreported input by model-call phase. Reasoning is part of output. Calls without usage
 are counted separately; local prefix-cache estimates apply only to the agent's budget.
+Each interrupted request still counts its last received provider usage snapshot,
+once per attempt. Missing usage is not estimated. Negative, malformed and
+out-of-range token fields remain unknown; valid fields in the same snapshot survive.
+Cache hits need a valid input total, and reasoning is a subset of reported output.
+Failed attempts record only those numeric usage fields in `model_failed_usage`.
+Thread-local unknown-cache input bounds optional prefix estimates; explicit zero
+hits never receive an assumed cache discount. Reported totals stay separate from
+those local estimates and do not establish a settled provider bill.
 Rejected spec candidates are in the trace (`spec_candidate`), with the deterministic fixes (`doctor`, `autobind`).
 `.arcgen/generated/*-requests.json` remembers capacity failures so pipeline retries do not repeat failed
 request scopes. Model calls stream by default (`ARC_STREAM=0` disables; a provider that rejects streaming falls back) and
@@ -282,9 +290,10 @@ ordinary unique-marker recovery and all existing validation gates remain in plac
   `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `ARC_MODEL=deepseek-chat` (DeepSeek V4 Flash; the platform's name is
   `deepseek-flash`; the gateway ignores the thinking parameter, `deepseek-reasoner` thinks), `ARC_VISION_MODEL=qwen`
   (the gateway's deepseek models reject images) and `ARC_RPM=10`. The gateway allows 10 requests and 300K tokens per minute per key, so
-  run one local generation at a time (each process has its own limiter). The gateway reports no cache hits;
-  run with `ARC_ASSUME_PREFIX_CACHE=1` so the repair loop's budget counts its append-only history as cached,
-  as on the platform (never set it there). Its timeouts and failures say
+  run one local generation at a time (each process has its own limiter). Cache telemetry varies by response;
+  local runners may use `ARC_ASSUME_PREFIX_CACHE=1` to estimate append-only prefixes only for input with
+  unknown cache counts. Reported zero or positive counts take precedence (never set this flag on the platform).
+  Its timeouts and failures say
   nothing about the platform proxy, which cuts requests at about 180 s.
 - Local scoring: `uv run python scripts/evaluate.py --app <out> --tests input/tests --seed benchmarks/catalog-filter/seed.py`
   (that seed script is a no-op; the app seeds itself).

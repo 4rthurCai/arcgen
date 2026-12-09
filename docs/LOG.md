@@ -14065,3 +14065,57 @@ up, and both normal in-memory suite/report registries retain their original stat
 The same GitHub worker and sole monitor were verified live after continuation;
 the provider still intermittently cuts off responses. The frozen run is unchanged
 and no new independent score is available.
+
+### 2026-12-08 - retain failed-request usage and bound cache estimates
+
+Offline reproduction found that a stream reporting 100 input, 80 cached input,
+25 output and 5 reasoning tokens before disconnecting was recorded as a call
+without usage, with all token counters zero. The collector now preserves the
+last received usage snapshot through its existing per-attempt side channel.
+The ordinary exception path counts it once before retries or network replay.
+Multiple cumulative frames are not added together, and each new HTTP attempt
+starts with no inherited usage. A missing finish still raises CapacityError and
+never returns partial tool arguments. A finish before a broken trailer still
+returns its completed choice and counts one successful attempt. Empty-response
+attempts remain failures with their own accounting. Failed usage is traced with
+only the validated numeric fields, not arbitrary provider metadata or content.
+First-token timing and all retry/admission policies are unchanged.
+
+A second reproduced defect classified cache counts above the prompt total as
+unknown in phase reports, but still discounted global/thread cost. With 100 input,
+250 cache hits and 10 output, the estimate was negative. Validated usage fields
+now feed all totals and traces consistently. Cache needs a valid input total;
+reasoning needs a valid output total. Negative, noninteger, malformed and impossible
+subset counts are unknown. Valid integer strings remain compatible. Review caught
+two additional boundaries: a positive hit with missing/null input, and malformed
+reasoning metadata raising ValueError instead of preserving a failed stream's
+partial source. Invalid fields now leave valid sibling fields intact without
+changing the response outcome. calls_without_usage still means an absent usage
+object; a malformed individual field appears as null in the trace.
+
+Build and repair prefix estimates now use a dedicated current-thread unknown-
+cache input delta. Explicit zero cannot receive an assumed discount. An estimate
+is capped by that delta, current input and the previous prompt, and remains off
+after pruning or when the opt-in flag is disabled. Background writers cannot
+contribute to it. Reported usage stays separate from assumed_cached_tokens in
+phase reports. This corrects budget decisions; it does not establish final billed
+charges or recover unknown costs of historical interrupted requests.
+
+All 177 selected checks pass in 65.551s with no skips, using existing dependencies.
+Log: /private/tmp/arc-usage-accounting-20261208-reviewed.log. The 13 new accounting
+checks decode actual OpenAI SDK SSE through an offline mock transport, exercise
+per-thread accounting and mixed known/unknown cache, and preserve complete/partial
+response boundaries. Build and repair loop controls verify zero/unknown behavior.
+Retained checks include real local reconnect, request admission, partial source
+salvage and TypeScript/Playwright listing. The first attempt exposed only a test
+transport import assumption: this installed SDK uses httpx2 rather than httpx.
+The test now uses the already installed transport; no dependency was added.
+An earlier 171-check pass skipped ten Node controls; the final run above enables
+them and includes the review regressions and reconnect checks. Both reviewers
+found no remaining blocker; system review independently replayed its four bad-
+metadata counterexamples through the real SDK and confirmed partial preservation.
+
+The sole frozen 8b13f30 GitHub worker and monitor remain live and unchanged.
+No .env read, paid request, new generation, dist package or upload was made.
+GitHub/Sheet independent scores remain pending/unchanged; these offline accounting
+checks are not evidence of higher application correctness.

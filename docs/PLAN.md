@@ -24,6 +24,32 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected offline accounting correction: a failed stream discards provider usage
+already received before its missing finish frame or disconnect. Count the last
+usage snapshot once per actual attempt, including retries, without accepting any
+unfinished tool call or estimating absent usage. Invalid cache metadata currently
+counts as unknown in phase reports but still discounts global/thread cost, even
+below zero. Use the same validation for all counters and cache reporting. Local
+prefix estimates must apply only to input whose cache count was unreported, never
+an explicit zero. Keep reported and assumed counts separate, and preserve current
+retry, timing and completion semantics. Verify actual SDK decoding with offline
+SSE transports and build/repair budget controls. No paid call or live-kit change;
+these are accounting corrections, not evidence of a benchmark gain or a settled
+provider bill.
+Review also reproduced malformed reasoning metadata masking a partial-response
+CapacityError with ValueError, and positive cache hits without a prompt total.
+Validate all four usage fields independently before accounting/logging, preserving
+valid fields and rejecting impossible subset counts. Invalid metadata must not
+turn a failed response into success or a completed response into a failure.
+This correction now passes 177 offline checks in 65.551s, with no skips. Real SDK
+SSE decoding, the existing reconnect loopback and real TypeScript/Playwright
+listing are exercised without a provider request. EOF, read failures, retries,
+reconnects and empty responses count each attempt once; a finished choice survives
+a trailer error. Malformed fields retain partial-response recovery and valid sibling
+counts. Explicit zero stays undiscounted in both actual build and repair loops.
+Both reviewers found no remaining blocker. Current frozen GitHub generation is
+unchanged and still running; no independent score, package or upload is added.
+
 Current offline correction while that frozen run is active: the measured author
 still accepts a wrong numeric field when its label and expected number are only
 a substring of the containing region. Clarify complete field-value boundaries

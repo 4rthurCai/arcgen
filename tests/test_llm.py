@@ -120,10 +120,10 @@ class ModelRepairTest(unittest.TestCase):
 
 class CachedTokensTest(unittest.TestCase):
     def test_reads_deepseek_and_openai_fields(self):
-        self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_cache_hit_tokens=64)), 64)
+        self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_tokens=200, prompt_cache_hit_tokens=64)), 64)
         details = SimpleNamespace(cached_tokens=128)
-        self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_tokens_details=details)), 128)
-        self.assertEqual(llm.cached_tokens(SimpleNamespace(model_extra={'prompt_cache_hit_tokens': 7})), 7)
+        self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_tokens=200, prompt_tokens_details=details)), 128)
+        self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_tokens=200, model_extra={'prompt_cache_hit_tokens': 7})), 7)
         self.assertEqual(llm.cached_tokens(SimpleNamespace(prompt_tokens=10)), 0)
 
 

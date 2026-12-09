@@ -153,22 +153,22 @@ class FormTest(unittest.TestCase):
 
 class LocalCacheBudgetTest(unittest.TestCase):
     def test_unreported_prefix_cache_counts_only_when_enabled(self):
-        totals = {'calls': 0, 'failed': 0, 'prompt_tokens': 0, 'completion_tokens': 0,
-                  'cached_prompt_tokens': 0, 'reasoning_tokens': 0, 'seconds': 0}
+        import threading
+        from types import SimpleNamespace
 
         def complete(messages, *args, **kwargs):
-            totals['prompt_tokens'] += 50_000
-            arguments = json.dumps({'path': 'frontend/src/page.tsx', 'offset': totals['prompt_tokens'] // 50_000})
+            llm.USAGE.add(SimpleNamespace(prompt_tokens=50_000, completion_tokens=0,
+                prompt_cache_hit_tokens=reported), 1, label='agent:fixture')
+            arguments = json.dumps({'path': 'frontend/src/page.tsx', 'offset': llm.thread_usage()['calls']})
             return type('Choice', (), {'message': type('M', (), {'model_dump': lambda self, **kw: {
                 'role': 'assistant', 'content': '', 'tool_calls': [{'id': 'c', 'type': 'function',
                 'function': {'name': 'read_file', 'arguments': arguments}}]}})()})()
 
-        for enabled, steps in ((False, 2), (True, 15)):
-            totals.update(prompt_tokens=0)
-            with TemporaryDirectory() as directory, self.subTest(enabled=enabled), \
+        for enabled, reported, steps in ((False, None, 2), (True, None, 15), (True, 0, 2)):
+            with TemporaryDirectory() as directory, self.subTest(enabled=enabled, reported=reported), \
                     patch.object(agent.config, 'ASSUME_PREFIX_CACHE', enabled), \
                     patch.object(llm, '_complete', side_effect=complete), \
-                    patch.object(llm, 'thread_usage', side_effect=lambda: dict(totals)), \
+                    patch.object(llm, 'USAGE', llm.Usage()), patch.object(llm, '_THREAD', threading.local()), \
                     patch.object(agent.requirements, 'render', return_value=''), patch('arcgen.log.record'):
                 page = Path(directory) / 'frontend/src/page.tsx'
                 page.parent.mkdir(parents=True)
@@ -177,6 +177,8 @@ class LocalCacheBudgetTest(unittest.TestCase):
                 report = agent.run(Path(directory), scaffold.EMPTY_SPEC, tree, {'passed': 0, 'total': 1}, {}, lambda: 10_000)
             # A 5-scenario repair allows 0.135 CNY. A 50K prompt costs 0.10 uncached and 0.002 cached.
             self.assertEqual(report['steps'], steps)
+            self.assertEqual(report['assumed_cached_tokens'], (steps - 1) * 50_000 if enabled and reported is None else 0)
+            self.assertEqual(report['usage']['cached_prompt_tokens'], 0)
 
 class SpecRetryTest(unittest.TestCase):
     def test_a_failed_spec_stage_gets_one_fresh_try(self):

@@ -1328,6 +1328,21 @@ class SingleAgentBuildTest(unittest.TestCase):
         self.assertFalse(session['warm_build_prefix'])
         self.assertLess(session['estimated_cny'], session['budget_cny'])
 
+    def test_build_estimates_only_unreported_cache_and_preserves_reported_usage(self):
+        for cached, expected in ((None, 1000), (0, 0), (500, 0)):
+            responses = iter([calls(*[('write_file', {'path': path, 'content': 'implemented'})
+                for path in self.targets]), calls(('finish', {'summary': 'built'}))])
+            def model(*args, **kwargs):
+                llm.USAGE.add(SimpleNamespace(prompt_tokens=1000, completion_tokens=0,
+                    prompt_cache_hit_tokens=cached), 1, label='build:fixture')
+                return next(responses)
+            with self.subTest(cached=cached), patch.object(agent.config, 'ASSUME_PREFIX_CACHE', True), \
+                    patch.object(llm, '_complete', side_effect=model):
+                session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
+            self.assertEqual((session['reason'], session['steps']), ('finished', 2))
+            self.assertEqual(session['assumed_cached_tokens'], expected)
+            self.assertEqual(session['usage']['cached_prompt_tokens'], 2 * (cached or 0))
+
     def test_file_reads_stay_inline(self):
         state = Tools(self.out, self.spec, self.tree, result(), lambda: 1000)
         path = self.targets[0]
