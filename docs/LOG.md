@@ -15465,3 +15465,29 @@ compiler round. Pin the commit before launch and retain the existing upstream,
 grader and dependency configuration. This measures the accumulated verified
 corrections; do not spend another paid call repairing the invalid neutral draft
 or launch a GitHub/Sheet pair. Packages and caffeinate remain unchanged.
+
+### 2026-12-09 - start the pinned GitHub-only candidate
+
+Started compiler 6ea3d4ea7b7d0349f9d136ff860f05a1d1a54eee with full-early and
+phase artifacts, using upstream 4ea079aba16900d122b2eb1396eec573fc542f18.
+Run: outputs/upstream-linux-github-6ea3d4ea7b7d-full-early-phases; worker PID 18082.
+Preflight confirmed the committed compiler, no prior generation marker, the shared
+generation lock and cached grader image
+sha256:97f84d76ffba5f0dfbee4b088029764ddaa7b72c83942c412cb54f0c12c1218e
+(Linux/arm64). The runner prepared and verified its 218-file manifest; all 100
+source scenarios were loaded, the generation marker exists, and application
+dependency installation exited zero. Model credentials remain only in the
+existing compiler-launch child. No new dependency versions, package, upload,
+Sheet generation or caffeinate was selected. Running status is not a score.
+
+The original two reviewers continue separate read-only work on older GitHub
+business evidence and production/anti-cheat boundaries. Their findings do not
+modify the active compiler, application or evaluation inputs. Compare only after
+a complete frozen result, retaining provider failures and missing usage rather
+than explaining them away as code regressions or successful tests.
+
+Independent audit of 8b13f30..6ea3d4e found no new task/test-ID/seed/grader-conditioned
+production branch. Its in-memory Git archive check found exactly 138 regular
+files (136 under arcgen, main.py and requirements.txt), without experiment scripts,
+graders, outputs or credentials. No release archive was written. This bounded
+range/export review is not a full external anti-cheat certification.

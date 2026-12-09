@@ -190,12 +190,23 @@ remain type-only. All 26 API/resource/free-mode controls pass in 17.991s, includ
 real TypeScript consumers and browser refresh behavior; both reviewers found no
 blocker. Do not claim this caused the retained homepage crash or improved a score.
 
-Selected next measurement: one GitHub-only local generation from the immutable
-compiler commit produced by this completed API correction. Pin its exact commit
-before launch, using full-early with phase artifacts, the same upstream
+Active measurement: one GitHub-only local generation from the immutable
+compiler 6ea3d4ea7b7d0349f9d136ff860f05a1d1a54eee, using full-early with phase
+artifacts. Run directory:
+outputs/upstream-linux-github-6ea3d4ea7b7d-full-early-phases. Retain the same upstream
 4ea079aba16900d122b2eb1396eec573fc542f18, evaluator, locked dependencies and normal
 configuration. This bundles the verified source/tool/context/early-feedback
 corrections since the failed 8b13f30 run. Source-rule diagnostics remain disabled.
+Preflight confirmed a clean committed compiler, an available generation lock
+and cached Linux/arm64 grader image
+sha256:97f84d76ffba5f0dfbee4b088029764ddaa7b72c83942c412cb54f0c12c1218e.
+Worker PID 18082 was launched; the 218-file kit manifest matches the pinned
+compiler/upstream/profile, the generation marker exists and application dependency
+installation completed. No full-suite or independent result exists yet. Monitor
+run.log, generation.log and eventual result.json; do not relaunch this directory.
+The two existing reviewers are inspecting older GitHub business evidence and
+production/anti-cheat boundaries while generation proceeds. Their findings must
+stay outside this running kit and cannot change its configuration or tests.
 Use the existing isolated launcher and shared generation lock. Retain compiler,
 input and app hashes, first-feedback evidence and final independent 100-case
 result; no grader input enters the app session. Do not change a running kit.
