@@ -14965,3 +14965,46 @@ System review adds that outcomes must be interpreted per proposed RULE: a check
 for one rule cannot be required to reject unrelated faults from the whole control
 catalogue. Report the scope actually discovered, including zero or one check,
 separately from whether the draft executes and produces a supported observation.
+
+### 2026-12-09 - verify that stale GitHub checks also authorize the mutation
+
+Source-rule preparation is committed in b55fcec. Continued the retained core
+8b507 application investigation rather than starting another model call. The
+earlier replay showed that a new compare-branch commit left an old check visible
+and Merge enabled. That was not yet proof that the actual backend merge allowed
+the wrong revision. Verified all 44 retained frontend/backend source files match
+the frozen application before extending the temporary replay.
+
+Two separate Chromium journeys each start a new server and in-memory database.
+They sign in through the UI, create an exact main-branch protection requiring the
+test check but no approval, set that check to success, and retain the unrelated
+peer-branch edit control. Only creating that independent peer uses a setup API;
+the file write, protection, check update and merge/confirmation are public UI
+actions. Read-only API queries corroborate the selected records and history.
+
+The same-head control remains on b7a5e02 and merges successfully, advancing the
+base from b7a5e01 to 6166ea7. In the other fresh app, a UI file write advances the
+compare branch to a58c3c4 while the PR still records b7a5e02 and keeps its old
+success. Merge followed by Confirm merge returns success, the PR remains Merged
+after reload and base advances to 5ed322b. selected-note.txt did not exist on base
+before that action; afterwards it contains Neutral content in the backend readback
+and on the target file's rendered public page. The initial pending check produced
+disabled UI eligibility; no direct pending-check merge request was attempted.
+
+The source requires Checks for the current compare commit and confirmation-time
+protection enforcement (public YAML lines 2160, 2466 and 2710). The retained merge
+handler gates through prPayload's PR-only check lookup, then consumes the live
+branch difference. Independent audit confirms a real backend gate discrepancy,
+not merely a stale button or an assertion about a status string. This replay does
+not isolate whether a PR-head refresh, version-associated check storage or both
+are needed for a correct implementation; no mechanical rewrite is justified.
+
+Evidence: /private/tmp/arc-check-head-YZmACI/probe-gate.cjs,
+/private/tmp/arc-check-head-YZmACI/mutation-result.json and
+/private/tmp/arc-github-check-gate-20261209.log. Probe SHA-256:
+4c55c9be3bcccfbfec5ec09f68a3136b71f4c8ef1d1e914bb27356ba616f2be2.
+Both browsers and servers close after their journeys. No retained app source,
+live generation, original scenario, benchmark test, prompt or release changed.
+The existing neutral trial measures applicability and visible state, not an
+entire protected mutation. Keep that scope explicit when deciding a later
+diagnostic integration. Independent scores remain GitHub 56/100 and Sheet 87/100.

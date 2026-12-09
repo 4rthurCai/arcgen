@@ -24,6 +24,26 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected next offline GitHub gate replay: the retained core application shows an
+enabled merge action after the compare branch advances while its old successful
+check and old PR compare ID remain. Verify the actual public merge action and
+target readback on a fresh disposable database; eligibility UI alone cannot prove
+the mutation gate is broken. Retain the existing peer-edit control, preserve the
+source/application bytes and distinguish UI actions from read-only API corroboration.
+Do not change the source-rule trial or add a new neutral application. This is a
+business-path investigation, not another generation, score or production repair.
+Completed two fresh browser/server journeys. A same-head PR merges successfully
+after its required check succeeds, and an unrelated branch edit leaves it valid.
+In the advanced-head arm the actual compare head changes but the PR's stored
+compare ID and successful check remain old; Merge/Confirm still returns success,
+the PR reads Merged after reload, the base head advances, and the new-head-only
+file is readable and visible on the target. This proves a mutation-gate defect,
+not just stale presentation. The handler gates on PR-scoped checks and then
+applies the live branch diff. Review found source support for current-compare
+binding and confirmation-time protection enforcement. It does not prove which
+isolated fix alone would suffice. The existing neutral lifecycle trial covers
+applicability/readback, not this complete gated mutation; retain that boundary.
+
 Selected next offline preparation: freeze one source-rule author trial using the
 existing normative source_rule_probe input and unchanged replay controls. Its
 enumerated scenarios approve and save separately; version-bound versus standing
