@@ -244,6 +244,15 @@ Tool dispatch checks Python argument binding before execution. Rejected field na
 missing/unknown-field diagnostics plus the public required/optional fields, without argument values.
 It does not infer aliases or coerce types. Private hook arguments remain accepted by the real method
 signature, and exceptions inside a correctly bound tool remain execution errors.
+One complete model-owned write rejected by interop may be retained in session memory (at most
+128KiB). Its error supplies a token for optional `edit_file(..., draft=token)`, which patches that
+unpublished text only while the canonical writable path and live byte fingerprint remain unchanged.
+The exact replacement passes the normal write checks again; parse errors retain the existing
+write-then-report behavior. Ordinary reads, searches and snapshots still see only published files.
+Compaction records only the draft's path/token and unpublished status; its authored text remains in
+tool history. Other writes, shell, restore and phase/session end invalidate it. Missing versus empty
+files differ; symlinks and non-regular bases cannot supply draft evidence. Failed optional retention
+does not replace the original interop diagnosis. Partial tool arguments never create a draft.
 Compaction keeps source instructions, a factual checkpoint and six recent exchanges; older full exchanges
 remain in immutable spill files. When repair continues a build session, the compiler retains the existing
 phase switch and repair instructions in session memory. A checkpoint carries them forward only when their

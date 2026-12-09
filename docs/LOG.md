@@ -15165,3 +15165,48 @@ This adds evidence for source-defined candidate type and eligibility coverage,
 not another GitHub-specific prompt or automatic code rewrite. Existing source-rule
 protocol can express that obligation; its prepared blind trial remains frozen.
 No new model request, independent score or package was produced.
+
+### 2026-12-09 - correct complete rejected writes with a small explicit patch
+
+The live immutable GitHub build's step 100 completed normally after 674.96s with
+2,900 output tokens, proposing a new 130-line, 7,774-byte page. Its real executable
+dispatchEvent call was correctly rejected before any file was written. The
+existing edit_file/read_file could only access published files, so they could not
+revise that candidate. Neither the later incomplete response nor this evidence
+proves how many retries or tokens an alternative would have saved. Step 103 later
+wrote a shorter file; the live kit was not modified.
+
+Added one optional rejected-write slot in the Tools session, capped at 128KiB of
+complete authored UTF-8 text. An interop rejection after path/ownership validation
+can expose its opaque token. edit_file's optional draft token selects that text
+for one exact old/new replacement, verifies the same canonical writable path and
+unchanged live bytes, and uses the normal normalization/interop/write/parse path.
+The base is checked again after normalization and lint subprocesses. Missing and
+empty files differ, residual interop failures keep the original live file and
+offer a new token, and stale IDs cannot revive after a path or ownership change.
+Normal reads, search, snapshots, builds and checks never see the draft. Compaction
+retains only its unpublished identity; original authored text remains in existing
+tool history. Another write, shell, restore or phase/session end invalidates it.
+
+All 126 selected checks pass in 8.072s without skips, including fifteen new
+rejected-write controls and existing agent/free-mode/turn regressions. The actual
+build dispatch loop completes with one rejected full write, one small correcting
+edit and finish; no second full-file response is needed in that synthetic control.
+Real TypeScript/esbuild checks run, and parse errors preserve the existing
+written-but-invalid feedback contract. During test preparation the synthetic
+source initially had no scenarios and therefore no budget; it now has one neutral
+scenario. The integration assertion also uses the actual tool_calls report field.
+These were test setup errors, not production behavior changes.
+
+Both auditors identified useful resource boundaries. Fingerprinting now opens
+without following a final symlink or blocking on a FIFO, verifies regular-file
+type, hashes in bounded chunks and closes the descriptor even on type/read errors.
+Directory/FIFO rejection and read errors retain the original interop diagnosis;
+an independent forty-error replay kept the open descriptor count unchanged. Both
+reviewers found no remaining blocker. No fallback stores an oversized candidate.
+Baseline: /private/tmp/arc-rejected-write-before-20261209.log. Final regression:
+/private/tmp/arc-rejected-write-regression-20261209.log.
+
+This is a task-independent correction opportunity, not automatic rewriting of
+business behavior, a relaxed gate, measured model adoption or independent points.
+No new dependency, paid request, app package, benchmark change or online upload.

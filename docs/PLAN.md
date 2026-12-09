@@ -2,6 +2,33 @@
 
 ## 0. Current instruction (2026-12-09)
 
+Selected next GitHub tool correction: build 100's complete 2.9K-token file was
+rejected for a real cross-module event call after a 675-second response. The
+normal edit tool can only edit the published file, not that rejected candidate.
+Retain at most one bounded complete rejected write in session memory and expose
+an opaque token through edit_file's explicit optional draft field. Bind it to
+the writable path and the unchanged published bytes (including absent versus
+empty); reject stale tokens, ambiguous anchors and ownership changes. Reapply
+normal normalization and interop checks, then keep the existing write-time parse
+feedback semantics. Never execute partial tool arguments or publish an invalid
+interop candidate. Shell, restore, intervening publication and session end
+invalidate drafts. No extra read mode, disk artifact, dependency, paid request or
+live-kit change is selected. Verify preservation and one small correction on
+neutral files, including actual parser checks and failed/stale edits. Model
+adoption, time/token savings and score effects remain unmeasured.
+Completed: all 126 selected agent, free-mode, turn and rejected-write checks pass
+without skips. The real build loop accepts one small edit after a rejected full
+write while preserving the rest of that candidate and the original file until
+publication. Residual interop violations, wrong/stale tokens, changed ownership,
+symlinks, non-regular targets and changed bases remain rejected. Actual esbuild
+checks retain the prior write-then-report parse behavior. Review closed both FIFO
+blocking and directory descriptor-leak edges; unavailable retention keeps the
+original interop diagnosis. Only one 128KiB candidate lives in memory, absent from
+live reads/searches/snapshots; compaction records only its unpublished path/token.
+Both reviewers found no remaining blocker. No model adoption or savings are
+claimed, and the live run is unchanged. It later rewrote the page at step 103;
+the intervening incomplete response does not identify which file it intended.
+
 Selected next build-feedback correction: the frozen GitHub log repeatedly shows
 successful root builds piped through literal grep/head filters, but track_build
 recognizes only a bare build or tail and continues counting those writes as

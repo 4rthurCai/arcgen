@@ -12,11 +12,14 @@ from arcgen import acceptance, browse, checks, contract, files, forms, free_scaf
 from arcgen import spec as specs
 from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 from arcgen.edit_context import mismatch
+from arcgen.rejected_write import RejectedWrite, fingerprint
 
 PARAMS = {
     'read_file': ('0-based offset, default 400 lines. Spills wrap at 1000 chars. Report scenario: exact ID/title for evidence and original source step.', {'path':'string', 'offset':'integer', 'limit':'integer', 'scenario':'string'}, ['path']),
     'search': ('Regex search app files or saved spills by file, directory or glob.', {'pattern':'string', 'glob':'string', 'path':'string'}, ['pattern']),
-    'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Preferred edit tool.', {'path':'string', 'old':'string', 'new':'string'}, ['path','old','new']),
+    'edit_file': ('Replace exactly one occurrence of old with new in model-owned source. Optional draft is the token '
+        'from a rejected write; it edits that unpublished version only if the live file is unchanged.',
+        {'path':'string', 'old':'string', 'new':'string', 'draft':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
     'run_tests': ('Run UI tests on a fresh database. Omit grep for a full checkpoint. Repeated full requests reuse the last complete result for unchanged code; fresh=true reruns it to investigate flaky behavior.', {'grep':'string', 'fresh':'boolean'}, []),
     'replay_tests': ('Diagnose shared data by running two exact scenario IDs or listed test titles in order on one fresh database, each in a separate browser context. The IDs may be identical. Stops on the first failure.', {'first':'string', 'second':'string'}, ['first', 'second']),
@@ -452,6 +455,7 @@ class Tools:
         self._build_after_shell = False
         self._picker_failures = set()
         self._listener_reviews = set()
+        self._rejected_write = None
         self.test_seconds = {'full': 0.0, 'selected': 0.0}
         self.tool_seconds = {}
         self.full_evidence, self.latest_evidence = None, None
@@ -511,6 +515,7 @@ class Tools:
         # An initial snapshot without a completed full run is not a recovery point.
         if self.best_revision is None:
             return False
+        self._rejected_write = None
         for path in self.snapshot().keys() - self.best.keys():
             self.path(path, write=True).unlink()
         for path, content in self.best.items():
@@ -626,11 +631,22 @@ class Tools:
             imports.fix_lib_imports(path, content, self.output), self.output), self.output)
 
     def write_file(self, path, content):
+        return self._write_file(path, content)
+
+    def _write_file(self, path, content, rejected=None):
         target = self.path(path, write=True)
+        self._rejected_write = None
+        original = content
         content = self._normalise(path, content)
         problems = lint.interop_problems(content, path, self.output)
+        if rejected is not None:
+            # Normalization and checks may run subprocesses; confirm the base again
+            # immediately before either retaining a revised draft or publishing it.
+            self._check_draft_base(path, target, rejected)
         if problems:
-            raise ValueError('\n'.join(problems))
+            self._rejected_write = RejectedWrite.capture(str(target.relative_to(self.output)), target, original)
+            note = self._rejected_write.note() if self._rejected_write else ''
+            raise ValueError('\n'.join(problems) + note)
         target.parent.mkdir(parents=True, exist_ok=True)
         changed = not target.is_file() or target.read_bytes() != content.encode('utf-8')
         if changed:
@@ -689,11 +705,35 @@ class Tools:
             return '\nTypecheck is clean now: run_tests without grep to get test results.'
         return f'\nTypecheck still reports {len(messages)} errors:\n' + '\n'.join(messages[:5])
 
-    def edit_file(self, path, old, new):
-        content = self.path(path, write=True).read_text()
+    def _check_draft_base(self, path, target, rejected):
+        try:
+            unchanged = self.path(path, write=True) == target and fingerprint(target) == rejected.base
+        except (OSError, ValueError):
+            self._rejected_write = None
+            raise
+        if not unchanged:
+            self._rejected_write = None
+            raise ValueError('Published file changed since the rejected write; its draft is no longer available.')
+
+    def edit_file(self, path, old, new, draft=None):
+        try:
+            target = self.path(path, write=True)
+        except (OSError, ValueError):
+            if self._rejected_write and draft == self._rejected_write.token:
+                self._rejected_write = None
+            raise
+        rejected = None
+        if draft is not None:
+            rejected = self._rejected_write
+            if (not isinstance(draft, str) or rejected is None or rejected.token != draft
+                    or rejected.path != str(target.relative_to(self.output))):
+                raise ValueError('No matching rejected write for this path and draft token; read the live file or write it in full.')
+            self._check_draft_base(path, target, rejected)
+        content = rejected.content if rejected else target.read_text()
         if not old or content.count(old) != 1:
             raise ValueError(mismatch(content, old))
-        return self.write_file(path, content.replace(old, new, 1))
+        updated = content.replace(old, new, 1)
+        return self._write_file(path, updated, rejected) if rejected else self.write_file(path, updated)
 
     def check(self):
         roles = contract.check(self.output, self.spec, self.tree, review_titles=True, review_current=True)
@@ -715,6 +755,7 @@ class Tools:
     def shell(self, command, timeout=None):
         if not self.free:
             raise ValueError('No shell in this mode')
+        self._rejected_write = None
         # An arbitrary shell command can change generated assets even when the app sources compare equal.
         self.full_revision = None
         self._build_after_shell = True
@@ -1067,6 +1108,7 @@ class Tools:
         return self.completion_reason() == 'passed'
 
     def finish(self, summary):
+        self._rejected_write = None
         self.finished = True
         return summary
 
@@ -1089,6 +1131,7 @@ class Tools:
             'count': len(names), 'examples': names[:3]}
             for key, names in sorted(groups.items(), key=lambda item: -len(item[1]))[:6]]
         return json.dumps({'working_notes': self.notes, 'files': sorted(self.snapshot()),
+            **({'rejected_write': self._rejected_write.summary()} if self._rejected_write else {}),
             'placeholders': self.placeholders(), 'untested_changes': self.dirty or self._build_after_shell,
             'diagnostic_subset_since_full_suite': self.partial,
             'best_full_suite': {'passed': self.best_score, 'total': self.best_result['total']}
