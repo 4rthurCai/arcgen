@@ -50,6 +50,23 @@ counts. Explicit zero stays undiscounted in both actual build and repair loops.
 Both reviewers found no remaining blocker. Current frozen GitHub generation is
 unchanged and still running; no independent score, package or upload is added.
 
+Selected offline shared-state correction: the JSON client waits for response.text
+before notifying useDataVersion. A real browser/server control proves that a
+completed write followed by an interrupted 2xx response body leaves another
+mounted view stale. Notify once after the body settles for the same successful
+mutation statuses, including a failed body read, while preserving rejection and
+never retrying the write. No headers, non-2xx responses and read-only requests
+remain insufficient for invalidation. A 202 is only a freshness signal, not proof
+of a completed business operation. Verify real React/HTTP cancellation and broken
+body controls, normal success/denial and abort-before-headers. Do not change the
+frozen GitHub candidate, add business assumptions or claim benchmark gains.
+The correction now passes five offline checks in 12.501s: three API notification
+controls, nine actual React/HTTP/Chromium cases, and the production router build
+with 15 browser scenarios. Both reviewers found no blocker. The two interrupted
+2xx controls refresh the peer view exactly once, retain the failure result and
+perform one write; the 202 control refreshes without claiming that state changed.
+No new provider request, independent score, package or upload is added.
+
 Current offline correction while that frozen run is active: the measured author
 still accepts a wrong numeric field when its label and expected number are only
 a substring of the containing region. Clarify complete field-value boundaries

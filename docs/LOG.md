@@ -14119,3 +14119,50 @@ The sole frozen 8b13f30 GitHub worker and monitor remain live and unchanged.
 No .env read, paid request, new generation, dist package or upload was made.
 GitHub/Sheet independent scores remain pending/unchanged; these offline accounting
 checks are not evidence of higher application correctness.
+
+### 2026-12-08 - refresh shared readers after an interrupted mutation body
+
+System review found that api.ts notified useDataVersion only after response.text
+resolved. In a real React/Chromium/HTTP control, the server completed a change and
+sent 200 headers, then the initiating editor unmounted and cancelled the body.
+Another mounted view stayed at the old count. A separate server-broken response
+body had the same outcome. A disposable one-change implementation moved the same
+notification to finally after body settlement: both views refreshed, both callers
+still reported interruption, and each server saw exactly one write. Normal 200,
+409 and cancellation before headers behaved identically in both implementations.
+The ten-arm pre-change/control evidence is retained under
+/private/tmp/arc-api-invalidation-20261208/. This control verifies an in-memory
+server state transition and subsequent HTTP reads, not durable database storage.
+
+The shared client now uses that narrow finally boundary. It keeps the existing
+response.ok and non-GET/HEAD/OPTIONS condition, retains the original body error,
+and never retries the mutation. A 2xx is a reason to reread dependent views; a
+202 can still mean pending work. No response headers or a non-2xx response does
+not supply this signal. Notification still waits for body settlement so a normal
+React effect cleanup on data-version change cannot cancel a healthy pending body.
+Payload parsing, transport-result fields and application business decisions stay
+unchanged. No source-derived rule, task name or independent grader was involved.
+
+A new ReadableStream regression fails against the previous source (POST 200:
+observed version 0 instead of 1). It covers the exact original error identity,
+notification counts, mutation/read methods, non-2xx and 202/204/304 boundaries.
+The durable browser regression bundles the actual unchanged source file through
+esbuild with production React, runs nine modes against fresh HTTP servers, and
+checks mounted peer state, version, final request status and one write. The
+editor aborts on unmount and on version-change cleanup. The 202 case leaves
+actual state unchanged while still triggering a second read, distinguishing
+freshness from business completion. Contexts and services close in finally.
+
+All five selected checks pass in 12.501s without skips: three API unit controls,
+the nine-mode browser regression and the production router integration (one
+public starter plus 14 navigation/session/query/browser scenarios). That last
+integration also typechecks and builds the actual shared client. Final log:
+/private/tmp/arc-api-refresh-20261208-tested.log. Both reviewers found no blocker.
+The only later source change is its API documentation comment. No model request,
+new dependency, frozen-run edit, output directory, dist package or upload was
+added. GitHub's original worker resumed a backend edit at step 51; the independent
+result remains pending. No task-score improvement is claimed from this round.
+
+Separate read-only audit found an Express parser error being converted to 500
+and logged with its attached body. That is retained as a distinct candidate;
+no error-handler or parser policy change is part of this shared-state round.

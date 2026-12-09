@@ -1,5 +1,6 @@
 """Observe the shared client's change notifications without a model or server."""
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -12,6 +13,22 @@ from arcgen import free_scaffold
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for Node controls')
 class ApiClientTest(unittest.TestCase):
+    def test_interrupted_mutations_refresh_mounted_peers_in_a_real_browser(self):
+        modules, harness = os.getenv('ARC_TEST_APP_MODULES'), os.getenv('ARC_TEST_HARNESS')
+        if not modules or not harness:
+            self.skipTest('provide cached ARC_TEST_APP_MODULES and ARC_TEST_HARNESS')
+        with TemporaryDirectory(prefix='arc-api-browser-') as directory:
+            root = Path(directory)
+            (root / 'node_modules').symlink_to(Path(modules).resolve())
+            shutil.copyfile(free_scaffold.TEMPLATE / 'frontend/src/lib/api.ts', root / 'api.ts')
+            shutil.copyfile(Path(__file__).parent / 'fixtures/api-client/refresh.cjs', root / 'refresh.cjs')
+            result = subprocess.run(['node', str(root / 'refresh.cjs'), str(Path(harness).resolve())],
+                cwd=root, capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            rows = json.loads(result.stdout)
+            self.assertEqual(len(rows), 9)
+            self.assertTrue(all(row['writes'] == 1 for row in rows))
+
     def probe(self, body):
         modules = os.getenv('ARC_TEST_APP_MODULES')
         if not modules:
@@ -111,4 +128,35 @@ stop();
 await api('POST', '/records');
 assert.equal(snapshot(), 12);
 assert.equal(observed.length, 11, 'an unsubscribed observer is not notified');
+''')
+
+    def test_mutation_body_interruption_invalidates_without_changing_the_error(self):
+        self.probe(r'''
+const observed = [];
+const stop = subscribe(() => observed.push(snapshot()));
+for (const [method, status, changes] of [
+  ['POST', 200, true], ['PATCH', 201, true], ['PUT', 202, true],
+  ['POST', 409, false], ['DELETE', 500, false], ['GET', 200, false], ['OPTIONS', 200, false]
+]) {
+  let controller, requests = 0;
+  const body = new ReadableStream({start(stream) { controller = stream; }});
+  request = async () => { requests++; return new Response(body, {status}); };
+  const before = snapshot();
+  const pending = api('/records/one', {method});
+  await Promise.resolve();
+  assert.equal(snapshot(), before, 'headers alone must not change normal notification timing');
+  const failure = new Error('interrupted response body');
+  controller.error(failure);
+  await assert.rejects(pending, error => error === failure, 'retain the original body-read error');
+  assert.equal(snapshot(), before + Number(changes), method + ' ' + status);
+  assert.equal(requests, 1, 'never resend the mutation');
+}
+for (const status of [202, 204, 304]) {
+  request = async () => new Response(null, {status});
+  const before = snapshot();
+  assert.equal((await api('POST', '/records/one')).status, status);
+  assert.equal(snapshot(), before + Number(status < 300));
+}
+assert.deepEqual(observed, [1, 2, 3, 4, 5]);
+stop();
 ''')

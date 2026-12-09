@@ -23,7 +23,7 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-/** Increases after successful change requests; GET/HEAD/OPTIONS never invalidate readers. */
+/** A received 2xx mutation refreshes readers after its body settles, even if reading fails. */
 export function useDataVersion(): number {
   return useSyncExternalStore(subscribe, () => version);
 }
@@ -48,7 +48,17 @@ export async function api<T = any>(first: string, second?: string | ApiOptions, 
     headers,
     body: isNativeBody ? body as BodyInit : typeof body === "string" ? body : JSON.stringify(body),
   });
-  const text = await response.text();
+  let text: string;
+  try {
+    text = await response.text();
+  } finally {
+    // A received 2xx mutation may have changed server state even if its body is
+    // interrupted or cancelled. Refresh peers, but preserve that read failure.
+    if (response.ok && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+      version += 1;
+      listeners.forEach((listener) => listener());
+    }
+  }
   let data: any = null;
   try {
     data = text ? JSON.parse(text) : null;
@@ -57,9 +67,5 @@ export async function api<T = any>(first: string, second?: string | ApiOptions, 
   }
   const fields = data && typeof data === "object" && !Array.isArray(data) ? data : {};
   const error = typeof fields.error === "string" ? fields.error : undefined;
-  if (response.ok && !["GET", "HEAD", "OPTIONS"].includes(method)) {
-    version += 1;
-    listeners.forEach((listener) => listener());
-  }
   return { ...fields, ok: response.ok, status: response.status, data, error } as ApiResponse<T>;
 }

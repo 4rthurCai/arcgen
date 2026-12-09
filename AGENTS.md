@@ -126,7 +126,12 @@ controls, not separate copies of a list. Layout owns navigation on every route; 
 in the page owner's source, never by hiding another module's DOM.
 Shared non-navigation controls belong to the feature implementing the action. Cross-module state is
 declared in `url_state` and uses the router query parameters. Data another module changes (a header count) is refetched
-when `useDataVersion()` from the compiler-owned `api.ts` changes (every successful change request bumps it), never by polling. Model-owned frontend code cannot use custom
+when `useDataVersion()` from the compiler-owned `api.ts` changes, never by polling.
+A received 2xx mutation response bumps that version once after its body settles,
+including an interrupted body read. The caller still receives the original failure;
+no write is retried. This is a freshness signal, not proof of durable business
+success (202 can be pending). Read-only requests, non-2xx responses and failures
+before response headers do not bump it. Model-owned frontend code cannot use custom
 events, dispatchEvent, MutationObserver or document.querySelector; the collector rejects these before
 overwriting files. The shared interop check applies to JavaScript/TypeScript source, not plain-text
 assets or SQL. With the installed parser, it excludes literal/JSX/template/regex text and comments
