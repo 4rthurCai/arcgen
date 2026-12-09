@@ -14750,3 +14750,51 @@ used its authenticated API. Read-only API cross-checks confirmed state. No merge
 was executed. Evidence: /private/tmp/arc-check-head-YZmACI/probe.cjs and result.json.
 This supports the existing versioned-fact coverage investigation; no duplicate
 business prompt or score claim was added for it.
+
+### 2026-12-08 - distinguish whole-test timeouts from failed rule observations
+
+Previous round cacd7b9 is committed and pushed. Independent review found a concrete
+interpretation error in the offline source-rule probe: Playwright's timedOut result
+can retain an OBSERVE matcher through failure_reporter's active-operation fallback.
+The probe treated this like a completed matcher failure. A healthy app waiting for
+an allowed asynchronous result can therefore be marked observation_failed when
+the overall test budget expires first.
+
+The classifier still checks listed identity, completed report, one attempt and
+summary agreement. A raw timedOut result now returns unverified with the reason
+Whole-test time budget expired, preserving operation, prior actions and message.
+Ordinary failed results retain their existing OBSERVE matcher classification.
+This does not alter scenario scores, production fixture timeouts, repair behavior
+or the semantic review requirement. A recorded operation remains diagnostic
+evidence rather than proof of a violated requirement.
+
+Before the change, an otherwise identical completed report with raw timedOut
+failed the new expected-unverified unit. The real Chromium control serves a neutral
+Start button and status from a temporary HTTP app. Its correct delayed response
+times out under a deliberately shortened 1800ms test budget while inside
+OBSERVE/toHaveText, then passes with the unchanged normal 10000ms budget. A separate
+never-ready app fails its ordinary 3000ms matcher timeout and remains
+observation_failed. These are three browser runs, not three independent benchmark
+results. Existing weak/strong readback controls add ten browser executions.
+
+All nine selected checks pass without skips in 44.823s. Logs:
+/private/tmp/arc-rule-timeout-20261208-before.log and
+/private/tmp/arc-rule-timeout-20261208-controls.log. Review refined the reason so
+it does not claim a timeout necessarily occurred before observation rather than
+in setup or teardown. No model request, live-kit edit, package or upload.
+
+Further GitHub investigation retained another real route observation: in the full
+8b507 application, a newly created branch copies the source head ID but reads files
+only from materialized rows under its new branch name. In a fresh database,
+main has a newly written lineage-witness.md and two tree entries. A new neutral-copy
+branch has the exact same head but an empty tree and returns 404 for that file.
+After changing main, the new branch retains the original head yet remains empty.
+This is API-only evidence from untouched compiled routes, not a UI score. The
+existing provenance probe already distinguishes copied contents and revision
+identity, so no duplicate helper or benchmark-specific rule was added. Evidence:
+/private/tmp/arc-record-path-ioKiI2/branch-read.cjs and branch-read.json.
+
+Verified frozen GitHub worker 19610 and monitor 20724 alive at about 6h48. It last
+completed build step 77 and entered existing bounded recovery after step 78's
+cut-off. No final result is available; independent GitHub best remains 56/100 and
+Sheet remains 87/100. New diagnostics and helpers do not establish a score gain.

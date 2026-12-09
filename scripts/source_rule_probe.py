@@ -162,9 +162,14 @@ def _observation(report, raw, rid):
         return {'status': 'draft_passed', 'observation_verified': False}
     point = row.get('failed_operation', {})
     message = acceptance.error_key(report.get('errors', {}).get(row.get('error'), ''))[:1500]
+    evidence = {'failure': point, 'previous_actions': row.get('previous_actions', []), 'message': message}
+    # The reporter can retain the active matcher when the entire test runs out of
+    # time. That point need not have received its own full observation window.
+    if results[0]['status'] == 'timedOut':
+        return {'status': 'unverified', 'reason': 'Whole-test time budget expired',
+                **evidence}
     failed = point.get('group') == 'OBSERVE' and bool(re.fullmatch(r'to[A-Z]\w*', point.get('operation', '')))
-    return {'status': 'observation_failed' if failed else 'unverified',
-        'failure': point, 'previous_actions': row.get('previous_actions', []), 'message': message}
+    return {'status': 'observation_failed' if failed else 'unverified', **evidence}
 
 
 def replay(manifest, draft, harness, modules, *, variant='normative', modes=lifecycle.MODES):

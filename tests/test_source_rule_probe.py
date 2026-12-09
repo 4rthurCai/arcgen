@@ -186,6 +186,20 @@ class SourceRuleInputTest(unittest.TestCase):
         result = probe._observation(report_result(True), raw_result('passed'), 'RULE-1')
         self.assertEqual(result, {'status': 'draft_passed', 'observation_verified': False})
 
+    def test_overall_timeout_retains_evidence_without_claiming_observation_failure(self):
+        report = report_result()
+        report['tests']['RULE-1 description']['previous_actions'] = [{'operation': 'Click', 'target': 'Start'}]
+        before = deepcopy(report)
+        row = probe._observation(report, raw_result('timedOut'), 'RULE-1')
+        self.assertEqual(row['status'], 'unverified')
+        self.assertIn('time budget', row['reason'])
+        self.assertEqual(row['failure'], report['tests']['RULE-1 description']['failed_operation'])
+        self.assertEqual(row['previous_actions'], [{'operation': 'Click', 'target': 'Start'}])
+        self.assertEqual(row['message'], 'Expected value')
+        self.assertEqual(report, before)
+        ordinary = probe._observation(report, raw_result('failed'), 'RULE-1')
+        self.assertEqual(ordinary['status'], 'observation_failed')
+
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses cached Chromium')
 class SourceRuleBrowserTest(unittest.TestCase):
@@ -240,6 +254,61 @@ test('RULE-1 empty observation',async({page})=>{
         with patch.object(acceptance, '_execute') as execute, self.assertRaisesRegex(ValueError, 'selection is ambiguous'):
             probe.replay(manifest(), draft, self.harness, self.modules, modes=('derived',))
         execute.assert_not_called()
+
+    def test_real_test_timeout_is_separate_from_matcher_failure(self):
+        text = ('The page has a main region, a Start button and a status initially Waiting. '
+                'Clicking Start eventually displays Ready in the status; a delayed response is allowed.')
+        tree = requirements.Tree('R', {'R': requirements.Requirement('R', 'Request status', text, None)})
+        plan = {'source_sha256': probe.sha(requirements.prompt(tree)), 'unresolved': [], 'checks': [{
+            'id': 'RULE-1', 'rule': {'owner': 'R', 'quote': text}, 'support': [],
+            'precondition': 'Open the page and see Waiting.', 'trigger': 'Click Start.',
+            'observation': 'The status eventually reads Ready.', 'gap': 'No enumerated scenario checks the transition.'}]}
+        draft = """import {test,expect} from '../harness/acceptance_fixture.cjs';
+test('RULE-1 request outcome',async({page})=>{
+ await test.step('SETUP',async()=>{
+  await page.goto('/');await expect(page.getByRole('status')).toHaveText('Waiting');
+ });
+ await test.step('TRIGGER',async()=>{await page.getByRole('button',{name:'Start',exact:true}).click();});
+ await test.step('OBSERVE',async()=>{await expect(page.getByRole('status')).toHaveText('Ready');});
+});"""
+        server = """const {createServer}=require('node:http');const mode=MODE;
+createServer((req,res)=>{
+ if(req.url==='/api/health'){res.end('ok');return;}
+ res.setHeader('Content-Type','text/html');
+ res.end('<main><button>Start</button><p role="status">Waiting</p></main><script>'+
+  'document.querySelector("button").onclick=()=>{'+
+  (mode==='delayed'?'setTimeout(()=>document.querySelector("p").textContent="Ready",2300);':'')+
+  '};</script>');
+}).listen(Number(process.env.PORT),'127.0.0.1',function(){
+ console.log('Application listening at http://localhost:'+this.address().port);
+});"""
+        run = acceptance.command
+        statuses = []
+
+        def bounded(output, extra, target, env=None, timeout=600):
+            selected = [*extra, '--timeout', '1800'] if '--list' not in extra else extra
+            result = run(output, selected, target, env, timeout)
+            if '--list' not in extra and target.exists():
+                raw = json.loads(target.read_text())
+                statuses.extend(row['tests'][0]['results'][0]['status'] for row in acceptance.specs(raw))
+            return result
+
+        with patch.object(acceptance, 'command', side_effect=bounded):
+            short = probe.replay_controls(plan, draft, self.harness, self.modules, tree=tree,
+                                          modes=('delayed',), server_template=server)
+        self.assertEqual(statuses, ['timedOut'])
+        row = short['controls']['delayed']['diagnostics']['RULE-1']
+        self.assertEqual(row['status'], 'unverified', row)
+        self.assertEqual(row['failure']['group'], 'OBSERVE', row)
+        self.assertEqual(row['failure']['operation'], 'toHaveText', row)
+        self.assertIn('time budget', row['reason'])
+
+        enough = probe.replay_controls(plan, draft, self.harness, self.modules, tree=tree,
+                                       modes=('delayed', 'never-ready'), server_template=server)
+        self.assertEqual(enough['controls']['delayed']['diagnostics']['RULE-1'],
+                         {'status': 'draft_passed', 'observation_verified': False})
+        self.assertEqual(enough['controls']['never-ready']['diagnostics']['RULE-1']['status'], 'observation_failed')
+        self.assertTrue(short['semantic_review_required'] and enough['semantic_review_required'])
 
 
 if __name__ == '__main__':

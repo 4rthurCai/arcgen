@@ -24,6 +24,24 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected next offline diagnostic correction: a whole-test Playwright timeout can
+leave an active OBSERVE matcher in the failure reporter, and source_rule_probe
+currently treats that as an observation failure. Classify raw timedOut results
+as unverified while retaining their operation/message. Ordinary completed matcher
+failures remain observation_failed subject to semantic review. Verify the real
+reporter with a delayed healthy control under short versus sufficient test time,
+and a never-ready control whose matcher fails within the available test time.
+Keep normal scenario scores, fixture timeouts, production repair and frozen
+generation unchanged. This protects interpretation of later GitHub lifecycle
+diagnostics; it is neither a business-rule fix nor a new measured score.
+The baseline unit reproduced the false classification. Nine selected checks now
+pass without skips, including three actual browser timeout/ordinary-failure
+controls and ten existing readback-control executions. The delayed healthy app
+times out under the deliberately shortened test budget and remains unverified;
+under the normal budget it passes. The never-ready app produces an ordinary
+matcher failure and remains observation_failed. The reporter evidence and semantic
+review requirement are preserved. No production fixture limit or score changed.
+
 Selected next offline GitHub path correction: retained applications admit a file
 whose ancestor is already a file, and one also admits a file where a directory
 already exists. Another implementation uses SQL LIKE for descendant lookup and
