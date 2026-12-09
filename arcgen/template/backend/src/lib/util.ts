@@ -35,7 +35,11 @@ export function cookies(request: Request): Record<string, string> {
   const result: Record<string, string> = {};
   for (const part of String(request.headers.cookie ?? "").split(";")) {
     const index = part.indexOf("=");
-    if (index > 0) result[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
+    if (index > 0) {
+      let value = part.slice(index + 1).trim();
+      try { value = decodeURIComponent(value); } catch { /* Keep non-encoded cookie values verbatim. */ }
+      result[part.slice(0, index).trim()] = value;
+    }
   }
   return result;
 }

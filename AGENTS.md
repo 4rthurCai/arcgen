@@ -25,6 +25,9 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
   transactions remain retryable; a completed empty dataset is still initialized. Test changed
   seeds with a fresh scratch database. Legacy databases without a marker have no recoverable
   deletion history; this is not an automatic migration of their existing startup state.
+  Seed SQL quotes table/column identifiers and binds values positionally; literal keys such as
+  quoted names or __proto__ remain column data. Cookie values decode independently, retaining
+  undecodable values verbatim so an unrelated preference cannot interrupt session lookup.
 - The zip comes from `scripts/package_agent.py` (git archive with `.gitattributes` export-ignore). It must
   not contain `.env`, `node_modules`, `.git`, outputs or keys.
 

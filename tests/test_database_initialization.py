@@ -172,3 +172,40 @@ finally { db.close(); }
                     process.kill()
                     process.wait()
         self.assertEqual(self.sql('SELECT title FROM records'), [('One initial record',)])
+
+    def test_literal_identifiers_and_values_survive_initialization_and_restart(self):
+        self.schema('''CREATE TABLE IF NOT EXISTS "account.preferences" (
+  "display name" TEXT, "quoted""name" TEXT, "__proto__" TEXT, "has-flag" INTEGER,
+  "detail.json" TEXT, "secret phrase" TEXT, "nullable" TEXT);
+CREATE TABLE IF NOT EXISTS "a""b" ("first""last" TEXT);''')
+        self.seed([
+            {'table': 'account.preferences', 'hash': ['secret phrase'], 'rows': [{
+                'display name': 'Cedar', 'quoted"name': 'Quoted', '__proto__': 'Ordinary column',
+                'has-flag': True, 'detail.json': {'tags': ['a', 'b']},
+                'secret phrase': 'Local sample', 'nullable': None}]},
+            {'table': 'a"b', 'rows': [{'first"last': 'Second table'}]},
+        ])
+        self.start()
+        rows = self.sql('SELECT * FROM "account.preferences"')
+        self.assertEqual(rows[0][:5], ('Cedar', 'Quoted', 'Ordinary column', 1, '{"tags":["a","b"]}'))
+        self.assertTrue(rows[0][5].startswith('scrypt$'))
+        self.assertIsNone(rows[0][6])
+        self.assertEqual(self.sql('SELECT * FROM "a""b"'), [('Second table',)])
+        self.sql('UPDATE "account.preferences" SET "__proto__" = ?', ('User edit',))
+        self.start()
+        after = self.sql('SELECT * FROM "account.preferences"')[0]
+        self.assertEqual(after[:3], ('Cedar', 'Quoted', 'User edit'))
+        self.assertEqual(after[3:], rows[0][3:])
+
+    def test_unknown_or_nul_identifier_rolls_back_without_an_initialization_marker(self):
+        valid = {'table': 'records', 'rows': [{'id': 1, 'title': 'Cedar'}]}
+        for wrong in ({'table': 'records', 'rows': [{'missing field': 'Value'}]},
+                      {'table': 'records\x00suffix', 'rows': [{'title': 'Value'}]}):
+            with self.subTest(wrong=wrong):
+                self.seed([valid, wrong])
+                self.start(success=False)
+                self.assertEqual(self.sql('SELECT * FROM records'), [])
+                self.assertEqual(self.sql("SELECT name FROM sqlite_master WHERE name='__arcgen_seed_state'"), [])
+        self.seed([valid])
+        self.start()
+        self.assertEqual(self.sql('SELECT * FROM records'), [(1, 'Cedar')])

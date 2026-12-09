@@ -13633,3 +13633,43 @@ load, dependency, package or upload was added. Current GitHub keeps its frozen
 8b13f30 kit. The seven retained completed local runs all had initial passing
 tests, so these controls do not establish a cause of their existing scores or
 a new independent score improvement.
+
+### 2026-12-08 - preserve ordinary cookie values and literal seed identifiers
+
+While the immutable GitHub run continued, review confirmed that Chromium accepts
+a plain zoom=125% preference cookie. The shared backend cookies helper called
+decodeURIComponent unconditionally and threw before returning any other cookie,
+including a valid session. Browser evidence is in /private/tmp/
+arc-cookie-input-review-20261208/preferences.cjs; that browser closed on exit.
+Retained application routes call this helper, but no old score loss is attributed
+to this preference input. The helper now decodes each value separately and keeps
+an undecodable value verbatim. Existing split/trim, valid encodings, literal plus
+and equals characters, and last-duplicate-name behavior remain unchanged.
+
+Root separately reproduced SQLite initialization failure with valid quoted
+identifiers: a display name column produced near-name syntax failure, because the
+initializer also used that name as a binding placeholder. Its ordinary intermediate
+object additionally discarded a literal __proto__ column. Initialization now quotes
+both table and column identifiers, doubles embedded quotes and binds positional
+values from the same Object.entries list. Hashing, JSON/boolean/null conversion,
+empty-row handling, INSERT OR IGNORE, transactional rollback and the once-per-
+database seed marker retain their existing behavior.
+
+All 12 selected real Node checks pass in 6.252s: two cookie, eight SQLite and two
+password controls. HTTP tests show that an unrelated raw-percent preference no
+longer blocks a valid session, while missing, wrong and malformed session values
+still receive 401. SQLite tests cover quotes, spaces, literal dots, __proto__,
+hashed columns, restart persistence and rollback without a completed marker on
+unknown/NUL identifiers, followed by a successful corrected retry. Existing
+duplicate, foreign-key, concurrency and empty-dataset tests also pass. Log:
+/private/tmp/arc-backend-values-20261208.log.
+
+A separate temporary free scaffold with the cached dependencies passes actual
+TypeScript checks, production build, seeded sign-in, identity read alongside
+zoom=125%, and sign-out. It binds a kernel-selected port and prints no session
+token. Log: /private/tmp/arc-backend-value-scaffold-20261208.log. Both reviewers
+found no blocker and git diff --check passes. All temporary applications cleaned
+up. No dependency installation, .env load, model request, package or upload was
+added. GitHub's existing worker remained live through several recorded gateway
+interruptions and resumed the same requests; its final independent score is
+still unavailable. These controls prove helper behavior, not an app score gain.

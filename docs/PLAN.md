@@ -103,6 +103,23 @@ rank snapshots, count as a stall or finish repair. Both reviewers found no
 blocker. Current edits remain explicitly unverified without a completed baseline;
 this proves preservation behavior, not an independent pass-rate gain.
 
+Next offline backend interoperability correction: a raw percent in an ordinary
+preference cookie throws from the shared parser and prevents reading an unrelated
+valid session. Decode each cookie independently, preserving invalid encodings as
+raw values and the existing duplicate-name policy. Separately, valid quoted SQL
+table/column names fail seed initialization because identifier bytes and named
+binding names are conflated; an intermediate ordinary object also drops a literal
+__proto__ column. Escape SQL identifiers and bind values positionally from their
+original entries. Preserve conflict, transaction, hashing and restart semantics.
+Use neutral actual HTTP/SQLite controls and cached dependencies. No paid model
+request, live-kit edit or benchmark-specific behavior is selected.
+Both backend corrections now pass all 12 selected real HTTP/SQLite/password
+checks. A cached-dependency free scaffold also typechecks, builds, signs in from
+its seeded account, reads identity with a raw-percent preference and signs out.
+Both reviewers found no blocker. Temporary applications cleaned up on exit.
+No independent score change is established; continue the frozen GitHub run and
+offline investigation of source-backed functionality.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and

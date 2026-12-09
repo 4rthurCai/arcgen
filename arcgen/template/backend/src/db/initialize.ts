@@ -5,6 +5,10 @@ import { hashPassword } from "../lib/util.js";
 // Compiler-owned: schema.sql and seed.json are generated from the application specification.
 interface Seed { table: string; rows: Record<string, unknown>[]; hash?: string[] }
 
+function identifier(name: string): string {
+  return `"${name.replace(/"/g, '""')}"`;
+}
+
 function bindable(value: unknown): unknown {
   if (typeof value === "boolean") return value ? 1 : 0;
   if (value !== null && typeof value === "object") return JSON.stringify(value);
@@ -25,13 +29,12 @@ export function initializeDatabase(connection: Database.Database): void {
     const seeds = JSON.parse(readFileSync(seedFile, "utf8")) as Seed[];
     for (const seed of seeds) {
       for (const row of seed.rows) {
-        const values: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(row)) {
-          values[key] = (seed.hash ?? []).includes(key) && typeof value === "string" ? hashPassword(value) : bindable(value);
-        }
-        const columns = Object.keys(values);
-        if (!columns.length) continue;
-        connection.prepare(`INSERT OR IGNORE INTO "${seed.table}" (${columns.map(name => `"${name}"`).join(", ")}) VALUES (${columns.map(name => "@" + name).join(", ")})`).run(values);
+        const entries = Object.entries(row);
+        if (!entries.length) continue;
+        const columns = entries.map(([key]) => identifier(key));
+        const values = entries.map(([key, value]) =>
+          (seed.hash ?? []).includes(key) && typeof value === "string" ? hashPassword(value) : bindable(value));
+        connection.prepare(`INSERT OR IGNORE INTO ${identifier(seed.table)} (${columns.join(", ")}) VALUES (${entries.map(() => "?").join(", ")})`).run(values);
       }
     }
     connection.prepare('INSERT INTO "__arcgen_seed_state" (id) VALUES (1)').run();
