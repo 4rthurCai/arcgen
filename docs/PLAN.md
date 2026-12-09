@@ -380,12 +380,18 @@ a neutral Receipt app with no model or independent benchmark call. Both reviewer
 found no blocker. Generation and repair have separate exclusive lanes behind a
 shared compatibility lock; existing legacy exclusive work still blocks both.
 
-Next select one cold GitHub core-guidance pilot from the committed candidate,
-prepare it without payment, then let its detached worker wait for the active
-legacy run. Do not queue all cases or a second full generation before inspecting
-this pilot's actual initial feedback and independent result. Keep running kits
-immutable; the new lane must not bypass the legacy lock. No new online submission
-or package is selected. There is not yet a measured cold-repair score.
+One cold GitHub core-guidance pilot is now prepared and queued from immutable
+candidate 7d41001c3011ffc354da23d60706965b20d57ba4:
+outputs/cold-repair-github-core-guidance-7d41001c3011, worker PID 98046.
+Its 224-file kit and source-side packet were verified; packet SHA-256 is
+6e36e440b346b5e8b2222d83160f076fd8da9fde38d76da2fd0b1061d9d517f1.
+At the latest check it is waiting on the legacy gate, with no app,
+repair.started, repair.done or result.json yet. The old GitHub worker 18082
+remains active at build step 102. Do not relaunch either directory or bypass
+the gate. The cold pilot's original independent baseline is 42/100, not its
+unmeasured repaired score. Inspect run.log, repair.log and eventual result.json /
+comparison.json before selecting other cases or another full generation.
+Keep running kits immutable. No new online submission or package is selected.
 
 Completed offline author correction: a neutral missing fixture export passes
 ordinary author validation and Playwright listing, then fails on its first call

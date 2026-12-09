@@ -16384,3 +16384,24 @@ upload was made in this implementation round. Next is a single prepared cold
 GitHub core-guidance pilot, queued behind the legacy gate, rather than all three
 cohort cases or another full generation. No cold score or token reduction is
 claimed from these controls.
+
+### 2026-12-09 - prepare and queue the first cold GitHub pilot
+
+Committed and pushed the evaluated launcher as
+7d41001c3011ffc354da23d60706965b20d57ba4. Ran --prepare for only
+github-core-guidance: all original evidence and exact requirement/grader inputs
+validated; four pinned grader packages were installed from the local cache in
+721ms. The kit contains 224 files. The private source-side packet SHA-256 is
+6e36e440b346b5e8b2222d83160f076fd8da9fde38d76da2fd0b1061d9d517f1;
+its original app is
+08927d79c5c730aca647f71e80f1972394f64b4e964f9d9462e5629eb395d09a.
+The prior independently measured baseline is 42/100.
+
+Started the one detached cold-repair worker, PID 98046, at
+outputs/cold-repair-github-core-guidance-7d41001c3011. Verified run.log says it is
+waiting for the repair lane and active legacy generation. There is no app,
+repair.started, repair.done or result.json yet, so no new model or grader run has
+started. The old GitHub PID 18082 remains alive and advanced to build step 102;
+caffeinate PID 80126 remains alive. No second cold case, full generation, online
+submission or package was queued. The isolated child will load the current .env
+only when this existing legacy lock releases; no analysis command read it.
