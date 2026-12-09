@@ -45,3 +45,24 @@ test('Same-document fragment links scroll and emit native events while keeping t
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect.poll(() => page.evaluate(() => (window as any).hashEvents.length)).toBe(4);
 });
+
+test('Same record preserves its draft through query or form-step changes with a fragment', async ({page}) => {
+  for (const [start, link, destination, view] of [
+    ['/items/a', 'Compact summary', '/items/a?view=compact#summary', '?view=compact'],
+    ['/forms/a/edit', 'Record summary', '/forms/a/review#summary', 'review'],
+  ]) {
+    await page.goto(start);
+    const draft = page.getByLabel('Draft');
+    await draft.fill('Unsubmitted record data');
+    await page.getByRole('link', {name:link,exact:true}).click();
+    await expect(page).toHaveURL(new URL(destination, page.url()).href);
+    await expect(page.getByRole('status', {name:'View',exact:true})).toHaveText(view);
+    await expect(draft).toHaveValue('Unsubmitted record data');
+    await page.goBack();
+    await expect(page).toHaveURL(new URL(start, page.url()).href);
+    await expect(draft).toHaveValue('Unsubmitted record data');
+    await page.goForward();
+    await expect(page).toHaveURL(new URL(destination, page.url()).href);
+    await expect(draft).toHaveValue('Unsubmitted record data');
+  }
+});

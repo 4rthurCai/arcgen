@@ -48,9 +48,13 @@ export function App() {
       <Link to="/items/%E0%A4%A">Malformed UTF</Link>
       <Link to="/items/100%25">Encoded percent</Link>
       <Link to="/items/first%2Fsecond">Encoded slash</Link>
+      <Link to="/items/%23guide">Encoded hash</Link>
       <Link to="/items/b" href={undefined}>Absent href</Link>
       <Link to="/items/b" href="http://[">Unparseable href</Link>
       <Link to={window.location.origin.replace("://", "://reader:fixture@") + "/items/b"}>Userinfo href</Link>
+      <Link to="/items/a?view=compact#summary">Compact summary</Link>
+      <Link to="/forms/a/review#summary">Record summary</Link>
+      <Link to="/period/UTC+05:30">Fixed period</Link>
     </nav>
     <label>Workspace<input /></label><p role="status" aria-label="Request">{done ? "Done" : "Idle"}</p>
     <Router routes={[
@@ -58,6 +62,8 @@ export function App() {
       { path: "/query", render: () => <QueryExample /> },
       { path: "/items/:id", render: editor },
       { path: "/forms/:id/:step", stateParams: ["id"], render: editor },
+      { path: "/period/:value", render: () => <h1>Dynamic period</h1> },
+      { path: "/period/UTC+05:30", render: () => <h1>Fixed period view</h1> },
     ]} />
   </>;
 }

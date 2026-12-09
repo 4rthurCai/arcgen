@@ -15923,3 +15923,37 @@ PID 18082 remains active at 2h56m; its latest observed step 59 reply was cut off
 and the existing recovery asked for smaller work. No completed own suite or
 independent result exists. The running kit, grader, inputs and retained packages
 remain unchanged; no new generation, online attempt, dependency or caffeinate.
+
+### 2026-12-09 - rank parameter segments rather than colon characters
+
+Read-only review reproduced a shared router defect with production React and
+Chromium: declaring /period/:value before /period/UTC+05:30 causes the latter
+static URL to render the dynamic page. The sorter counts colon characters while
+matchRoute only treats a segment starting with a colon as dynamic. Sorting now
+counts those same parameter segments. Literal path bytes, route matching and
+declaration order for equal priority remain unchanged.
+
+A separate cross-document fragment experiment was rejected before commit. A
+classic-script control suggested that native navigation would restore scrolling,
+but the actual scaffold's production module-script app still left its target
+outside the viewport. The code reviewer also identified conflict with same-record
+draft ownership: passing every fragment href to the browser reloads a query or
+form-step transition. A real control confirmed the query draft was lost. Link
+behavior is restored unchanged; cross-document fragment scrolling remains an
+unresolved limitation. A fixture label initially overlapped an old non-exact
+locator; the new label was renamed without weakening the old assertion.
+
+The final production starter check passed 1/1 and the router suite passed 17/17
+in 13.773s. It covers direct/client static-colon destinations, ordinary dynamic
+routes, query/form-step fragment history retaining drafts, encoded %23 and the
+existing downloads, targets, query, record, popup and account controls. Both
+reviewers found no remaining blocker. Evidence:
+/private/tmp/arc-link-dest-PTsz3X/probe.cjs,
+/private/tmp/arc-router-fragments-20261209.log,
+/private/tmp/arc-router-fragment-state-before-20261209.log and
+/private/tmp/arc-router-literal-final-20261209.log.
+
+No independent GitHub deduction has been attributed to this route-priority bug.
+The running GitHub's latest log is step 61 with a third interrupted response;
+its original bounded recovery continues. No completed own/independent score,
+running-kit edit, paid repeat, dependency, package, upload or caffeinate was added.

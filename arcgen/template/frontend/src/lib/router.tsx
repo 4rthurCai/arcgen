@@ -81,7 +81,8 @@ export interface Route {
 export function Router({ routes, fallback }: { routes: Route[]; fallback?: ReactNode }) {
   const { pathname } = useLocation();
   // Static segments win over parameters, so /books/new is not captured by /books/:id.
-  const ordered = [...routes].sort((left, right) => left.path.split(":").length - right.path.split(":").length);
+  const parameterCount = (path: string) => path.split("/").filter(segment => segment.startsWith(":")).length;
+  const ordered = [...routes].sort((left, right) => parameterCount(left.path) - parameterCount(right.path));
   for (const route of ordered) {
     const params = matchRoute(route.path, pathname);
     if (params) {

@@ -107,6 +107,8 @@ Link leaves downloads, alternate browsing targets, external destinations and sam
 fragment links (including an empty '#') to the browser;
 ordinary client navigation follows the anchor's actual href. Malformed encoded dynamic path
 segments do not match a route, allowing the fallback to render instead of throwing.
+Route priority counts segments starting with ':', matching the parameter parser;
+colons within literal segments do not demote a static route.
 
 The JSON client's typed response keeps envelope fields (`ok`, `status`, `data`,
 `error`) authoritative over flattened business fields, matching the runtime's

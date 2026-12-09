@@ -111,3 +111,14 @@ test('A multi-step form keeps its draft on the same record', async ({page}) => {
   await expect(page.getByRole('heading', {name:'b', exact:true})).toBeVisible();
   await expect(draft).toHaveValue('');
 });
+
+test('Static segments containing colons precede dynamic parameters', async ({page}) => {
+  await page.goto('/period/UTC+05:30');
+  await expect(page.getByRole('heading', {name:'Fixed period view',exact:true})).toBeVisible();
+  await page.goto('/period/summer');
+  await expect(page.getByRole('heading', {name:'Dynamic period',exact:true})).toBeVisible();
+  await page.getByLabel('Workspace').fill('Keep workspace');
+  await page.getByRole('link', {name:'Fixed period',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Fixed period view',exact:true})).toBeVisible();
+  await expect(page.getByLabel('Workspace')).toHaveValue('Keep workspace');
+});

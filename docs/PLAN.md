@@ -319,6 +319,21 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed offline correction: count literal route segments correctly. A static path
+containing a colon loses priority to a parameter route because sorting counts
+characters rather than parameter segments. Count dynamic segments with the same
+startsWith(':') rule as matchRoute; verify static and dynamic destinations plus
+the existing production router suite. A separate native-fragment experiment was
+rejected: it lost a same-record query draft, and the production module-script
+build still failed to scroll to the cross-document target. Keep Link behavior
+unchanged and add controls for query/form-step fragments, draft retention/history
+and encoded %23. Cross-document fragment scrolling remains unresolved; a classic
+script control did not establish production mounting behavior. The production
+starter passed 1/1 and router controls passed 17/17 in 13.773s, including actual
+static/dynamic navigation and same-record state/history. Both reviewers found no
+remaining blocker. No new dependency, model request or running-kit change; no
+independent score effect is established.
+
 Completed offline correction: expose an observed untouched entry during construction.
 GitHub completed 57 turns including 30 backend writes/edits and repeated
 successful builds, while App, HomePage and Layout all retain their exact starter

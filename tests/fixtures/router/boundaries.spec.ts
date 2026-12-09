@@ -63,9 +63,11 @@ test('Malformed dynamic paths render fallback while valid encoded values survive
     await page.getByRole('link', {name:'Other record', exact:true}).click();
     await expect(page.getByRole('heading', {name:'b', exact:true})).toBeVisible();
   }
-  for (const [name, value] of [['Encoded percent', '100%'], ['Encoded slash', 'first/second']]) {
+  await page.getByLabel('Workspace').fill('Keep while navigating');
+  for (const [name, value] of [['Encoded percent', '100%'], ['Encoded slash', 'first/second'], ['Encoded hash', '#guide']]) {
     await page.getByRole('link', {name, exact:true}).click();
     await expect(page.getByRole('heading', {name:value, exact:true})).toBeVisible();
+    await expect(page.getByLabel('Workspace')).toHaveValue('Keep while navigating');
   }
   expect(errors).toEqual([]);
 });
