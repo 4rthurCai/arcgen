@@ -1,5 +1,19 @@
 import { test, expect } from '../harness/acceptance_fixture.cjs';
 
+test('A declared menu command preserves its role and follows its native or client destination', async ({page}) => {
+  for (const [name, destination] of [['Native report', 'native'], ['Client report', 'client']]) {
+    await page.goto('/items/a');
+    const menu = page.getByRole('menu', {name:'Report shortcuts', exact:true});
+    const command = menu.getByRole('menuitem', {name, exact:true});
+    await expect(command).toBeVisible();
+    await expect(menu.getByRole('link', {name, exact:true})).toHaveCount(0);
+    await command.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp('/items/' + destination + '$'));
+    await expect(page.getByRole('heading', {name:destination, exact:true})).toBeVisible();
+  }
+});
+
 test('Dismiss only the topmost popup and preserve the dialog draft and focus', async ({page}) => {
   await page.goto('/items/a');
   const opener = page.getByRole('button', {name:'Edit stock filter'});

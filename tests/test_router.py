@@ -55,4 +55,4 @@ test('Public starter renders without identity requests', async ({page}) => {
             for name in ('navigation.spec.ts', 'session.spec.ts', 'boundaries.spec.ts', 'query.spec.ts'):
                 suite[name] = (fixtures / name).read_text()
             result = acceptance.run(out, tree, 'router', timeout=120)
-            self.assertEqual((result.get('total'), result['passed']), (14, 14), result)
+            self.assertEqual((result.get('total'), result['passed']), (15, 15), result)

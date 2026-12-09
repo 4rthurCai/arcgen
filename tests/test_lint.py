@@ -2,9 +2,11 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import os
 import unittest
 
-from arcgen import lint
+from arcgen import contract, lint
+from arcgen.requirements import Requirement, Tree
 
 
 def scan(source: str) -> list[str]:
@@ -54,15 +56,52 @@ class LinkLintTest(unittest.TestCase):
         ]:
             self.assertFalse(lint.picker_link_note(control + '>Item</a>', 'index.tsx'))
 
-    def test_role_overrides_and_hash_links_are_flagged(self):
-        # Full ctrip e9f53a7832b5: <Link role="menuitem">Orders</Link> and city options as <a href="#CTU">.
-        found = scan('<Link role="menuitem" to="/orders">Orders</Link>\n<a href={`#${c}`} onClick={pick}>{c}</a>')
-        self.assertEqual(len(found), 2)
-        self.assertIn('no longer a link', found[0])
-        self.assertIn('href="#..."', found[1])
+    def test_widget_roles_and_fragment_navigation_do_not_invent_source_mismatches(self):
+        for source in [
+            '<div role="menu"><Link role="menuitem" to="/reports">Reports</Link></div>',
+            '<div role="menubar"><a role="menuitem" href="/reports">Reports</a></div>',
+            '<a role="tab" href="#summary">Summary</a>',
+            '<a href="#details">Skip to details</a>',
+            '<a href="#">Top</a>',
+            '<a href={`#${id}`} onClick={logNavigation}>Jump to section</a>',
+        ]:
+            with self.subTest(source=source):
+                self.assertEqual(scan(source), [])
+
+    def test_cancelled_placeholder_navigation_retains_conditional_review(self):
+        source = '<a href="#" onClick={event => {event.preventDefault(); select(value);}}>Choose</a>'
+        found = scan(source)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn('cancels navigation', found[0])
+        self.assertIn('For a navigation target, keep the link', found[0])
 
     def test_plain_links_pass(self):
         self.assertEqual(scan('<Link to="/profile">Personal</Link>\n<a href="/help" role="link">Help</a>'), [])
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for the source parser')
+    def test_exact_source_roles_still_detect_an_actual_mismatch(self):
+        modules = os.getenv('ARC_TEST_APP_MODULES')
+        if not modules:
+            self.skipTest('provide cached ARC_TEST_APP_MODULES')
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'node_modules').symlink_to(Path(modules).resolve())
+            page = root / 'frontend/src/pages/Reports.tsx'
+            page.parent.mkdir(parents=True)
+            for tag, destination in [('a', 'href'), ('Link', 'to')]:
+                for actual in ['menuitem', 'link']:
+                    page.write_text('import {Link} from "../lib/router";\n'
+                        f'export function Reports() {{return <{tag} role="{actual}" '
+                        f'{destination}="/report">Daily report</{tag}>;}}')
+                    self.assertEqual(lint.label_problems(root), {})
+                    for declared in ['menuitem', 'link']:
+                        with self.subTest(tag=tag, actual=actual, declared=declared):
+                            tree = Tree('R', {'R': Requirement('R', 'Reports',
+                                f'"Daily report"(role={declared}) opens the report.', None)})
+                            result = contract.check(root, {'free': True}, tree)
+                            self.assertFalse(result.get('checker_error'), result)
+                            self.assertEqual(result['statuses'], {
+                                'R:1': 'present' if actual == declared else 'wrong_role'})
 
 
 if __name__ == "__main__":

@@ -14498,3 +14498,43 @@ This establishes a discriminating measurement and one handwritten diagnostic,
 not automatic rule discovery, source-generalization success or a benchmark gain.
 Select a bounded blind author measurement only after the active GitHub generation
 has terminated and its evidence has been reviewed.
+
+### 2026-12-08 - preserve source roles and real fragment navigation in feedback
+
+Previous round c661906 is committed and pushed. While the same frozen GitHub
+generation remained active, reviewed the old applications and our own feedback.
+link_problems told every anchor with an explicit non-link role to drop that role,
+and treated every fragment href as a placeholder action. Neither conclusion used
+the source. The role advice also contradicted the existing instruction to expose
+commands in an ARIA menu as menu items. W3C's navigation menubar example uses
+menuitem anchors: https://www.w3.org/WAI/ARIA/apg/patterns/menubar/examples/menubar-navigation/.
+That pattern is not required for ordinary navigation, and this correction does
+not introduce menus or prescribe roles where the requirements leave them open.
+
+Removed those two blanket findings. Kept the separate source-role contract and
+browser checks, conditional button/link advice and the narrower literal href="#"
+handler review. The latter now says that the handler contains preventDefault and
+asks whether it cancels navigation; a static occurrence does not prove execution.
+No source, JSX, locator or assertion is rewritten. No GitHub grader role assumption
+was promoted into a generation requirement. Static source evidence still has its
+existing dynamic/wrapper/scope limits; it is not proof of every runtime instance.
+
+Added native/router anchor controls for both explicitly declared link and
+menuitem roles. All eight parsed combinations retain correct evidence or report
+wrong_role, including mismatches in both directions. Added a production browser
+control that focuses each menuitem and presses Enter, checking the computed role
+and actual destination. Existing fragment scrolling, hash events, retained drafts,
+query state and router boundaries remain exercised. This verifies these behaviors,
+not complete menubar keyboard or assistive-technology conformance.
+
+The selected batch ran 41 tests in 15.726s. Forty passed, including the production
+router's starter and 15 navigation/state browser scenarios. The new parser test's
+eight subcases failed only because the test expected checker_error to be absent;
+the existing success shape supplies null. Corrected that assertion, preserving
+all role expectations, and reran the affected test successfully in 1.859s. Both
+reviewers found no remaining blocker. The two affected picker-message checks also
+pass after the advisory wording clarification. Logs are
+/private/tmp/arc-link-semantics-20261208.log and
+/private/tmp/arc-link-semantics-20261208-final.log. No provider call, dependency,
+live-kit edit, package, upload or independent score was added. The frozen worker
+has reached build step 71 with bounded stream-cutoff recovery still active.

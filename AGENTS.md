@@ -188,8 +188,10 @@ still fail in Playwright. Actions and assertions time out after 3 s, and one ful
 A write reports esbuild parse errors at once; a full run that fails to build, start or execute its test runner
 is not counted as a stall, nor is a run the auto_test hook started, and three stalled runs do not end the repair
 while starter files are unwritten. A completed full run more than two tests below the best tested version restores that
-version at once and names the tests the edits broke and the gains they undid. check() also flags links whose role
-is overridden (role="menuitem" hides the link role) and '#' links used as buttons. Identical writes do not dirty a tested snapshot. Without a spec it has a shell in the
+version at once and names the tests the edits broke and the gains they undid. check() preserves explicit
+source-role checks without forcing menu or tab anchors into the link role. It conditionally reviews
+buttons claiming link semantics and literal href="#" anchors whose handler contains preventDefault; real fragments
+remain valid destinations. Identical writes do not dirty a tested snapshot. Without a spec it has a shell in the
 app root (builds, a server on a free port, curl) and browse (flows in Chromium as graders locate them); with one it has neither. It never reads the hidden suite.
 At the repair step limit, pending edits receive a full-suite run. A new best pass count in the preceding
 25 steps can extend repair by 25 steps, at most twice, within its phase budget and deadline.

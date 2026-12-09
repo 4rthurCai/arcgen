@@ -24,6 +24,30 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected offline source-preserving feedback correction: link_problems currently
+orders every anchor with a non-link role to drop that role, including legitimate
+menu navigation, and treats every fragment destination as a placeholder action.
+Remove those unsupported blanket findings. Keep exact source-role contract and
+runtime checks, the existing conditional button/link advice, and the narrower
+href="#" plus cancelled-navigation review. Verify genuine menuitem navigation,
+same-document fragments, and an actual source-link mismatch through the parser
+and browser. This does not prescribe a menu role for the GitHub file action or
+resolve the grader's unspecified role/duplicate-text expectations. No live-kit
+edit, paid request, new dependency or benchmark-score claim is selected.
+A distinct verified application issue remains next: its useLoad exposes old
+record data when the URL/identity changes while the next read is pending. Assess
+a general optional scoped-read helper without remounting query pages or drafts.
+The feedback correction now passes 41 distinct selected checks, no skips. The
+production router control includes 16 browser scenarios: the starter plus 15
+navigation/state cases. Native and router menuitem anchors retain their computed
+role and activate with Enter; real fragment navigation is unchanged. Eight parsed
+source/markup combinations preserve correct-role evidence and report mismatches
+in both directions. The first batch's new assertion incorrectly required an absent
+checker_error key instead of its existing null success value; that test alone was
+corrected and passed. Both reviewers found no blocker. The picker note now describes
+the handler expression and requests verification instead of asserting it executed.
+This is neither complete menu conformance nor an independent GitHub score gain.
+
 Selected offline multi-record coverage measurement: retain the original scenario
 set and prepare separate description-derived diagnostics for a neutral operation
 required on two record types. Use the existing source-rule protocol/isolated

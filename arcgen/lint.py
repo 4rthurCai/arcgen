@@ -116,20 +116,17 @@ def list_entry_problems(source: str, relative: str) -> list[str]:
     return problems
 
 
-LINK_TAG = re.compile(r"<(?:Link|a)\b[^>]*>")
 BUTTON_TAG = re.compile(r"<button\b" + ATTRS + r">", re.S)
 # Skip quoted values and JSX expressions of other attributes when looking for a literal role.
 BUTTON_ATTR = re.compile(r'''(?<![\w:-])(?P<link>role\s*=\s*(?:"link"|'link'|\{\s*(?:"link"|'link'|`link`)\s*\}))'''
     r'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\{(?:[^{}]|\{[^{}]*\})*\}''', re.S)
-LINK_ROLE = re.compile(r"\brole=\{?[\"']([a-z]+)[\"']")
-HASH_HREF = re.compile(r"""\bhref=\{?[`"']#""")
 PICKER_LINK = re.compile(r"<a\s+" + ATTRS + r">", re.S)
 JSX_ATTRIBUTE = re.compile(r'''\s*(?:\{(?P<spread>\.\.\.[^{}]+)\}|(?P<name>[\w$:-]+)(?:\s*=\s*
     (?P<value>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\{(?:[^{}]|\{[^{}]*\})*\}))?)''', re.X)
 
 
 def picker_link_note(source: str, relative: str) -> str:
-    """A placeholder anchor with a dismissed navigation is still a link to the browser."""
+    """Review literal placeholder anchors whose handler contains preventDefault."""
     if 'preventDefault' not in source or '#' not in source:
         return ''
     for tag in PICKER_LINK.finditer(source):
@@ -151,7 +148,8 @@ def picker_link_note(source: str, relative: str) -> str:
                 r'\b\w+\.preventDefault\s*\(', IGNORED_JS.sub('', click)):
             continue
         line = source.count('\n', 0, tag.start()) + 1
-        return (f'{relative}:{line}: this link has href="#" and cancels navigation. '
+        return (f'{relative}:{line}: this link has href="#" and its handler contains preventDefault(); '
+            'verify whether it cancels navigation. '
             'For a field selection or other in-place action, use a button. For a navigation target, '
             'keep the link and give it the actual destination.')
     return ''
@@ -168,17 +166,15 @@ def button_link_problems(source: str, relative: str) -> list[str]:
 
 
 def link_problems(source: str, relative: str) -> list[str]:
-    """Overridden native roles and placeholder links used for actions."""
+    """Review possible action/navigation ambiguity, without inventing a source role.
+
+    Anchors may be menuitems or tabs, and fragments are real destinations. Exact
+    declared roles belong to the source contract and browser checks, not a blanket
+    rule that would turn every navigation command back into a link.
+    """
     problems = button_link_problems(source, relative)
-    for match in LINK_TAG.finditer(source):
-        tag, line = match.group(0), source.count("\n", 0, match.start()) + 1
-        role = LINK_ROLE.search(tag)
-        if role and role.group(1) != "link":
-            problems.append(f"{relative}:{line}: a link with role=\"{role.group(1)}\" is no longer a link to tests; drop "
-                "the role (menu entries that open a page stay links), or make an in-place action a <button>.")
-        if HASH_HREF.search(tag):
-            problems.append(f"{relative}:{line}: an <a href=\"#...\"> used as a control; options and actions that do "
-                "not open a page are <button>s named by the option.")
+    if note := picker_link_note(source, relative):
+        problems.append(note)
     return problems
 
 

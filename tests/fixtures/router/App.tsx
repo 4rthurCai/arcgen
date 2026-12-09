@@ -29,6 +29,10 @@ export function App() {
   const editor = () => <Editor completed={() => setDone(true)} />;
   return <>
     <DialogExample />
+    <div role="menu" aria-label="Report shortcuts">
+      <a role="menuitem" href="/items/native">Native report</a>
+      <Link role="menuitem" to="/items/client">Client report</Link>
+    </div>
     <nav>
       <Link to="/items/b">Other record</Link><Link to="/items/a?view=compact">Compact view</Link>
       <Link to="/items/%61/">Same record</Link>
