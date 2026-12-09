@@ -97,6 +97,15 @@ fragment links (including an empty '#') to the browser;
 ordinary client navigation follows the anchor's actual href. Malformed encoded dynamic path
 segments do not match a route, allowing the fallback to render instead of throwing.
 
+The optional compiler-owned `lib/resource.ts` exports `useApiResource<T>(url|null, identity?)`.
+It binds GET results to the exact URL and a caller-supplied scalar identity. A scope change
+or disabled URL hides prior state before effects run; cancelled or superseded reads cannot
+publish. Same-scope refresh retains the last completed state with loading=true, then clears
+data on HTTP or transport failure. It refetches on useDataVersion and explicit reload, without
+polling, retries or mutation behavior. Null URL is idle; null/false/0 payloads can still be
+completed results. Callers own authentication/access transitions, payload validation and
+editable drafts; neither retained data nor a successful read proves current authorization.
+
 Step extractors lowercase only string keys through an ordered view. Typed YAML extension keys
 remain opaque and retain their source types; unknown fields still block automatic home-entry
 inference. Source rendering and values are unchanged by extraction.

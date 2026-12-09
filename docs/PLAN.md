@@ -24,6 +24,34 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected next offline GitHub correction: retained query pages keep the mounted
+useLoad state when branch/path/search changes. Its cleanup excludes late replies
+but it still exposes the previous successful record and its action targets while
+the next URL loads; null leaves that data visible indefinitely. Reproduce that
+failure through neutral gated HTTP/React controls. Add an optional compiler-owned
+GET resource hook whose returned data is bound to the current URL and an explicit
+caller-supplied identity, with synchronous scope separation, cancellation, stale
+reply exclusion, mutation-version refresh and explicit loading/error state.
+Keep current-scope confirmed data during refresh, clear it on denial/failure and
+keep application-owned drafts separate. Do not remount all query pages, infer
+identity/permissions, retry mutations or rewrite any retained application. Prove
+scope switches, rapid return to a scope, late failures, disabled reads, refresh,
+unmount and draft retention in a real browser, plus fixed-file/import contracts.
+Public API guidance applies uniformly, with no benchmark branch or extra model
+request. This makes a safer primitive available; adoption and score effect remain
+unmeasured until a later frozen generation.
+The neutral baseline reproduces the old-data defect in Chromium. The optional
+63-line helper now passes ten new checks plus five shared API/router regressions,
+no skips. Real HTTP controls cover first committed render, scalar identity changes,
+disabled reads, rapid A/B/A switches, late success/denial, failed body reads,
+freshness after mutations, explicit recovery, scalar/empty results, cancellation,
+StrictMode and independently owned drafts. The out-of-order control initially
+issued three browser fetches but only received two at its server while the first
+identical URL was unfinished. Its deliberately abort-ignoring transport now uses
+no-store so deliveries can be ordered independently; production transport and
+cache policy remain unchanged. Both reviewers found no implementation blocker.
+Only the compiler helper and uniform public API reference are production changes.
+
 Selected offline source-preserving feedback correction: link_problems currently
 orders every anchor with a non-link role to drop that role, including legitimate
 menu navigation, and treats every fragment destination as a placeholder action.

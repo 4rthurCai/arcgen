@@ -14538,3 +14538,73 @@ pass after the advisory wording clarification. Logs are
 /private/tmp/arc-link-semantics-20261208-final.log. No provider call, dependency,
 live-kit edit, package, upload or independent score was added. The frozen worker
 has reached build step 71 with bounded stream-cutoff recovery still active.
+
+### 2026-12-08 - bind asynchronous reads to their current resource scope
+
+Previous round fea8954 is committed and pushed. Continued the requested GitHub
+work while its sole frozen generation remained active. The retained core-guidance
+application's components/hooks.tsx keeps its previous useLoad state on a changed
+URL or null URL. Cleanup prevents a late reply from that effect, but does not stop
+the already saved data being returned for the next scope. RepoCodePages.tsx changes
+the GET URL for branch/path/search without remounting, then derives selectors and
+file-action destinations from the returned old data. This is an actual source-level
+defect, not an assertion that it explains a specific independent test failure.
+
+A neutral React/HTTP control copied that state lifecycle without the GitHub
+interface, data or endpoints. It demonstrates that selecting Blue while its read
+is blocked still exposes Amber, and disabling reads leaves Amber visible. The
+baseline passed in 1.531s before the helper was added. No retained or frozen
+application was edited.
+
+Added optional compiler-owned frontend lib/resource.ts, 63 lines, using only the
+existing React and JSON client. useApiResource binds the read to the exact URL and
+caller-supplied scalar identity. Contiguous scope objects separate A/B/A visits;
+render-time projection excludes old data immediately, before effect cleanup. Each
+effect has an AbortController and independent active guard for both success and
+failure. The hook observes useDataVersion and offers a stable explicit reload.
+Null disables reads. No new dependency, cache, polling, retries or mutation API.
+
+Same-scope refresh retains its last completed result with loading=true, then
+replaces it on success or clears data on HTTP/network failure. A retry after
+failure cannot recover hidden old success data. 204, JSON null, false, zero and
+empty strings are completed results, separate from idle/loading. Empty URL is a
+real fetch target, not an alias for null. Account/tenant/access changes require a
+caller identity change or disabled URL; the hook does not infer authorization or
+validate response payloads. Editable drafts remain application-owned, including
+their required account-transition policy. No router remount behavior changed.
+
+Both compiler prefixes advertise the same short public API with those boundaries,
+without a benchmark name, source classifier or forced rewrite. The helper is fixed
+in free and spec modes; shell deletion is restored. A real scaffold frontend import
+typechecks with nullable generic values. Availability is not proof of model adoption
+or a score gain.
+
+Ten new checks cover the baseline, first-commit URL/identity separation, disabling
+through reload and mutation notifications, rapid A/B/A reads, superseded successes
+and denials, current HTTP and body/network failures, explicit recovery, mutations
+and independent draft retention, null/scalar payloads, real HTTP cancellation,
+StrictMode effect replay, fixed ownership and typed imports. The first batch passed
+nine in 14.649s but the deliberately abort-ignoring race transport did not deliver
+its repeated URL to the server. A focused observation confirmed three browser
+fetch calls but only two received HTTP requests in 6.375s. Adding cache:no-store
+only to that fixture transport makes these same-URL requests independently
+deliverable and allows deliberate out-of-order delivery. This measures the local
+transport behavior, not the browser's internal cache scheduling. Production api/cache policy is
+unchanged. The test independently checks that obsolete signals were aborted even
+though this transport ignores them, and that late results never publish.
+
+The two affected controls and five existing API/router checks then passed in
+18.429s. That regression batch includes nine real interrupted-mutation browser
+cases and the production starter plus 15 router cases. Final coverage is 15 distinct
+passing checks, no skips. Both reviewers found no implementation blocker and
+identified caller-owned identity/draft policies as explicit limits. Logs:
+/private/tmp/arc-api-resource-20261208-baseline.log,
+/private/tmp/arc-api-resource-20261208-first.log,
+/private/tmp/arc-api-resource-20261208-race-transport.log and
+/private/tmp/arc-api-resource-20261208-final.log.
+
+No provider request, live-kit change, package or upload was added. The immutable
+GitHub run has reached build step 73 after successful bounded stream recovery;
+there is still no new independent result. Next round may address another evidenced
+GitHub build/coverage defect while this generation runs, without starting a second
+paid generation.

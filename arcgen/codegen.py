@@ -25,6 +25,10 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
 - src/lib/api.ts: api<T>(method, path, body?) -> Promise<{ok, status, data, error?}> (data is parsed JSON; error = data.error)
   useDataVersion() increases after every successful change request; list it in the dependencies of an effect
   that shows data another module changes (a header count) to refetch it, instead of polling.
+- src/lib/resource.ts: optional useApiResource<T>(url|null, identity?) -> {data,error,status,loading,reload}.
+  GET state follows URL and caller identity, excludes stale replies and refreshes after api mutations.
+  Pass a stable account/tenant identity; null URL disables. Same-scope refresh retains data until failure.
+  Keep editable drafts separate; this helper neither saves edits nor determines permissions.
 - src/lib/router.tsx: Link({to, ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams();
   useSearchParams() returns URLSearchParams itself (not a [params, setParams] tuple); useLocation()
   The query snapshot is stable until search changes. Copy with new URLSearchParams(params) before editing;
@@ -111,6 +115,10 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
 - src/lib/api.ts: api<T>(method, path, body?) -> Promise<{ok, status, data, error?}> (data is parsed JSON; error = data.error)
   useDataVersion() increases after every successful change request; list it in the dependencies of an effect
   that shows data another page or component changes (a header count) to refetch it, instead of polling.
+- src/lib/resource.ts: optional useApiResource<T>(url|null, identity?) -> {data,error,status,loading,reload}.
+  GET state follows URL and caller identity, excludes stale replies and refreshes after api mutations.
+  Pass a stable account/tenant identity; null URL disables. Same-scope refresh retains data until failure.
+  Keep editable drafts separate; this helper neither saves edits nor determines permissions.
 - src/lib/router.tsx: Router({routes: [{path: "/items/:id", render: () => <ItemPage />}], fallback}); Link({to,
   ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams(); useSearchParams() returns
   URLSearchParams itself (not a [params, setParams] tuple); useLocation()

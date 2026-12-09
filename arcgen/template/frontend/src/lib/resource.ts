@@ -1,0 +1,63 @@
+// Optional compiler-owned GET state. Forms and mutations remain application-owned.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api, useDataVersion } from "./api";
+
+export interface ApiResource<T> {
+  data: T | null;
+  error: string | null;
+  /** Last completed HTTP status in this scope; 0 for idle, initial loading or network failure. */
+  status: number;
+  /** A current read is pending. Same-scope data may be the previous confirmed value. */
+  loading: boolean;
+  reload: () => void;
+}
+
+interface Scope { url: string | null; identity: string | number }
+interface Request { scope: Scope; version: number; revision: number }
+interface Snapshot<T> { request: Request; data: T | null; error: string | null; status: number }
+
+/**
+ * Read the exact URL, refresh after api mutations, and exclude superseded replies.
+ * Pass a stable non-secret identity for account/tenant/access changes not in the URL.
+ * Use null URL while that identity is unknown or reading is disabled. No auth is inferred.
+ * A new scope immediately hides old state. Same-scope refresh retains confirmed data
+ * until it succeeds or fails; failure clears data. Keep editable drafts separately.
+ * This is per-mount state, not a cache, retry policy, payload validator or mutation API.
+ */
+export function useApiResource<T = unknown>(url: string | null, identity: string | number = ""): ApiResource<T> {
+  const version = useDataVersion();
+  const [revision, setRevision] = useState(0);
+  const reload = useCallback(() => setRevision(value => value + 1), []);
+  // Object identity distinguishes separate visits even when A -> B -> A has the same URL.
+  const scope = useMemo(() => ({ url, identity }), [url, identity]);
+  const request = useMemo(() => ({ scope, version, revision }), [scope, version, revision]);
+  const [snapshot, setSnapshot] = useState<Snapshot<T> | null>(null);
+
+  useEffect(() => {
+    if (request.scope.url === null) {
+      setSnapshot(null);
+      return;
+    }
+    let active = true;
+    const controller = new AbortController();
+    api<T>(request.scope.url, { signal: controller.signal }).then(result => {
+      if (active) setSnapshot({ request, status: result.status,
+        data: result.ok ? result.data ?? null : null,
+        error: result.ok ? null : result.error || `Request failed (${result.status})` });
+    }, error => {
+      if (active) setSnapshot({ request, status: 0, data: null,
+        error: error instanceof Error && error.message ? error.message : "Request failed" });
+    });
+    return () => { active = false; controller.abort(); };
+  }, [request]);
+
+  // Project before effects run: a render for a new scope must never expose the old result.
+  const current = url !== null && snapshot?.request.scope === scope ? snapshot : null;
+  return {
+    data: current?.data ?? null,
+    error: current?.error ?? null,
+    status: current?.status ?? 0,
+    loading: url !== null && current?.request !== request,
+    reload,
+  };
+}
