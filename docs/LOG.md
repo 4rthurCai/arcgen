@@ -16561,3 +16561,33 @@ after delivery. Scripts are /private/tmp/arc-relative-resource-review/probe.cjs
 and probe-after.cjs. Both reviewers found no blocker. Existing GitHub examples
 mostly use root-relative API URLs; no historical deduction or independent score
 gain is attributed to this change. Running/frozen kits and dist remain unchanged.
+
+### 2026-12-09 - start the requested parallel generation-only measurement
+
+The user explicitly requested an additional GitHub generation-only run now,
+without repair. Added one exclusive build-only lane independent of the legacy
+lock. Ordinary generation and cold repair keep their previous lock behavior;
+existing workers and frozen kits were not changed. Only explicit build_only
+experiments select the new lane. It is not a global two-worker cap, and concurrent
+provider demand is a timing/rate-limit confound rather than a clean A/B control.
+
+Twenty-three targeted no-model checks passed in 0.194s, without skips: real flock
+coexistence/exclusion/release, runner lane selection, experiment/worker identity,
+build-only phase isolation and reporting. An earlier broader run passed 30 checks
+and skipped its opt-in cached Node listing control. Both existing reviewers found
+no blocker. No application prompt, evaluator or grading assertions changed.
+
+Launched one detached worker, PID 31928, using immutable compiler
+29670183ea5115907171e88412341cef6304891a and upstream
+4ea079aba16900d122b2eb1396eec573fc542f18. Run directory:
+outputs/upstream-linux-github-29670183ea51-full-build-only.
+The 224-file manifest records full, phase_artifacts=false, build_only=true.
+Generation started and the initial dependency install completed successfully.
+The compiler receives requirements only; no own suite is authored and no
+acceptance repair runs. Once frozen, the app receives the unchanged independent
+100-case Linux grader. No score exists yet. Credentials are loaded only by the
+existing compiler launcher; they were not read or copied by analysis commands.
+
+Original worker 18082 remained active and cold-repair worker 98046 remained
+queued at verification. Existing caffeinate was reused, not restarted. No new
+package or online upload was made. Do not relaunch any of these directories.

@@ -42,6 +42,21 @@ class HoldoutProfileTest(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 Experiment.from_record({'experiment': value})
 
+    def test_work_selects_separate_lane_only_for_build_only(self):
+        for build_only in (False, True):
+            with self.subTest(build_only=build_only), \
+                    patch.object(runner, 'EXPERIMENT', Experiment(build_only=build_only)), \
+                    patch.object(runner, 'completed', return_value=False), \
+                    patch.object(runner, 'verify_kit'), \
+                    patch.object(runner, 'model_lane') as lane, \
+                    patch.object(runner, 'generate') as generate, \
+                    patch.object(runner, 'freeze'), \
+                    patch.object(runner, 'score') as score, redirect_stdout(io.StringIO()):
+                runner.work()
+                lane.assert_called_once_with(runner.RUN.parent, 'build-only' if build_only else 'generation')
+                generate.assert_called_once()
+                score.assert_called_once()
+
     def test_build_only_identity_is_explicit_and_requires_a_compatible_compiler(self):
         selected = Experiment('full', False, True)
         self.assertEqual(selected.suffix(), '-full-build-only')

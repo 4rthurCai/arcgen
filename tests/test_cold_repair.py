@@ -256,6 +256,26 @@ class LocalLaneTest(unittest.TestCase):
         with model_lane(self.root, 'repair', blocking=False):
             pass
 
+    def test_build_only_can_overlap_legacy_but_not_another_build_only(self):
+        with (self.root / '.local-generation.lock').open('a') as old:
+            fcntl.flock(old, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with model_lane(self.root, 'build-only', blocking=False):
+                with self.assertRaises(BlockingIOError), model_lane(self.root, 'build-only', blocking=False):
+                    self.fail('Duplicate build-only measurement')
+                for lane in ('generation', 'repair'):
+                    with self.assertRaises(BlockingIOError), model_lane(self.root, lane, blocking=False):
+                        self.fail('Legacy exclusion must remain intact')
+        with model_lane(self.root, 'build-only', blocking=False):
+            pass
+
+    def test_build_only_can_overlap_new_lanes_and_releases_on_error(self):
+        with model_lane(self.root, 'generation', blocking=False), model_lane(self.root, 'repair', blocking=False):
+            with self.assertRaisesRegex(RuntimeError, 'probe'):
+                with model_lane(self.root, 'build-only', blocking=False):
+                    raise RuntimeError('probe')
+            with model_lane(self.root, 'build-only', blocking=False):
+                pass
+
 
 if __name__ == '__main__':
     unittest.main()

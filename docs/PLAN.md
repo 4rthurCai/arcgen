@@ -235,7 +235,17 @@ result; no grader input enters the app session. Do not change a running kit.
 This is a candidate measurement, not a prediction of >=90 or a causal comparison
 with the incomplete provider-failed app. A Sheet pair, online run and another
 source-rule request are not queued. No new package or caffeinate is selected.
-Continue actual useful work during waits, not paid parallel generation.
+The user's December 9 follow-up explicitly selects one additional parallel
+GitHub build-only measurement from compiler
+29670183ea5115907171e88412341cef6304891a, profile full, without phase artifacts.
+It authors no own suite and never enters acceptance repair; the frozen output
+then receives the unchanged independent 100-case grader. An exclusive build-only
+lane permits one such run alongside the old worker without changing its locks,
+kit or inputs. This supersedes the previous prohibition on parallel generation
+for this one measurement. Generation and cold-repair lanes keep their existing
+legacy exclusion. The new lane is separate, not a global two-worker limit.
+Record concurrency as a provider/timing confound; this is not a controlled
+single-change comparison with either older candidate. Do not launch duplicates.
 
 Completed waiting-time correction: the immutable backend's default JSON parser
 rejects a body above 100 KiB before application routes can apply source-defined

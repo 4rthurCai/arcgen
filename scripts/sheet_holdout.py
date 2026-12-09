@@ -299,7 +299,9 @@ def work(diagnostic=False, frozen_run=None):
         if not (RUN / 'generation.done').exists():
             if (RUN / 'generation.started').exists():
                 raise RuntimeError('An earlier generation was interrupted. No second paid run was started.')
-            with model_lane(RUN.parent, 'generation'):
+            lane = 'build-only' if EXPERIMENT.build_only else 'generation'
+            print(f'Waiting for the {lane} lane.', flush=True)
+            with model_lane(RUN.parent, lane):
                 verify_kit()
                 generate()
         freeze()
