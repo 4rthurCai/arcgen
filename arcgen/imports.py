@@ -1,40 +1,33 @@
-"""Point relative imports of compiler-owned `src/lib/*` files at their real location.
+"""Repair proven shared-library depth mistakes and add missing known helper imports.
 
-A module that moves code between pages/ and components/ often keeps the old `../../lib/router` depth;
-tsc then fails on every such file. The lib files exist before generation, so the fix is mechanical."""
+Path repair preserves existing module identities, printed code and unresolved business paths.
+Only absent app-local targets outside model source roots can be redirected to a known helper."""
 
+import json
 import os
 import re
 from pathlib import Path, PurePosixPath
 
-SPECIFIER = re.compile(r"""(\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}/[^'"]+)\2""")
-LIB = re.compile(r"(?:^|/)lib/([A-Za-z_][\w-]*)(?:\.(?:js|ts|tsx|jsx))?$")
+from arcgen import checks
+
 SOURCE = (".ts", ".tsx")
 
 
 def fix_lib_imports(path: str, body: str, output: Path) -> str:
-    """Return `body` with wrong-depth lib imports corrected; other imports are left alone."""
+    """Repair known shared-library depth mistakes without replacing an app module's identity."""
     side = path.split("/", 1)[0]
-    if side not in {"frontend", "backend"} or not path.endswith(SOURCE):
+    if (side not in {"frontend", "backend"} or not path.startswith(f'{side}/src/') or not path.endswith(SOURCE)
+            or '/lib/' not in body or not (output / 'node_modules/typescript').is_dir()):
         return body
-    folder = PurePosixPath(path).parent
-
-    def replace(match: re.Match) -> str:
-        specifier = match.group(3)
-        lib = LIB.search(specifier)
-        if not lib:
-            return match.group(0)
-        target = f"{side}/src/lib/{lib.group(1)}"
-        if not any((output / f"{target}{suffix}").is_file() for suffix in SOURCE):
-            return match.group(0)
-        stem = re.sub(r"\.(?:js|ts|tsx|jsx)$", "", specifier)
-        if os.path.normpath(str(folder / stem)) == target:
-            return match.group(0)
-        relative = os.path.relpath(target, str(folder))
-        relative = relative if relative.startswith(".") else f"./{relative}"
-        return f"{match.group(1)}{match.group(2)}{relative}{'.js' if side == 'backend' else ''}{match.group(2)}"
-
-    return SPECIFIER.sub(replace, body)
+    code, result = checks.run(['node', str(Path(__file__).with_name('import_paths.cjs').resolve())],
+        output, timeout=15, input_text=json.dumps({'code': body, 'file': path}))
+    if code:
+        return body
+    try:
+        normalized = json.loads(result)
+    except ValueError:
+        return body
+    return normalized if isinstance(normalized, str) else body
 
 
 # React hooks and lib symbols: a missing import still builds (Vite does not typecheck), then crashes at runtime.

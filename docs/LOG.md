@@ -13713,3 +13713,48 @@ closed on exit; no output directory or package was created. The immutable GitHub
 8b13f30 run remains active with its original compiler, and no additional model
 request, .env load, dependency installation or upload was made. No independent
 pass-rate gain is established by these local controls.
+
+### 2026-12-08 - preserve module identity during relative-import repair
+
+System review reproduced silent behavior changes in the real Tools writer. A
+valid feature-specific module and a shared helper both exported api; the path
+regex redirected the feature import to the shared helper because their basenames
+matched. It also rewrote a displayed import example. Both versions bundled, but
+the original returned Feature-specific record and the written version returned
+Shared record. Independent evidence and the corrected replay are retained under
+/private/tmp/arc-import-identity-20261208/. With the TypeScript parser installed,
+the corrected writer reports unchanged and both bundles retain the original
+module value and example text.
+
+Relative-path repair now parses actual import/export specifiers, literal dynamic
+imports, type imports and TypeScript external module references. Plain calls,
+comments, literal examples, escaped/queried paths and explicit business directory
+paths are not rewritten. An existing file, directory or module resolved using
+the actual TypeScript configuration or permissive resolution retains its identity.
+The permissive check is conservative evidence of identity, not a declaration that
+a backend extensionless import is valid ESM. A missing target inside either model
+source root may be generated later and is likewise retained. Static public source
+and direct lexical targets outside the app are left alone before target probing.
+Standard absent app-local dot-segment/lib depth mistakes outside those roots can
+still point to a known src/lib helper. Ambiguous nested imports are now left to
+normal build diagnostics and agent repair. This intentionally replaces the old
+guess; the corresponding old positive unit now uses an unambiguous depth error
+and retains the nested case as an unchanged control. Missing-symbol injection is
+separate and was not widened in this round.
+
+All 117 selected checks pass in 30.070s with no skips, including import paths,
+compile guards, agent writes, split/partial generation and the preceding real
+form pipeline controls. Log: /private/tmp/arc-import-regressions-20261208.log.
+New controls execute actual bundles and compare module-returned values for both
+frontend and backend, not just normalized path strings. They cover valid module
+files and directory entries, .js-to-.ts mapping, literal data, syntax-only/type
+imports, configured suffixes, declaration identity and modules written later or
+in the same collector batch. Direct app-escape controls retain source both before
+and after an external neutral fixture exists. The path normalizer is not an
+execution or TypeScript-configuration sandbox.
+
+Both reviewers found no remaining blocker. No dependency, .env load, model call,
+package or upload was added. Temporary fixture directories cleaned up on exit.
+The sole GitHub worker and monitor were checked with actual process state at
+about 111 minutes; both remained live, with no independent result.json yet.
+This compiler-integrity fix is not a measured independent score increase.

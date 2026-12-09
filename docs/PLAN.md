@@ -139,6 +139,31 @@ parser-free unit expected immediate rewriting; it now expects unchanged source,
 with the real post-install build behavior covered separately. Both reviewers
 found no blocker. No model call, independent score, package or upload is added.
 
+Next offline import-integrity correction: the path-normalization regex rewrites
+a valid feature-specific module to a same-named shared helper, and also rewrites
+a displayed import example. Actual Tools writes still compile but return the
+wrong module's value. Restrict relative-depth repair to real parsed module
+specifiers that explicitly address lib through dot segments and cannot resolve
+their current target. Preserve existing module identities, business subdirectories,
+literal data, aliases and uncertain imports. Keep standard misplaced shared-lib
+imports repairable. Do not widen the missing-symbol injector in this round; use
+real writer/bundle controls, including code examples, file/index resolution and
+unknown references. No paid request, live-kit edit or dependency is selected.
+An unresolved target inside either model source root may be a business module
+written later, even in another batch. Preserve it rather than guessing from a
+shared basename. Automatic depth repair is limited to absent targets outside
+those roots with an existing shared helper. Actual and permissive resolution
+must both fail, so a backend extension error alone cannot redirect module identity.
+The correction now passes 117 selected checks with no skips, including actual
+Tools/collector writes and esbuild/Node module-identity controls. Existing files,
+directory entries, .js-to-.ts targets, declaration-only modules, configured
+suffixes and same-batch/later source files retain their identity. Literal examples
+are unchanged and ordinary proven depth mistakes still build. Both reviewers
+found no remaining blocker; audit closed direct lexical probing outside output,
+and static public examples remain untouched. No dependency, model call, package
+or upload was added. GitHub's frozen worker and sole monitor remain live; no new
+independent score is available.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and

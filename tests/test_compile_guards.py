@@ -15,18 +15,23 @@ class LibImportTest(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.out = Path(temp.name)
+        modules = os.getenv('ARC_TEST_APP_MODULES')
+        if os.getenv('ARC_NODE_TESTS') == '1' and modules:
+            (self.out / 'node_modules').symlink_to(Path(modules).resolve())
         for path in ('frontend/src/lib/router.tsx', 'frontend/src/lib/api.ts', 'backend/src/lib/session.ts'):
             (self.out / path).parent.mkdir(parents=True, exist_ok=True)
             (self.out / path).write_text('export {};\n')
 
     def fix(self, path, body):
+        if not (self.out / 'node_modules/typescript').is_dir():
+            self.skipTest('uses the existing TypeScript parser')
         return imports.fix_lib_imports(path, body, self.out)
 
     def test_wrong_depth_is_corrected_on_both_sides(self):
         self.assertEqual(self.fix('frontend/src/pages/TagPage.tsx',
             'import { Link } from "../../lib/router";\nimport { api } from \'../../lib/api\';'),
             'import { Link } from "../lib/router";\nimport { api } from \'../lib/api\';')
-        self.assertEqual(self.fix('frontend/src/components/tags/TagsWidget.tsx', 'import { api } from "../lib/api";'),
+        self.assertEqual(self.fix('frontend/src/components/tags/TagsWidget.tsx', 'import { api } from "../../../../lib/api";'),
             'import { api } from "../../lib/api";')
         self.assertEqual(self.fix('backend/src/routes/comments.ts', 'import { currentUser } from "../../lib/session";'),
             'import { currentUser } from "../lib/session.js";')
@@ -35,6 +40,7 @@ class LibImportTest(unittest.TestCase):
         for path, body in [
                 ('frontend/src/pages/A.tsx', 'import { api } from "../lib/api.js";'),
                 ('frontend/src/pages/A.tsx', 'import X from "../components/a/X";'),
+                ('frontend/src/components/tags/TagsWidget.tsx', 'import { api } from "../lib/api";'),
                 ('frontend/src/pages/A.tsx', 'import { y } from "../../lib/missing";'),
                 ('backend/src/routes/a.ts', 'import { currentUser } from "../lib/session.js";'),
                 ('frontend/src/styles.css', '@import "../../lib/api";')]:
