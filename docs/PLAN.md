@@ -64,6 +64,14 @@ repair. Preserve the established container-as-page compatibility for ordinary
 callbacks, but never change literal data, comments, existing local roots, or
 guess a root for shared helpers and unclear binding contexts. Confirm actual
 typechecking, listing and browser behavior; keep the current candidate frozen.
+The root-binding repair is now verified by five new checks, including six correct
+browser cases and six intentionally corrupted displays, plus the six existing
+title/recovery checks. Source data remains literal; ordinary page aliases work.
+Review closed static-key, type/re-export and wrapped/rest-write boundaries. The
+same 21 retained files remain byte-identical, but none contains container, so this
+only verifies the unchanged fast path. Both reviewers found no remaining blocker.
+Continue offline review of concrete integrity/business-coverage issues while the
+single frozen GitHub run finishes. No further paid call or release is selected.
 
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability

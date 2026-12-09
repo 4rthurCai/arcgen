@@ -13503,3 +13503,52 @@ literal fixture-import example loses its container text. PLAN selects a separate
 AST/binding-scoped correction; a scratch prototype remains only under /private/tmp.
 Its initial parser observations are not production changes, browser verification
 or benchmark results. No additional generation was started.
+
+### 2026-12-08 - preserve literal text while repairing invalid fixture roots
+
+The old container_root regex rewrote every matching fixture import, including
+code displayed inside a UI assertion. It also treated a string mention of
+container as a free variable. The independent reproduction uses source-only
+canned drafts with the real generator and Playwright listing:
+/private/tmp/arc-title-punctuation-8b13f30-review/reproduce_container.py. Before
+the fix, 1/1 listing could conceal a changed expected UI value; after the fix all
+three examples retain their exact literal text and list 1/1 (container-after.log).
+
+Replaced the whole-file regex with container_draft.cjs through the existing
+TypeScript normalizer. A real ordinary fixture parameter can bind page under its
+original container name. Actual free or erroneous imported roots bind the current
+page only inside an eligible test callback or its test.step callback, preserving
+an existing page alias or introducing a non-colliding one. Declared local roots,
+literal code examples, comments and property names are unchanged. Imported roots
+are removed only when their references are accounted for. Shared helper/type/
+re-export uses, writes, generators and unclear/default/rest/computed callback
+bindings remain for the author. Missing parser or invalid syntax leaves bytes
+unchanged. No application source or business assertion is rewritten.
+
+Review identified and closed additional edges before commit: a static destructuring
+property name could be mistaken for a free variable and add a duplicate local;
+rest/destructuring and TypeScript-wrapped assignments could look like reads; a
+type query or named re-export could leave a shared dependency after import removal.
+The final controls retain these inputs exactly. Independent audit and system
+review found no remaining blocker within the documented supported scope.
+
+Ten initial checks pass in 67.577s (four new root-binding checks and six title/
+recovery regressions). After the review fixes, all four root-binding checks pass
+again in 19.073s. Actual production listing and TypeScript checks accept six forms:
+destructured, aliased, imported, free, explicitly local and literal-only. The
+browser suite passes all six correct displays and fails all six corrupted displays
+at the original toHaveText assertion. A fifth new regression passes in 18.592s,
+verifying both raw marked-prefix recovery and a body-only scoped retry inherit the
+verified fixture while preserving the source literals. Logs: /private/tmp/
+arc-container-bindings-20261208.log, arc-container-boundaries-after-20261208.log
+and arc-container-recovery-20261208.log. These are eleven distinct selected
+checks, not an app score; all author responses were local stubs, with no model
+request or .env loading.
+
+The same 21 historical files remain byte-identical under the new normalizer.
+None contains the container token, so this only verifies the fast path and cannot
+stand in for triggered coverage. Their comparison is retained beside the earlier
+title comparison. Python compilation, Node syntax and git diff --check pass.
+Temporary browser applications cleaned up on exit. No dependency, package,
+upload or caffeinate was added. GitHub continues with its original frozen kit;
+its 100 authored scenarios are listed, but independent grading has not completed.

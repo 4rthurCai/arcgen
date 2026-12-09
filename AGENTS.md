@@ -126,7 +126,10 @@ On a saved test report, `read_file(path, scenario=...)` selects an exact scenari
 its recorded fields and shared error message. A large scenario result gives the next zero-based offset in that view.
 Acceptance title normalization uses parsed fixture declarations and all source identities. Exact source
 IDs retain their punctuation; only a unique extra punctuation suffix on an assigned ID is removed.
-Assertion text, comments and helpers are not title-edit targets. Partial test recovery recognizes fixture
+Assertion text, comments and helpers are not title-edit targets. `container_draft.cjs` similarly repairs
+only actual invalid fixture-root bindings in ordinary test callbacks. Literal text, static property keys
+and existing local roots do not trigger it. Shared helpers, type/re-export uses, writes and unclear
+callback bindings remain for author correction instead of inventing a page context. Partial test recovery recognizes fixture
 import aliases and verified inherited retry bindings, but not shadowed or arbitrary unbound functions.
 When an integer-only assertion rejects a status that matches a source-declared display template, the failure
 digest cites the formatting requirement so repair can check the current view and values.

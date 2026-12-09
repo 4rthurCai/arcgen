@@ -316,34 +316,6 @@ def units(tree):
 
 FORBIDDEN = acceptance_policy.LEGACY_PATTERN
 TEST = re.compile(r'''test\s*\(\s*['"`]([^\s'"`]+)''')  # captures the scenario id that starts the title
-# "container.bySource" means page or a locator; tests that destructured or imported `container` listed nothing
-# (44 of 150 first attempts on four full tasks of baeca6a, and 9 units with 51 scenarios were dropped).
-TEST_FIXTURES = re.compile(r'''(\btest\s*\(\s*['"`][^'"`]*['"`]\s*,\s*async\s*)\(\s*\{([^{}]*)\}([^()]*)\)\s*=>\s*\{''')
-FIXTURE_IMPORT = re.compile(r'''(import\s*\{)([^{}]*)(\}\s*from\s*['"]\.\./harness/acceptance_fixture\.cjs['"])''')
-DECLARED_CONTAINER = re.compile(r'''\b(?:const|let|var)\s+container\b|\bfunction\b[^(]*\([^)]*\bcontainer\b[^)]*\)'''
-    r'''|\(([^()]*\bcontainer\b[^()]*)\)\s*(?::[^=]*)?=>''')
-
-
-def container_root(text: str) -> str:
-    """Bind an undeclared `container` to the test's page instead of a fixture or import that does not exist."""
-    def names(listed: str) -> list[str]:
-        return [name.strip() for name in listed.split(',') if name.strip()]
-
-    text = FIXTURE_IMPORT.sub(lambda m: f"{m[1]} {', '.join(n for n in names(m[2]) if n != 'container')} {m[3]}", text)
-    used = re.search(r'\bcontainer\b', TEST_FIXTURES.sub('', text))
-    undeclared = bool(used) and not DECLARED_CONTAINER.search(TEST_FIXTURES.sub('', text))
-
-    def fixtures(match):
-        listed = names(match[2])
-        if 'container' not in listed and not undeclared:
-            return match[0]
-        kept = [n for n in listed if n != 'container']
-        kept = kept if 'page' in kept else ['page', *kept]
-        return f"{match[1]}({{ {', '.join(kept)} }}{match[3]}) => {{ const container = page;"
-
-    return TEST_FIXTURES.sub(fixtures, text)
-
-
 def without_bypasses(text: str, rejected=None, *, violations=None, on_reject=None) -> tuple[str, list[str]] | None:
     """Drop rejected top-level tests, preserving shared code and at least one runnable test."""
     if rejected is None and violations is None:
@@ -540,6 +512,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         def typed_draft(text, fixture_tests=(), assigned_ids=None):
             text = acceptance_drafts.fixture_test_import(output, text, app_install)
             text = acceptance_drafts.independent_groups(output, text, app_install)
+            text = acceptance_drafts.container_root(output, text, app_install, fixture_tests)
             text = acceptance_drafts.browser_types(output, text, app_install)
             text = acceptance_drafts.fixture_role_calls(output, text, app_install)
             return acceptance_drafts.test_titles(output, text, scenario_ids,
@@ -571,7 +544,6 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     raise ValueError(f'{weak[0]}: include test.step with source step {draft_steps[weak[0]]} '
                         'and an assertion of the Then outcome in the test body. Await asynchronous assertions.')
                 text, removed[:] = kept
-            text = container_root(text)
             try:
                 violations = forbidden_calls(text)
             except acceptance_policy.InvalidSyntax as error:

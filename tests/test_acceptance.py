@@ -2059,18 +2059,3 @@ test('CLOSED earlier collision', async ({page}) => {
                 self.assertIn('checkbox "Public"', closed['aria'])
                 self.assertEqual(constructor.call_count,7)
         finally:http.shutdown();http.server_close();thread.join()
-
-
-class ContainerRootTest(unittest.TestCase):
-    def test_a_destructured_or_imported_container_becomes_the_page_and_a_declared_one_stays(self):
-        destructured = ("async function open(page, container) { await container.bySource('R:1').click(); }\n"
-            "test('SCN-1 a', async ({ page, container }) => {\n  await open(page, container);\n});")
-        self.assertEqual(acceptance.container_root(destructured), destructured.replace(
-            "async ({ page, container }) => {", "async ({ page }) => { const container = page;"))
-        imported = ("import { test, expect, container } from '../harness/acceptance_fixture.cjs';\n"
-            "test('SCN-1 a', async ({ page }, info) => { await container.bySource('R:1').click(); });")
-        self.assertEqual(acceptance.container_root(imported),
-            "import { test, expect } from '../harness/acceptance_fixture.cjs';\n"
-            "test('SCN-1 a', async ({ page }, info) => { const container = page; await container.bySource('R:1').click(); });")
-        own = "test('SCN-1 a', async ({ page }) => { const container = page.getByRole('dialog'); });"
-        self.assertEqual(acceptance.container_root(own), own)

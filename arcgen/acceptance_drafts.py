@@ -73,6 +73,17 @@ def test_titles(output, text, source_ids, assigned_ids, app_install, fixture_tes
         'fixture_tests': list(fixture_tests)}, '--test-titles')
 
 
+def container_root(output, text, app_install, fixture_tests=()):
+    """Repair actual invalid root bindings, never code-like text displayed by an app."""
+    if not re.search(r'\bcontainer\b', text):
+        return text
+    if app_install is not None:
+        app_install.result()
+    if not (output / 'node_modules/typescript').is_dir():
+        return text
+    return _normalize(output, text, {'fixture_tests': list(fixture_tests)}, '--container-root')
+
+
 def independent_groups(output, text, app_install):
     if 'serial' not in text or 'describe' not in text:
         return text
