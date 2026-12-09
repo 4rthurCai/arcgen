@@ -215,7 +215,7 @@ class _Collector:
             (not self.components_only or path.startswith(f"frontend/src/components/{self.module['id']}/")))
         for path, body in list(accepted.items()):
             body = accepted[path] = forms.add_no_validate(path, imports.add_missing_lib_imports(path,
-                imports.fix_lib_imports(path, body, self.output), self.output))
+                imports.fix_lib_imports(path, body, self.output), self.output), self.output)
             if path.startswith('frontend/') and Path(path).suffix in {'.ts', '.tsx', '.js', '.jsx'}:
                 invalid = lint.interop_problems(body, path)
                 if invalid:

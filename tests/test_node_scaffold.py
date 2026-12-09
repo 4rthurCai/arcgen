@@ -59,7 +59,7 @@ const server = http.createServer((req, res) => {
             pages = probe_app / 'src/pages'
             pages.mkdir(parents=True)
             (probe_app / 'node_modules').symlink_to(app / 'node_modules', target_is_directory=True)
-            for name in ('vite.config.ts', 'page-modules.ts', 'jsx-spacing.ts', 'jsx-forms.ts', 'package.json'):
+            for name in ('vite.config.ts', 'page-modules.ts', 'jsx-spacing.ts', 'jsx-forms.ts', 'jsx-forms.cjs', 'package.json'):
                 shutil.copy2(app / 'frontend' / name, probe_app / name)
             (probe_app / 'index.html').write_text('<script type="module" src="/src/main.ts"></script>')
             entry = probe_app / 'src/main.ts'

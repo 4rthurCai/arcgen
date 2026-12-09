@@ -120,6 +120,25 @@ Both reviewers found no blocker. Temporary applications cleaned up on exit.
 No independent score change is established; continue the frozen GitHub run and
 offline investigation of source-backed functionality.
 
+Next offline source-integrity correction: the write-time form regex mutates a
+literal HTML example and its actual browser text while trying to normalize a
+neighboring real form. Use a shared syntax-based implementation for write-time
+and Vite form normalization. Preserve literal/comment bytes, explicit attributes
+and spread overrides; add password textbox roles only where the actual input
+type is known to need that compatible role. Retain ordinary text/password
+visibility toggles. Without the parser or with malformed source, leave source
+unchanged and let the existing build path validate it. Verify real Tools/collector
+writes, build fallback and browser controls. Import normalization is a separate
+candidate, not selected for this round. No model call or live-kit change.
+The shared transform now passes 118 selected offline checks, including three
+production Vite/server/Chromium paths: source written before installation, Tools
+writes and module collection. Literal source bytes remain unchanged, ordinary
+password visibility switches retain values and textbox roles, and explicit/spread
+form attributes and native checkbox/combobox semantics remain intact. One old
+parser-free unit expected immediate rewriting; it now expects unchanged source,
+with the real post-install build behavior covered separately. Both reviewers
+found no blocker. No model call, independent score, package or upload is added.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and

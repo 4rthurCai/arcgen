@@ -57,7 +57,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `permission_rules.py` / `permission_review.cjs` | source-triggered backend advisory: an explicit non-cumulative role policy plus ordered role checks in permission flags or mutation denial gates. Quotes source and bounded expressions through check/edit feedback; it neither infers eligibility nor rewrites permissions. |
 | `event_subscription.cjs` | optional, bounded edit feedback for a mount-scoped native listener reading render-assigned refs while calling captured props. Uses lexical React/DOM bindings, quotes the callback, and asks for runtime ownership verification. Separate from runtime-name stop gates; updated refs, resubscription, keyed remounts and intentional snapshots are valid. |
 | `imports.py` | corrects the relative depth of imports of compiler-owned `src/lib/*` files and adds missing imports of React hooks and lib symbols (Link, navigate, api...) when model files are written |
-| `forms.py` | adds `noValidate` to collected JSX forms so the app's own validation messages render, and `role="textbox"` to password inputs (sources declare them textboxes; HTML gives them no role) |
+| `forms.py` / `form_normalize.cjs` | uses the same syntax-based form defaults as Vite when the app's TypeScript parser is installed; literal examples stay unchanged. Real forms receive `noValidate`, and known password inputs receive `role="textbox"` without overriding explicit roles or uncertain native semantics |
 | `clock.py` | explicit shared/application clock bindings from the source (fixed or advancing); the matched clause supplies its own valid ISO instant and mode, not unrelated record timestamps or fixed values. Compiler-owned `lib/clock.ts` makes server and browser `Date` follow it, and the test fixture installs it |
 | `locators.py` / `source_locators.py` / `source_locator_bindings.cjs` | preserve ordinary role/text locator filters; explicit source IDs resolve exact names, literal text and declared scopes. Exact ordinary role matches receive role/name/callsite observations only on lexically verified Playwright receivers; matching a catalog name never attributes a requirement ID. Explicit source-ID calls retain that provenance. Scoped IDs require a Page; held Locators use bare IDs without another parent. Binding evidence is tied to the exact source bytes and Unicode positions |
 | `acceptance.py` / `acceptance_fixture.cjs` / `failure_reporter.cjs` | immutable requirement tests, listing and execution. A generated test that destructures or imports a nonexistent `container` gets it bound to its page before listing. Ordered diagnostics share a server across two scenarios. The reporter captures the browser operation and target at failure when available |
@@ -101,9 +101,14 @@ component's form-reset handler still control clearing. Its required prop marks a
 native opts into a native select. Native browser validation also needs required and
 noValidate={false} on the owning form. Default application
 forms check required business values themselves and display the source's messages.
-The build-time jsx-forms plugin completes noValidate on each real JSX form using TypeScript,
-preserving explicit attributes (including false) and spread overrides. It leaves source files
-unchanged and returns malformed JSX unchanged; it does not validate application inputs itself.
+Source collection and the build-time jsx-forms plugin share a TypeScript AST transform in
+`jsx-forms.cjs`. It completes noValidate on real JSX forms, preserving explicit attributes
+(including false) and spread overrides. Known password inputs get a textbox role, including
+ordinary password/text visibility switches; explicit roles, unknown types and potentially
+different native roles stay unchanged. Printed code examples and comments are never rewritten.
+Without an installed parser source collection leaves bytes unchanged; Vite applies the defaults
+after installation. The build transform does not edit source files. Malformed JSX is returned
+unchanged for normal parse checks; the transform does not validate application inputs itself.
 The shared password verifier accepts only the complete scrypt encoding produced by hashPassword
 (three fields, 16-byte hex salt and 64-byte hex digest). Invalid or truncated stored values fail
 closed; verification never derives a shorter key from damaged data.

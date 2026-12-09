@@ -1175,7 +1175,8 @@ class SingleAgentBuildTest(unittest.TestCase):
         self.assertIn(requirements.render(self.tree), session['messages'][1]['content'])
         self.assertEqual(session['prompt_chars'], sum(len(m['content']) for m in session['messages'][:2]))
         page = next(path for path in self.targets if path.endswith('.tsx'))
-        self.assertIn('noValidate', (self.out / page).read_text())  # same normalisation as module generation
+        # This fixture has no parser installed; the real Vite fallback is covered in test_form_writes.
+        self.assertEqual((self.out / page).read_text(), body)
         evidence = {p: p.read_text() for p in (self.out / '.arcgen/agent/spill').glob('*.txt')}
         self.assertTrue(evidence)
         with patch.object(llm, '_complete', return_value=calls(('finish', {'summary':'nothing left'}))):

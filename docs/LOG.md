@@ -13673,3 +13673,43 @@ up. No dependency installation, .env load, model request, package or upload was
 added. GitHub's existing worker remained live through several recorded gateway
 interruptions and resumed the same requests; its final independent score is
 still unavailable. These controls prove helper behavior, not an app score gain.
+
+### 2026-12-08 - normalize actual form nodes without rewriting printed code
+
+The old write-time form regex changed a literal HTML example containing form and
+password input tags. System review reproduced its changed visible text using the
+actual Tools writer, production Vite transform, ReactDOM and Chromium. Directly
+building the original source preserved the example, proving that the corruption
+occurred before the build. The same regex also used a module-wide noValidate
+check and could mistake role= text inside an unrelated attribute for a real role.
+
+Source writers and Vite now share a small TypeScript AST transform. It edits only
+real intrinsic form/input opening nodes, preserves literal/comment bytes and
+adds defaults before other attributes so explicit and spread overrides survive.
+Password roles require statically known compatible types. Ordinary password/text
+visibility switches work; a list or unresolved spread/type cannot turn native
+checkbox/combobox controls into textboxes. Unknown expressions and malformed JSX
+remain unchanged. Source collection uses the installed app parser, or preserves
+source for the Vite transform after installation. Both Tools and the module
+collector pass the app root; no dependency was added.
+
+All 118 selected checks pass in 26.861s with no skips, covering form behavior,
+agent writes, partial/split generation, compile guards and JSX spacing. Log:
+/private/tmp/arc-forms-regressions-20261208-final.log. The first broad run found
+one old parser-free agent unit expecting immediate regex rewriting. It now
+requires the original source, while the new real production tests verify that
+installation-before-build still produces the intended behavior. No runtime
+assertion was removed. Three paths (before-install, Tools and collector) build
+and run the same neutral fixture through the full scaffold and Chromium. Checks
+include literal source preservation, application validation despite empty required
+inputs, explicit/native form validation, password value retention on visibility
+changes and unchanged native roles. Browser text assertions compare visible
+content with Playwright whitespace normalization; Python/AST assertions verify
+exact source bytes. Malformed source and uncertain types also remain unchanged.
+
+Both reviewers found no blocker. Independent Chromium replay evidence is under
+/private/tmp/arc-forms-visible-20261208/. Temporary regression apps and browsers
+closed on exit; no output directory or package was created. The immutable GitHub
+8b13f30 run remains active with its original compiler, and no additional model
+request, .env load, dependency installation or upload was made. No independent
+pass-rate gain is established by these local controls.

@@ -1,26 +1,10 @@
 import type { Plugin } from "vite";
 import ts from "typescript";
+import normalize from "./jsx-forms.cjs";
 
-// The write-time normalizer can skip a module containing an explicit noValidate.
-// Complete its policy per real JSX form without rewriting literals or app source.
+// Also covers modules written before the parser was installed, without changing app source.
 export function normalizeForms(code: string, file = "file.tsx"): string {
-  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
-  const diagnostics = (source as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics;
-  if (diagnostics?.length) return code;
-  const positions: number[] = [];
-  const visit = (node: ts.Node): void => {
-    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))
-        && ts.isIdentifier(node.tagName) && node.tagName.text === "form"
-        && !node.attributes.properties.some(attribute => ts.isJsxAttribute(attribute)
-          && ts.isIdentifier(attribute.name) && attribute.name.text === "noValidate")) {
-      positions.push(node.tagName.end);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  for (const position of positions.sort((a, b) => b - a))
-    code = code.slice(0, position) + " noValidate" + code.slice(position);
-  return code;
+  return normalize(ts, code, file);
 }
 
 export default function jsxForms(): Plugin {

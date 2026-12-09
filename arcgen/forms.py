@@ -1,54 +1,24 @@
-"""Normalise generated JSX forms the same way for every module.
+"""Apply the shared JSX form defaults without rewriting source literals or comments."""
 
-- noValidate: a `required` or `type="email"` input makes the browser block the submit with its own bubble, so the
-  exact validation text the requirement names ("Email cannot be empty") never renders (Lite stackoverflow
-  SCN-REQ-2.1-02). With noValidate the submit handler always runs and shows the app's own message.
-- role="textbox" on password inputs: sources declare password fields as textboxes, but HTML gives them no role."""
-
+import json
+from pathlib import Path
 import re
 
-FORM = re.compile(r"<form(?=[\s>])")
-INPUT = re.compile(r"<input(?=[\s/>])")
-PASSWORD_TYPE = re.compile(r"""\btype=(?:["']password["']|\{[^{}]*["']password["'][^{}]*\})""")
-ROLE = re.compile(r"\brole=")
+from arcgen import checks
 
 
-def _tag_end(body: str, start: int) -> int:
-    """Index just past the `>` closing the JSX opening tag at `start`, skipping `{...}` and quoted values."""
-    depth, quote, index = 0, "", start
-    while index < len(body):
-        char = body[index]
-        if quote:
-            quote = "" if char == quote else quote
-        elif char in "\"'`":
-            quote = char
-        elif char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-        elif char == ">" and depth == 0:
-            return index + 1
-        index += 1
-    return len(body)
-
-
-def add_password_role(body: str) -> str:
-    """Return `body` with role="textbox" on every <input> whose type is or may be "password" and has no role."""
-    parts, last = [], 0
-    for match in INPUT.finditer(body):
-        if match.start() < last:
-            continue
-        end = _tag_end(body, match.end())
-        tag = body[match.start():end]
-        if PASSWORD_TYPE.search(tag) and not ROLE.search(tag):
-            parts.append(body[last:match.end()] + ' role="textbox"')
-            last = match.end()
-    return "".join(parts) + body[last:]
-
-
-def add_no_validate(path: str, body: str) -> str:
-    """Return `body` with noValidate on every JSX <form> and textbox roles on password inputs."""
-    if not (path.startswith("frontend/") and path.endswith((".tsx", ".jsx"))):
+def add_no_validate(path: str, body: str, output: Path | None = None) -> str:
+    """Normalize real forms/password inputs; Vite supplies the same defaults after installation."""
+    if (not path.startswith('frontend/') or not path.endswith(('.tsx', '.jsx'))
+            or not re.search(r'<(?:form|input)(?=[\s/>])', body)
+            or output is None or not (output / 'node_modules/typescript').is_dir()):
         return body
-    body = add_password_role(body)
-    return body if "noValidate" in body else FORM.sub("<form noValidate", body)
+    code, result = checks.run(['node', str(Path(__file__).with_name('form_normalize.cjs').resolve())],
+        output, timeout=15, input_text=json.dumps({'code': body, 'file': path}))
+    if code:
+        return body
+    try:
+        normalized = json.loads(result)
+    except ValueError:
+        return body
+    return normalized if isinstance(normalized, str) else body

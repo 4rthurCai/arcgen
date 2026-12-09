@@ -621,7 +621,7 @@ class Tools:
     def _normalise(self, path, content):
         """The same normalisation module generation applies: lib import depth and missing lib imports, noValidate forms."""
         return forms.add_no_validate(path, imports.add_missing_lib_imports(path,
-            imports.fix_lib_imports(path, content, self.output), self.output))
+            imports.fix_lib_imports(path, content, self.output), self.output), self.output)
 
     def write_file(self, path, content):
         target = self.path(path, write=True)

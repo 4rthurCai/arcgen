@@ -170,7 +170,7 @@ assert.equal(plugin().transform(plain,'/src/Note.jsx?query').code,separate(plain
         source = (fixtures / 'App.tsx').read_text()
         entry = self.out / 'entry.tsx'
         entry.write_text(source)
-        for name in ('jsx-forms.ts', 'page-modules.ts'):
+        for name in ('jsx-forms.ts', 'jsx-forms.cjs', 'page-modules.ts'):
             shutil.copyfile(PLUGIN.parent / name, self.out / name)
         build = self.out / 'build.mts'
         build.write_text('''import {build} from 'vite';

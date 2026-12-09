@@ -1,6 +1,7 @@
 """Mechanical compile guards: lib import depth and per-module rollback of a worse compile repair."""
 
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -110,24 +111,34 @@ class CompileProgressTest(unittest.TestCase):
             self.assertEqual(result['errors_per_round'], expected)
 
 
+@unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses the existing TypeScript parser')
 class FormTest(unittest.TestCase):
+    def setUp(self):
+        modules = os.getenv('ARC_TEST_APP_MODULES')
+        if not modules:
+            self.skipTest('provide cached ARC_TEST_APP_MODULES')
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.out = Path(temporary.name)
+        (self.out / 'node_modules').symlink_to(Path(modules).resolve())
+
     def test_native_validation_is_disabled_on_generated_forms(self):
-        body = '<form onSubmit={save}>\n<input required /></form><formula />'
-        self.assertEqual(forms.add_no_validate('frontend/src/pages/LoginPage.tsx', body),
-                         '<form noValidate onSubmit={save}>\n<input required /></form><formula />')
-        for path, text in (('frontend/src/pages/A.tsx', '<form noValidate>'), ('backend/src/routes/a.ts', '<form>')):
-            self.assertEqual(forms.add_no_validate(path, text), text)
+        body = '<><form onSubmit={save}>\n<input required /></form><formula /></>'
+        self.assertEqual(forms.add_no_validate('frontend/src/pages/LoginPage.tsx', body, self.out),
+                         '<><form noValidate onSubmit={save}>\n<input required /></form><formula /></>')
+        for path, text in (('frontend/src/pages/A.tsx', '<form noValidate/>'), ('backend/src/routes/a.ts', '<form>')):
+            self.assertEqual(forms.add_no_validate(path, text, self.out), text)
 
     def test_password_inputs_get_the_textbox_role_sources_declare(self):
         body = ('<form noValidate><input id="p" type="password" onChange={(e) => set(e.target.value)} />\n'
                 '<input type={shown ? "text" : "password"} value={v} />\n'
                 '<input role="textbox" type="password" />\n<input type="email" onChange={(e) => a(e)} /></form>')
-        result = forms.add_no_validate('frontend/src/pages/LoginPage.tsx', body)
+        result = forms.add_no_validate('frontend/src/pages/LoginPage.tsx', body, self.out)
         self.assertEqual(result.count('role="textbox"'), 3)
         self.assertIn('<input role="textbox" id="p" type="password"', result)
         self.assertIn('<input role="textbox" type={shown', result)
         self.assertIn('<input type="email"', result)
-        self.assertEqual(forms.add_no_validate('frontend/src/pages/LoginPage.tsx', result), result)
+        self.assertEqual(forms.add_no_validate('frontend/src/pages/LoginPage.tsx', result, self.out), result)
 
 
 class LocalCacheBudgetTest(unittest.TestCase):

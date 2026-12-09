@@ -19,9 +19,10 @@ class FormValidationTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             app = Path(temporary)
             (app / 'node_modules').symlink_to(Path(modules).resolve())
-            shutil.copyfile(free_scaffold.TEMPLATE / 'frontend/jsx-forms.ts', app / 'jsx-forms.ts')
+            for name in ('jsx-forms.ts', 'jsx-forms.cjs'):
+                shutil.copyfile(free_scaffold.TEMPLATE / 'frontend' / name, app / name)
             probe = app / 'probe.mjs'
-            probe.write_text('''
+            probe.write_text(r'''
 import assert from 'node:assert/strict';
 import plugin, {normalizeForms} from './jsx-forms.ts';
 for (const attribute of ['noValidate', 'noValidate={false}', 'noValidate={enabled}']) {
@@ -47,6 +48,36 @@ assert.equal(normalizeForms(malformed), malformed);
 assert.equal(plugin().transform('<form/>', '/app/Page.ts'), null);
 assert.equal(plugin().transform('<form/>', '/app/node_modules/vendor/Page.tsx'), null);
 assert.equal(plugin().transform('<form/>', '/app/Page.jsx?query').code, '<form noValidate/>');
+for (const [attributes, textbox] of [
+  ['type="PASSWORD"', true],
+  ['type={"password"}', true],
+  ['type={((shown ? "password" : "text") as string)}', true],
+  ['type={shown ? "password" : nested ? "email" : "url"}', true],
+  ['type={shown ? "password" : "tel"}', true],
+  ['type={shown ? "password" : "checkbox"}', false],
+  ['type={shown ? "password" : "search"}', false],
+  ['type={shown ? "password" : "number"}', false],
+  ['type={shown ? "password" : unknown}', false],
+  ['type={choose("password")}', false],
+  ['type={"text"} title="password"', false],
+  ['type="password" title="role=note"', true],
+  ['type="password" role={undefined}', false],
+  ['type="password" {...props}', false],
+  ['{...props} type="password"', true],
+  ['type={shown ? "password" : "text"} list="choices"', false],
+  ['{...props} type={shown ? "password" : "text"}', false],
+  ['type="password" list="choices"', true],
+]) {
+  const source = 'const Input = () => <input ' + attributes + '/>';
+  const expected = textbox ? source.replace('<input ', '<input role="textbox" ') : source;
+  assert.equal(normalizeForms(source), expected, attributes);
+  assert.equal(normalizeForms(expected), expected, attributes);
+}
+const examples = `const literal = '<input type="password" />';
+const template = \`<form><input type="password" /></form>\`;
+// <input type="password" />
+const App = () => <pre>{literal}{template}{'<form>'}</pre>;`;
+assert.equal(normalizeForms(examples), examples);
 ''')
             result = subprocess.run(['node', str(probe)], cwd=app, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -117,7 +148,8 @@ const {chromium, expect} = require(process.argv[2] + '/node_modules/@playwright/
         with TemporaryDirectory() as temporary:
             app = Path(temporary)
             (app / 'node_modules').symlink_to(Path(modules).resolve())
-            shutil.copyfile(free_scaffold.TEMPLATE / 'frontend/jsx-forms.ts', app / 'jsx-forms.ts')
+            for name in ('jsx-forms.ts', 'jsx-forms.cjs'):
+                shutil.copyfile(free_scaffold.TEMPLATE / 'frontend' / name, app / name)
             # Use the real production Vite transform for the candidate rendering.
             build = app / 'build.mjs'
             build.write_text('''
