@@ -1127,17 +1127,21 @@ class Tools:
         relative = self.write_spill(text)
         return f'Full result: {relative} ({len(text)} characters; read_file for ranges)\n{text[:1800]}\n...\n{text[-1800:]}'
 
-    def write_spill(self, text):
+    def write_spill(self, text, *, accept=None):
         # Build, initial checks and repair use different Tools instances, but their evidence links live
         # in one continued conversation. Exclusive creation also handles overlapping instances safely.
+        candidate = self.spills
         while True:
-            self.spills += 1
-            relative = f'.arcgen/agent/spill/{self.spills:03}.txt'
+            candidate += 1
+            relative = f'.arcgen/agent/spill/{candidate:03}.txt'
+            if accept is not None and not accept(relative):
+                return None
             path = self.output / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             try:
                 with path.open('x', encoding='utf-8') as target:
                     target.write(text)
+                self.spills = candidate
                 return relative
             except FileExistsError:
                 continue

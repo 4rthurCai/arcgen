@@ -1076,6 +1076,54 @@ class PruningTest(unittest.TestCase):
         self.state = Tools(self.out, scaffold.EMPTY_SPEC,
             Tree('ROOT', {'ROOT': Requirement('ROOT', 'Fixture', '', None)}), result(), lambda: 1000)
 
+    def test_rejected_checkpoint_creates_no_archive_or_consumes_a_name(self):
+        messages = [{'role': 'system', 'content': 'rules'}, {'role': 'user', 'content': 'requirements'}]
+        messages.extend({'role': 'assistant', 'content': 'small'} for _ in range(7))
+        before = copy.deepcopy(messages)
+        phase = ('repair instructions', messages[2])
+        self.state.phase_context = phase
+        with patch.object(self.state, 'context_snapshot', return_value='x' * 2000):
+            for _ in range(2):
+                self.assertFalse(agent.prune(messages, self.state))
+                self.assertEqual(messages, before)
+                self.assertIs(self.state.phase_context, phase)
+                self.assertEqual((self.state.compactions, self.state.spills), (0, 0))
+                self.assertFalse((self.out / '.arcgen/agent/spill').exists())
+
+    def test_spill_admission_checks_the_actual_name_after_collisions(self):
+        directory = self.out / '.arcgen/agent/spill'
+        directory.mkdir(parents=True)
+        previous = directory / '999.txt'
+        previous.write_text('immutable evidence')
+        self.state.spills = 998
+        seen = []
+
+        def fits(path):
+            seen.append(path)
+            return len(path) == len('.arcgen/agent/spill/999.txt')
+
+        self.assertIsNone(self.state.write_spill('new evidence', accept=fits))
+        self.assertEqual(seen, ['.arcgen/agent/spill/999.txt', '.arcgen/agent/spill/1000.txt'])
+        self.assertEqual(self.state.spills, 998)
+        self.assertEqual(previous.read_text(), 'immutable evidence')
+        self.assertEqual(list(directory.iterdir()), [previous])
+        self.assertEqual(self.state.write_spill('accepted'), '.arcgen/agent/spill/1000.txt')
+        self.assertEqual(previous.read_text(), 'immutable evidence')
+        self.assertEqual((directory / '1000.txt').read_text(), 'accepted')
+
+    def test_archive_creation_failure_preserves_active_history_and_phase(self):
+        messages = [{'role': 'system', 'content': 'rules'}, {'role': 'user', 'content': 'requirements'}]
+        messages.extend({'role': 'assistant', 'content': 'large' * 2000} for _ in range(7))
+        before = copy.deepcopy(messages)
+        phase = ('repair instructions', messages[2])
+        self.state.phase_context = phase
+        with patch.object(Path, 'open', side_effect=OSError('unavailable storage')):
+            with self.assertRaisesRegex(OSError, 'unavailable storage'):
+                agent.prune(messages, self.state)
+        self.assertEqual(messages, before)
+        self.assertIs(self.state.phase_context, phase)
+        self.assertEqual((self.state.compactions, self.state.spills), (0, 0))
+
     def test_warm_handoff_keeps_only_cheap_history_and_excludes_the_unsent_last_reply(self):
         for old, recent, last, horizon, compact in [
                 (1800, 2600, 1, 200, False), (1800, 2600, 1, 0, True),

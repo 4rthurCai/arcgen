@@ -15008,3 +15008,31 @@ live generation, original scenario, benchmark test, prompt or release changed.
 The existing neutral trial measures applicability and visible state, not an
 entire protected mutation. Keep that scope explicit when deciding a later
 diagnostic integration. Independent scores remain GitHub 56/100 and Sheet 87/100.
+
+### 2026-12-09 - avoid orphan history archives when compaction is rejected
+
+System audit reproduced an ordinary no-op prune creating an unreferenced archive
+before deciding its checkpoint was larger than the old messages. Repeating the
+same prune created another copy. The new regression failed on the unchanged
+code. No lost source/tool history or occurrence in the active GitHub worker has
+been established; this is long-run storage hygiene, not a business-score fix.
+
+Tools.write_spill now supports internal admission against its exact candidate
+path before directory/file creation. Exclusive creation remains, and each
+collision rechecks the next candidate; the counter updates only after a completed
+write. Prune builds its working-state text once, admits only a smaller request
+including the real archive reference, and replaces active messages only after
+that archive succeeds. Existing callers retain ordinary immutable spilling.
+
+All 97 distinct selected checks pass: the 92-test agent module plus five actual
+phase-context tests. New checks cover repeated rejection with no files or consumed
+names, a 999-to-1000 collision boundary preserving existing evidence, and failed
+archive creation preserving active history and phase. Existing overlapping-instance
+spills, source prefixes, repair instructions, recent tool pairs and loop behavior
+remain passing. Logs: /private/tmp/arc-prune-archive-20261209.log and
+/private/tmp/arc-prune-regression-20261209.log. Independent audit found no blocker.
+Partial disk-write cleanup is unchanged and not claimed by these controls.
+
+The sole frozen 8b13f30 GitHub generation remains active and unchanged. No extra
+paid call, new source-rule trial, application mutation, package or score follows
+from this correction.

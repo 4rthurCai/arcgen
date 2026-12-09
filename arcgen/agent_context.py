@@ -22,7 +22,6 @@ def prune(messages, state, keep=6, *, warm_horizon=0):
         hit = config.CACHED_INPUT_FRACTION
         if old <= 16_384 and old * warm_horizon * hit < recent * (1 - hit):
             return False
-    archived = state.write_spill(json.dumps(messages[2:boundary], ensure_ascii=False, indent=2))
     before = sum(len(json.dumps(message)) for message in messages)
     phase = getattr(state, 'phase_context', None)
     # Preserve current instructions only when their compiler-authored carrier is
@@ -33,13 +32,22 @@ def prune(messages, state, keep=6, *, warm_horizon=0):
         'ownership rules above remain authoritative. Read current source before editing it. '
         'Use remember to keep cross-file decisions, unsuccessful approaches and next steps current.\n'
         + (phase_instructions + '\n' if phase_instructions else '')
-        + state.context_snapshot() + '\nEarlier detailed exchanges (read_file if needed): ' + archived)
-    replacement = [{'role': 'user', 'content': checkpoint}]
-    if sum(len(json.dumps(m)) for m in replacement) >= sum(len(json.dumps(m)) for m in messages[2:boundary]):
+        + state.context_snapshot() + '\nEarlier detailed exchanges (read_file if needed): ')
+    old_size = sum(len(json.dumps(m)) for m in messages[2:boundary])
+
+    def replacement(path):
+        return [{'role': 'user', 'content': checkpoint + path}]
+
+    # Size the actual archive reference before creating it, including after a
+    # collision with another Tools instance's immutable evidence.
+    archived = state.write_spill(json.dumps(messages[2:boundary], ensure_ascii=False, indent=2),
+        accept=lambda path: sum(len(json.dumps(m)) for m in replacement(path)) < old_size)
+    if archived is None:
         return False  # retries must actually make the request smaller
-    messages[2:boundary] = replacement
+    compacted = replacement(archived)
+    messages[2:boundary] = compacted
     if phase_instructions:
-        state.phase_context = (phase_instructions, replacement[0])
+        state.phase_context = (phase_instructions, compacted[0])
     state.compactions += 1
     log.record('agent_compaction', archived=archived, before_chars=before,
         after_chars=sum(len(json.dumps(message)) for message in messages))

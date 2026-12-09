@@ -1,6 +1,23 @@
 # PLAN
 
-## 0. Current instruction (2026-12-08)
+## 0. Current instruction (2026-12-09)
+
+Selected next offline correction: a rejected context compaction currently writes
+an unreferenced copy of the old history before checking whether its checkpoint is
+smaller. Admit the exact candidate archive path before exclusive creation and
+recheck after filename collisions. A no-op must not create an archive, consume a
+name, change the active messages or move their phase carrier. Retain immutable
+prior evidence and preserve active history if writing fails. Verify ordinary
+spilling, real pruning and phase/tool-pair retention without any paid call or
+live-kit change. This is long-run storage hygiene, not a demonstrated GitHub
+business-rule repair or score gain.
+Completed: all 97 distinct selected agent/phase checks pass. Repeated rejected
+compactions leave no archive or consumed filename; an existing 999.txt stays
+unchanged when the next wider filename no longer fits. A failed archive open
+preserves active messages and phase state. Ordinary overlapping spills and real
+compactions retain their prior evidence, source prefix and recent tool pairs.
+Independent review found no blocker. No production guidance, paid run or score
+changed.
 
 Latest execution status: the bounded 8b13f30 author measurement completed with
 one successful HTTP request in 42.204s, reporting 10,411 tokens. Its frozen draft
@@ -93,7 +110,7 @@ retain the existing prune-attempt cooldown and all context/phase/step limits.
 Verify actual SDK retries, missing/invalid usage, two foreground loops, handoff
 and phase-source/tool-pair retention. Do not execute tool calls without a finish
 frame or tune the live worker. The separate rejected-prune orphan-spill finding
-is queued for a later small correction; no paid call is selected.
+is handled by the later small correction recorded above; no paid call is selected.
 Completed: all 182 distinct selected checks pass, with the local-socket reconnect
 check run separately after the ordinary batch skipped it. Real SDK transport
 controls prove identical 70K requests cost 140K across an empty-response retry,
