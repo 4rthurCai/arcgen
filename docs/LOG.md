@@ -15957,3 +15957,46 @@ No independent GitHub deduction has been attributed to this route-priority bug.
 The running GitHub's latest log is step 61 with a third interrupted response;
 its original bounded recovery continues. No completed own/independent score,
 running-kit edit, paid repeat, dependency, package, upload or caffeinate was added.
+
+### 2026-12-09 - distinguish unfinished argument syntax without dispatching it
+
+The frozen GitHub run received 7,767, 4,498 and 4,010 tool-argument characters at
+steps 59-61, then another interrupted response at step 62, all without a finish
+frame. The trace contains no argument bytes or completion boundary. The code
+reviewer reproduced identical diagnostics for equal-length complete JSON and a
+truncated object. These records cannot establish that an executable call was
+discarded, or that every response was incomplete JSON. No execution relaxation
+is justified by character counts.
+
+stream_diagnostics.py now supplies bounded numeric syntax counts for a missing-
+finish attempt: actual slots, objects, other JSON values, invalid JSON and
+uninspected slots. It parses whole strings from at most eight slots within a
+64 Ki character total, skipping oversized/non-string values. Number conversion
+is irrelevant, avoiding huge-integer limits; NaN/Infinity are rejected. Parser
+resource failures stay uninspected. No tool names, IDs, argument values, content
+or reasoning are emitted by this diagnostic. An object may still lack every
+required argument and is never treated as an executable call.
+
+Review closed two intermediate regressions. The real SDK can preserve malformed
+non-streaming tool-call containers; len on an integer previously replaced the
+original refusal and lost received usage. Only lists now supply diagnostic slots.
+Also, reconnect and deadline branches can exit before ordinary retry/error logs.
+One dedicated model_interrupted_tool_arguments event now precedes those branches,
+with optional write failures isolated. Original refusal, partial source, usage,
+request options, retry counts and finish-frame handling remain unchanged.
+
+All 98 selected syntax, real-SDK offline transport, usage, request-window, model
+and agent-turn controls passed in 0.258s without skips or paid requests. They cover
+EOF and transport exceptions, sparse indexes, malformed containers, huge numbers,
+character/slot limits, resource failures, trace privacy/write errors, reconnect
+exhaustion, deadline refusal, attempt isolation and finished trailers. The code
+reviewer independently replayed five non-streaming SDK controls and confirmed the
+original failure, source prefix and usage survive. Both reviewers found no
+remaining blocker. Evidence: /private/tmp/arc-stream-shapes-before-20261209.log
+and /private/tmp/arc-stream-shapes-final-20261209.log.
+
+The active GitHub run recovered at step 63 and wrote its 126-line pull-request
+backend route. It has no completed own-suite or independent score yet. This round
+enables a later evidence-based recovery decision; it does not show recovered model
+work, token savings or a score gain. The running kit, grader and retained packages
+remain unchanged; no new generation, dependency, upload or caffeinate was started.

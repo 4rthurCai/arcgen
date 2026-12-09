@@ -319,6 +319,26 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed offline diagnostic: distinguish interrupted tool-argument syntax without
+executing it. GitHub steps 59-62 received thousands of tool-argument characters
+but no finish frame. Equal-length complete-object and truncated neutral streams
+produce identical current diagnostics, so no retained evidence establishes whether
+finished argument objects were discarded. Add only numeric per-attempt counters
+for slots, parsed objects, other JSON values, invalid JSON and uninspected slots,
+with at most eight slots and 64 Ki characters parsed. No tool names/IDs, argument
+values, model content or reasoning are stored by this diagnostic. A parsed object
+does not prove tool identity, required fields or executability. Keep missing-finish
+refusal, recovery, usage and finished-response behavior unchanged, including
+non-streaming refusal. The dedicated trace event is recorded before reconnect or
+deadline branches can discard that attempt's timing. Unknown non-streaming tool
+containers omit the diagnostic and retain the original refusal and usage. Numeric
+conversion is unnecessary; non-JSON constants are rejected and resource failures
+stay uninspected. All 98 offline syntax/SDK/retry/usage/turn/window checks pass;
+both reviewers found no remaining blocker. This supplies evidence for a later
+recovery decision, not a measured improvement in generated work or independent
+scores. The active kit is unchanged; its step 63 completed normally after the four
+interrupted turns and wrote a backend route. No new model request is selected.
+
 Completed offline correction: count literal route segments correctly. A static path
 containing a colon loses priority to a parameter route because sorting counts
 characters rather than parameter segments. Count dynamic segments with the same

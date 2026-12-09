@@ -15,7 +15,7 @@ from openai.types.chat import ChatCompletionMessage, ChatCompletionMessageToolCa
 from openai.types.chat.chat_completion import ChatCompletion, Choice
 from openai.types.chat.chat_completion_message_tool_call import Function
 
-from arcgen import log, request_window
+from arcgen import log, request_window, stream_diagnostics
 from arcgen.reconnect import network
 from arcgen.config import MAX_OUTPUT_TOKENS, MODEL, REASONING, REQUEST_TIMEOUT, REQUESTS_PER_MINUTE, STREAM
 
@@ -180,6 +180,9 @@ def _collect(stream, timing: dict | None = None) -> ChatCompletion:
         timing['usage'] = usage  # Preserve received accounting even when no complete choice can be returned.
         timing['stream_chars'] = {'content': sum(map(len, content)), 'reasoning': sum(map(len, reasoning)),
             'tool_arguments': sum(len(slot['arguments']) for slot in calls.values())}
+        if finish is None and calls:
+            timing['interrupted_tool_arguments'] = stream_diagnostics.argument_counts(
+                len(calls), (slot['arguments'] for slot in calls.values()))
         with suppress(Exception):  # cleanup cannot invalidate a finish frame or replace a read error
             getattr(stream, 'close', lambda: None)()
     if finish is None:
@@ -446,6 +449,10 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
                 message = getattr(choice, 'message', None)
                 if getattr(choice, 'finish_reason', None) is None and getattr(message, 'tool_calls', None):
                     received_usage = response.usage
+                    calls = message.tool_calls
+                    if isinstance(calls, list):
+                        timing['interrupted_tool_arguments'] = stream_diagnostics.argument_counts(len(calls),
+                            (getattr(getattr(call, 'function', None), 'arguments', None) for call in calls))
                     raise StreamInterrupted('tool call response has no finish reason', getattr(message, 'content', '') or '')
             if not _empty(response):
                 break
@@ -470,6 +477,10 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
                 received_usage = timing.get('usage')
             USAGE.add(received_usage, seconds, failure=kind, label=label)
             _record_failed_usage(received_usage, label, attempt, kind)
+            if 'interrupted_tool_arguments' in timing:
+                with suppress(Exception):
+                    log.record('model_interrupted_tool_arguments', label=label, attempt=attempt,
+                        **timing['interrupted_tool_arguments'])
             if isinstance(error, (APIConnectionError, StreamInterrupted)) and network.recovered(generation):
                 if replays >= MAX_RECONNECT_REPLAYS:
                     raise CapacityError(f'{label}: connection repeatedly lost during this request', partial) from error

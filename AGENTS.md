@@ -40,7 +40,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | Module | Role |
 |---|---|
 | `config.py` | model, reasoning effort (low by default; `ARC_AGENT_REASONING=high` for the app session), worker counts, token budgets, a 720-min safety ceiling instead of a schedule (env overrides `ARC_*`) |
-| `llm.py` | shared client; JSON, file blocks and function calls; usage totals; trace; provider compatibility |
+| `llm.py` / `stream_diagnostics.py` | shared client; JSON, file blocks and function calls; usage totals; trace; provider compatibility; bounded numeric syntax evidence for unfinished tool arguments |
 | `requirements.py` / `requirement_ids.py` | requirement tree loading and prompt rendering. Reserve explicit requirement/scenario IDs before anonymous ones; reject duplicate identities and malformed/cyclic containers with source locations. Integer dependency IDs normalize like their declarations; malformed dependency containers/items get source-path errors, while string bytes, order and unresolved IDs stay in the source view. Step IDs normalize before grouping, with duplicate IDs rejected within each scenario. Render original step references and uninterpreted step fields; metadata-bearing keyword clauses retain both boundaries. Nodes deeper than Markdown heading levels explicitly retain their source parent ID. Shared seed values and long repeated prose have one verbatim definition, keeping each occurrence's position and scenario clause |
 | `requirement_yaml.py` | local SafeLoader checks duplicate explicit YAML fields before overwriting them, preserving legal anchors, merges and explicit overrides. Ordinary key diagnostics show both locations; alias diagnostics can point to the anchor |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached. Inline source image destinations preserve balanced/escaped parentheses and local owner metadata; the collector consumes the whole link before considering another image so literal title examples are not extra screenshots. Bare destinations allow 32 nested parenthesis pairs; angle and escaped parentheses are literal. Existing directory boundaries and per-reference cache remain |
@@ -356,6 +356,12 @@ request. JSON calls (spec, vision) retry a cut-off reply without reasoning (abou
 extra attempts, and a spec stage that still fails gets one fresh try after a 60 s pause.
 A broken stream keeps the text it delivered; file-generating calls save its complete file blocks before
 shrinking, so only missing files are requested again.
+An unfinished tool response still cannot execute. Its trace can count argument strings that parse as
+objects, other JSON values, invalid JSON or uninspected slots, before reconnect/deadline branching.
+This examines at most eight actual slots and 64 Ki characters, without storing tool names, IDs or
+argument values. Objects do not prove required fields or executable calls. Resource failures stay
+uninspected, unknown non-streaming tool containers omit the diagnostic, and optional trace failures
+cannot replace the original transport error. Received usage and source text remain separate.
 An HTTP 400 with a structured exact HTTP/2 stream-ID PROTOCOL_ERROR received-from-peer message,
 and no parameter field, follows that bounded capacity recovery rather than disabling streaming
 or ending repair. Ordinary request validation and unsupported-option fallbacks retain their behavior.

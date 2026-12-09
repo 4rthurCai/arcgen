@@ -20,13 +20,15 @@ def usage(prompt=100, cached=80, output=25, reasoning=5):
         'prompt_cache_hit_tokens': cached, 'completion_tokens_details': {'reasoning_tokens': reasoning}}
 
 
-def frame(*, text=None, tool=False, finish=None, reported=None):
+def frame(*, text=None, tool=False, calls=None, finish=None, reported=None):
     delta = {}
     if text is not None:
         delta['content'] = text
     if tool:
         delta['tool_calls'] = [{'index': 0, 'id': 'fixture-call', 'type': 'function',
             'function': {'name': 'finish', 'arguments': '{"summary":"complete JSON without a finish frame"}'}}]
+    if calls is not None:
+        delta['tool_calls'] = calls
     return ('data: ' + json.dumps({'id': 'fixture', 'object': 'chat.completion.chunk', 'created': 0,
         'model': llm.MODEL, 'choices': [] if reported is not None else
             [{'index': 0, 'delta': delta, 'finish_reason': finish}], 'usage': reported}) + '\n\n').encode()
@@ -128,6 +130,104 @@ class StreamUsageTest(unittest.TestCase):
 
     def reported_failures(self):
         return [call.kwargs for call in self.record.call_args_list if call.args[0] == 'model_failed_usage']
+
+    def argument_diagnostics(self):
+        return [call.kwargs for call in self.record.call_args_list if call.args[0] == 'model_interrupted_tool_arguments']
+
+    def test_interrupted_arguments_report_only_shapes_and_keep_missing_finish_refusal(self):
+        calls = [{'index': index, 'id': f'private-call-{index}', 'type': 'function',
+            'function': {'name': 'private_function', 'arguments': value}}
+            for index, value in [(3, '{"private-field":"private-value"}'), (90, '{}'),
+                                 (7, '[]'), (25, '{"open":')]]
+        for transport_error in (False, True):
+            with self.subTest(transport_error=transport_error):
+                parts = [frame(text='source prefix', calls=calls), frame(reported=usage())]
+                parts += [httpx.ReadError('offline transport failure')] if transport_error else [b'data: [DONE]\n\n']
+                self.replies.append(Bytes(parts))
+                with self.assertRaises(llm.CapacityError) as stopped:
+                    self.call()
+                self.assertEqual(stopped.exception.partial, 'source prefix')
+                diagnostic = self.argument_diagnostics()[-1]
+                self.assertEqual(diagnostic, {'label':'build:fixture', 'attempt':1, 'slots':4, 'objects':2,
+                    'other_values':1, 'invalid_json':1, 'uninspected':0})
+                serialized = json.dumps(diagnostic)
+                for private in ('private-field', 'private-value', 'private_function', 'private-call-'):
+                    self.assertNotIn(private, serialized)
+                self.assertFalse(any(c.args[0] in ('build_turn', 'agent_turn') for c in self.record.call_args_list))
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(llm.thread_usage()['prompt_tokens'], 200)
+
+    def test_retry_diagnostics_do_not_cross_attempts_or_label_a_finished_trailer(self):
+        def partial(arguments):
+            return Bytes([frame(calls=[{'index':4, 'id':'fixture', 'type':'function',
+                'function':{'name':'finish', 'arguments':arguments}}])])
+        self.replies = [partial('{}'), partial('{'),
+            Bytes([frame(text='done', finish='stop'), httpx.ReadError('after finish')])]
+        self.assertEqual(self.call(slow_retries=2).message.content, 'done')
+        self.assertEqual(self.argument_diagnostics(), [
+            {'label':'build:fixture', 'attempt':1, 'slots':1, 'objects':1, 'other_values':0, 'invalid_json':0, 'uninspected':0},
+            {'label':'build:fixture', 'attempt':2, 'slots':1, 'objects':0, 'other_values':0, 'invalid_json':1, 'uninspected':0}])
+        completed = [c.kwargs for c in self.record.call_args_list if c.args[0] == 'model_call'][-1]
+        self.assertNotIn('interrupted_tool_arguments', completed)
+        self.assertTrue(completed['trailer_interrupted'])
+        self.assertEqual(len(self.requests), 3)
+
+    def test_nonstream_missing_finish_reports_arguments_without_changing_text_responses(self):
+        def reply(calls):
+            return httpx.Response(200, json={'id':'fixture', 'object':'chat.completion', 'created':0,
+                'model':llm.MODEL, 'choices':[{'index':0, 'finish_reason':None,
+                'message':{'role':'assistant', 'content':'source prefix', 'tool_calls':calls}}], 'usage':usage()})
+        self.replies = [reply([{'id':'fixture', 'type':'function',
+            'function':{'name':'finish', 'arguments':'{}'}}]), reply(None)]
+        with patch.dict(llm._stream, {llm.MODEL:False}), self.assertRaises(llm.CapacityError) as stopped:
+            self.call()
+        self.assertEqual(stopped.exception.partial, 'source prefix')
+        self.assertEqual(self.argument_diagnostics()[-1], {'label':'build:fixture', 'attempt':1, 'slots':1, 'objects':1,
+            'other_values':0, 'invalid_json':0, 'uninspected':0})
+        with patch.dict(llm._stream, {llm.MODEL:False}):
+            self.assertEqual(self.call().message.content, 'source prefix')
+        completed = [c.kwargs for c in self.record.call_args_list if c.args[0] == 'model_call'][-1]
+        self.assertNotIn('interrupted_tool_arguments', completed)
+
+    def test_reconnect_replays_and_window_refusal_keep_attempt_diagnostics(self):
+        self.gate.recovered.return_value = True
+        self.replies = [Bytes([frame(tool=True)]) for _ in range(llm.MAX_RECONNECT_REPLAYS + 1)]
+        with self.assertRaises(llm.CapacityError):
+            self.call()
+        self.assertEqual([d['attempt'] for d in self.argument_diagnostics()],
+                         list(range(1, llm.MAX_RECONNECT_REPLAYS + 2)))
+        self.gate.recovered.return_value = False
+        self.replies.append(Bytes([frame(text='source prefix', tool=True)]))
+        with request_window.scope(lambda: .25), self.assertRaises(request_window.Closed) as stopped:
+            self.call(slow_retries=1)
+        self.assertEqual(stopped.exception.partial, 'source prefix')
+        self.assertEqual(self.argument_diagnostics()[-1]['attempt'], 1)
+        self.assertEqual(len(self.argument_diagnostics()), llm.MAX_RECONNECT_REPLAYS + 2)
+
+    def test_malformed_nonstream_call_containers_do_not_replace_refusal_or_usage(self):
+        bad_calls = [1, True, 'invalid tool container', {'function':{'arguments':'{}'}}]
+        for calls in bad_calls:
+            with self.subTest(calls=calls):
+                self.replies.append(httpx.Response(200, json={'id':'fixture', 'object':'chat.completion', 'created':0,
+                    'model':llm.MODEL, 'choices':[{'index':0, 'finish_reason':None,
+                    'message':{'role':'assistant', 'content':'retained source', 'tool_calls':calls}}], 'usage':usage()}))
+                with patch.dict(llm._stream, {llm.MODEL:False}), self.assertRaises(llm.CapacityError) as stopped:
+                    self.call()
+                self.assertEqual(stopped.exception.partial, 'retained source')
+        self.assertEqual(self.argument_diagnostics(), [])
+        self.assertEqual(llm.thread_usage()['prompt_tokens'], 100 * len(bad_calls))
+        self.assertEqual(llm.usage_summary()['failed'], len(bad_calls))
+
+    def test_optional_diagnostic_write_failure_keeps_original_request_failure(self):
+        self.replies = [Bytes([frame(text='source prefix', tool=True)])]
+        def trace(event, **values):
+            if event == 'model_interrupted_tool_arguments':
+                raise OSError('diagnostic trace unavailable')
+        self.record.side_effect = trace
+        with self.assertRaisesRegex(llm.CapacityError, 'without a finish reason') as stopped:
+            self.call()
+        self.assertEqual(stopped.exception.partial, 'source prefix')
+        self.assertEqual(len(self.requests), 1)
 
     def test_unfinished_tool_stream_counts_usage_but_keeps_only_partial_text(self):
         self.replies = [Bytes([frame(text='source prefix', tool=True), frame(reported=usage()), b'data: [DONE]\n\n'])]
