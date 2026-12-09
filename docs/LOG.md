@@ -13758,3 +13758,46 @@ package or upload was added. Temporary fixture directories cleaned up on exit.
 The sole GitHub worker and monitor were checked with actual process state at
 about 111 minutes; both remained live, with no independent result.json yet.
 This compiler-integrity fix is not a measured independent score increase.
+
+### 2026-12-08 - retain deep requirement parent scope in model inputs
+
+Read-only investigation confirmed that the default free builder and acceptance
+authors receive the full source tree. It also found a scope loss in that source
+rendering: Markdown headings stop increasing at level six. Two neutral course
+documents, differing only in whether a workshop is a restricted group's child
+or sibling, produced identical rendered source, actual author system text and
+scenario assignment. The parsed tree correctly distinguished the parents. The
+source's parent-only publication policy was therefore no longer attributable
+from the model view. Before/after probe evidence is under
+/private/tmp/arc-author-hierarchy-20261208/.
+
+Nodes at depth five and beyond now explicitly identify their actual source parent
+using a single JSON-quoted ID line. Existing headings and source prose remain
+unchanged. This records tree structure without inferring how a business rule
+inherits. The line is indented so existing prose compaction already excludes it,
+including repeated long IDs; no global prose-matching rule changed. Full and
+selected source views share this implementation, as do both builder paths and
+the author system prefix. Scenario assignment remains unchanged.
+
+58 offline checks pass in 0.555s with no skips: new hierarchy controls plus
+requirement fidelity, build context, step extractors, source coverage, prose
+contracts and requirement loading. Log:
+/private/tmp/arc-source-hierarchy-final-20261208.log. New controls distinguish
+child and sibling policies, deeper nodes followed by shallower siblings, exact
+quoted parent IDs, long repeated parent metadata and byte-identical shallow
+source. The author-boundary control mocks the writer without generating tests;
+its zero listed count is not an execution score. An initial test used the wrong
+terminal-newline expectation and selected a nonexistent test module; those local
+test setup errors were corrected before the complete successful check.
+
+Both reviewers found no blocker and the independent original probe now produces
+different source/system inputs for the two scopes. Against the preceding commit,
+the current GitHub and Sheet requirement sources both have maximum depth three
+and unchanged full prompt bytes: SHA-256 117cbe5291d431e63a1d62b7cb28df1e93e7ab793f9a1b8ec8e1ee513c79bcf2
+and bb9ceb9080056ecc04fb81b947ea2ae891ae14a76de4c43d8eeba6cafd19db4a.
+This is a general source-preservation fix, not an explanation of their retained
+scores or evidence of new model adoption. No model request, .env load, dependency,
+package or upload was added. Temporary controls cleaned up. The same GitHub
+worker remains active; stream interruptions are being retried in its original
+session. Optional spec dependency context and default missing-symbol injection
+have separately reproduced issues retained for later rounds.

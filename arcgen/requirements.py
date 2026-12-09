@@ -334,6 +334,9 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
             continue
         depth = len(tree.lineage(rid)) - 1
         lines.append(f"{'#' * min(depth + 2, 6)} {rid}: {node.name}")
+        if depth >= 5:
+            # Markdown has no deeper headings; retain source scope explicitly.
+            lines.append('  Source parent requirement: ' + json.dumps(node.parent, ensure_ascii=False))
         if node.dependencies:
             lines.append("Depends on: " + ", ".join(node.dependencies))
         if include_extensions:

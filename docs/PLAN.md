@@ -164,6 +164,29 @@ and static public examples remain untouched. No dependency, model call, package
 or upload was added. GitHub's frozen worker and sole monitor remain live; no new
 independent score is available.
 
+Next offline DSL correction: heading depth is capped at six, so moving a node
+between depth four and five can produce byte-identical source and actual author
+requests despite a different parent policy. At the capped descendants, identify
+the exact source parent explicitly without repeating its prose or inferring rule
+inheritance. Keep shallow work orders byte-identical. Verify full and selected
+source views, both builder views and the real author-request boundary with neutral
+child/sibling variants. Current GitHub/Sheet source depth is below this boundary,
+so this is a general scope-preservation fix, not their score explanation. No paid
+call, live-kit change, dependency, package or upload is selected.
+This correction now passes 58 offline checks. At the real author-request boundary,
+the two different parent scopes produce distinct system source while retaining
+the same scenario assignment. Full/subset source, both builder views, deep level
+returns, quoted IDs and long repeated parent IDs are covered. Parent metadata is
+indented so the existing prose compressor leaves it literal, without changing
+compression rules for shallow source text. GitHub and Sheet remain depth three;
+their full prompt bytes match the preceding implementation exactly. Both reviewers
+found no blocker. No model adoption or independent score gain is claimed.
+
+Review also identified missing sibling dependency prose in the optional per-module
+spec path and whole-file missing-import regex errors in the default writer.
+Retain those as separate candidates; do not mix their changes into the hierarchy
+round. The default free builder and acceptance authors receive the full source.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and
