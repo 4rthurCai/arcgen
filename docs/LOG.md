@@ -13363,3 +13363,61 @@ pass, as do Python compilation and git diff --check. No paid model request, new
 dependency, package, upload or caffeinate was started.
 Independent audit found no functional or overfitting blocker; its note to replace
 the in-progress regression status with the terminal result is incorporated above.
+
+### 2026-12-08 - measure the revised author and resume bounded full-task work
+
+More than two hours after the prior terminal quota-only attempt, selected one
+new source-only author attempt at immutable 8b13f30e62777bd395d5d2e3b2280cb850fd26a9.
+The source bytes and Node/Playwright dependency fingerprints match the successful
+4387ef2 measurement and failed 597c4dd attempt. All 127 exported compiler files,
+the Git archive and the dedicated runner match their recorded hashes. The new
+attempt has a separate directory, outputs/neutral-applicability-author-8b13f30.
+
+The runner limits SDK request starts to one and confirms SDK retries are zero.
+Independent review caught SDK redirect following, which could otherwise make
+another HTTP POST within one create call. Disabled redirects on this experiment's
+client before launch; production retry behavior is unchanged. A later no-network
+SDK MockTransport check confirmed one 307 response is not followed. The first
+version of that check imported absent httpx and stopped before a request; using
+the installed SDK's httpx2 passed without installing anything.
+
+The actual API request succeeded: 42.204s total, 39.020s model time, 6.137s to first
+token, 3,488 input tokens (zero reported cached), 6,923 output tokens including
+5,629 reasoning tokens, 10,411 total; one HTTP request, no failed model call or
+retry. This demonstrates current request availability, not an explanation of the
+previous quota response. The frozen adopted draft hash starts 5ef8f87a6809.
+
+Its unchanged draft passes both correct implementations and rejects all seven
+policy/persistence faults at the expected source step. Root and independent audit
+checked the actual targets and outcomes: inappropriate exceptions lose the required
+alert; the missing exception loses the required status; message-only and non-stored
+updates expose the wrong saved reading. Six required reloads have feedback and
+stored-value assertions on both sides. This is actual model adoption on the small
+source, not a whole-app or independent benchmark score.
+
+There is a partial improvement and a residual hole. Both the old and new frozen
+drafts were replayed on one newly retained pair of display-only controls: the old
+draft accepts both wrong displays, while the new one rejects a saved reading of
+300 instead of 30 but still accepts limits displayed as 200/400 instead of 20/40.
+The new draft also uses a substring check for successful status feedback. The
+complete new control template is recorded; it is not asserted to be byte-identical
+to the older posthoc numeric control, and no historical artifact was rewritten.
+No isolated prompt causality or independent points follow from this single sample.
+
+During replay, system review found an additional real product blind spot in the
+retained GitHub core-guidance app. The source description at REQ-2.1.1 requires both
+name and Public/Private filtering. OrgRepositoriesPage implements only the name
+predicate, unchanged from its early archive to final source. Both related own and
+independent cases pass because they exercise name lookup as an anonymous user.
+Other retained apps implement the category control. This is description-only
+functionality missed by scenario coverage; it does not explain an independent
+lost point. No task-specific action or new global reminder is added from it.
+
+The author attempt and all replays are terminal. Its dependency symlink and
+private harness were removed; source, messages, frozen draft, results and manual
+review remain. Docker is available. PLAN selects one GitHub full-early generation
+at 8b13f30 with phase artifacts and the unchanged independent grader. This will
+measure accumulated corrections in the full task. No other paid generation may
+run concurrently; no package, online submission or caffeinate is selected.
+The GitHub kit was prepared from the selected Git trees, and its existing grader
+dependencies installed from cache. Generation has not started at this commit.

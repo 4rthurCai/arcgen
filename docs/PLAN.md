@@ -2,14 +2,43 @@
 
 ## 0. Current instruction (2026-12-08)
 
-Latest execution status: no generation or grade is running. Sheet 309078f is
-terminal at 87/100 independent. The one selected 597c4dd source-only author
-comparison ended after 103.918s with nine HTTP 429 responses (Free allocated
-quota exceeded), no adopted draft and no reported token usage on those calls.
-This establishes no change in author quality. Do not relaunch it or infer API
-credit balance from that response. Continue evidence-backed offline source and
-acceptance integrity review; no further paid attempt or upload
-is selected. Earlier commands below describe completed, immutable attempts.
+Latest execution status: the bounded 8b13f30 author measurement completed with
+one successful HTTP request in 42.204s, reporting 10,411 tokens. Its frozen draft
+passes both correct controls and rejects seven policy/persistence faults. It also
+rejects an incorrect standalone numeric display, but still misses incorrect
+numbers inside a multi-field display. This is one draft's evidence, not a full-task
+score or an isolated causal prompt result. Sheet remains 87/100 independent and
+GitHub's retained best remains 56/100. The earlier 597c4dd quota-only attempt is
+terminal and unchanged; its response does not establish API credit balance.
+
+Selected next full local generation: GitHub at immutable
+`8b13f30e62777bd395d5d2e3b2280cb850fd26a9`, `full-early`, phase artifacts enabled,
+upstream `4ea079aba16900d122b2eb1396eec573fc542f18`, existing grader/dependency locks
+and the authorized current .env. Run one generation and independently grade its
+frozen final application. This includes accumulated source/transport/tool/author
+corrections since the previous GitHub runs, not just the latest filename fix.
+Compare with retained 56/100, 42/100 full and 46/100 core-guidance, acknowledging
+sampling and changed compiler/profile; do not attribute differences to one fix.
+The early phase boundary is not a completed first build. Keep all grader evidence
+outside the compiler and do not edit the live kit. No other paid author or app
+generation while it is active. Continue offline business-coverage investigation;
+no new package, online submission or caffeinate is selected.
+
+Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
+hours after the terminal quota response, make one fresh source-only applicability
+author attempt at immutable 8b13f30. Use the exact previously frozen source and
+dependencies in a new directory, with one worker, the current authorized .env and
+at most ONE SDK HTTP request, with HTTP redirects disabled on the experiment's
+dedicated client and SDK automatic retries confirmed off. The recorded runner
+guard refuses further starts, including rate, capacity or validation retries. Do not alter the production retry
+policy. Preserve any valid completed draft, then replay it without edits on the
+existing correct/fault controls and numeric-display controls. No benchmark cases
+or control implementation enter its messages. This measures the current compiler
+as a whole, not an isolated causal prompt effect: later callback and unit-integrity
+fixes are included. A repeated quota error terminates this attempt without a full
+generation or automatic replacement. No new whole-app generation or upload is
+selected by that author measurement alone. The full-task selection above follows
+its terminal evidence. Continue the GitHub business-outcome review in parallel.
 
 Current offline preparation: distinguish creation provenance from equal content.
 The retained GitHub source calls for creation from the selected revision; an
