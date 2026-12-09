@@ -273,6 +273,21 @@ coverage, not a repaired generated app, confirmed model adoption or independent
 score gain. Exported tables are inspected only within the current file. No extra
 model call, new generation or active-kit change was selected.
 
+Completed author-validation correction: real Chromium reproduces a false pass
+when an empty catch discards a missing-heading assertion. The author policy now
+rejects a try containing only that awaited hard fixture assertion, with an empty
+catch, in a literal test callback or its directly awaited/returned test steps.
+Existing scenario-local author retry preserves verified siblings. Unknown
+helpers, literal dead branches (also around nested steps), soft assertions,
+reads, success-path bookkeeping, rethrow/finally and ordinary rejection checks
+stay outside this narrow evidence. All nine policy/browser/real-listing controls
+pass; the expanded dead-branch and nested-step controls pass after review fixes.
+No assertion, runtime score or old result is rewritten. This pattern is not
+currently shown in old GitHub own tests and does not explain its score gap.
+Source-navigation review found no forbidden-deep-link evidence: the one old
+non-root goto is legitimate setup. A separate goBack-to-still-search-page test
+is incomplete destination verification, not proof all back/goto calls are wrong.
+
 ### Operational boundaries
 
 Keep dist/agent-105bd58.zip and dist/agent-e739dbf.zip. No new package, upload,

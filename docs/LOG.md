@@ -15661,3 +15661,44 @@ full relationship. No new generic reminder or unrelated snapshot-ranking change
 was selected. The immutable 6ea3d4e GitHub worker remains active (PID 18082, last
 observed build step 17), with no final result yet. No package, upload, extra paid
 run or caffeinate was started.
+
+### 2026-12-09 - reject narrowly proven swallowed author assertions
+
+A neutral test with an awaited missing-heading assertion inside try/empty catch
+passed author policy and assertion-presence checks. Real Chromium against the
+same Lobby page then reported passed for the swallowed assertion and failed for
+the rethrowing control. This reproduces an existing no-swallowed-assertions
+protocol violation; it is not a finding in the retained GitHub suite or an
+explanation of its 44 independent failures.
+
+The TypeScript author-policy pass now reports the original assertion location
+when a try has only that awaited hard fixture assertion and its catch is empty.
+It verifies imported fixture bindings, literal test callbacks and directly
+awaited/returned test.step callbacks. Known matcher/helper names are evidence;
+unknown shared/local helper invocation graphs are not inferred. Review removed
+false positives for success return/fallback paths, success assignments followed
+by validation, unused helpers and literal dead branches around nested steps.
+Soft assertions, ordinary reads, rethrow/finally and rejection assertions retain
+their prior behavior. It does not attempt arbitrary JavaScript control flow or
+establish semantic coverage. Runtime assertions, test values, snapshot ranks and
+scoring are unchanged.
+
+All nine author-policy checks passed in 112.761s without skips, including the
+actual false-pass browser control, real TypeScript compilation/Playwright listing
+and a mocked two-response author run that retries only the rejected scenario
+while preserving its valid sibling verbatim. After the final dead-step boundary
+fix, the expanded positive/negative controls passed in 26.560s. Syntax and diff
+checks pass. Both reviewers' concrete false positives are closed; independent
+audit found no remaining blocker or benchmark/answer injection. No paid model
+request was made by these tests. Evidence:
+/private/tmp/arc-empty-catch-before-20261209.log,
+/private/tmp/arc-empty-catch-final-20261209.log and
+/private/tmp/arc-empty-catch-dead-20261209.log.
+
+GitHub 6ea3d4e continues under the original PID 18082. The first 25 build steps
+contain six interrupted replies and successful writes to only schema.sql and
+seed-data.ts; no attempted frontend write was refused. The latter has no caller
+yet and seed.json is still the scaffold array at this observation, so a successful
+static build does not prove data initialization or app completeness. These are
+in-progress observations, not a final failure or basis for modifying the kit.
+The existing worker, configuration, inputs and retained packages stay unchanged.

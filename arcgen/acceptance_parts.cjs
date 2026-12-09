@@ -125,7 +125,7 @@ if (process.argv[2] === '--source-locators') {
     return;
 }
 if (process.argv[2] === '--author-policy') {
-    process.stdout.write(JSON.stringify(require('./acceptance_policy.cjs')(ts, file, {declaration, fixtureName})));
+    process.stdout.write(JSON.stringify(require('./acceptance_policy.cjs')(ts, file, {declaration, fixtureName, fixtureChecks})));
     return;
 }
 if (browserTypes) {

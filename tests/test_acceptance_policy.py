@@ -1,5 +1,6 @@
 """Keep literal source wording while rejecting actual non-UI author operations."""
 
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -100,6 +101,75 @@ const samples = {caption: "import('sample')", note: 'page.waitForTimeout'};
             # The fallback remains conservative about literal text; it is not AST proof.
             self.assertTrue(acceptance_policy.findings(Path(missing), HEADER + GOOD))
 
+    def test_empty_catch_rejects_awaited_hard_fixture_assertions_only(self):
+        header = HEADER + "import {expect as verify, expectExactText} from '../harness/acceptance_fixture.cjs';\n"
+        failures = [
+            "try { await expect(page.getByRole('heading')).toBeVisible(); } catch {}",
+            "try { await verify(page.getByRole('heading')).not.toHaveText('Wrong'); } catch (error) { /* ignored */ ; }",
+            "try { await expect.poll(() => page.title()).toBe('Destination'); } catch {}",
+            "try { await expectExactText(page.getByRole('heading'), 'Destination'); } catch {}",
+            "return test.step('nested', async () => {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}});",
+            "await (test.step('nested', async () => {await test.step('inner', async () => {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}});}));",
+        ]
+        for code in failures:
+            with self.subTest(code=code):
+                text = header + "test('A assertion', async ({page}) => { " + code + ' });'
+                findings = self.findings(text)
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn('empty catch', findings[0]['label'])
+                self.assertGreaterEqual(findings[0]['start'], text.index(code))
+        allowed = [
+            "try { await expect(page.getByRole('heading')).toBeVisible(); } catch (e) { throw e; }",
+            "try { await expect(page.getByRole('heading')).toBeVisible(); } finally { await page.close(); }",
+            "try { await expect(page.getByRole('heading')).toBeVisible(); } catch {} finally { throw new Error('rejected'); }",
+            "try { await expect.soft(page.getByRole('heading')).toBeVisible(); } catch {}",
+            "try { await page.getByRole('heading').isVisible(); } catch {}",
+            "try { const unused = async () => { await expect(page.getByRole('heading')).toBeVisible(); }; } catch {}",
+            "await expect(Promise.reject(new Error('no access'))).rejects.toThrow('no access');",
+            "try { await page.goBack(); } catch (e) { expect(e).toBeDefined(); }",
+            "try { return expect(page.getByRole('heading')).toBeVisible(); } catch {}",
+            "const expect = (value) => ({toBeVisible: async () => value}); try { await expect('data').toBeVisible(); } catch {}",
+            "async function unused() {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}}",
+            "if (false) {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}}",
+            "if (false) {await test.step('unused', async () => {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}});}",
+            "if ((true)) {} else {await test.step('unused', async () => {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}});}",
+            "while (false) {await test.step('unused', async () => {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}});}",
+            "for (;false;) {await test.step('unused', async () => {await test.step('inner', async () => {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}});});}",
+            "try {await expect(page.getByRole('status')).toHaveText('Ready'); return;} catch {} await expect(page.getByRole('alert')).toHaveText('Ready');",
+            "let ok=false; try {await expect(page.getByRole('status')).toHaveText('Ready'); ok=true;} catch {} expect(ok).toBe(true);",
+        ]
+        for code in allowed:
+            with self.subTest(code=code):
+                self.assertEqual(self.findings(header + "test('A control', async ({page}) => { " + code + ' });'), [])
+        shared = header + 'async function unused(page) {try {await expect(page.getByRole("alert")).toHaveText("Missing");} catch {}}\n' + GOOD
+        self.assertEqual(self.findings(shared), [])
+
+    def test_empty_catch_failure_is_real_and_diagnostic_stays_scenario_local(self):
+        harness = os.getenv('ARC_TEST_HARNESS')
+        if not harness:
+            self.skipTest('provide cached ARC_TEST_HARNESS for browser control')
+        acceptance.setup(self.out)
+        for name in ('node_modules', 'browsers'):
+            (self.out / '.arcgen/harness' / name).symlink_to(Path(harness).resolve() / name)
+        html = self.out / 'page.html'
+        html.write_text('<h1>Lobby</h1>')
+        assertion = "await expect(page.getByRole('heading', {name:'Destination', exact:true})).toBeVisible();"
+        swallowed = "test('B swallowed', async ({page}) => { await page.goto(" + json.dumps(html.as_uri()) + "); " + \
+            "await test.step('S Then Destination is visible', async () => {try { " + assertion + " } catch {}}); });\n"
+        uncaught = swallowed.replace('B swallowed', 'C rethrown').replace('catch {}', 'catch (error) {throw error;}')
+        text = HEADER + swallowed + uncaught
+        (self.out / '.arcgen/e2e/control.spec.ts').write_text(text)
+        target = self.out / 'result.json'
+        code, _ = acceptance.command(self.out, [], target, timeout=40)
+        report = json.loads(target.read_text())
+        states = {spec['title']: spec['tests'][0]['results'][-1]['status'] for spec in acceptance.specs(report)}
+        self.assertEqual(code, 1)
+        self.assertEqual(states, {'B swallowed':'passed', 'C rethrown':'failed'})
+        findings = self.findings(HEADER + GOOD + swallowed)
+        self.assertEqual(len(findings), 1, findings)
+        kept, removed = acceptance.without_bypasses(HEADER + GOOD + swallowed, violations=findings)
+        self.assertEqual((kept, removed), (HEADER + GOOD, ['B']))
+
     def test_author_recovery_retains_literal_sibling_and_retries_only_real_violation(self):
         harness = os.getenv('ARC_TEST_HARNESS')
         if not harness:
@@ -120,6 +190,30 @@ const samples = {caption: "import('sample')", note: 'page.waitForTimeout'};
         self.assertEqual(report['groups']['R']['retried'], ['B'])
         adopted = '\n'.join(acceptance.suite(self.out).values())
         self.assertIn(GOOD, adopted)
+        self.assertEqual(self.findings(adopted), [])
+
+    def test_author_retries_only_swallowed_assertion_scenario(self):
+        harness = os.getenv('ARC_TEST_HARNESS')
+        if not harness:
+            self.skipTest('provide cached ARC_TEST_HARNESS for real listing')
+        acceptance.setup(self.out)
+        for name in ('node_modules', 'browsers'):
+            (self.out / '.arcgen/harness' / name).symlink_to(Path(harness).resolve() / name)
+        tree = Tree('R', {'R': Requirement('R', 'Help', 'Display the public help text.', None,
+            scenarios=[{'id': sid} for sid in ('A', 'B')])})
+        body = "await expect(page.getByRole('heading', {name:'Destination'})).toBeVisible();"
+        bad = "test('B Destination', async ({page}) => {try {" + body + "} catch {}});\n"
+        corrected = "test('B Destination', async ({page}) => {" + body + "});\n"
+        replies = iter([HEADER + GOOD + bad, HEADER + corrected])
+        with patch.object(llm, '_complete', side_effect=lambda *a, **kw:
+                SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content=next(replies)))) as writer:
+            report = acceptance.generate(tree, self.out, SimpleNamespace(result=lambda:{'ok':True}), workers=1)
+        self.assertEqual(report['listed'], 2, report)
+        self.assertEqual(writer.call_count, 2)
+        self.assertEqual(report['groups']['R']['retried'], ['B'])
+        adopted = '\n'.join(acceptance.suite(self.out).values())
+        self.assertIn(GOOD, adopted)
+        self.assertIn(corrected, adopted)
         self.assertEqual(self.findings(adopted), [])
 
 
