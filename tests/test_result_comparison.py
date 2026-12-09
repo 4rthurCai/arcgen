@@ -90,6 +90,20 @@ class ResultComparisonTest(unittest.TestCase):
         self.assertEqual(result['after']['compilation_total']['usage']['prompt_tokens'], 300)
         self.assertEqual(Path(result['before']['frozen_path']), before.resolve() / 'phase-input')
 
+    def test_build_only_grade_keeps_its_label_and_uses_the_same_case_outcomes(self):
+        before = self.fixture('generated', {0, 1})
+        selected = compare.Experiment(build_only=True).metadata()
+        for name in ('result.json', 'frozen.json'):
+            self.change(before, name, lambda r: r.update(experiment=selected,
+                evaluation_stage='build-only', build_stop_reason='finished'))
+        self.change(before, 'kit/manifest.json', lambda r: r.update(experiment=selected))
+        after = self.fixture('repaired', {0, 1, 2})
+        result = compare.compare(compare.load_run(before, 4), compare.load_run(after, 4))
+        self.assertEqual(result['before']['phase'], 'build-only')
+        self.assertEqual(result['before']['build_stop_reason'], 'finished')
+        self.assertEqual(result['after']['phase'], 'final')
+        self.assertEqual(result['counts'], dict(gained=1, regressed=0, still_failing=1, still_passing=2))
+
     def test_phase_identity_is_checked_even_when_application_bytes_match(self):
         mutations = [lambda r: r.update(source_attempt='d' * 32),
                      lambda r: r.update(phase='after-repair'),

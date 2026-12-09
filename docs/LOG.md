@@ -16224,3 +16224,64 @@ This defect is not attributed to that run, and no score/token gain is claimed.
 The user selected separate generation and fixed-input repair measurements next,
 with both outputs scored by the same final benchmark tests. Preparation follows
 this completed correction; no extra paid run or active-kit change occurred here.
+
+### 2026-12-09 - separate generation measurement from the full repair pipeline
+
+The user selected faster stage-level measurement: score both generated and
+repaired applications with the same final upstream test suite, and reuse fixed
+old applications for repair experiments. Do not replace either score with the
+own-suite pass count. Keep eventual full-pipeline confirmation separate from
+cold repair comparisons.
+
+Added an explicit local --build-only option through main.py and the existing
+isolated sheet_holdout launcher. It uses free single-agent generation, screenshots,
+normal build/API/browser tools and build/smoke checks, but never submits an
+acceptance author, runs the own suite or enters agent.run. It rejects full-early
+and other incompatible construction modes, so the existing mid-build probe
+boundary cannot stand in for generation completion. The default platform path
+continues authoring/testing/repairing normally. Old apps/feedback are refused and
+in-process own-suite remnants are cleared for the new local measurement.
+
+The new selection has a distinct directory suffix, detached-worker flags and
+compiler argument. Legacy full-pipeline metadata omits the default false field
+and preserves existing identities. Freeze records build-only and the real stop
+reason/build exit, with null self-test counts. Final scoring is the unchanged
+pinned Linux upstream runner. Result comparisons display the build-only label
+and retain per-case gains/regressions against the same evaluator membership.
+
+Review reproduced two gaps before completion: the usual exit-0 platform wrapper
+could leave an old local report after rejecting its directory, and a vision-only
+report could pass the first mode check. Explicit build-only exceptions now return
+nonzero while the default platform contract still returns zero. Freeze requires
+a builder terminal record and integer build exit; genuine failed builds remain
+eligible partial outputs, while missing or boolean exits are not terminal evidence.
+Independent controls replayed these exact paths after correction.
+
+All 54 pipeline/profile/phase/provenance/comparison controls pass in 6.331s without
+skips or model requests. After adding the display-label control, all 14 comparison
+checks pass in 0.182s (55 distinct checks across the final validated sets).
+The controls include the default full lifecycle, no own author/runner/repair in
+build-only, failed builds, old output refusal, detached flags, legacy identity,
+stale/incomplete report refusal and unchanged case-level scoring. Both reviewers
+found no remaining blocker. Logs: /private/tmp/arc-build-only-final-20261209.log
+and /private/tmp/arc-build-only-comparison-20261209.log.
+
+Read-only validation also established three reusable fixed repair inputs using
+phase_input.validate plus complete 100-case compare_results.load_run checks for
+their phase and historical final grades. Persisted a 4,377-byte reference/hash
+index at benchmarks/stage-evaluation/cases.json, without copying archives:
+GitHub 8b507e1 full 23/100 -> historical 42/100; its core-guidance counterpart
+42/100 -> 46/100; Sheet 30a820a full 4/100 -> 81/100. Original own initial counts
+are 56/99, 42/100 and 5/100 respectively. Their old capture contexts are explicitly
+marked inferred_legacy build-complete. Sheet 309078f's before-feedback capture
+is mid-build; its later 87/100 final score is not that snapshot's baseline.
+
+The repair lane is not implemented or launched in this round. Its next required
+boundary is fixed runtime ownership: a no-op shell in the current engine would
+otherwise replace seven fixed files and add four in the examined old GitHub
+apps. Preserve and verify the fixed input rather than silently upgrading it.
+The separate lane locks must also coexist with the active legacy run. Current
+6ea3d4e GitHub generation reached step 92 (BranchSelector) and still has no complete
+own-suite or independent result. No new model generation, regrade, dependency,
+package, upload or caffeinate was started. The current full-run lock remains in
+place until the repair lane's parallel isolation is implemented and verified.

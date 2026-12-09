@@ -153,7 +153,20 @@ def _cleanup(output: Path) -> None:
         shutil.rmtree(output / relative, ignore_errors=True)
 
 
-def run(requirements_dir: Path, output: Path) -> dict:
+def run(requirements_dir: Path, output: Path, *, build_only=False) -> dict:
+    if build_only and (SPEC_STAGE or not SINGLE_AGENT or web_profile.early_probe({'free': True})):
+        raise ValueError('Build-only measurement requires a free single-agent profile without an acceptance probe')
+    if build_only and output.exists():
+        # The local launcher may stage dependencies, but an earlier app or its
+        # feedback must not masquerade as a fresh generation measurement.
+        private = output / '.arcgen'
+        if (any(path.name not in ('node_modules', '.arcgen') for path in output.iterdir())
+                or private.exists() and (not private.is_dir()
+                    or any(path.name != 'harness' for path in private.iterdir()))):
+            raise ValueError('Build-only measurement requires a fresh output directory')
+    if build_only:
+        acceptance.suite(output).clear()
+        acceptance.REPORTS.pop(str(output.resolve()), None)
     output.mkdir(parents=True, exist_ok=True)
     log.configure(output)
     shutil.copytree(TEMPLATE, output, dirs_exist_ok=True)
@@ -162,12 +175,14 @@ def run(requirements_dir: Path, output: Path) -> dict:
     # A buildable shell even if everything below fails.
     scaffold.write(output, scaffold.EMPTY_SPEC if SPEC_STAGE else {"free": True, "clock": None})
     report = Report(output)
+    if build_only:
+        report.data['evaluation_stage'] = 'build-only'
     report.artifacts = phase_artifacts.start(output, requirements_dir)
     if report.artifacts:
         report.data['phase_artifacts'] = str(report.artifacts.directory.relative_to(output.resolve()))
     returned = False
     try:
-        _run(requirements_dir, output, report)
+        _run(requirements_dir, output, report, **({'build_only': True} if build_only else {}))
         returned = True
     finally:
         acceptance.persist(output)
@@ -194,7 +209,7 @@ def _spec(tree, source: str, screenshots: str) -> dict:
         return specs.generate(tree, source, screenshots)
 
 
-def _run(requirements_dir: Path, output: Path, report: Report) -> None:
+def _run(requirements_dir: Path, output: Path, report: Report, *, build_only=False) -> None:
     start_usage = llm.usage_summary()
     with ThreadPoolExecutor(max_workers=3, thread_name_prefix="background") as background:
         install = background.submit(checks.npm_install, output)
@@ -219,7 +234,7 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
         # The endpoint shares its bandwidth between concurrent streams: the spec alone streamed 184 tokens/s, while
         # 24 concurrent module and test requests got 17-28 each (full prestashop 0276b5d1ef3d). Beside the single
         # build session, two test writers at a time (as cirno runs) leave it most of the bandwidth.
-        tests = background.submit(acceptance.generate, tree, output, browser_install, descriptions,
+        tests = None if build_only else background.submit(acceptance.generate, tree, output, browser_install, descriptions,
             2 if SINGLE_AGENT else None, app_install=install,
             remaining=lambda: remaining() - agent.BUILD_RESERVE_SECONDS)
         session = {}
@@ -253,6 +268,11 @@ def _run(requirements_dir: Path, output: Path, report: Report) -> None:
             report.stage("compile", **_compile(spec, tree, descriptions, output))
         built = _build_and_smoke(output, spec, tree)
         report.stage("build", **built)
+        if build_only:
+            if getattr(report, 'artifacts', None):
+                _guarded(lambda: report.artifacts.capture('before-feedback', tree, report.data, built,
+                    {}, suite_eligible=False))
+            return  # The independent grader receives the frozen app outside this process.
         browser_ready = browser_install.result()
         generated = tests.result()
         report.stage('acceptance_generation', **generated)

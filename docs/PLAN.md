@@ -319,6 +319,37 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Selected next measurement workflow (user, December 9): evaluate generation and
+repair separately, scoring both outputs with the same pinned final upstream
+suite. First add an explicit local build-only lane: free single-agent generation,
+normal build/browse capabilities, no acceptance authoring or repair, freeze the
+build output, then reuse the existing isolated Linux grader. Preserve the default
+platform pipeline. Do not substitute a full-early build-probe capture for build
+completion or report self-test counts as independent outcomes.
+
+Next prepare fixed-input cold-repair cases from verified completed old captures.
+Candidate cohort: GitHub 8b507e1 full (23/100 before, 42/100 original final), GitHub
+8b507e1 core-guidance (42/100 before, 46/100 final), Sheet 30a820a full (4/100 before,
+81/100 final). Keep each input's source/app/own-suite bytes fixed across repair
+variants and use a fresh database. The repair lane must account explicitly for
+fixed-runtime ownership: current shell restoration would otherwise silently
+replace seven old fixed files and add four. Cold repair is a separate measurement
+from production's warm build-session handoff. Record gains, regressions, final
+pass rate, calls/time/tokens and all input/compiler/grader identities.
+
+The user permits separate generation and repair lanes to run in parallel. Prepare
+the isolated lane identities/locks first; do not bypass or interrupt the active
+legacy 6ea3d4e run. The local build-only entry is implemented and verified: the
+default pipeline is unchanged, old-output admission errors fail the local child,
+and freezing requires an actual terminal build record. All 54 initial regression
+checks and the expanded 14-check comparison subset pass (55 distinct checks),
+without model calls. Both reviewers found no blocker after closing two stale or
+incomplete report paths. The three case archives, own-suite identities and full
+independent reports were validated read-only; their small persistent index is
+benchmarks/stage-evaluation/cases.json. See docs/STAGE_EVALUATION.md.
+Repair-lane implementation follows as its own round, including the fixed-runtime
+boundary and separate locks. No new paid run or online upload is selected here.
+
 Completed offline author correction: a neutral missing fixture export passes
 ordinary author validation and Playwright listing, then fails on its first call
 in Chromium. The existing TypeScript program now reports that proven missing

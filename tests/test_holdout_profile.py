@@ -42,6 +42,55 @@ class HoldoutProfileTest(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 Experiment.from_record({'experiment': value})
 
+    def test_build_only_identity_is_explicit_and_requires_a_compatible_compiler(self):
+        selected = Experiment('full', False, True)
+        self.assertEqual(selected.suffix(), '-full-build-only')
+        self.assertEqual(selected.compiler_args(), ['--build-only'])
+        self.assertEqual(Experiment().compiler_args(), [])
+        self.assertNotIn('build_only', Experiment().metadata())
+        self.assertEqual(Experiment.from_record({'experiment': selected.metadata()}), selected)
+        for record in ({'build_only': 1}, {'build_only': 'true'}, {'web_profile': 'full-early', 'build_only': True}):
+            with self.assertRaises(ValueError):
+                Experiment.from_record({'experiment': record})
+        with self.assertRaisesRegex(RuntimeError, 'does not support build-only'):
+            selected.verify_release(self.root)
+        (self.root / 'main.py').write_text("parser.add_argument('--build-only')\n")
+        selected.verify_release(self.root)
+        path, call = self.launch(['--task', 'github', *selected.worker_args()])
+        self.assertEqual(path.name, 'upstream-linux-github-' + self.revision[:12] + selected.suffix())
+        arguments = call.args[0][2:]
+        self.assertIn('--build-only', arguments)
+        self.assertEqual(self.launch(arguments, worker=True), (path, selected))
+
+    def test_build_only_freeze_uses_build_result_and_never_invents_a_self_score(self):
+        runner.APP.mkdir(parents=True)
+        (runner.APP / '.arcgen').mkdir()
+        (runner.APP / 'package.json').write_text('{}')
+        report = {'evaluation_stage': 'build-only', 'usage': {'calls': 2, 'failed': 0}, 'elapsed': 8,
+            'stages': {'modules': {'web_profile': 'full', 'reason': 'step_limit'},
+                       'build': {'build_exit': 1, 'smoke': {}}}}
+        runner.save(runner.APP / '.arcgen/report.json', report)
+        selected = Experiment(build_only=True)
+        with patch.object(runner, 'EXPERIMENT', selected):
+            runner.freeze()
+        frozen = json.loads((runner.RUN / 'frozen.json').read_text())
+        self.assertEqual(frozen['evaluation_stage'], 'build-only')
+        self.assertEqual(frozen['build_stop_reason'], 'step_limit')
+        self.assertEqual(frozen['build_exit'], 1)
+        for key in ('self_passed', 'self_total', 'self_test', 'self_listed'):
+            self.assertIsNone(frozen[key])
+        for unexpected in ('acceptance_generation', 'acceptance_initial', 'agent', 'final'):
+            with self.subTest(unexpected=unexpected), self.assertRaisesRegex(RuntimeError, 'isolated build-only'):
+                selected.observed_profiles({**report, 'stages': {**report['stages'], unexpected: {}}})
+        with self.assertRaisesRegex(RuntimeError, 'isolated build-only'):
+            selected.observed_profiles({key: value for key, value in report.items() if key != 'evaluation_stage'})
+        for stages in ({'vision': {'described': 1}}, {'modules': {'reason': 'finished'}},
+                       {'build': {'build_exit': 0}}, {'modules': {'reason': 'finished'}, 'build': {'build_exit': True}}):
+            with self.subTest(stages=stages), self.assertRaisesRegex(RuntimeError, 'no terminal build evidence'):
+                selected.observed_profiles({**report, 'stages': stages})
+        selected.observed_profiles({**report, 'stages': {
+            'modules': {'checker_error': 'Builder attempt failed'}, 'build': {'build_exit': 1}}})
+
     def test_child_flags_override_configuration_without_exposing_credentials_or_relaunching(self):
         local_config = self.root / 'fixture.env'
         local_config.write_text('OPENAI_API_KEY=test-only\nOPENAI_BASE_URL=https://unit.invalid\n'
@@ -144,7 +193,9 @@ print(sys.argv[1])
         self.assertEqual(self.launch(args, worker=True), (path, selection))
         with patch.object(runner, 'EXPERIMENT', Experiment()), self.assertRaisesRegex(RuntimeError, 'experiment mismatch'):
             runner.score(None, 100, diagnostic=True, frozen_run=source)
-        for arguments in (['--web-profile', 'core'], ['--phase-artifacts'],
+        for arguments in (['--web-profile', 'core'], ['--phase-artifacts'], ['--build-only'],
+                          ['--task', 'sheet', '--build-only', '--web-profile', 'full-early'],
+                          ['--task', 'sheet', '--frozen', str(source), '--build-only'],
                           ['--task', 'sheet', '--frozen', str(source), '--web-profile', 'full']):
             with patch.object(sys, 'argv', ['sheet_holdout.py', *arguments]), \
                     patch.object(runner.subprocess, 'Popen', side_effect=AssertionError('No worker allowed')), \

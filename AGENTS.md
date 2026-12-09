@@ -14,6 +14,11 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 
 - Entry: `python main.py <requirements-dir> --output-dir <out>`; `main.py` and `requirements.txt` sit at the
   zip root. `main.py` exits 0 even when compilation fails, so a partial app still deploys.
+  The explicit local `--build-only` measurement is separate: it omits acceptance authoring/repair,
+  requires a fresh free/single-agent output without early acceptance feedback, and returns nonzero
+  on an uncaught admission/execution error so an old report cannot become a new result. The normal
+  platform invocation retains exit 0. Local grading requires a recorded build attempt and build exit;
+  a genuine failed build remains a partial app, not an invented self-test score.
 - Model access only via `OPENAI_BASE_URL` / `OPENAI_API_KEY`. The model name is fixed in
   `arcgen/config.py` (`deepseek-flash`); the website injects no model name. Never hardcode other URLs or keys.
 - Output: `package.json`, `deploy.sh`, `frontend/`, `backend/`. `deploy.sh` installs, builds and starts the

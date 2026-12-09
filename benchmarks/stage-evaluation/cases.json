@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "status": "verified_inputs_repair_runner_pending",
+  "upstream": "4ea079aba16900d122b2eb1396eec573fc542f18",
+  "grader_image": "mcr.microsoft.com/playwright:v1.57.0-noble",
+  "expected_tests_per_task": 100,
+  "cases": [
+    {
+      "id": "github-full",
+      "task": "github",
+      "source_run": "outputs/upstream-linux-github-8b507e1f17db-full-phases",
+      "phase": "before-feedback",
+      "grade_run": "outputs/phase-github-8b507e1f17db-full-phases-before-feedback-bea465837d444fd7b50777d7b87e0388-92aa1838b192",
+      "source_compiler": "8b507e1f17dbda20e475970f1697333681c76c37",
+      "source_attempt": "bea465837d444fd7b50777d7b87e0388",
+      "app_sha256": "105b35c1b05842a55ec1aa8d020873aa245ad7c8c7195530bec671137c1d3dab",
+      "phase_manifest_sha256": "92aa1838b192f8b05cbfd1eed7ac2ea069861b135dd71f4b76db739d4deafac8",
+      "phase_provenance": {
+        "source": "9f46e2bc569841de192db893c685850b477f3b932a1ba2668eeace86220a0039",
+        "compiler": "10359d999635ce1304a33cd32603a47d7c062e22e12258e0adcb685f2846c786",
+        "config": "b882341785b4dd6a89e0643fb5efe8cadc4148f643be2a520ed1ff686fdcfa05",
+        "own_tests": "aee577ec38033a54afeeb7b5e4d5e25500b7bd4bcceeff41b3aa1ae4241a909e"
+      },
+      "capture_context": {
+        "trigger": "build-complete",
+        "inferred_legacy": true
+      },
+      "independent_baseline": {
+        "passed": 23,
+        "total": 100
+      },
+      "original_initial_self_test": {
+        "passed": 56,
+        "total": 99
+      },
+      "historical_warm_repair": {
+        "passed": 42,
+        "total": 100
+      }
+    },
+    {
+      "id": "github-core-guidance",
+      "task": "github",
+      "source_run": "outputs/upstream-linux-github-8b507e1f17db-core-guidance-phases",
+      "phase": "before-feedback",
+      "grade_run": "outputs/phase-github-8b507e1f17db-core-guidance-phases-before-feedback-8f3704ed7a2c41d4b8095265d182ad0d-428e1d030bc6",
+      "source_compiler": "8b507e1f17dbda20e475970f1697333681c76c37",
+      "source_attempt": "8f3704ed7a2c41d4b8095265d182ad0d",
+      "app_sha256": "08927d79c5c730aca647f71e80f1972394f64b4e964f9d9462e5629eb395d09a",
+      "phase_manifest_sha256": "428e1d030bc6266598f1d7905dfe10eab4686e25f69bc53d1f10f1991ec740b8",
+      "phase_provenance": {
+        "source": "9f46e2bc569841de192db893c685850b477f3b932a1ba2668eeace86220a0039",
+        "compiler": "10359d999635ce1304a33cd32603a47d7c062e22e12258e0adcb685f2846c786",
+        "config": "b357a78d7bf0fabe83be3665dfa62ccbe330030cbec94d36c0ffb0aed50038b4",
+        "own_tests": "199fdcbb28a8e56410f632e2f958d720fefbe95b280f4c791191b0c2678c7ee3"
+      },
+      "capture_context": {
+        "trigger": "build-complete",
+        "inferred_legacy": true
+      },
+      "independent_baseline": {
+        "passed": 42,
+        "total": 100
+      },
+      "original_initial_self_test": {
+        "passed": 42,
+        "total": 100
+      },
+      "historical_warm_repair": {
+        "passed": 46,
+        "total": 100
+      }
+    },
+    {
+      "id": "sheet-full",
+      "task": "sheet",
+      "source_run": "outputs/upstream-linux-sheet-30a820a4adad-full-phases",
+      "phase": "before-feedback",
+      "grade_run": "outputs/phase-sheet-30a820a4adad-full-phases-before-feedback-ad5030c46b204c54b3853b976cd4e17f-9b7c5a9497ce",
+      "source_compiler": "30a820a4adad5e18a089c9f600e78fbf6df832fb",
+      "source_attempt": "ad5030c46b204c54b3853b976cd4e17f",
+      "app_sha256": "a6a5e1b3eb7f7b33cb97acdbee76586bb5bcd89242c969f25440a77e7716b76b",
+      "phase_manifest_sha256": "9b7c5a9497ce53530e7d84efe921ca542d1c5b824001e86e827fb6183965efde",
+      "phase_provenance": {
+        "source": "bed515631c50c3dffbf99deefca0e77597168e3a8fd32ad843c6988c6956148d",
+        "compiler": "3c315e0fd53d67cb9e027f65eec2c38997e1084a9b9c521841758c52cb690e23",
+        "config": "b882341785b4dd6a89e0643fb5efe8cadc4148f643be2a520ed1ff686fdcfa05",
+        "own_tests": "aa3a98778c59561109e57e4bb04f133957ae5bb37e02a1f6cd4956196dec6bf4"
+      },
+      "capture_context": {
+        "trigger": "build-complete",
+        "inferred_legacy": true
+      },
+      "independent_baseline": {
+        "passed": 4,
+        "total": 100
+      },
+      "original_initial_self_test": {
+        "passed": 5,
+        "total": 100
+      },
+      "historical_warm_repair": {
+        "passed": 81,
+        "total": 100
+      }
+    }
+  ]
+}

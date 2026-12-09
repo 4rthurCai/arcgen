@@ -136,7 +136,8 @@ def generate():
     subprocess.run([*profile, python, '-c', 'import openai, yaml'], cwd=APP, env=environment(), check=True)
     # Source credentials only in the compiler subprocess. They never enter the parent or grader.
     launch = compiler_launch(ROOT / '.env', RUN / 'generation.started', [*profile, python,
-              '-u', str(KIT / 'agent/main.py'), str(KIT / 'requirements'), '--output-dir', str(APP)], EXPERIMENT)
+              '-u', str(KIT / 'agent/main.py'), str(KIT / 'requirements'), '--output-dir', str(APP),
+              *EXPERIMENT.compiler_args()], EXPERIMENT)
     print(f'Generating {TASK} from the requirements. Progress: generation.log', flush=True)
     with (RUN / 'generation.log').open('a') as log:
         subprocess.run(launch, cwd=APP, env=environment(), stdout=log, stderr=subprocess.STDOUT, check=True)
@@ -154,12 +155,14 @@ def freeze():
         for path in sorted(APP.iterdir()):
             if path.name not in {'.arcgen', '.scratch', '.git', 'node_modules'} and not path.name.startswith('.env'):
                 out.add(path, arcname=path.name)
-    final = report['stages'].get('final', {})
+    final = report['stages'].get('build' if EXPERIMENT.build_only else 'final', {})
     save(RUN / 'frozen.json', dict(agent=AGENT, upstream=BENCH, task=TASK, app_sha256=data_hash(tar_path),
          experiment=EXPERIMENT.metadata(), observed_web_profiles=observed,
          web_profile_confirmation='confirmed' if 'modules' in observed else 'unreported',
          phase_artifacts=phase_evidence(APP, report, EXPERIMENT.phase_artifacts),
          build_exit=final.get('build_exit'), smoke_ok=(final.get('smoke') or {}).get('ok'),
+         **({'evaluation_stage': 'build-only', 'build_stop_reason': report['stages']['modules'].get('reason', 'checker_error')}
+            if EXPERIMENT.build_only else {}),
          self_passed=own.get('after'), self_total=own.get('total'), self_test=own.get('self_test'), self_listed=report['stages'].get(
              'acceptance_generation', {}).get('listed'), generation_seconds=report['elapsed'], usage=report['usage']))
 
@@ -316,12 +319,15 @@ def main():
     parser.add_argument('--keep-awake', action='store_true', help='Keep the Mac awake while this worker runs')
     parser.add_argument('--web-profile', choices=PROFILES, help='Explicit free-mode experiment profile (default: full)')
     parser.add_argument('--phase-artifacts', action='store_true', help='Save before/after repair source in free single-agent mode')
+    parser.add_argument('--build-only', action='store_true', help='Grade generation without authoring self-tests or entering repair')
     args = parser.parse_args()
     if args.frozen and (not args.task or args.prepare):
         parser.error('--frozen requires --task and is separate from --prepare')
-    if (args.web_profile is not None or args.phase_artifacts) and (not args.task or args.frozen):
+    if (args.web_profile is not None or args.phase_artifacts or args.build_only) and (not args.task or args.frozen):
         parser.error('Experiment selections require --task and cannot override --frozen provenance')
-    EXPERIMENT = Experiment(args.web_profile or 'full', args.phase_artifacts)
+    if args.build_only and args.web_profile == 'full-early':
+        parser.error('--build-only cannot use the acceptance-feedback profile full-early')
+    EXPERIMENT = Experiment(args.web_profile or 'full', args.phase_artifacts, args.build_only)
     if args.task:
         TASK = args.task
         revision = args.revision or 'HEAD'

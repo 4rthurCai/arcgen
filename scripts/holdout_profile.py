@@ -12,28 +12,37 @@ PROFILES = ('full', 'core-guidance', 'core-feedback', 'core', 'full-early')
 class Experiment:
     web_profile: str = 'full'
     phase_artifacts: bool = False
+    build_only: bool = False
 
     def __post_init__(self):
-        if self.web_profile not in PROFILES or type(self.phase_artifacts) is not bool:
+        if (self.web_profile not in PROFILES or type(self.phase_artifacts) is not bool
+                or type(self.build_only) is not bool or self.build_only and self.web_profile == 'full-early'):
             raise ValueError('Invalid local experiment configuration')
 
     @classmethod
     def from_record(cls, record):
         value = record.get('experiment', {})
-        if not isinstance(value, dict) or set(value) - {'web_profile', 'phase_artifacts'}:
+        if not isinstance(value, dict) or set(value) - {'web_profile', 'phase_artifacts', 'build_only'}:
             raise ValueError('Invalid saved experiment configuration')
         return cls(**value)
 
     def metadata(self):
-        return asdict(self)
+        value = asdict(self)
+        if not self.build_only:
+            value.pop('build_only')  # Preserve historical full-pipeline identities.
+        return value
 
     def suffix(self):
         if self == Experiment():
             return ''
-        return '-' + self.web_profile + ('-phases' if self.phase_artifacts else '')
+        return '-' + self.web_profile + ('-phases' if self.phase_artifacts else '') + ('-build-only' if self.build_only else '')
 
     def worker_args(self):
-        return ['--web-profile', self.web_profile] + (['--phase-artifacts'] if self.phase_artifacts else [])
+        return (['--web-profile', self.web_profile] + (['--phase-artifacts'] if self.phase_artifacts else [])
+                + (['--build-only'] if self.build_only else []))
+
+    def compiler_args(self):
+        return ['--build-only'] if self.build_only else []
 
     def overrides(self):
         values = ['ARC_WEB_PROFILE=' + self.web_profile,
@@ -53,8 +62,20 @@ class Experiment:
             needed.append('phase_artifacts.py')
         if any(not (agent / 'arcgen' / name).is_file() for name in needed):
             raise RuntimeError('Selected compiler does not support the requested experiment')
+        if self.build_only and (not (agent / 'main.py').is_file()
+                or '--build-only' not in (agent / 'main.py').read_text()):
+            raise RuntimeError('Selected compiler does not support build-only measurement')
 
     def observed_profiles(self, report):
+        if self.build_only and (report.get('evaluation_stage') != 'build-only' or any(
+                key in report.get('stages', {}) for key in ('acceptance_generation', 'acceptance_initial', 'agent', 'final'))):
+            raise RuntimeError('Compiler did not confirm isolated build-only measurement; no grade recorded')
+        if self.build_only:
+            stages = report.get('stages', {})
+            modules = stages.get('modules', {})
+            if (not any(isinstance(modules.get(key), str) and modules[key] for key in ('reason', 'checker_error'))
+                    or type(stages.get('build', {}).get('build_exit')) is not int):
+                raise RuntimeError('Build-only measurement has no terminal build evidence; no grade recorded')
         profiles = {phase: stage['web_profile'] for phase, stage in report.get('stages', {}).items()
                     if phase in ('modules', 'agent') and 'web_profile' in stage}
         if any(value != self.web_profile for value in profiles.values()):
