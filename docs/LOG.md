@@ -15740,3 +15740,60 @@ score loss. GitHub PID 18082 remains active; the last log observation is build
 step 28 with an unmatched edit handled without changing files. No full-suite or
 independent result exists yet. The active compiler/inputs and dist packages are
 unchanged, and no new generation, upload, dependency or caffeinate was started.
+
+### 2026-12-09 - recover checkpoints across filesystem shape changes
+
+The two existing reviewers independently found a restore-fidelity defect. A real
+Tools.shell operation replaced a checkpoint file with a directory and index file.
+The old restore removed the current index and then failed writing the checkpoint
+bytes onto the remaining directory, leaving neither version on disk. A separate
+post-checkpoint symlink survived restore because ordinary snapshots omitted it.
+Replacing a saved file with a symlink could also raise after partial restoration.
+The file/directory reproducer is
+/private/tmp/arc-checkpoint-public-yLqV1d/probe.py. The inspected old GitHub logs
+did not show these errors; this is not an attribution of their missed points.
+
+source_snapshot.py now captures owned regular bytes/modes and symlink literals.
+It preflights changed paths and protected/unowned blockers, prepares new content
+privately on the same filesystem, temporarily moves changed current leaves and
+handles only the directory collisions needed for installation. It never follows
+link targets. Saved links are resolved component-by-component against the saved
+source, expanding intermediate links before interpreting parent traversal; unknown,
+external, hidden and compiler destinations are refused. Existing phase archives
+still independently refuse symlinks. File-tool permissions are not expanded.
+
+Each filesystem operation is recorded before execution. Recovery reconciles its
+actual stage entries and verifies current regular-file/link state before removing
+backups; successful installation also reads back the saved state. An I/O failure
+which cannot be recovered retains the private backup and invalidates current
+evidence. Interrupts are rethrown, with evidence invalidated and a backup location
+when recovery was interrupted too. This does not promise an atomic cross-process
+filesystem transaction or preserve untracked empty-directory metadata.
+
+Immediate revert no longer ignores a failed restore. It keeps the actual current
+report when current entries were preserved, records reverted:false and never
+substitutes the best score. An unconfirmed current tree stays unverified. The
+final report distinguishes a failed restore from no checkpoint. Modes and links
+participate in shell revision/build-readiness and same-score final comparison;
+normal successful restores still require a completed full-suite recheck.
+
+Review caught and closed two intermediate issues: mkdir permissions were filtered
+by umask, and a signal after a successful rename but before journal bookkeeping
+could lose a backup. Tests now inject failures both before and after actual
+filesystem operations, and restore directory modes explicitly. All 159 selected
+filesystem/agent/final-evidence/turn/source-copy/free-mode checks pass in 4.957s,
+without skips or paid calls. A final 24-check subset passes in 0.559s after moving
+symlink checks ahead of metadata calls. Python syntax and diff checks pass. System
+review separately completed actual renames and sent SIGINT in both the backup and
+installation arms: 2/2 restore original current bytes/modes and rethrow the signal,
+with no leftover stage. Independent audit found no remaining blocker.
+Evidence: /private/tmp/arc-checkpoint-expanded-20261209.log,
+/private/tmp/arc-checkpoint-final-20261209.log and
+/private/tmp/arc-checkpoint-boundaries-20261209.log.
+
+GitHub 6ea3d4e remains the only active generation. Its step-40 shell startup now
+reports SQLITE_CONSTRAINT_FOREIGNKEY, followed by seed-data edits at steps 41-42.
+This is a real observed startup failure; its generated custom seed path must be
+inspected before attributing it to the fixed initializer's ordering behavior.
+No own full-suite or independent result exists yet. The active kit, grader and
+retained dist packages remain unchanged; no new generation, upload or caffeinate.

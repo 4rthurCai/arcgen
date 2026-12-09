@@ -108,7 +108,7 @@ class FreeModeTest(unittest.TestCase):
             runner.assert_called_once()
 
     def test_shell_build_readiness_requires_stable_sources_and_no_fixed_restoration(self):
-        for changed in ('none', 'source', 'undone', 'fixed', 'failed', 'unproven'):
+        for changed in ('none', 'source', 'undone', 'fixed', 'failed', 'unproven', 'mode', 'link'):
             with self.subTest(changed=changed):
                 state = Tools(self.out, self.spec, self.tree, {'passed':0, 'total':0, 'tests':{}}, lambda: 1000)
                 def command(*args):
@@ -118,6 +118,12 @@ class FreeModeTest(unittest.TestCase):
                         (self.out / 'frontend/src/pages/HomePage.tsx').write_text('export default function Home() { window.dispatchEvent(new Event("probe")); return <p /> }')
                     if changed == 'fixed':
                         (self.out / 'frontend/src/lib/api.ts').write_text('// modified during build')
+                    if changed == 'mode':
+                        (self.out / 'frontend/src/style.css').chmod(0o755)
+                    if changed == 'link':
+                        alias = self.out / 'frontend/public/alias.css'
+                        alias.parent.mkdir(parents=True, exist_ok=True)
+                        alias.symlink_to('../src/style.css')
                     return 'exit 1\nfailed' if changed == 'failed' else 'exit 0\nbuilt'
                 with patch('arcgen.agent_tools.shell.run', side_effect=command):
                     state.shell('npm run build' if changed != 'unproven' else 'npm run build; echo done')

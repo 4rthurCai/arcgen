@@ -368,7 +368,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     _test_pending(state)
     restored = (state.needs_full_test() or state.latest.get('passed', 0) < state.best_score
         or not acceptance.completed_report(state.latest))
-    if state.unverified_tie(state.latest) and state.snapshot() != state.best:
+    if state.unverified_tie(state.latest) and state.source_state() != state.best_source:
         restored = True
     restored = state.restore() if restored else False
     if restored:
@@ -392,6 +392,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         'budget_cny':budget, 'task_target_cny':target, 'pre_repair_estimated_cny':prior_cny,
         'before':initial.get('passed',0), 'after':final_tests['passed'], 'total':final_tests['total'],
         'self_test':test_evidence, 'disputes':state.disputed, 'restored':restored,
+        **({'restore_error':state.restore_error} if state.restore_error else {}),
         'reverts':state.reverts, 'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'hooks':hooks.counts,
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}

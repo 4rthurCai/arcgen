@@ -300,6 +300,23 @@ no blocker. The active GitHub draft has a child before its parent, but those row
 were not connected to seed.json when inspected; this is no demonstrated failure
 or score gain for that running app. No active-kit or model-authored row change.
 
+Completed checkpoint correction: neutral filesystem controls reproduced loss
+of both current and checkpoint files after a file-to-directory change, and later
+links omitted from restoration. Restore now captures owned regular-file bytes,
+modes and literal links, preflights ownership/type conflicts, stages only changed
+entries and verifies installed state. Operations are journaled before filesystem
+calls; failures and interrupts reconcile actual entries before backup cleanup.
+Unconfirmed recovery keeps the private backup and invalidates current evidence.
+Failed restoration neither borrows the best score nor receives revert credit.
+All 159 selected checks pass without skips; 24 focused checks pass after the
+last non-following metadata adjustment. Both reviewers found no blocker, including
+two independent real-SIGINT tests after successful backup/installation renames.
+Archive symlink refusal is unchanged. No old GitHub score loss has been attributed
+to this defect. The active kit is unchanged; its first startup now reports a
+foreign-key error in its generated seed path, which is separate evidence for
+follow-up inspection, not yet an independent result or proof of the earlier
+compiler-initializer defect's involvement.
+
 ### Operational boundaries
 
 Keep dist/agent-105bd58.zip and dist/agent-e739dbf.zip. No new package, upload,

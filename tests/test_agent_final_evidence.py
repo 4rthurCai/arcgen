@@ -84,6 +84,22 @@ class FinalEvidenceTest(unittest.TestCase):
         self.assertEqual((report['after'], report['total']), (2, 3))
         self.assertEqual(report['self_test']['final']['status'], 'verified')
 
+    def test_refused_restore_at_deadline_reports_failure_without_deleting_current_files(self):
+        self.page.unlink()
+        self.page.mkdir()
+        unowned = self.page / 'current.txt'
+        unowned.write_bytes(b'current source')
+        self.state.dirty = True
+        self.state.revision += 1
+        self.time_left = 0
+        report, run = self.run_exit(AssertionError('Expired tests must not start'))
+        run.assert_not_called()
+        self.assertFalse(report['restored'])
+        self.assertTrue(report['restore_error']['current_preserved'])
+        self.assertEqual(unowned.read_bytes(), b'current source')
+        self.assertIsNone(report['after'])
+        self.assertEqual(report['self_test']['final']['status'], 'unverified')
+
     def test_disputed_failure_can_stop_without_claiming_an_all_pass_result(self):
         self.initial = completed(9, 10)
         self.tree.nodes['ROOT'].scenarios = [{'id':f'S{i}', 'steps':[]} for i in range(10)]

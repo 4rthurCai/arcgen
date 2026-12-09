@@ -8,7 +8,7 @@ import time
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
-from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, starter_state, wording, web_profile
+from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, source_snapshot, starter_state, wording, web_profile
 from arcgen import spec as specs
 from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 from arcgen.edit_context import mismatch
@@ -469,7 +469,9 @@ class Tools:
         # Without a spec the template libraries are fixed too; with one, module ownership keeps them read-only.
         self.fixed = free_scaffold.fixed(scaffold.owned(spec)) if self.free else {}
         self.compiler = set(scaffold.owned(spec)) | set(self.fixed)
-        self.best = self.snapshot()
+        self.best_source = self.source_state()
+        self.best = self.best_source.files()
+        self.restore_error = None
         self.best_score = self.best_result.get('passed', 0)
 
     def path(self, relative, write=False):
@@ -509,22 +511,42 @@ class Tools:
                 yield str(relative), path
 
     def snapshot(self) -> dict[str, bytes]:
-        return {name: path.read_bytes() for name, path in self._app_files()
-            if name not in self.compiler and self._owned(name)}
+        return self.source_state().files()
+
+    def _writable_source(self, name):
+        return name not in self.compiler and self._owned(name)
+
+    def source_state(self):
+        return source_snapshot.capture(self.output, self.roots, self._writable_source)
 
     def restore(self):
         # An initial snapshot without a completed full run is not a recovery point.
         if self.best_revision is None:
             return False
         self._rejected_write = None
-        for path in self.snapshot().keys() - self.best.keys():
-            self.path(path, write=True).unlink()
-        for path, content in self.best.items():
-            target = self.path(path, write=True)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(content)
+        try:
+            source_snapshot.restore(self.output, self.best_source, self.source_state(),
+                                    self.roots, self._writable_source, self.compiler)
+        except (source_snapshot.RestoreError, OSError) as error:
+            preserved = getattr(error, 'preserved', True)
+            self.restore_error = {'message': str(error)[:1200], 'current_preserved': preserved}
+            if backup := getattr(error, 'backup', None):
+                self.restore_error['backup'] = backup
+            if not preserved:
+                self.dirty, self.full_revision = True, None
+                self.revision += 1
+            log.record('checkpoint_restore_failed', **self.restore_error)
+            return False
+        except BaseException as error:
+            self.dirty, self.full_revision = True, None
+            self.revision += 1
+            self.restore_error = {'message':type(error).__name__, 'current_preserved':False}
+            if backup := getattr(error, 'restore_backup', None):
+                self.restore_error['backup'] = backup
+            raise
+        self.restore_error = None
         self.starters.restore()
-        self.dirty = True
+        self.dirty, self.full_revision = True, None
         self.revision += 1
         return True
 
@@ -761,17 +783,21 @@ class Tools:
         # An arbitrary shell command can change generated assets even when the app sources compare equal.
         self.full_revision = None
         self._build_after_shell = True
-        before = self.snapshot()
+        before_source = self.source_state()
+        before = before_source.files()
         result = shell.run(self.output, command, timeout)
         changed = [path for path, text in self.fixed.items()
             if not (self.output / path).is_file() or (self.output / path).read_bytes() != text.encode('utf-8')]
         if changed:
             files.write(self.output, {path: self.fixed[path] for path in changed})
             result += '\nRestored compiler-owned files the command changed: ' + ', '.join(changed)
-        after = self.snapshot()
-        source_stable = after == before
+        after_source = self.source_state()
+        after = after_source.files()
+        source_stable = after_source == before_source
         notes = self._after_shell(before, after)
-        if after != before:
+        if after != after_source.files():
+            after_source = self.source_state()
+        if after_source != before_source:
             self.dirty, self.revision = True, self.revision + 1
         elif (source_stable and not changed and result.partition('\n')[0] == 'exit 0'
                 and shell.is_root_build(str(command))):
@@ -882,7 +908,9 @@ class Tools:
                 if improved or not self.best_result:
                     if lost:
                         result['unobserved_source'] = len(lost)
-                    self.best_score, self.best, self.best_result = score, self.snapshot(), result
+                    self.best_source = self.source_state()
+                    self.best_score, self.best, self.best_result = score, self.best_source.files(), result
+                    self.restore_error = None
                     self.starters.checkpoint()
                     self.best_revision = self.revision
                     self.stalled = 0
@@ -951,7 +979,14 @@ class Tools:
         before = self.best_result.get('tests', {})
         broke = sorted(n for n, t in result['tests'].items() if not t.get('passed') and before.get(n, {}).get('passed'))
         gained = sorted(n for n, t in result['tests'].items() if t.get('passed') and not before.get(n, {}).get('passed'))
-        self.restore()
+        if not self.restore():
+            self.latest = result
+            if (self.restore_error or {}).get('current_preserved') and acceptance.completed_report(result):
+                self.full_revision = self.revision
+            self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':None,
+                'reverted':False, 'restore_error':self.restore_error})
+            return ('Checkpoint restoration failed: ' + (self.restore_error or {}).get('message', 'no checkpoint')
+                + '. No best-version score was substituted. Current-run evidence:\n' + str(self.digest(result)))
         self.latest, self.reverts = self.best_result, self.reverts + 1
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':None,
             'reverted':True, **({'lost_source': sorted(lost)} if lost else {})})
