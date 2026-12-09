@@ -4,8 +4,11 @@ import { useSyncExternalStore } from "react";
 // The documented form is api(method, path, body?). Generated code often calls it like fetch,
 // api(path, { method, body }), and reads result.error or payload fields on the result, so those
 // shapes work too instead of failing the build (Lite stackoverflow: 12 of 32 calls were fetch-style).
-export interface ApiResult<T = any> { ok: boolean; status: number; data: T & { error?: string }; error?: string }
-export type ApiResponse<T = any> = ApiResult<T> & (T extends readonly unknown[] ? unknown : T extends object ? T : unknown);
+type ApiData<T> = T extends null | undefined ? T : 'error' extends keyof T ? T : T & { error?: string };
+export interface ApiResult<T = any> { ok: boolean; status: number; data: ApiData<T>; error?: string }
+// Metadata wins over flattened fields; the complete business payload remains in data.
+export type ApiResponse<T = any> = 0 extends (1 & T) ? any : ApiResult<T> &
+  (T extends readonly unknown[] ? unknown : T extends object ? Omit<T, keyof ApiResult<T>> : unknown);
 export interface ApiOptions {
   method?: string;
   body?: unknown;

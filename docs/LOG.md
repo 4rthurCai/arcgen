@@ -15427,3 +15427,41 @@ protocol_rejected, two source-supported discoveries and controls_executed=0.
 This is neither a passing test nor observed fault detection. No production
 diagnostic channel, further author request or prompt variant is selected. The
 trial demonstrated an executable-authoring gap, not a benchmark score gain.
+
+### 2026-12-09 - match shared API response types to their runtime envelope
+
+A neutral actual TypeScript consumer exposed a compiler-owned defect while the
+author request was running. ApiResponse intersected envelope metadata with the
+business payload. A legal JSON record with status: draft or ok: pending reduced
+the return type to never, even though runtime already overwrote these flattened
+fields with HTTP metadata and retained the complete record inside data. This is
+not evidence that the retained GitHub homepage's repos/results mismatch came
+from this helper; its payload names were an independent application mistake.
+
+Known object types now omit the envelope keys only from their flattened view.
+The conditional remains distributed for object unions, and default/explicit any
+keeps its existing loose-field compatibility. Readonly arrays and primitive
+methods remain inside data. Audit additionally reproduced the old data.error
+intersection destroying payloads whose own error was numeric or structured.
+ApiData now preserves each declared error and null/undefined member; other types
+retain the existing optional string-error convenience. No emitted runtime,
+HTTP request, payload, error handling or business rule is changed.
+
+The new control checks actual JSON response handling and real TypeScript positive
+and negative consumers: both API call forms, metadata versus business fields,
+union narrowing, arrays, primitives, unknown, any, numeric/object/optional errors
+and nullable payloads. Both failure classes were reproduced before their fixes.
+All 26 selected API client, resource and free-mode checks pass in 17.991s without
+skips, including the existing real-browser refresh control. Both reviewers found
+no blocker; one also checked generic consumers, dictionaries and undefined with
+the actual compiler. Evidence: /private/tmp/arc-api-envelope-before-20261209.log,
+/private/tmp/arc-api-payload-before-20261209.log and
+/private/tmp/arc-api-payload-final-20261209.log. No model request was used for this
+correction, and no token or independent-score gain is inferred.
+
+With the source-rule trial closed without production integration, select one
+GitHub-only local full-early generation with phase artifacts from this verified
+compiler round. Pin the commit before launch and retain the existing upstream,
+grader and dependency configuration. This measures the accumulated verified
+corrections; do not spend another paid call repairing the invalid neutral draft
+or launch a GitHub/Sheet pair. Packages and caffeinate remain unchanged.

@@ -13,6 +13,108 @@ from arcgen import free_scaffold
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for Node controls')
 class ApiClientTest(unittest.TestCase):
+    def test_reserved_response_metadata_keeps_the_payload_and_client_types(self):
+        self.probe(r'''
+const payload = {status:'draft', ok:'pending', data:{id:'record-a'}, title:'Cedar', error:'business note'};
+request = async () => new Response(JSON.stringify(payload), {status:202});
+for (const read of [() => api('GET','/records'), () => api('/records')]) {
+  const result = await read();
+  assert.equal(result.status, 202);
+  assert.equal(result.ok, true);
+  assert.equal(result.title, 'Cedar');
+  assert.equal(result.error, 'business note');
+  assert.equal(JSON.stringify(result.data), JSON.stringify(payload));
+}
+for (const error of [7, {reason:'business condition'}, null]) {
+  request = async () => new Response(JSON.stringify({error, value:'Cedar'}));
+  const result = await api('/records');
+  assert.equal(result.error, undefined);
+  assert.equal(result.data.value, 'Cedar');
+  assert.equal(JSON.stringify(result.data.error), JSON.stringify(error));
+}
+request = async () => new Response('null');
+assert.equal((await api('/records')).data, null);
+''')
+        with TemporaryDirectory(prefix='arc-api-types-') as directory:
+            root = Path(directory)
+            (root / 'node_modules').symlink_to(Path(os.environ['ARC_TEST_APP_MODULES']).resolve())
+            shutil.copyfile(free_scaffold.TEMPLATE / 'frontend/src/lib/api.ts', root / 'api.ts')
+            (root / 'consumer.ts').write_text('''import {api, type ApiResponse} from './api';
+type Payload = {status:'draft'; ok:'pending'; data:{id:string}; title:string; error:string};
+declare const response: ApiResponse<Payload>;
+response.status.toFixed();
+const ok: boolean = response.ok;
+const raw: Payload = response.data;
+const businessStatus: 'draft' = response.data.status;
+const businessOk: 'pending' = response.data.ok;
+response.data.data.id.toUpperCase();
+response.title.toUpperCase();
+const error: string | undefined = response.error;
+// @ts-expect-error HTTP metadata is not the business status.
+const wrongStatus: 'draft' = response.status;
+// @ts-expect-error HTTP metadata is not the business flag.
+const wrongOk: 'pending' = response.ok;
+// @ts-expect-error The payload wrapper does not expose its nested ID directly.
+response.data.id.toUpperCase();
+
+declare const union: ApiResponse<{kind:'card'; status:'draft'; headline:string} | {kind:'note'; status:'saved'; body:string}>;
+union.status.toFixed();
+if (union.kind === 'card') {
+  union.headline.toUpperCase();
+  // @ts-expect-error Preserve discriminated non-metadata fields.
+  union.body.toUpperCase();
+} else union.body.toUpperCase();
+
+declare const values: ApiResponse<readonly string[]>;
+values.status.toFixed();
+values.data.map(value => value.toUpperCase());
+// @ts-expect-error Arrays remain inside data, without flattened array methods.
+values.map(value => value);
+// @ts-expect-error Preserve a readonly payload.
+values.data.push('extra');
+declare const text: ApiResponse<string>;
+text.data.toUpperCase();
+// @ts-expect-error Primitive methods are not flattened.
+text.toUpperCase();
+declare const unknownValue: ApiResponse<unknown>;
+unknownValue.status.toFixed();
+// @ts-expect-error Unknown payload fields remain unknown.
+unknownValue.title.toUpperCase();
+declare const fields: ApiResponse<Record<string,string>>;
+fields.status.toFixed();
+fields.data['status'].toUpperCase();
+
+declare const numericError: ApiResponse<{error:7; value:string}>;
+const errorCode: 7 = numericError.data.error;
+numericError.data.value.toUpperCase();
+// @ts-expect-error A numeric business error is not the optional string convenience field.
+const topErrorCode: 7 = numericError.error;
+declare const variants: ApiResponse<{kind:'number'; error:7; value:string} | {kind:'object'; error:{reason:string}; value:string}>;
+if (variants.data.kind === 'number') {
+  const code: 7 = variants.data.error;
+} else variants.data.error.reason.toUpperCase();
+declare const optionalError: ApiResponse<{error?:{reason:string}; value:string}>;
+optionalError.data.error?.reason.toUpperCase();
+declare const noDeclaredError: ApiResponse<{value:string}>;
+const fallback: string | undefined = noDeclaredError.data.error;
+declare const empty: ApiResponse<null>;
+const nullBody: null = empty.data;
+const realNull: ApiResponse<null>['data'] = null;
+// @ts-expect-error A JSON null payload cannot have fields.
+empty.data.value;
+declare const nullable: ApiResponse<{value:string} | null>;
+if (nullable.data !== null) nullable.data.value.toUpperCase();
+
+api('/records').then(result => result.unpublished());
+api<any>('GET','/records').then(result => result.unpublished());
+api<Payload>('/records').then(result => result.data.status.toUpperCase());
+api<Payload>('GET','/records').then(result => result.status.toFixed());
+''')
+            result = subprocess.run(['node', 'node_modules/typescript/bin/tsc', '--noEmit',
+                '--skipLibCheck', '--strict', '--target', 'ES2022', '--moduleResolution', 'node', 'consumer.ts'],
+                cwd=root, capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_interrupted_mutations_refresh_mounted_peers_in_a_real_browser(self):
         modules, harness = os.getenv('ARC_TEST_APP_MODULES'), os.getenv('ARC_TEST_HARNESS')
         if not modules or not harness:

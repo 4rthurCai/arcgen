@@ -180,16 +180,28 @@ explicit patching of complete rejected writes. Their offline checks pass, but no
 model adoption, token savings or independent point gain has been measured.
 
 Use the existing code reviewer and independent audit reviewer for concrete changes.
-Current selected correction: the shared API response type intersects HTTP metadata
+Completed correction: the shared API response type intersected HTTP metadata
 with same-named business payload keys, reducing valid responses to never. A real
 TypeScript consumer reproduced it; runtime already gives metadata precedence and
 keeps the raw payload in data. Match those declared types, preserving default any,
 union members, readonly arrays and primitive behavior. Also preserve declared
 business error fields and JSON null instead of intersecting them away. Changes
-must remain type-only, with cached compiler/runtime/browser controls and both
-reviewers before committing. Do not claim this caused the retained homepage crash.
-After that verified round, explicitly pin the next bundled GitHub-only local
-candidate. A pair, online run and another source-rule request are not queued.
+remain type-only. All 26 API/resource/free-mode controls pass in 17.991s, including
+real TypeScript consumers and browser refresh behavior; both reviewers found no
+blocker. Do not claim this caused the retained homepage crash or improved a score.
+
+Selected next measurement: one GitHub-only local generation from the immutable
+compiler commit produced by this completed API correction. Pin its exact commit
+before launch, using full-early with phase artifacts, the same upstream
+4ea079aba16900d122b2eb1396eec573fc542f18, evaluator, locked dependencies and normal
+configuration. This bundles the verified source/tool/context/early-feedback
+corrections since the failed 8b13f30 run. Source-rule diagnostics remain disabled.
+Use the existing isolated launcher and shared generation lock. Retain compiler,
+input and app hashes, first-feedback evidence and final independent 100-case
+result; no grader input enters the app session. Do not change a running kit.
+This is a candidate measurement, not a prediction of >=90 or a causal comparison
+with the incomplete provider-failed app. A Sheet pair, online run and another
+source-rule request are not queued. No new package or caffeinate is selected.
 Continue actual useful work during waits, not paid parallel generation.
 
 ### Operational boundaries

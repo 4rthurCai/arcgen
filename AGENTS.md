@@ -97,6 +97,12 @@ fragment links (including an empty '#') to the browser;
 ordinary client navigation follows the anchor's actual href. Malformed encoded dynamic path
 segments do not match a route, allowing the fallback to render instead of throwing.
 
+The JSON client's typed response keeps envelope fields (`ok`, `status`, `data`,
+`error`) authoritative over flattened business fields, matching the runtime's
+existing spread order. The original payload remains in `data`, including its own
+declared `error` type and null values. Types without a declared error retain the
+optional string-error convenience; default `any`, unions and array behavior remain.
+
 The optional compiler-owned `lib/resource.ts` exports `useApiResource<T>(url|null, identity?)`.
 It binds GET results to the exact URL and a caller-supplied scalar identity. A scope change
 or disabled URL hides prior state before effects run; cancelled or superseded reads cannot
