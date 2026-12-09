@@ -16,6 +16,10 @@ backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js
 - src/lib/text-diff.ts: diffLines(base, compare) -> {chunks:[{kind,lines}], additions,deletions}.
   Chunks use equal/insert/delete; LF lines retain terminators and CR. DiffLimitError means a resource limit
   was exceeded (bounds are in the helper). Supply actual text snapshots; it does not select or store revisions.
+- src/lib/path-tree.ts: findFilePathConflict(candidate, existingFilePaths) -> null or {kind,path}.
+  Literal canonical relative paths; kind is the existing file's same/ancestor/descendant relation.
+  InvalidFilePathError rejects noncanonical inputs. Pass one target namespace; decide operation validity
+  and validate/write atomically in the app. Explicit empty directories need their own check.
 - src/lib/types.ts: one <Table>Row interface per spec table; User is available when spec.auth is set
 - src/routes/<module>.ts: `export function register(app: Express, db: Database.Database): void` that adds the
   module's endpoints. Imports: `import type { Express } from "express"; import type Database from "better-sqlite3";`
@@ -106,6 +110,10 @@ backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js
 - src/lib/text-diff.ts: diffLines(base, compare) -> {chunks:[{kind,lines}], additions,deletions}.
   Chunks use equal/insert/delete; LF lines retain terminators and CR. DiffLimitError means a resource limit
   was exceeded (bounds are in the helper). Supply actual text snapshots; it does not select or store revisions.
+- src/lib/path-tree.ts: findFilePathConflict(candidate, existingFilePaths) -> null or {kind,path}.
+  Literal canonical relative paths; kind is the existing file's same/ancestor/descendant relation.
+  InvalidFilePathError rejects noncanonical inputs. Pass one target namespace; decide operation validity
+  and validate/write atomically in the app. Explicit empty directories need their own check.
 - src/db opens DATABASE_URL and runs src/db/tables/schema.sql at every start (use CREATE TABLE IF NOT EXISTS).
   It imports src/db/tables/seed.json: [{"table": "<table>", "rows": [{...}], "hash": []}] once per database,
   with INSERT OR IGNORE in list order (referenced tables first); "hash" columns use hashPassword.

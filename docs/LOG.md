@@ -14683,3 +14683,70 @@ unwritable through the normal file tool and absent from the snapshot, then verif
 it remains in unfinished work. Eighteen affected file/seed checks pass in 2.032s;
 final coverage is 149 distinct passing checks, no skips. System review found no
 blocker. Additional log: /private/tmp/arc-missing-starters-20261208-path-identity.log.
+
+### 2026-12-08 - literal virtual file-path conflict primitive
+
+Previous round 2d982bd is committed and pushed. Continued GitHub investigation
+while the sole immutable generation ran. Public REQ-4.4 at upstream requirements
+line 1586 prohibits new file paths that conflict with an existing file or directory;
+rejected input must leave files, branch head and history unchanged. The retained
+core application only checks an exact file. Its full-profile peer checks descendants
+with SQL LIKE but misses file ancestors and interprets literal %/_ as wildcards.
+
+Independent replay compiled both unchanged frozen applications (zero TypeScript
+errors), logged in with their source-provisioned contributor and used each actual
+file route with a fresh SQLite database. Core accepted archive/item.txt then
+archive, and record then record/item.txt. Both conflicts persisted, added one
+commit and advanced the branch head. Full correctly rejected archive but accepted
+record/item.txt beneath a file. With ratesX2026/item.txt present, full incorrectly
+rejected both rates_2026 and rates%2026; core accepted these literal names. Both
+accepted the distinct prefix recordset/item.txt. These are HTTP/API-only observations
+with read-only database cross-checks, not browser journeys or benchmark scores.
+Evidence: /private/tmp/arc-record-path-ioKiI2/probe.cjs and result.json. Temporary
+services were closed; retained apps and the running kit were not changed.
+
+Added optional compiler-owned backend lib/path-tree.ts, 48 lines. The pure helper
+findFilePathConflict returns the first existing file's relation to a candidate:
+same, ancestor or descendant. Comparisons use exact slash-delimited boundaries,
+not SQL patterns, normalization or platform paths. Canonical input rejects empty
+segments, dot/dot-dot segments and NUL with InvalidFilePathError. Case, Unicode,
+%, _, backslashes and URL-like text retain literal identity. Validation covers the
+candidate and visited iterable entries only. Explicit empty directories need a
+separate application check; exact identity is not a decision about allowing edits.
+Namespace selection, business naming, permissions, transaction isolation and error
+wording remain application responsibilities. Both compiler modes expose the same
+short public reference, without task classifiers, schema templates or new dependencies.
+
+Five new checks verify fixed ownership in both modes, shell restoration, actual
+scaffold compilation/import, both prefix directions, literal/near-prefix values,
+invalid input and ordered lazy traversal. A structurally independent segment trie
+checks 66,564 pairs and 258 multi-entry lists. A real SQLite neutral document-store
+control selects its namespace inside its own transaction; rejection leaves its
+files/history/head unchanged, explicit editing is possible, another namespace is
+unaffected and an injected post-write error rolls back. This proves composition
+with caller-side transaction logic, not that the primitive enforces transactions.
+
+All five new tests and five existing exact-diff checks passed in 6.480s. Seventeen
+import/scaffold regressions passed in 12.940s. Total 27 distinct checks pass, no
+skips. Logs: /private/tmp/arc-path-tree-20261208-first.log and
+/private/tmp/arc-path-tree-20261208-regression.log. Independent audit found no
+benchmark coupling or implementation blocker. Actual generated adoption and any
+score effect remain unmeasured. No paid call, live-kit change, release or upload.
+System review identified one actual input pitfall: TypeScript permits a string as
+Iterable<string>, so a single path would silently be interpreted as characters.
+The helper now explicitly rejects primitive/boxed strings as path collections.
+Two exact/ancestor false-result controls and a Set positive were added; the two
+affected tests passed in 1.171s. Array and lazy generator behavior is unchanged.
+Log: /private/tmp/arc-path-tree-20261208-collection.log. Both reviewers found no
+remaining blocker after this correction.
+
+The other reviewer also reproduced the previously identified version-attribution
+gap for status checks: after a successful check, an unrelated branch edit correctly
+preserves it, but a new commit on the compare branch still displays the old success
+and enables Merge. Protection required only the test check, so stale approval is
+not the cause. Branch head changed while the PR's stored compare ID did not.
+The browser performed the status and file edits; only neutral peer-branch setup
+used its authenticated API. Read-only API cross-checks confirmed state. No merge
+was executed. Evidence: /private/tmp/arc-check-head-YZmACI/probe.cjs and result.json.
+This supports the existing versioned-fact coverage investigation; no duplicate
+business prompt or score claim was added for it.

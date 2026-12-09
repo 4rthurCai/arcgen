@@ -131,6 +131,12 @@ unchanged for normal parse checks; the transform does not validate application i
 The shared password verifier accepts only the complete scrypt encoding produced by hashPassword
 (three fields, 16-byte hex salt and 64-byte hex digest). Invalid or truncated stored values fail
 closed; verification never derives a shorter key from damaged data.
+The optional backend path-tree helper compares canonical virtual file paths literally and
+returns the first existing same/ancestor/descendant path in input order. It preserves case,
+Unicode and wildcard characters; invalid candidate or visited paths throw explicitly.
+The caller selects one namespace and owns name policy, operation validity, explicit empty
+directories, permissions and atomic writes. It neither accesses the filesystem nor validates
+unvisited entries after a conflict. Exact identity alone does not forbid editing a file.
 The backend handles JSON-parser 400/413/415 errors before application routes,
 returning generic JSON without logging the parser's attached request body. Parser
 options and size limits are unchanged; downstream business errors retain their

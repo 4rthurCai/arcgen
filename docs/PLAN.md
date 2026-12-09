@@ -24,6 +24,34 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected next offline GitHub path correction: retained applications admit a file
+whose ancestor is already a file, and one also admits a file where a directory
+already exists. Another implementation uses SQL LIKE for descendant lookup and
+mistakes literal underscore/percent names for wildcard patterns. Add an optional
+compiler-owned pure virtual-file-path conflict helper with literal segment
+boundaries and explicit canonical-input errors. Preserve case, Unicode and
+ordinary name characters; do not decode URLs or inspect the operating system.
+The caller selects the namespace, name policy, permitted operation, transaction
+and error wording. Verify both conflict directions, exact/near-prefix names,
+scope selection, invalid inputs and real scaffold imports. Independently replay
+the retained route behavior on disposable databases. Do not rewrite retained or
+live applications, count helper checks as benchmark gains, or start a paid call.
+The two retained implementations reproduce the faults through real HTTP routes
+and fresh databases: core accepts both conflict directions; full accepts a child
+under a file and falsely rejects literal wildcard names. The accepted conflicts
+persist, add a commit and advance the branch head. These are API observations,
+not UI journeys or independent score changes. The 48-line optional helper now
+passes five new checks, 66,564 independent segment-tree pair comparisons and 258
+ordered collections; 22 related import/scaffold/diff checks also pass, no skips.
+The transaction control separately proves correct caller-side rejection and
+rollback, not automatic integration into generated routes. Both compiler prefixes
+advertise the same bounded API. No retained/live app, provider call or package
+changed; actual model adoption remains unmeasured.
+System review caught that a bare string also satisfies Iterable<string>; passing
+one silently checked characters as paths. Primitive and boxed strings now fail
+explicitly, with array/Set/generator support preserved. Both affected checks pass
+after the correction, and reviewers found no remaining blocker.
+
 Selected next offline completeness correction: deleting a required starter removes
 it from Tools.placeholders instead of reporting unfinished work. Free mode must
 retain missing App.tsx, register.ts, schema.sql and seed.json; removed default
