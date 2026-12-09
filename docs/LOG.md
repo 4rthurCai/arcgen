@@ -16330,3 +16330,57 @@ lane locks remain the next round. The active GitHub generation reached step 98
 dependency installation, regrade, package or upload was started. Separately, the
 user requested 11h30 of background caffeinate; PID 80126 with -i -s -t 41400 was
 started and verified with pmset. It permits display sleep and expires itself.
+
+### 2026-12-09 - wire fixed-input cold repair to the final independent scorer
+
+Added scripts/repair_holdout.py and the local-only arcgen.cold_repair entry. The
+parent validates the indexed phase archive and original compiler/source/own-suite
+fingerprints, the complete independent baseline, and exact pinned requirement and
+grader inputs. Only the staged app, runtime inventory, immutable own tests,
+verified vision and source provenance reach the isolated child, via stdin. No
+independent tests, scores, old feedback, notes or conversation are sent. The
+existing compiler_launch child alone loads credentials; analysis did not read,
+print or copy .env.
+
+The child preserves original source, uses npm ci and the candidate's self-test
+harness, lists the frozen suite and obtains fresh database feedback before calling
+agent.run without a warm session. It never scaffolds, authors tests, invokes a
+vision model or generates an app. A complete 0/N own result is valid; an incomplete
+runner/build/server outcome stops before a repair request and remains an admission
+failure, not a zero score. Runtime integrity is checked after install, checks,
+initial tests, repair and final build. The final source archive is bounded and
+validated again by the parent, which invokes the same independent Linux suite.
+No-change apps retain their verified original baseline instead of regrading.
+
+Review reproduced stale-result and no-change-resume gaps. Existing results now
+must pass complete 100-case validation and cold-input identity before rebuilding
+comparison.json. Existing frozen state requires the archive, its hash, bounded
+decompression, exact member index and historical fixed modes/bytes/absence; a
+boolean unchanged claim cannot bypass these checks. Old compilers lacking
+REQUIRED_STARTERS now retain their original absence policy rather than inventing
+six mandatory starter files; sorted inventory lists keep packet hashes stable.
+
+Added separate generation and repair locks with a shared compatibility gate over
+the historical global lock. New generation and cold repair can overlap, each at
+most one; an existing legacy exclusive worker still excludes both. No live kit or
+lock was modified or bypassed. A detached run lock and exclusive repair.started
+marker prevent a second paid attempt after interruption. Existing complete results
+can recreate a missing comparison without running models or grading again.
+
+All 52 cold lifecycle/build-only/profile/phase/result controls pass in 14.242s,
+without skips. A real neutral Receipt app built and started, listed and passed its
+fixed self-test in Chromium, and finished the cold lifecycle with zero model calls.
+The first restricted-shell control stopped at listen EPERM; the authorized local
+port/browser rerun passed. Other controls cover original-suite privacy during the
+session, post-session persistence, initial infrastructure rejection, old-lockfile
+mutation, stale private state, missing/tampered archive, false unchanged claims,
+complete-result comparison recovery and legacy/new-lane exclusion. Both reviewers
+found no remaining blocker. Log:
+/private/tmp/arc-cold-repair-complete-20261209.log.
+
+The GitHub 6ea3d4e immutable run reached build step 101, with no completed own or
+independent score yet. No new model request, independent regrade, package or online
+upload was made in this implementation round. Next is a single prepared cold
+GitHub core-guidance pilot, queued behind the legacy gate, rather than all three
+cohort cases or another full generation. No cold score or token reduction is
+claimed from these controls.

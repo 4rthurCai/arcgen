@@ -361,9 +361,31 @@ All 150 runtime/source/repair/hook regression checks pass without skips. Three
 verified cohort archives also retain identical file membership, bytes and modes
 after initialization plus a real pwd (70/59/62 files, 32 fixed in each).
 Both reviewers found no blocker after reproducing and closing ownership and
-swallowed-integrity exceptions. Launcher integration, current-harness provenance,
-fresh initial feedback and separate lane locks remain the next round; do not
-claim a cold-repair score or start a second paid run before that verification.
+swallowed-integrity exceptions.
+
+Completed launcher integration: scripts/repair_holdout.py validates the indexed
+old app, source, suite and independent baseline, then sends only source-side
+inputs over stdin to the isolated candidate child. It uses npm ci, no scaffolding,
+authoring or initial generation, and the candidate's frozen self-test harness.
+A fresh complete initial suite is mandatory before any repair request; 0/N is
+valid, infrastructure-incomplete inputs are not admitted or reported as zero
+scores. Final scoring uses the unchanged 100-case Linux upstream evaluator.
+Canonical archive hashes/membership/modes are checked before freezing and reuse;
+unchanged apps retain their verified old baseline without regrading. Saved full
+results are validated before completion and rebuild missing comparison output.
+The original required-starter policy is preserved; old compilers without that
+constant have no invented mandatory Layout/HomePage. Input ordering is stable.
+All 52 lifecycle/profile/phase/result checks pass, including actual Chromium on
+a neutral Receipt app with no model or independent benchmark call. Both reviewers
+found no blocker. Generation and repair have separate exclusive lanes behind a
+shared compatibility lock; existing legacy exclusive work still blocks both.
+
+Next select one cold GitHub core-guidance pilot from the committed candidate,
+prepare it without payment, then let its detached worker wait for the active
+legacy run. Do not queue all cases or a second full generation before inspecting
+this pilot's actual initial feedback and independent result. Keep running kits
+immutable; the new lane must not bypass the legacy lock. No new online submission
+or package is selected. There is not yet a measured cold-repair score.
 
 Completed offline author correction: a neutral missing fixture export passes
 ordinary author validation and Playwright listing, then fails on its first call

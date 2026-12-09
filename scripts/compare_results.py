@@ -140,7 +140,7 @@ def describe(run):
     return {**{k: result.get(k) for k in ('agent', 'passed', 'total', 'grading_seconds')},
         **{k: frozen.get(k) for k in ('self_passed', 'self_total', 'self_listed', 'self_test', 'generation_seconds',
             'source_attempt', 'phase_manifest_sha256', 'phase_provenance', 'compilation_total', 'probe_outcome',
-            'evaluation_stage', 'build_stop_reason')},
+            'evaluation_stage', 'build_stop_reason', 'repair_origin', 'repair_stop_reason', 'self_initial')},
         'phase': frozen.get('phase', frozen.get('evaluation_stage', 'final')), 'capture_context': frozen.get('capture_context') or (
             capture_context({'boundary': frozen['phase']}, Experiment.from_record(frozen).web_profile)
             if frozen.get('phase') else None), 'experiment': Experiment.from_record(frozen).metadata(),

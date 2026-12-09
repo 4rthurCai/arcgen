@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "verified_inputs_repair_runner_pending",
+  "status": "verified_inputs_cold_runner_ready",
   "upstream": "4ea079aba16900d122b2eb1396eec573fc542f18",
   "grader_image": "mcr.microsoft.com/playwright:v1.57.0-noble",
   "expected_tests_per_task": 100,

@@ -16,6 +16,7 @@ import time
 
 from evaluate import free_port, run_command, stop_process, test_results, wait_ready
 from holdout_profile import Experiment, PROFILES, compiler_launch, phase_evidence
+from local_lanes import model_lane
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / 'outputs/sheet-holdout'
@@ -298,8 +299,7 @@ def work(diagnostic=False, frozen_run=None):
         if not (RUN / 'generation.done').exists():
             if (RUN / 'generation.started').exists():
                 raise RuntimeError('An earlier generation was interrupted. No second paid run was started.')
-            with (RUN.parent / '.local-generation.lock').open('a') as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX)
+            with model_lane(RUN.parent, 'generation'):
                 verify_kit()
                 generate()
         freeze()
