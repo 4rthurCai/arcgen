@@ -1160,7 +1160,7 @@ def _show(serial, grep, summary, seconds):
     groups = {}
     for title, test in summary['tests'].items():
         if not test['passed']:
-            groups.setdefault(test.get('error'), []).append((title.split(' ')[0].rstrip(':'), test))
+            groups.setdefault(test.get('error'), []).append((title.partition(' ')[0], test))
     ranked = sorted(groups.items(), key=lambda item: -len(item[1]))
     for key, members in ranked[:GROUPS_SHOWN]:
         first = members[0][1]

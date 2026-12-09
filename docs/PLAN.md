@@ -319,6 +319,19 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed correction: preserve exact source identities in repair evidence.
+A source-loaded report for distinct scenarios EDIT and EDIT: currently attaches
+EDIT's outcome to EDIT:'s failed full title, while reading by EDIT: is ambiguous.
+Literal punctuation now wins over a legacy extra separator consuming the same
+prefix; different possible step prefixes remain unverified. Ordered replay notes
+use the same resolution. All 133 saved-report/source/agent/final-evidence controls
+pass without skips, and the code reviewer independently passed 11 identity
+controls. Both reviews find no remaining blocker. Saved report bytes, scoring,
+assertions and generated source remain unchanged. The old GitHub merge evidence
+does not justify a new three-way text helper: its demonstrated gaps concern
+revision/tree selection, missing target effects and two-parent persistence.
+No new algorithm, author trial, running-kit change or paid generation is selected.
+
 Completed source-semantics correction: inline example headings and headings with
 unknown conditional qualifiers no longer become unconditional startup obligations.
 The derived seed view accepts the existing standalone bare/prepared grammar;

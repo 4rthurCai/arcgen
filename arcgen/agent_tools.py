@@ -174,19 +174,44 @@ def _spill_preview(page, start):
     return '\n'.join([*page[:head], notice, *page[tail:]])
 
 
-def _source_step(tree, title, group):
-    sid = title.partition(' ')[0].rstrip(':')
-    matches = [(node.id, case) for node in tree.nodes.values() for case in node.scenarios if case.get('id') == sid]
-    if len(matches) != 1:
-        return None
-    rid, case = matches[0]
+def _source_case(tree, title):
+    token = title.partition(' ')[0]
+    cases = [(node.id, case) for node in tree.nodes.values() for case in node.scenarios]
+    matches = [(rid, case) for rid, case in cases if case.get('id') == token]
+    # Old reports may add one separator. A literal declared identity wins first.
+    if not matches and token.endswith(':'):
+        matches = [(rid, case) for rid, case in cases if case.get('id') == token[:-1]]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _failed_source_step(case, group):
     steps = case.get('steps') or []
-    if len(steps) != 1:
-        label = group.split(maxsplit=1)[0].rstrip(':') if group.strip() else ''
-        steps = [step for step in steps if label and step.get('id') == label]
-    if len(steps) != 1:
+    if len(steps) == 1:
+        return steps[0]
+    if not isinstance(group, str):
         return None
-    step = steps[0]
+
+    def starts(identifier):
+        return group == identifier or (group.startswith(identifier)
+            and len(group) > len(identifier) and group[len(identifier)].isspace())
+
+    named = [step for step in steps if isinstance(step.get('id'), str) and step['id']]
+    identifiers = {step['id'] for step in named}
+    # Literal punctuation wins over an alias consuming the same prefix. A longer
+    # legacy prefix can still conflict with a shorter literal multiword ID.
+    matches = [step for step in named if starts(step['id'])
+        or (step['id'] + ':' not in identifiers and starts(step['id'] + ':'))]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _source_step(tree, title, group):
+    matched = _source_case(tree, title)
+    if not matched:
+        return None
+    rid, case = matched
+    step = _failed_source_step(case, group)
+    if step is None:
+        return None
     source = {'requirement':rid, 'id':step.get('id')}
     for key, value in step.items():
         if isinstance(key, str) and key.lower() in ('given', 'when', 'then') and isinstance(value, str):
@@ -205,8 +230,11 @@ def _scenario_evidence(content, scenario, tree):
     if not isinstance(report, dict) or not isinstance(report.get('tests'), dict):
         raise ValueError('This file is not a test report.')
     tests = report['tests']
-    titles = [scenario] if scenario in tests else [
-        t for t in tests if t.partition(' ')[0].rstrip(':') == scenario.rstrip(':')]
+    titles = [scenario] if scenario in tests else [t for t in tests if t.partition(' ')[0] == scenario]
+    if not titles:
+        declared = {case.get('id') for node in tree.nodes.values() for case in node.scenarios}
+        titles = [t for t in tests if t.partition(' ')[0] not in declared
+            and t.partition(' ')[0] == scenario + ':']
     if len(titles) != 1:
         raise ValueError(f'Expected one exact test ID or title, found {len(titles)}. Use its listed title.')
     title = titles[0]
@@ -417,15 +445,12 @@ def _replay_contract_note(tree, order, runs):
     row = runs[1]['tests'].get(title)
     if not row or row.get('passed'):
         return ''
-    sid = title.partition(' ')[0]
-    scenario = next((s for node in tree.nodes.values() for s in node.scenarios if s.get('id') == sid), {})
-    step_id = (row.get('failed_operation') or {}).get('group', '').partition(' ')[0]
-    steps = scenario.get('steps') or []
-    step = next((s for s in steps if s.get('id') == step_id), steps[0] if len(steps) == 1 else {})
+    matched = _source_case(tree, title)
+    step = _failed_source_step(matched[1], (row.get('failed_operation') or {}).get('group', '')) if matched else None
     lines = ['The preceding scenario passed on this shared database; the second failed. '
         'This alone does not establish a test error or an app error. Compare the failed operation above '
         'with the second scenario\'s actual preconditions and required outcome:']
-    for key, value in step.items():
+    for key, value in (step or {}).items():
         if isinstance(key, str) and key.lower() in ('given', 'when', 'then') and isinstance(value, str):
             lines.append(f'Source {key}: {value[:1200]}' + (' [truncated; read the original step]' if len(value) > 1200 else ''))
     if not step:

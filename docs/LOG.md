@@ -15843,3 +15843,49 @@ execute this custom import. GitHub's source has no structured seed blocks for
 the extractor, so this round establishes no independent point gain. The frozen
 run, inputs and retained packages remain unchanged; no additional generation,
 online attempt or caffeinate was started.
+
+### 2026-12-09 - keep source identities distinct in repair evidence
+
+Read-only review of three retained GitHub merge routes found version/tree gaps,
+not evidence to add a three-way text algorithm: an old route replaces a source
+comparison with a fixed extra file, another treats absence from the current source
+tree as deletion from the target, and another skips deletions. All three inspected
+route files match their respective frozen app archives byte-for-byte. The
+commit inserts retain only one parent. The public source specifies current
+compare changes, two merge parents and content integrated on the target after
+refresh. Existing neutral operation/provenance controls already distinguish
+metadata-only results from changed target content. No extra text algorithm,
+equivalent prompt reminder, new author trial or runtime fault replay was selected.
+
+While inspecting source-backed repair evidence, reproduced another deterministic
+source-fidelity bug with requirements.load and actual saved-report reading. Source
+scenarios EDIT and EDIT: are distinct, but rstrip(':') caused EDIT: commit's full
+title to quote EDIT's opposite outcome. Looking up EDIT: by ID matched both rows.
+The same stripping affected step IDs; whitespace-containing step IDs could also
+be misattributed to a shorter prefix. Initial neutral controls failed with three
+assertion failures and four errors before the production change.
+
+Evidence resolution now prioritizes exact scenario IDs/full report titles and
+literal step prefixes. One legacy extra colon is accepted only when it does not
+consume another declared literal identity. All possible different step prefixes
+are considered, so OPEN RECORD: cannot borrow OPEN's outcome. Literal punctuation
+wins over an alias consuming exactly the same prefix. Source whitespace is not
+trimmed or rewritten; ambiguous/unknown provenance is omitted. Ordered replay
+notes reuse the same source resolution, and failure logs preserve reported IDs.
+Original report bytes, assertions, pass counts, ranking and model inputs are
+unchanged; this is not a score improvement measurement.
+
+Review caught an intermediate case where the shorter literal prefix hid the
+longer legacy prefix. Its new control failed before the adjustment and passed
+afterward. All 133 selected report-identity, agent, requirement-fidelity, step-view
+and final-evidence checks passed in 2.435s without skips or model calls. The code
+reviewer independently passed 11 literal/legacy/multiword/leading-space controls;
+the independent audit found no remaining blocker. Evidence:
+/private/tmp/arc-report-identities-before-20261209.log,
+/private/tmp/arc-report-prefix-before-20261209.log and
+/private/tmp/arc-report-identities-final-20261209.log.
+
+The sole GitHub generation remains live as PID 18082; the latest observed work
+is build step 57 editing its backend routes. It has no full-suite or independent
+result. The active kit, grader and retained packages stay unchanged; no paid
+generation, online attempt, dependency or caffeinate was added.

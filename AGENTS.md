@@ -205,6 +205,9 @@ it is listed or run, under the lock every shell command takes; raw Playwright re
 `acceptance.persist` writes all of them after the session. It gets failures grouped by error with the page at failure.
 On a saved test report, `read_file(path, scenario=...)` selects an exact scenario ID or test title and returns
 its recorded fields and shared error message. A large scenario result gives the next zero-based offset in that view.
+Evidence keeps literal source punctuation distinct. A single legacy colon separator can resolve only without
+an exact identity collision; overlapping step prefixes do not receive a guessed source quotation. Ordered
+replay notes use the same resolution. These views never relabel or rescore the saved report.
 Acceptance title normalization uses parsed fixture declarations and all source identities. Exact source
 IDs retain their punctuation; only a unique extra punctuation suffix on an assigned ID is removed.
 Assertion text, comments and helpers are not title-edit targets. `container_draft.cjs` similarly repairs
