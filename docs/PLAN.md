@@ -393,6 +393,16 @@ unmeasured repaired score. Inspect run.log, repair.log and eventual result.json 
 comparison.json before selecting other cases or another full generation.
 Keep running kits immutable. No new online submission or package is selected.
 
+Verified the queued candidate's actual startup path without models or full suites:
+in a disposable app under its real macOS sandbox, admission and Tools.shell(pwd)
+preserved all source bytes/modes, while opening the external grader and archived
+own-test file was denied. Offline npm ci, build and fresh-database /api/health
+then succeeded (200), again with the complete app source index unchanged.
+The reviewer independently imported the frozen candidate and listed all 100
+scenarios from its 18 unchanged own files using cached Playwright 1.64.1; none
+remained materialized after listing. Listing is not a pass count. No candidate
+file, queued app, model request or independent score changed during preflight.
+
 Completed offline author correction: a neutral missing fixture export passes
 ordinary author validation and Playwright listing, then fails on its first call
 in Chromium. The existing TypeScript program now reports that proven missing

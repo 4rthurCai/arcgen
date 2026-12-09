@@ -16405,3 +16405,37 @@ started. The old GitHub PID 18082 remains alive and advanced to build step 102;
 caffeinate PID 80126 remains alive. No second cold case, full generation, online
 submission or package was queued. The isolated child will load the current .env
 only when this existing legacy lock releases; no analysis command read it.
+
+### 2026-12-09 - verify the queued cold pilot in its real sandbox
+
+The preceding goal turn made implementation and launch progress. This turn
+confirmed actual live processes 18082, 98046 and 80126; the cold worker remains
+blocked on the compatible legacy gate, not stopped or ready to relaunch.
+
+Used the immutable 7d41001 kit and verified GitHub core-guidance phase archive in
+disposable temporary directories. In its actual sandbox and real kit cwd, the
+candidate admitted the stdin packet, constructed Tools with 32 historical fixed
+files and executed pwd without changing the complete path/byte/mode index.
+Both attempts to open external evidence (one independent grader file and one
+archived own-test file) were denied. No file contents were read by those probes.
+Evidence: /private/tmp/arc-cold-sandbox-20261209.json.
+
+A second isolated control ran npm ci --offline with the original lock, built
+the app, and started its server on a fresh scratch database. /api/health returned
+200. Historical fixed files and the full source index still matched afterwards.
+Evidence: /private/tmp/arc-cold-startup-20261209.json. The test used a credential-free
+environment, zero model calls and zero full suites. Its app and server were removed.
+
+The code reviewer independently loaded the frozen candidate, restored all 18 old
+own-test files in a temporary workspace and actually listed 100/100 scenarios
+with Playwright 1.64.1. Suite fingerprint remained
+199fdcbb28a8e56410f632e2f958d720fefbe95b280f4c791191b0c2678c7ee3;
+no tests remained on disk after listing. This establishes listing compatibility,
+not 100 passing scenarios. The reviewer also checked applicable npm/native and
+browser caches; the actual offline install/start control now supplies direct
+evidence beyond that inventory. No remaining startup blocker was found.
+
+No production code, running/frozen kit, queued app, independent result or dist
+package changed. No additional worker, paid request or grading run was started.
+The next required evidence remains the existing GitHub run and queued cold pilot's
+actual complete results; do not replace either with these narrow controls.
