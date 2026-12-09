@@ -319,6 +319,18 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed offline correction: mixed-case Given/When/Then keys are already accepted
+by auxiliary source readers but disappear from clause counts and the author rule
+view. Share a source-ordered clause view retaining each original key, canonical
+role and value so render does not misclassify or duplicate the same field. Typed
+extension keys stay opaque and distinct case variants survive without silently
+choosing one. All 50 loaded-source, author-guidance, builder and fidelity checks
+pass; source/count/render/prompt/rule/work-order fingerprints are unchanged for
+all eight retained packs. Both reviewers found no blocker. No hidden expectations
+or model request is involved. The frozen GitHub input uses canonical keys, and its sampled
+permissions, version applicability, confirmation gates and merge effects already
+reach the work order; this correction is not an explanation for its score gap.
+
 Completed offline diagnostic: distinguish interrupted tool-argument syntax without
 executing it. GitHub steps 59-62 received thousands of tool-argument characters
 but no finish frame. Equal-length complete-object and truncated neutral streams

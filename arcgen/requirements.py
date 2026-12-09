@@ -336,10 +336,10 @@ def load(directory: Path) -> Tree:
 
 
 def _clauses(step):
-    for key in ("Given", "When", "Then"):
-        value = step.get(key, step.get(key.lower()))
-        if value:
-            yield key, value
+    """Retain each source key so case variants cannot erase or duplicate a clause."""
+    for key, value in step.items():
+        if isinstance(key, str) and key.lower() in {'given', 'when', 'then'} and value:
+            yield key, key.capitalize(), value
 
 
 def scenario_counts(tree):
@@ -436,9 +436,9 @@ def render(tree: Tree, ids=None, scenarios: bool = True, *, compact_images=False
                     if step.get("id"):
                         lines.append(f"  Step {step['id']}")
                     clauses = list(_clauses(step))
-                    for key, value in clauses:
-                        lines.append(f"  {key}: {value}")
-                    handled = {key if key in step else key.lower() for key, _ in clauses}
+                    for _, role, value in clauses:
+                        lines.append(f"  {role}: {value}")
+                    handled = {key for key, _, _ in clauses}
                     extra = {key: value for key, value in step.items() if key not in handled | {'id', 'references'}}
                     if extra and include_extensions:
                         lines.append(_step_value_line('Uninterpreted fields', extra))

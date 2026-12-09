@@ -125,7 +125,10 @@ polling, retries or mutation behavior. Null URL is idle; null/false/0 payloads c
 completed results. Callers own authentication/access transitions, payload validation and
 editable drafts; neither retained data nor a successful read proves current authorization.
 
-Step extractors lowercase only string keys through an ordered view. Typed YAML extension keys
+Step extractors lowercase only string keys through an ordered view. Clause rendering/counting
+recognizes mixed-case Given/When/Then while retaining each original key/value in the source
+tree and each occurrence in source order; distinct case variants never silently overwrite.
+Typed YAML extension keys
 remain opaque and retain their source types; unknown fields still block automatic home-entry
 inference. Source rendering and values are unchanged by extraction.
 Auxiliary prose readers omit only standalone Given seed blocks, keeping surrounding business

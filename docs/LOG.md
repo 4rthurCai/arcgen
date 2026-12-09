@@ -16000,3 +16000,36 @@ backend route. It has no completed own-suite or independent score yet. This roun
 enables a later evidence-based recovery decision; it does not show recovered model
 work, token savings or a score gain. The running kit, grader and retained packages
 remain unchanged; no new generation, dependency, upload or caffeinate was started.
+
+### 2026-12-09 - retain mixed-case clauses in semantic source views
+
+The auxiliary step reader accepts case-insensitive Given/When/Then keys, while
+the render/count path previously recognized only title case and lowercase. An
+actual loaded mixed-case document therefore retained its text as opaque fields
+but reported zero clauses and lost explicit download/keyboard requirements from
+the author's rule view. Different-case keys in one mapping also selected one
+value instead of preserving every occurrence as a clause.
+
+The shared clause iterator now returns the original key, normalized role and
+value in source order. Rendering uses the original key for handled fields so a
+recognized clause is not also emitted as opaque data. The source tree is not
+mutated. Empty values, non-string keys, nested fields and padded keys retain
+their prior opaque behavior; no conflict resolver or invented requirement is
+introduced. This change does not claim to unify every auxiliary consumer.
+
+The four new neutral test methods reproduced the defect before the change.
+All 50 focused source, author, builder and fidelity tests pass in 0.219s without
+skips. Source/count/render/prompt/rule/work-order fingerprints for the six lite
+packs and retained GitHub/Sheet inputs are unchanged. The code reviewer also
+independently passed the four new methods; both reviewers found no blocker.
+Evidence: /private/tmp/arc-clause-keys-before-20261209.log,
+/private/tmp/arc-clause-keys-final-20261209.log and the before/after
+/private/tmp/arc-clause-pack-*-20261209.json records.
+
+Read-only inspection of the frozen GitHub input found 100 scenarios with 326
+canonical clauses. Description and step lines, including sampled permissions,
+revision applicability, confirmation-time conditions and merge effects, already
+reach the author and builder. The new casing correction cannot explain that
+task's score gap. Its existing worker remains active in build recovery with no
+completed own-suite or independent score. No running kit, grader, source input,
+retained package, dependency, paid request or caffeinate was changed.
