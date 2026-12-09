@@ -24,6 +24,28 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected offline phase-context correction: three retained long repair sessions
+archive their only build-to-repair handoff during compaction. The request keeps
+the original build instructions but loses the current repair rules. Keep a
+compiler-owned, session-only copy of that existing phase switch and repair rules
+in later compacted checkpoints, including the single context-overflow recovery.
+Preserve the source prefix, recent tool/result exchanges and original spill
+archive; initial reports and stale observations remain archived. Fresh repair
+sessions already carry their rules in the fixed prefix and need no extra copy.
+Verify real build-to-repair requests with canned responses and repeated pruning;
+no paid call, new business instruction, extra repair budget or live-kit change.
+The correction now passes 124 distinct checks, including five new phase-context
+controls and the existing real Chromium early-probe control. The first selected
+batch passed 123 checks but its browser check lacked ARC_TEST_HARNESS; supplying
+the existing cached harness made that remaining check pass in 8.361s. No skips or
+provider calls. Free/spec repair requests preserve exactly one copy through two
+scheduled prunes; overflow, recent-handoff deduplication, source-prefix bytes,
+tool pairing and the actual-size guard are covered. Both reviewers found no
+blocker. This fixes a verified instruction loss, not a measured benchmark gain.
+Separate queued finding: deleted required starter files disappear from the
+unfinished list. Correct that in its own round while allowing free-mode deletion
+of unused default components; missing seed is not proof of missing source records.
+
 Selected offline source-image correction: the inline Markdown destination regex
 drops existing screenshot files whose names contain balanced or escaped
 parentheses. Preserve those exact local references through source loading and

@@ -14261,3 +14261,74 @@ mocked, while source loading, image encoding, cache handling and artifact checks
 run normally. No provider request, dependency, live candidate change, new output
 directory, package or upload was added. These are source-ingestion regressions,
 not evidence of an independent score improvement.
+
+### 2026-12-08 - preserve the current repair phase through compaction
+
+Previous goal round made progress: da08277 was tested, audited, committed and
+pushed. The sole frozen GitHub worker and monitor were revalidated alive. Its
+generation has progressed through step 58, without a final independent result.
+Continued first-build and recovery-path review rather than starting another paid
+generation or inferring completion from silence.
+
+System review found actual phase-instruction loss in three retained repairs.
+In each application below, the indicated trace entry archives the only original
+build-to-repair handoff into the named spill file:
+- GitHub 8b507e1 full: trace line 1156, agent/spill/010.txt, after repair turn 31;
+  37 further repair turns follow.
+- GitHub 8b507e1 core-guidance: trace line 795, agent/spill/009.txt, after turn 19;
+  57 further repair turns follow.
+- Sheet 309078f full-early: trace line 1195, agent/spill/036.txt, after turn 38;
+  112 further repair turns follow.
+
+The corresponding roots are outputs/upstream-linux-github-8b507e1f17db-full-phases,
+outputs/upstream-linux-github-8b507e1f17db-core-guidance-phases and
+outputs/upstream-linux-sheet-309078f54721-full-early-phases, each under app/.arcgen.
+Root independently checked the exact trace entries, archived handoffs and later
+turn counts. Original source remains in the first two messages, along with the
+original build instructions that place UI tests after finish. The current repair
+rules, including source-aware replay and full-suite checkpoint guidance, are no
+longer inline. An archive link still makes them retrievable. This proves missing
+active instructions, not that the model forgot them or that they caused a score.
+
+Tools now keeps an internal tuple of the existing static phase switch/rules and
+the exact message carrying them. agent.run sets it only after the normal inherited
+handoff has been appended; that first handoff's text and initial cache decision
+are unchanged. During a later prune, if the carrier leaves active history, the
+new checkpoint includes the same static instructions. Once the replacement is
+accepted by the existing size check, it becomes the carrier. A recent handoff
+still in the retained tail gets no duplicate. Ordinary six-exchange pruning and
+the one-exchange overflow recovery share the implementation. Fresh repair sessions
+already place rules in their fixed system prefix, and new build instances start
+without a phase tuple. Working notes cannot set this compiler-owned state.
+
+Only 2,412 characters of existing free-repair phase instructions are retained;
+large initial failures, stop reason and static check observations keep the normal
+archive path. Current filesystem/test facts are still obtained from Tools. No
+source, business rule, expected test result, completion assertion, repair budget,
+retry count or provider request is added. Source-prefix bytes and recent complete
+tool/result pairs remain unchanged. A repair phase does not imply a successful
+build. A too-small history remains unpruned instead of silently dropping rules.
+
+Four initial offline controls reproduced four failures (free/spec are separate
+subcases), after correcting a test-only report-key spelling. Final coverage uses
+the actual agent.run and scheduled compactions with canned model responses; it
+also exercises early and later overflow, repeated compaction, fresh repair, size
+rejection and source/session separation. Both reviewers found no blocker. System
+review independently replayed the three original archived handoffs through the
+new compactor: all shrink, keep one rules copy and preserve prefix and recent pairs.
+
+Validation totals 124 distinct passing checks without skips. The main selected
+batch ran 124 in 4.286s: 123 passed, while the browser check stopped before work
+because ARC_TEST_HARNESS was omitted. Only that check was rerun with the existing
+cached harness; it passed in 8.361s with seven real browser scenario executions
+and strict subset-collision refusal. Logs are
+/private/tmp/arc-phase-context-20261208-final.log and
+/private/tmp/arc-phase-context-20261208-browser.log. No dependency was installed.
+
+A separate audited finding remains queued: Tools.placeholders ignores missing
+files, so deleting an unfinished seed removes it from completion evidence. A
+future correction should distinguish fixed App/register/schema/startup-data
+artifacts from unused free-mode default components that can be removed during
+legitimate refactoring. Runtime intentionally tolerates a missing seed, so that
+absence must not be mislabeled a deployment failure or missing Given records.
+No starter behavior, live kit, dist package or online submission changed this round.

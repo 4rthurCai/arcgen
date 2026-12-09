@@ -210,7 +210,11 @@ missing/unknown-field diagnostics plus the public required/optional fields, with
 It does not infer aliases or coerce types. Private hook arguments remain accepted by the real method
 signature, and exceptions inside a correctly bound tool remain execution errors.
 Compaction keeps source instructions, a factual checkpoint and six recent exchanges; older full exchanges
-remain in immutable spill files. A confirmed context overflow gets one smaller retry keeping one exchange.
+remain in immutable spill files. When repair continues a build session, the compiler retains the existing
+phase switch and repair instructions in session memory. A checkpoint carries them forward only when their
+previous message leaves the active history; a recent handoff is not duplicated. Initial failure reports stay
+in the ordinary archive, while the current facts come from tools. Fresh repair sessions already keep these
+rules in their fixed prefix. A confirmed context overflow gets one smaller retry keeping one exchange.
 At the build-to-repair handoff, a small older history may stay inline if measured cache hits
 and the relative size of the recent exchanges favor preserving the prefix. The agent report
 records the handoff decision.

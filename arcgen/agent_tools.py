@@ -442,6 +442,8 @@ class Tools:
         self.dirty, self.partial, self.finished = False, False, False
         self.serial, self.stalled, self.spills, self.calls = 0, 0, 0, {}
         self.revision, self.compactions = 0, 0
+        # Compiler-owned phase instructions and the exact message currently carrying them.
+        self.phase_context = None
         self.full_revision = self.revision if acceptance.completed_report(initial) else None
         self.last_complete = self._test_measurement(initial, self.revision)
         self.best_revision = self.full_revision

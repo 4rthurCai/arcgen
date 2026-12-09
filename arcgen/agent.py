@@ -259,10 +259,13 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         messages = session['messages']
         horizon = max_steps + MAX_REPAIR_EXTENSIONS * REPAIR_EXTENSION_STEPS if session.get('warm_build_prefix') else 0
         handoff = 'compacted' if prune(messages, state, warm_horizon=horizon) else 'preserved'
-        messages.append({'role':'user', 'content':'The build phase is over; continue with whole-app repair. '
-            + repair_rules(spec) + '\nBuild stop reason: ' + str(session.get('reason', 'unknown'))
+        phase_instructions = 'The build phase is over; continue with whole-app repair. ' + repair_rules(spec)
+        handoff_message = {'role':'user', 'content':phase_instructions
+            + '\nBuild stop reason: ' + str(session.get('reason', 'unknown'))
             + '\nFiles still holding scaffold placeholders:\n' + ('\n'.join(state.placeholders()) or '(none)')
-            + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings})
+            + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}
+        messages.append(handoff_message)
+        state.phase_context = (phase_instructions, handoff_message)
     else:
         rules = (free_system() + '\n\n' if spec.get('free') else
             codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
