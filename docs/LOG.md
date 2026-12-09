@@ -16473,3 +16473,48 @@ now reaches one simulated repair dispatch. No assertions, expected values,
 passes, rollback ranking or independent evaluator changed. Four retained GitHub
 runs contain no disputes, so no historical lost point is attributed to this fix.
 No running/frozen kit, dist package or online submission was changed.
+
+### 2026-12-09 - distinguish blocked navigation from missing business behavior
+
+Previous goal turn made committed repair progress (073d236). This turn confirmed
+the existing generation and cold-repair processes live and retained their queue;
+no new model call, suite or grader was started by analysis. Revalidated complete
+result/frozen/manifest/archive/evaluator evidence with compare_results.load_run
+for GitHub 8caf00f, 8b507e1 full and 8b507e1 core-guidance.
+
+First observed independent failures, without inferring their root causes:
+
+| Candidate | Passed | Missing navigation target | Click timeout | Ambiguous locator | Assertion failure | Other | Grader ReferenceError |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8caf00f | 56 | 30 | 8 | 3 | 2 | 0 | 1 |
+| 8b507e1 full | 42 | 48 | 3 | 1 | 4 | 1 | 1 |
+| 8b507e1 core-guidance | 46 | 42 | 7 | 4 | 0 | 0 | 1 |
+
+Compared with 8caf's exact case membership, full gains two and regresses 16;
+core-guidance gains six and regresses 16. Different compiler/profile, author
+outputs, provider conditions and sampling prevent attributing these deltas to
+one mechanism. The structured read-only comparison is at
+/private/tmp/arc-github-gap-review-20261209.json. ReferenceError remains a failed
+case in the complete 100-case score, not removed from the denominator.
+
+Investigated the four Issues filter/create click timeouts as a falsification
+control before adding another source-role check. Public requirements prescribe
+Open/Closed/New issue links. The reviewer verified final archive SHA-256
+c8a319447db2e99f031d5c749fe728c5a646e6e2004197b89ccf617238afcc91:
+RepoIssuePages.tsx lines 52/55/56 use Link, the fixed router renders anchors,
+and App.tsx registers the repository Issues route. New issue follows canWrite.
+These archive members match the retained source byte-for-byte. Existing own
+tests use the correct link roles and navigate through repository/search first.
+
+The independent REQ-5.1.1 Scenario 2 saved snapshot remains on Home, where Issues
+is a heading; its openVisibleTarget helper can click that text without reaching
+the repository Issues page. It then waits for Closed there. This is direct
+evidence against diagnosing this timeout as an incorrectly implemented role.
+It does not establish the causes of all other missing-target failures or prove
+the entire business flow correct. Current clicked_roles also preserves the
+source steps' Open/Closed/New issue roles; the static global catalog's different
+coverage is not evidence of the observed deduction's cause.
+
+No speculative role gate, seed-specific navigation, altered evaluator or new
+model prompt was added. Preserve these distinctions when the running generation
+and queued fixed-input repair produce complete independent results.

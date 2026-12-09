@@ -172,6 +172,17 @@ establish DSL loss. Existing guidance already asks for effects in affected objec
 Avoid redundant reminders, speculative adapters and more neutral applications
 without a distinct unanswered measurement.
 
+Verified failure-frontier review of three completed GitHub independent reports:
+8caf00f's 44 failures comprise 30 missing navigation targets, eight click timeouts,
+three ambiguous locators, two failed assertions and one grader ReferenceError.
+The later full/core-guidance runs have 48/42 missing-navigation failures. These
+are first blocked operations, not root causes or counts of unimplemented features.
+In the reviewed Issues cases, the frozen app and own tests correctly use source-
+required Open/Closed/New issue links; the independent failure snapshot remains
+on Home after its entry helper. Do not change those roles or add seeded home
+shortcuts from this evidence. Classify the next independent result against actual
+source/page evidence before selecting another repair or author restriction.
+
 The source-rule replay framework already supports a second business domain via
 record_scope_probe; extracting another protocol module alone is not an improvement.
 Recent completed generic corrections include truthful role/name feedback, request
