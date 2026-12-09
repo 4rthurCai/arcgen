@@ -453,6 +453,7 @@ class Tools:
         self.test_skip_reason = None
         self.reused_suites = 0
         self._build_after_shell = False
+        self._shell_built_revision = None
         self._picker_failures = set()
         self._listener_reviews = set()
         self._rejected_write = None
@@ -756,6 +757,7 @@ class Tools:
         if not self.free:
             raise ValueError('No shell in this mode')
         self._rejected_write = None
+        self._shell_built_revision = None
         # An arbitrary shell command can change generated assets even when the app sources compare equal.
         self.full_revision = None
         self._build_after_shell = True
@@ -767,9 +769,14 @@ class Tools:
             files.write(self.output, {path: self.fixed[path] for path in changed})
             result += '\nRestored compiler-owned files the command changed: ' + ', '.join(changed)
         after = self.snapshot()
+        source_stable = after == before
         notes = self._after_shell(before, after)
         if after != before:
             self.dirty, self.revision = True, self.revision + 1
+        elif (source_stable and not changed and result.partition('\n')[0] == 'exit 0'
+                and shell.is_root_build(str(command))):
+            # The build must attest to these exact source bytes, before post-shell repairs.
+            self._shell_built_revision = self.revision
         return result + ''.join('\n' + note for note in notes)
 
     def _after_shell(self, before, after):

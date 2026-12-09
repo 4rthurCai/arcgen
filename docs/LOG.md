@@ -15262,3 +15262,111 @@ Evidence: /private/tmp/arc-provider-wait-before-20261209.log and
 its phase boundary; it neither fixes the current service quota response nor
 establishes a GitHub score or token improvement. The live compiler, frozen trial,
 original retry counts and current release packages remain unchanged.
+
+### 2026-12-09 - verify failed GitHub generation; early-probe correction pending browser checks
+
+The frozen 8b13f30 full-early GitHub run completed independent scoring at 0/100,
+with own 0/100 and all 100 own scenarios listed. load_run verified result/frozen
+metadata, requirement/grader membership and hashes, archive SHA-256 and the full
+independent report; all 127 pinned compiler files also match the manifest. The
+profile is confirmed. Comparing identical independent case identities with
+8caf00f yields 56 regressions and 44 still failing, without adjusting scores.
+Archive: 5d4b9fe48730f3c028c3ff1b3370b632f0a72fb5154d50af9f1033a06db448a9.
+Report: outputs/upstream-linux-github-8b13f30e6277-full-early-phases/result.json;
+full evidence: evaluation-od5p6if_/independent.json in that directory.
+
+Generation took 29,652.8s; independent grading 871.4s. Reported input was
+10,638,269 tokens (9,974,400 cached), with 201,998 output tokens including 86,404
+reasoning tokens. The 180 recorded attempts include 54 failures; calls without
+usage remain unmeasured. Build ended at step 108 and repair at its first request
+with the provider's Free allocated quota exceeded response, totaling eighteen
+HTTP 429 attempts across those phases. No repair response completed. This is a
+provider response, not a finding about account balance; it is separate from the
+Codex approval service limit encountered during our offline work.
+
+The partial app has a real homepage undefined.slice crash and four unimported
+page modules. HomePage reads data?.repos.slice, while backend routes/repos returns
+{results}; the generated useLoad passes that payload through unchanged. All three
+source files were compared byte-for-byte with app.tar.gz, without extraction or
+execution. Initial own failures record that exception. Independent
+failures mostly stop on timeouts or missing navigation; one is the retained
+grader's undefined uniqueAccount helper. Do not attribute all failures solely
+to that crash or the provider, and do not use this incomplete run to attribute
+causal effects to one compiler correction. Frozen source and grading are unchanged.
+
+A specific feedback gap is confirmed: full-early was never attempted because
+build_probe required browse readiness and this build never called browse. Shell
+builds succeeded after the starter entry files were authored, but that evidence
+could not trigger the existing two-scenario probe. HTTP smoke did not execute
+the browser because this source has no matching entry.actions targets. The
+first browser check therefore arrived only after build's provider error.
+
+Working-tree changes reuse that probe after a recognized successful root build
+only when app source bytes were unchanged and no fixed file needed restoration.
+The before/after comparison is taken before post-shell normalization/undo, so
+restoring an interop violation does not certify stale emitted code. Every shell
+and failed browse clears readiness; a later source revision also expires it.
+Capture, source order, one attempt, two listed scenarios, 60-second execution,
+suite isolation, checkpoint and score behavior remain unchanged. Default full
+is unchanged; no new browser framework or model call was added.
+
+The early evidence path also omitted observed runtime exceptions. New bounded
+error records come from the existing trusted top-document error/unhandledrejection
+listener, retaining document origin and path. A generic Playwright pageerror is
+not sufficient to attribute a child-frame error to the main page. Early feedback
+accepts at most two distinct current same-origin document errors, removes URL
+state/credentials/control characters and omits console-only/legacy unattributed
+errors. Ordinary repair evidence and crash gates retain their prior behavior.
+
+Current validation: 32 focused no-browser checks pass in 1.105s; 138 agent,
+turn, phase-artifact, early-probe and free-mode integration checks pass in 7.470s.
+These batches overlap and are not 170 distinct checks. Node syntax and Python
+compilation checks also pass. The real Chromium batch for healthy/crashing,
+console-only and child-frame pages was NOT executed: automatic approval review
+failed due to its usage limit, explicitly not an unsafe-action determination.
+The reviewer service also hit its limit. This round remains uncommitted and
+unverified for browser behavior; do not package or publish it yet. Evidence:
+/private/tmp/arc-build-probe-trigger-before-20261209.log,
+/private/tmp/arc-build-probe-trigger-offline-20261209.log and
+/private/tmp/arc-build-probe-trigger-integration-20261209.log.
+
+The frozen a495ee3 author trial's default verifier passed with the now-present
+prerequisite result; no generation marker or paid call was started. Continue its
+one-request selected measurement only through the authorized launcher after
+approval-service recovery and the generation-lock check. No new full generation,
+package, upload, dependency, caffeinate or unchanged-app regrade was performed.
+
+Execution blocker revalidated in the following goal continuation: the same ten
+working-tree files are retained, HEAD remains 75c454e, and no Chromium command,
+author request or release has been executed. The user had authorized a reset
+when this conversation exhausted its allowance. A direct native-app lookup through
+the documented computer-use tool was refused: Computer Use is not allowed to use
+the app com.openai.codex for safety reasons. No UI state was accessed or reset
+performed, and no alternate route was used to bypass that restriction. The
+approval-service usage failure and reviewer failure remain unresolved; user input
+or service recovery is required for the pending browser verification and review.
+The full goal is not achieved. Preserve this pending round and resume from these
+checks rather than starting another generation or discarding unverified changes.
+
+On the user's resumed request, the approval service accepted the same real-browser
+batch. All 53 checks passed in 48.025s, with no skips. These include the actual
+two-scenario probe on healthy and console-noise pages, top-document exceptions,
+and an iframe-only error that must not enter the main-document summary. The
+empty-app crash gate and shell/build/dispatch regressions also pass. Evidence:
+/private/tmp/arc-build-probe-trigger-browser-20261209.log. Both existing reviewers
+were resumed; independent audit found no blocker. Its scope clarification is
+retained: observed top-document exceptions do not prove a same-origin script or
+causal responsibility, and trimming common URL/stack details is not complete
+redaction of arbitrary app literals. No full generation or paid author request
+was needed for this verification.
+
+Final code review caught one regression before commit: recording a nonempty
+page's unhandled rejection could itself throw when its reason was Object.create(null)
+or had a throwing toString. The new actual Chromium control reproduced both
+observer-generated exceptions. Conversion now catches that error and records a
+fixed Unprintable error value, preserving the existing empty-root check and
+ordinary Error messages. The final affected batch passes all 54 tests in 63.957s
+without skips; both reviewers report no remaining blocker. Baseline and final
+logs are /private/tmp/arc-build-probe-rejection-before-20261209.log and
+/private/tmp/arc-build-probe-trigger-final-20261209.log. This completes this
+correction's local verification, without asserting an independent score gain.

@@ -270,14 +270,19 @@ function watchDocumentErrors() {
       || (node.nodeType === Node.ELEMENT_NODE && node.matches('script,style,link,template,noscript'));
     return [...document.body.childNodes].every(inert);
   };
-  const state = window[Symbol.for('arcgen.documentError')] = {empty};
+  const state = window[Symbol.for('arcgen.documentError')] = {empty, errors: []};
   let recovery;
   const record = value => {
     const href = location.href;
+    let message;
+    try { message = String(value).slice(0, 500); } catch { message = 'Unprintable error value'; }
+    const observed = {origin: location.origin, route: location.pathname, message};
+    if (state.errors.length < 12 && !state.errors.some(error => error.route === observed.route && error.message === observed.message))
+      state.errors.push(observed);
     // React can unmount the root during the same task. Ignore earlier exceptions on a working page.
     queueMicrotask(() => {
       if (href !== location.href || !empty()) return;
-      state.failure = {href, message: String(value).slice(0, 500)};
+      state.failure = {href, message: observed.message};
       recovery?.disconnect();
       recovery = new MutationObserver(() => {
         if (href === location.href && empty()) return;
@@ -373,9 +378,11 @@ async function monitorTestPage(page, use, info, pages) {
     if (!observed && pending.length)
       await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
     const aria = observed ? observed.aria : await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
+    const documentErrors = !observed && origin ? await page.evaluate(expected =>
+      location.origin === expected ? window[Symbol.for('arcgen.documentError')]?.errors || [] : [], origin).catch(() => []) : [];
     await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
       url:observed ? observed.url : page.url(), aria:aria.slice(0,16000),
-      ...(observed ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, apiErrors})})});
+      ...(observed ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, documentErrors, apiErrors})})});
   }
   if (fixtureError) throw new Error(fixtureError);
 }

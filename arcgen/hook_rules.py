@@ -35,19 +35,22 @@ def tests_after_build(ctx, name, args):
 
 
 def track_build(ctx, name, args, result):
+    ctx.memory.pop('built_for_probe_at', None)
+    ctx.memory.pop('browsed_at', None)
     if name == 'browse':
         # A journey report is produced only after the production build and server start.
         # Its last browser assertion may fail even though the build succeeded.
         built = str(result).startswith('Fresh database; steps run until the first failure:')
     else:
         # A shell command can alter emitted bundles without changing a source revision.
-        ctx.memory.pop('browsed_at', None)
         # A workspace-only build or a later successful command cannot attest to the root build.
         built = str(result).partition('\n')[0] == 'exit 0' and shell.is_root_build(str(args.get('command', '')))
     if built:
         ctx.memory['built_at'] = ctx.state.revision
         if name == 'browse':
             ctx.memory['browsed_at'] = ctx.state.revision
+        elif getattr(ctx.state, '_shell_built_revision', None) == ctx.state.revision:
+            ctx.memory['built_for_probe_at'] = ctx.state.revision
 
 
 def track_full_run(ctx, name, args, result):

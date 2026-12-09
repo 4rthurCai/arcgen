@@ -1860,6 +1860,38 @@ for (const [name, lower, upper] of [
                 self.assertIn('toHaveText', result['errors'][row['error']])
                 self.assertIn(received, result['errors'][row['error']])
 
+    def test_unprintable_rejection_does_not_create_an_observer_exception(self):
+        draft = """import {test,expect} from '../harness/acceptance_fixture.cjs';
+for (const [name, reason] of [
+  ['null prototype', 'Object.create(null)'],
+  ['throwing conversion', '({toString(){throw Error("OBSERVER_CONVERSION_FAILED")}})']
+]) {
+  test(name, async ({page}) => {
+    const observed=[];
+    page.on('pageerror',error=>observed.push(error.message));
+    await page.route('http://app.test/**', route=>route.fulfill({contentType:'text/html',
+      body:'<div id="root"><button>Ready</button></div><script>Promise.reject('+reason+')</script>'}));
+    await page.goto('/');
+    await expect(page.getByRole('button',{name:'Ready',exact:true})).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>window[Symbol.for('arcgen.documentError')].errors.map(e=>e.message)))
+      .toEqual(['Unprintable error value']);
+    expect(observed.some(message=>/Cannot convert object to primitive value|OBSERVER_CONVERSION_FAILED/.test(message))).toBe(false);
+  });
+}
+"""
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            if existing := os.getenv('ARC_TEST_HARNESS'):
+                for name in ('node_modules', 'browsers'):
+                    (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            else:
+                self.assertTrue(browser_check.install(out)['ok'])
+            with acceptance.on_disk(out, {'rejections.spec.ts': draft}):
+                result = acceptance._report(out, 'rejections', [], SimpleNamespace(log_tail=lambda: ''),
+                    {'ARC_TEST_URL': 'http://app.test'}, time.monotonic() + 30)
+            self.assertEqual((result['total'], result['passed']), (2, 2), result)
+
     def test_empty_app_and_uncaught_error_must_coincide(self):
         root = '<div id="root"></div>'
         failure = '<script>throw new TypeError("view failed")</script>'

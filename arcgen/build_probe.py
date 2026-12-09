@@ -85,6 +85,28 @@ def evidence(tree, result, ids):
                     requests.append({'method': method, 'path': path[1], 'status': status})
             if requests:
                 item['app_requests'] = requests[-3:]
+            errors = []
+            for error in row.get('documentErrors', []):
+                if not isinstance(error, dict) or error.get('origin') != f'{page[0][0]}://{page[0][1]}':
+                    continue
+                route, message = error.get('route'), error.get('message')
+                if not isinstance(route, str) or not route.startswith('/') or not isinstance(message, str):
+                    continue
+                location = _path(error['origin'] + route, page[0])
+                if not location:
+                    continue
+                # Trim URL state and stack details; arbitrary app messages remain observations, not causes.
+                message = message.split('\n    at ', 1)[0][:1000]
+                message = re.sub(r'(?:https?|file)://\S+', '<url>', message)
+                message = re.sub(r'[?#][^\s\"\'<>]*', '<url-state>', message)
+                message = re.sub(r'[\x00-\x20\x7f]+', ' ', message).strip()[:400]
+                entry = {'path': location[1], 'message': message}
+                if message and entry not in errors:
+                    errors.append(entry)
+                if len(errors) == 2:
+                    break
+            if errors:
+                item['page_errors'] = errors
         # These are observed accessibility rows, not locator strings or a test's expected values.
         aria = row.get('aria', '') if page else ''
         if isinstance(aria, str):
@@ -102,8 +124,9 @@ class Probe:
         self.report = {'status': 'not_attempted', 'feedback_enqueued': False, 'feedback_response_received': False}
 
     def maybe_run(self, state, memory, step, remaining):
+        ready = any(memory.get(key) == state.revision for key in ('browsed_at', 'built_for_probe_at'))
         if (self.report['status'] != 'not_attempted' or self.future is None or not self.future.done()
-                or memory.get('browsed_at') != state.revision or state.placeholders()
+                or not ready or state.placeholders()
                 or remaining() < MIN_REMAINING):
             return None
         self.report.update(status='preparing', step=step, revision=state.revision)

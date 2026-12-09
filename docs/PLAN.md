@@ -25,31 +25,38 @@ AGENTS.md cost ceiling, cache accounting and honest usage reports. Minimize
 unnecessary paid repeats, uploads and tokens. Use source-triggered, task-independent
 changes; no project-name, test-ID, grader-helper or seeded-identity shortcuts.
 
-### Sole active generation
+### Latest completed generation
 
-The following GitHub generation is already launched; do not relaunch it:
+The following GitHub generation is terminal; do not relaunch or regrade it:
 
 - Compiler: 8b13f30e62777bd395d5d2e3b2280cb850fd26a9.
 - Profile: full-early, with phase artifacts enabled.
 - Upstream: 4ea079aba16900d122b2eb1396eec573fc542f18; retain the existing
   evaluator, dependency locks and selected configuration unchanged.
 - Run: outputs/upstream-linux-github-8b13f30e6277-full-early-phases.
-- Worker 19610 and monitor 20724 were revalidated live on December 9. The
-  read-only status file is
-  /private/tmp/arc-holdout-poll-8b13f30-github-full-early-phases-01a1ce8e/status.json.
-  Revalidate actual processes and terminal evidence; old PIDs or status files
-  alone do not establish liveness. At this update result.json is absent.
+- Complete independent result: 0/100; own suite: 0/100, all 100 listed.
+  Result/frozen/manifest, input membership/hashes, all 127 compiler files,
+  archive hash and complete 100-case report were verified on December 9.
+  App SHA-256: 5d4b9fe48730f3c028c3ff1b3370b632f0a72fb5154d50af9f1033a06db448a9.
+- Generation took 29,652.8s and independent grading 871.4s. There were 54 failed
+  requests, including 18 HTTP 429 responses. Build ended at step 108 and repair
+  at its first request with Free allocated quota exceeded. This service response
+  does not establish account balance. No repair model turn completed.
+- The generated entry page has a real undefined.slice rendering error; four
+  page modules were not imported. Early feedback was never attempted. This is
+  a failed partial application, not evidence that all differences from older
+  candidates caused regressions. Keep all 100 failures; do not normalize away
+  either product defects or the grader's separate undefined-helper failure.
 
-Do not mutate its frozen compiler, app or inputs. No other paid author or app
-call may start until its complete independent result has been verified. Local
+Do not mutate its frozen compiler, app or inputs. The verified-terminal-result
+prerequisite for the one queued author trial is now satisfied. Local
 model authorization already exists; .env is loaded only inside the existing
 isolated compiler launcher, never read, printed or copied by analysis commands.
 The independent evaluator and its tests remain outside author/build/repair input.
 
-At completion verify result, manifest, frozen app hash, complete independent
-100-case report and observed profile. Distinguish unavailable evidence from a
-failed app; listed own tests are not a score. The early before-feedback archive
-is not a completed first build. Any phase comparison needs its exact source,
+Continue to distinguish unavailable evidence from a failed app; listed own tests
+are not a score. The before-feedback capture followed the failed build session's
+successful static build/smoke, not a completed implementation. Any phase comparison needs its exact source,
 compiler, execution and own-suite provenance; never substitute final bytes for
 an unavailable earlier boundary. Do not repeat full grading of an unchanged
 frozen app. Comparison with 56/100, 42/100 full and 46/100 core-guidance must
@@ -64,6 +71,11 @@ run the already-frozen source-rule author trial at
 outputs/neutral-source-rule-author-a495ee3/author_trial.py with --run through the
 existing authorized launcher. Default invocation only verifies and calls no model.
 Do not silently replace its compiler or input with current HEAD.
+The default no-model verifier passed again after the terminal result. Execution
+has not started. The approval service has recovered: the previously blocked
+Chromium regression completed with all 53 checks passing. Its earlier limit was
+separate from the model provider's HTTP 429 response; do not conflate them or
+infer credit balances.
 
 - Compiler: a495ee3c4a5a110bcf05f12acd65663f38a2d132, frozen at
   /private/tmp/arc-source-rule-author-a495ee3.
@@ -97,7 +109,30 @@ The older source-only semantic-review experiments are closed: do not add an
 automatic test rewriter, review gate, repeated review calls or tune prompts against
 their answers. This new discovery trial is separate from those closed experiments.
 
-### Useful work while the generation runs
+### Completed offline correction
+
+GitHub's first own suite found an entry-page rendering
+exception, while full-early had never run because the model used shell builds but
+no browse call. Reuse the existing bounded two-scenario probe after a successful
+root build with unchanged source/fixed files; invalidate that readiness after any
+shell or later source revision. Keep capture, isolation, source order, one attempt
+and the 60-second window. Include at most two bounded exceptions observed in the
+app's top document, trimming URL state, URL credentials and stacks and excluding
+console-only errors. This does not identify the responsible script, establish
+causality or guarantee removal of arbitrary app-produced literals. Preserve
+existing scoring and stop semantics.
+Verify normal/crashing apps and changed-source/fixed-file readiness separately.
+No live-kit modification, retrospective stage score or new paid call is selected.
+Implementation is verified locally, not a measured full-app candidate. The startup error
+evidence uses the existing top-document trusted error listener; generic pageerror
+callbacks cannot identify child-frame origins. Current no-browser suites pass
+(138 integration checks; a separate 32-check subset also includes hook checks),
+and JS/Python syntax checks pass. Final real Chromium/integration checks pass all
+54 tests in 63.957s without skips, including healthy pages, console noise,
+top-document exceptions, child-frame errors and unprintable rejection reasons.
+Code review found and reproduced an observer conversion exception; the final
+fixture catches it without adding an application error. Both reviewers now find
+no blocker. No independent score or token improvement has been measured.
 
 Completed correction: known retry/RPM delays now reject before sleep if they
 would leave no request-admission time. Any received response prefix and direct
@@ -108,7 +143,7 @@ Both reviewers found no blocker. This is not the cause of the live run's eight
 allowed 429 retries, a claim about its account balance or a measured score gain.
 
 Prioritize concrete defects supported by current code and retained evidence, in
-main separately from the live kit. Current GitHub business findings include
+main separately from frozen kits. Current GitHub business findings include
 revision applicability and confirmation-time mutation gates, destination content
 and history beyond metadata, eligible candidate types, and correct record-scoped
 views. Relevant requirements already reach model inputs; these findings do not
@@ -124,8 +159,7 @@ explicit patching of complete rejected writes. Their offline checks pass, but no
 model adoption, token savings or independent point gain has been measured.
 
 Use the existing code reviewer and independent audit reviewer for concrete changes.
-When the live result arrives, compare actual case identities and source-grounded
-failures/gains, execute the one queued trial, and decide whether a separate optional
+The current correction is verified. Execute the one queued trial and decide whether a separate optional
 diagnostic channel is justified. Only then explicitly select the next bundled,
 high-value whole-app candidate; neither another pair nor an online run is queued
 implicitly. Continue actual useful work during waits, not paid parallel generation.

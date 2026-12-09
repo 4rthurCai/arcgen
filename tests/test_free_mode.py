@@ -107,6 +107,26 @@ class FreeModeTest(unittest.TestCase):
             self.assertIn('Reused full suite', state.run_tests())
             runner.assert_called_once()
 
+    def test_shell_build_readiness_requires_stable_sources_and_no_fixed_restoration(self):
+        for changed in ('none', 'source', 'undone', 'fixed', 'failed', 'unproven'):
+            with self.subTest(changed=changed):
+                state = Tools(self.out, self.spec, self.tree, {'passed':0, 'total':0, 'tests':{}}, lambda: 1000)
+                def command(*args):
+                    if changed == 'source':
+                        (self.out / 'frontend/src/pages/HomePage.tsx').write_text('export default function Home() { return <p>Ready</p> }')
+                    if changed == 'undone':
+                        (self.out / 'frontend/src/pages/HomePage.tsx').write_text('export default function Home() { window.dispatchEvent(new Event("probe")); return <p /> }')
+                    if changed == 'fixed':
+                        (self.out / 'frontend/src/lib/api.ts').write_text('// modified during build')
+                    return 'exit 1\nfailed' if changed == 'failed' else 'exit 0\nbuilt'
+                with patch('arcgen.agent_tools.shell.run', side_effect=command):
+                    state.shell('npm run build' if changed != 'unproven' else 'npm run build; echo done')
+                self.assertEqual(state._shell_built_revision, state.revision if changed == 'none' else None)
+                self.assertEqual((self.out / 'frontend/src/lib/api.ts').read_text(), state.fixed['frontend/src/lib/api.ts'])
+                with patch('arcgen.agent_tools.shell.run', return_value='exit 0\n'):
+                    state.shell('ls')
+                self.assertIsNone(state._shell_built_revision)
+
     def test_shell_changes_to_compiler_files_are_restored_and_app_changes_dirty_the_tested_state(self):
         state = Tools(self.out, self.spec, self.tree, {'passed': 0, 'total': 0, 'tests': {}}, lambda: 1000)
         api = (self.out / 'frontend/src/lib/api.ts').read_text()
