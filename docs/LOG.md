@@ -16439,3 +16439,37 @@ No production code, running/frozen kit, queued app, independent result or dist
 package changed. No additional worker, paid request or grading run was started.
 The next required evidence remains the existing GitHub run and queued cold pilot's
 actual complete results; do not replace either with these narrow controls.
+
+### 2026-12-09 - keep disputes scoped to observed failures
+
+The preceding turn verified caffeinate; this goal turn revalidated the actual
+generation and cold-repair workers (18082 and 98046) as live. GitHub advanced
+through build 104, with another interrupted reply at 105. Cold repair still
+waits for the legacy exclusive lane. No restart or second measurement was made.
+
+The code reviewer reproduced a production termination defect without a model:
+a scenario's disputed LABEL failure changed to a distinct source-supported VALUE
+failure after another repair, but title-only exclusion still ended the real
+agent loop at zero steps. Both arms truthfully measured 9/10; the failure was
+missing another repair opportunity, not miscounting passed tests. Current
+disputes now bind normalized error text, failed source step and operation. New
+evidence re-enters repair; error group numbering, stack paths and unrelated page
+snapshots do not revoke an otherwise identical observation. Same-title review
+keeps its existing cap slot, with the old claim retained in trace history.
+
+Also fixed the reviewer's independently reproduced initial-infrastructure path:
+an initial build_error with no tests used to prevent disputes after a later
+complete suite. Names and the 10% distinct-title cap now come from the verified
+current full run. Dirty, subset, incomplete, passing and unidentifiable failures
+cannot register a dispute. The audit identified empty signatures and ambiguous
+active-dispute reporting on untested revisions; both are closed. Historical
+claims and currently applicable disputes are reported separately.
+
+All 129 agent/final-evidence/hook tests passed in 4.412s, without skips or model
+calls (log: /private/tmp/arc-dispute-scope-tests.log). The reviewer independently
+replayed the original two-arm example and the infrastructure/empty-evidence
+controls. Same failure still stops at zero steps; the changed source assertion
+now reaches one simulated repair dispatch. No assertions, expected values,
+passes, rollback ranking or independent evaluator changed. Four retained GitHub
+runs contain no disputes, so no historical lost point is attributed to this fix.
+No running/frozen kit, dist package or online submission was changed.

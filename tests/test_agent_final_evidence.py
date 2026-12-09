@@ -7,7 +7,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from arcgen import acceptance, agent, llm, scaffold
+from arcgen import acceptance, agent, hook_rules, llm, scaffold
+from arcgen.hooks import Context
 from arcgen.agent_tools import Tools
 from arcgen.requirements import Requirement, Tree
 
@@ -102,6 +103,7 @@ class FinalEvidenceTest(unittest.TestCase):
 
     def test_disputed_failure_can_stop_without_claiming_an_all_pass_result(self):
         self.initial = completed(9, 10)
+        self.initial['tests']['S9 record']['failed_operation'] = {'operation':'click', 'target':'link Close'}
         self.tree.nodes['ROOT'].scenarios = [{'id':f'S{i}', 'steps':[]} for i in range(10)]
         self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
         reason = 'The source allows either presentation; this generated check expects one.'
@@ -123,7 +125,9 @@ class FinalEvidenceTest(unittest.TestCase):
         self.tree.nodes['ROOT'].scenarios = [{'id':f'S{i}', 'steps':[]} for i in range(10)]
         self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
         self.edit()
-        with patch.object(acceptance, 'run', return_value=completed(9, 10)):
+        failed = completed(9, 10)
+        failed['tests']['S9 record']['failed_operation'] = {'operation':'click', 'target':'link Close'}
+        with patch.object(acceptance, 'run', return_value=failed):
             self.state.run_tests()
         self.state.dispute_test('S9 record', 'The source allows either presentation; this check expects one.')
         report, run = self.run_exit([{'passed':0, 'tests':{}, 'runner_error':'Restored check interrupted'}])
@@ -134,6 +138,119 @@ class FinalEvidenceTest(unittest.TestCase):
         self.assertEqual(report['self_test']['final']['status'], 'unverified')
         self.assertEqual(report['self_test']['best_checkpoint']['passed'], 10)
         self.assertEqual(self.page.read_bytes(), b'original\r\n')
+
+    def disputed_state(self):
+        self.initial = completed(8, 10)
+        self.tree.nodes['ROOT'].scenarios = [{'id': f'S{i}', 'steps': []} for i in range(10)]
+        self.initial['tests']['S9 record'].update(error='old-group', failed_operation={
+            'group': 'LABEL Then close', 'operation': 'click', 'target': 'link Close'})
+        self.initial['errors'] = {'old-group': 'Error: missing link Close\n    at old.ts:10:2'}
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
+        self.state.dispute_test('S9 record', 'The source specifies a button Close; this assertion requires a link.')
+        return copy.deepcopy(self.initial)
+
+    def apply_disputed_result(self, current):
+        self.edit()
+        current['passed'] = 9
+        current['tests']['S8 record']['passed'] = True
+        with patch.object(acceptance, 'run', return_value=current):
+            return self.state.run_tests()
+
+    def test_dispute_does_not_skip_a_new_source_failure_in_same_scenario(self):
+        current = self.disputed_state()
+        current['tests']['S9 record']['failed_operation'] = {
+            'group': 'VALUE Then saved quantity', 'operation': 'toHaveText', 'target': 'status quantity'}
+        current['errors']['old-group'] = 'Error: expected 7, received 0'
+        digest = self.apply_disputed_result(current)
+        self.assertIn('Earlier disputes do not cover', digest)
+        self.assertFalse(self.state.is_disputed('S9 record'))
+        context = Context(self.state, 'repair', budget=2)
+        self.assertIn('1 tests still fail', hook_rules.failures_remain(context, 'finish').block)
+        report, _ = self.run_exit(AssertionError('No pending changes'))
+        self.assertEqual(report['steps'], 1, 'New failure must reach the repair model')
+        self.assertEqual(report['reason'], 'tools_unsupported')
+        self.assertEqual(report['after'], 9, 'Disputes never change measured scores')
+        self.assertIn('S9 record', report['disputes'], 'Retain the recorded claim')
+        self.assertEqual(json.loads(self.state.context_snapshot())['active_disputes'], [])
+
+    def test_same_failure_with_reordered_error_groups_keeps_dispute(self):
+        current = self.disputed_state()
+        current['tests']['S9 record']['error'] = 'new-group'
+        current['errors'] = {'new-group': '\x1b[31mError: missing link Close\x1b[0m\n    at new.ts:99:3'}
+        current['tests']['S9 record'].update(aria='different unrelated rows', url='/board?view=2')
+        self.apply_disputed_result(current)
+        report, _ = self.run_exit(AssertionError('Same disputed failure needs no model'))
+        self.assertEqual((report['reason'], report['steps'], report['after']), ('disputes_remaining', 0, 9))
+
+    def test_changed_assertion_evidence_needs_new_dispute_without_expanding_cap(self):
+        current = self.disputed_state()
+        current['errors']['old-group'] = 'Error: expected count 1, received 2'
+        self.apply_disputed_result(current)
+        self.assertEqual(self.state.completion_reason(), '')
+        revised = 'The source permits two links in this region, but this new assertion insists on one.'
+        self.state.dispute_test('S9 record', revised)
+        self.assertEqual(self.state.disputed, {'S9 record': revised})
+        self.assertEqual(self.state.completion_reason(), 'disputes_remaining')
+        with self.assertRaises(ValueError):
+            self.state.dispute_test('S9 record', revised)
+        self.state.latest['tests']['S8 record']['passed'] = False
+        self.state.latest['passed'] = 8
+        with self.assertRaisesRegex(ValueError, 'cap'):
+            self.state.dispute_test('S8 record', revised)
+
+    def test_dispute_cannot_bind_passing_stale_subset_or_incomplete_evidence(self):
+        for mode in ('passing', 'dirty', 'subset', 'incomplete'):
+            with self.subTest(mode=mode):
+                self.disputed_state()
+                title = 'S8 record'
+                if mode == 'passing':
+                    title = 'S0 record'
+                elif mode == 'dirty':
+                    self.edit()
+                elif mode == 'subset':
+                    self.state.partial = True
+                else:
+                    self.state.latest['runner_error'] = 'interrupted'
+                with self.assertRaisesRegex(ValueError, 'current failure'):
+                    self.state.dispute_test(title, 'The source requires a different action from this assertion.')
+
+    def test_missing_failure_observations_neither_register_nor_reuse_dispute(self):
+        self.initial = completed(9, 10)
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
+        with self.assertRaisesRegex(ValueError, 'lacks an error'):
+            self.state.dispute_test('S9 record', 'The source permits a presentation that this check rejects.')
+        current = self.disputed_state()
+        current['tests']['S9 record'] = {'passed': False}
+        current['errors'] = {}
+        self.apply_disputed_result(current)
+        self.assertFalse(self.state.is_disputed('S9 record'))
+        self.assertEqual(self.state.completion_reason(), '')
+
+    def test_recovered_infrastructure_failure_uses_current_full_suite_for_disputes(self):
+        self.initial = {'passed': 0, 'tests': {}, 'build_error': 'Initial build failed'}
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
+        current = completed(8, 10)
+        for name in ('S8 record', 'S9 record'):
+            current['tests'][name]['failed_operation'] = {'operation': 'click', 'target': 'link Close'}
+        with patch.object(acceptance, 'run', return_value=current):
+            self.state.run_tests()
+        reason = 'The source requires a button Close instead of the link asserted here.'
+        self.state.dispute_test('S9 record', reason)
+        self.assertTrue(self.state.is_disputed('S9 record'))
+        self.assertEqual(self.state.latest['passed'], 8)
+        with self.assertRaisesRegex(ValueError, 'cap'):
+            self.state.dispute_test('S8 record', reason)
+
+    def test_pending_changes_do_not_report_old_disputes_as_currently_active(self):
+        self.disputed_state()
+        self.edit()
+        self.assertFalse(self.state.is_disputed('S9 record'))
+        self.assertEqual(json.loads(self.state.context_snapshot())['active_disputes'], [])
+        self.time_left = 0
+        report, _ = self.run_exit(AssertionError('Expired recheck'))
+        self.assertEqual(report['active_disputes'], [])
+        self.assertIn('S9 record', report['disputes'])
+        self.assertEqual(report['self_test']['final']['status'], 'unverified')
 
     def test_selected_run_and_expired_fresh_attempt_do_not_replace_complete_history(self):
         with patch.object(acceptance, 'run', return_value=completed(1, 1)):

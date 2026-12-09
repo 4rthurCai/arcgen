@@ -268,6 +268,11 @@ Full-suite runs establish best snapshots; selected tests provide diagnostics onl
 capped at 10%, and never counted as passed tests. A dispute records the model's claim, not an automatically
 verified source contradiction. If only disputed failures remain, repair may stop with disputes_remaining;
 passed requires every measured test to pass. Invalid final evidence revokes either completion label.
+Disputes bind the current full-run failure's error, source step and operation, not its title alone.
+Changed or missing failure evidence needs renewed source review; no evidence cannot register a dispute.
+After an initial infrastructure failure, a completed current full run supplies the names and 10% cap.
+Re-reviewing the same title keeps its slot and trace history. Reports separate historical claims from
+disputes still applicable to a verified current revision; neither changes pass counts.
 Static/browser checks supply evidence, not repair rounds.
 Only completed full-suite reports establish a rollback checkpoint, including a real zero-pass run.
 Without one, a runner failure or deadline preserves current files and seed decisions as unverified.

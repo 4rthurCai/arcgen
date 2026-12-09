@@ -12,7 +12,7 @@ from arcgen.requirements import Requirement, Tree
 
 
 def state(**fields):
-    defaults = dict(free=True, revision=0, dirty=False, latest={}, disputed={}, passed=lambda: False,
+    defaults = dict(free=True, revision=0, dirty=False, latest={}, disputed={}, is_disputed=lambda name: False, passed=lambda: False,
         placeholders=lambda: [], output=Path('.'), spec={'free': True}, tree=None)
     return SimpleNamespace(**{**defaults, **fields})
 

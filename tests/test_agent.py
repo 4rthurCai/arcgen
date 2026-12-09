@@ -678,6 +678,7 @@ class ToolsTest(unittest.TestCase):
 
     def test_dispute_cap_and_gate(self):
         self.state.latest = result(9)
+        self.state.latest['tests']['test 9']['failed_operation'] = {'operation':'click', 'target':'link Close'}
         self.state.dispute_test('test 9','REQ-1 explicitly requires a button; this generated test instead demands a link.')
         self.assertFalse(self.state.passed())
         self.assertEqual(self.state.completion_reason(), 'disputes_remaining')

@@ -35,7 +35,7 @@ PARAMS = {
         'accessibility snapshot, duplicate names and recent app request statuses on failure.',
         {'steps':'string'}, ['steps']),
     'remember': ('Replace working notes: cross-file decisions, failed approaches and next steps. Notes survive context compaction. Maximum 8000 characters; file/test state is tracked automatically.', {'notes':'string'}, ['notes']),
-    'dispute_test': ('Exclude a test only with a precise quoted source contradiction. Maximum 10% of tests.', {'name':'string','reason':'string'}, ['name','reason']),
+    'dispute_test': ('Dispute the current failure only with a precise quoted source contradiction. Changed failure evidence requires a new review. Maximum 10% of distinct tests.', {'name':'string','reason':'string'}, ['name','reason']),
     'finish': ('Finish the current phase after its checks, or explain the remaining blocker.', {'summary':'string'}, ['summary']),
 }
 
@@ -493,6 +493,7 @@ class Tools:
         notes = self.output / '.arcgen/agent/notes.txt'
         self.notes = notes.read_text() if notes.is_file() else ''
         self.disputed, self.history, self.reverts = {}, [], 0
+        self.dispute_signatures = {}
         self.free = bool(spec.get('free'))
         self.starters = starter_state.EmptySeed(self.output, tree, self.free, starter_decision)
         self.roots = ('frontend/src', 'backend/src', 'frontend/public') if self.free else ('frontend/src', 'backend/src')
@@ -1084,6 +1085,11 @@ class Tools:
         if result.get('server_log'):
             lines.append('Server log tail:\n' + result['server_log'][-800:])
         failing = [(name, test) for name, test in result['tests'].items() if not test.get('passed')]
+        changed_disputes = [name for name, _ in failing if name in self.disputed and not self.is_disputed(name, result)]
+        if changed_disputes:
+            lines.append('Earlier disputes do not cover the current failure evidence: '
+                + ', '.join(changed_disputes) + '. Inspect and repair these failures; '
+                'dispute again only if the new failure contradicts the source.')
         lines.extend(_native_option_clicks(failing, result.get('errors', {})))
         lines.extend(_failing_prerequisites(self.tree, failing))
         crashes = {}
@@ -1151,14 +1157,46 @@ class Tools:
             return _failure_index(overview, ranked, result, self.write_spill(digest))
         return digest
 
+    @staticmethod
+    def _dispute_signature(report, name):
+        row = report.get('tests', {}).get(name, {})
+        point = row.get('failed_operation') or {}
+        # Group IDs and stack locations are run-local, not the failed assertion.
+        # Keep its full normalized error (including expected/received values),
+        # source step and operation. Do not bind unrelated page snapshots/timing.
+        error = acceptance.error_key(report.get('errors', {}).get(row.get('error'), ''))
+        if not error and not (point.get('operation') and point.get('target')):
+            return None  # Missing observations cannot establish that a dispute still applies.
+        return json.dumps({'operation': {key: point.get(key) for key in ('group', 'operation', 'target')},
+            'steps': [step.get('title') for step in row.get('steps', []) if step.get('error')],
+            'error': error}, sort_keys=True)
+
+    def is_disputed(self, name, report=None):
+        if report is None and (self.needs_full_test() or self.full_revision != self.revision
+                or not acceptance.completed_report(self.latest)):
+            return False
+        report = self.latest if report is None else report
+        row = report.get('tests', {}).get(name)
+        return (name in self.disputed and row is not None and not row.get('passed')
+            and self.dispute_signatures.get(name) is not None
+            and self.dispute_signatures.get(name) == self._dispute_signature(report, name))
+
     def dispute_test(self, name, reason):
         """Record a model claim, without validating its source contradiction or changing scores."""
-        if name not in self.initial.get('tests', {}) or name in self.disputed:
-            raise ValueError('Use an undisputed exact test name')
-        if len(self.disputed) >= len(self.initial['tests']) // 10 or len(reason.strip()) < 40:
+        row = self.latest.get('tests', {}).get(name)
+        if (not row or row.get('passed')
+                or not acceptance.completed_report(self.latest) or self.needs_full_test()
+                or self.full_revision != self.revision or self.is_disputed(name)):
+            raise ValueError('Use an undisputed current failure from a completed full run of these files')
+        if (name not in self.disputed and len(self.disputed) >= len(self.latest['tests']) // 10
+                or len(reason.strip()) < 40):
             raise ValueError('Dispute cap reached or reason shorter than 40 characters')
+        signature = self._dispute_signature(self.latest, name)
+        if signature is None:
+            raise ValueError('Failure evidence lacks an error or identifiable operation; cannot bind this dispute')
         self.disputed[name] = reason
-        log.record('test_dispute', name=name, reason=reason)
+        self.dispute_signatures[name] = signature
+        log.record('test_dispute', name=name, reason=reason, failure=self.dispute_signatures[name])
         return {'disputed':self.disputed}
 
     def needs_full_test(self):
@@ -1187,7 +1225,7 @@ class Tools:
         tests = self.latest.get('tests', {})
         if (self.needs_full_test() or self.full_revision != self.revision
                 or not acceptance.completed_report(self.latest) or self.latest.get('entry_problems')
-                or not tests or not all(t['passed'] or name in self.disputed for name, t in tests.items())):
+                or not tests or not all(t['passed'] or self.is_disputed(name) for name, t in tests.items())):
             return ''
         if self.latest.get('scenario_coverage'):
             return 'coverage_incomplete'
@@ -1233,7 +1271,8 @@ class Tools:
                 ('build_error', 'server_error', 'runner_error') if self.latest.get(k)},
             'largest_failure_groups': failures,
             'full_suite_evidence': self.full_evidence, 'latest_diagnostic_evidence': self.latest_evidence,
-            'disputes': self.disputed}, ensure_ascii=False, indent=2)
+            'disputes': self.disputed,
+            'active_disputes': [name for name in self.disputed if self.is_disputed(name)]}, ensure_ascii=False, indent=2)
 
     def placeholders(self):
         """Unwritten or missing required files, with source-bound empty-seed evidence."""

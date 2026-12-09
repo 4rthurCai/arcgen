@@ -329,7 +329,7 @@ def failures_remain(ctx, kind):
         return Effect(block='Repair the shared home-page entry before finishing:\n'
             + '\n'.join(state.latest['entry_problems'][:3]))
     failing = [name for name, test in state.latest.get('tests', {}).items()
-        if not test.get('passed') and name not in state.disputed]
+        if not test.get('passed') and not state.is_disputed(name)]
     if not failing:
         return None
     return Effect(block=f'{len(failing)} tests still fail and more than half of the repair budget is left. Keep '

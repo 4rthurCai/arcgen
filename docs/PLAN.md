@@ -242,6 +242,18 @@ contradiction. All 121 agent/final-evidence/hook controls passed in 5.432s,
 covering disputed failures, passing rows with old disputes, non-disputed
 failures and invalidated final evidence without paid model calls.
 
+Completed repair correction: a disputed title no longer exempts a different
+later failure in the same scenario. Bind the claim to the current full run's
+normalized error, failed operation and step; changed or missing observations
+return to repair. Keep distinct-title caps, actual scores and historical claims.
+Initial infrastructure failures no longer prevent a later complete current suite
+from supplying dispute eligibility. Empty evidence is not enough, and pending or
+unverified revisions have no active disputes. All 129 repair/final-evidence/hook
+controls pass without model calls. Reviewers reproduced the original wrong
+zero-step termination and verified the correction. Retained GitHub runs have no
+disputes, so this does not explain their historical score gap. Running and queued
+frozen candidates remain unchanged; no additional paid measurement was selected.
+
 Completed DSL correction: ordinary Seed prerequisites text truncated auxiliary
 role/name, wording and precondition views. Source-loaded controls reproduced a
 missing same-named button and false unconditional home entry after a dataset.
