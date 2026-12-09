@@ -95,6 +95,13 @@ explicitly unverified evidence when no such checkpoint exists, including runner
 exceptions and exhausted time. Verify with actual source parse controls and
 stubbed runner/model responses; do not infer an independent score improvement or
 change the live GitHub compiler.
+The recovery correction now passes 127 selected offline checks; one optional
+integration check is skipped. Actual Node syntax controls confirm that five
+unverified-start paths retain a valid repair, while two completed zero-pass
+controls still restore their valid baseline. Malformed exit/count reports cannot
+rank snapshots, count as a stall or finish repair. Both reviewers found no
+blocker. Current edits remain explicitly unverified without a completed baseline;
+this proves preservation behavior, not an independent pass-rate gain.
 
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability

@@ -389,9 +389,9 @@ class ToolsTest(unittest.TestCase):
 
     def test_revert_keeps_group_index_when_changed_titles_push_report_over_inline_limit(self):
         names = [f'TASK-{i} '+ 'Dispatch with confirmation ' * 24 for i in range(20)]
-        failed = {'passed':0, 'total':len(names), 'tests':{
+        failed = {'exit':1, 'passed':0, 'total':len(names), 'tests':{
             name:{'passed':False, 'error':str(i)} for i, name in enumerate(names)}}
-        best = {'passed':len(names), 'total':len(names), 'tests':{
+        best = {'exit':0, 'passed':len(names), 'total':len(names), 'tests':{
             name:{'passed':True} for name in names}}
         state = Tools(self.out, self.spec, self.tree, best, lambda:1000)
         self.assertNotIn('Full grouped report:', state.digest(failed))

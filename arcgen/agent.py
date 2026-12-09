@@ -347,14 +347,14 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             log.record('agent_stopped', reason=reason, error=str(error))
             break
     reason = reason or 'step_limit'
-    # Untested edits can never silently replace the best tested, buildable source snapshot.
+    # Prefer a verified checkpoint; without one, keep the current app explicitly unverified.
     _test_pending(state)
-    restored = state.needs_full_test() or state.latest.get('passed', 0) < state.best_score or any(
-        state.latest.get(key) for key in ('build_error', 'server_error', 'runner_error'))
+    restored = (state.needs_full_test() or state.latest.get('passed', 0) < state.best_score
+        or not acceptance.completed_report(state.latest))
     if state.unverified_tie(state.latest) and state.snapshot() != state.best:
         restored = True
+    restored = state.restore() if restored else False
     if restored:
-        state.restore()
         state.run_tests()
     test_evidence = state.test_evidence()
     final_tests = test_evidence['final']

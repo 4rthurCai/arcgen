@@ -161,6 +161,10 @@ At the repair step limit, pending edits receive a full-suite run. A new best pas
 25 steps can extend repair by 25 steps, at most twice, within its phase budget and deadline.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
 capped at 10%, and never counted as passed tests. Static/browser checks supply evidence, not repair rounds.
+Only completed full-suite reports establish a rollback checkpoint, including a real zero-pass run.
+Without one, a runner failure or deadline preserves current files and seed decisions as unverified.
+Incomplete reports cannot rank snapshots, count as stalled repair or establish completion; restored
+files need their own completed recheck before a final score is reported.
 Completed full-suite pass counts rank repair snapshots first. Ties favor fewer measured home-entry problems,
 then retained source observations. `entry.py` and `entry_probe.cjs` check exact source-defined first
 actions in named home-page landmarks with a fresh browser context at smoke time and after a full suite.

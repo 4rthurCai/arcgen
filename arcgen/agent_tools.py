@@ -438,7 +438,7 @@ class Tools:
     def __init__(self, output, spec, tree, initial, remaining, *, starter_decision=None):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
         self.initial = self.latest = initial
-        self.best_result = {} if any(initial.get(k) for k in ('build_error', 'server_error', 'runner_error')) else initial
+        self.best_result = initial if acceptance.completed_report(initial) else {}
         self.dirty, self.partial, self.finished = False, False, False
         self.serial, self.stalled, self.spills, self.calls = 0, 0, 0, {}
         self.revision, self.compactions = 0, 0
@@ -506,6 +506,9 @@ class Tools:
             if name not in self.compiler and self._owned(name)}
 
     def restore(self):
+        # An initial snapshot without a completed full run is not a recovery point.
+        if self.best_revision is None:
+            return False
         for path in self.snapshot().keys() - self.best.keys():
             self.path(path, write=True).unlink()
         for path, content in self.best.items():
@@ -515,6 +518,7 @@ class Tools:
         self.starters.restore()
         self.dirty = True
         self.revision += 1
+        return True
 
     def read_file(self, path, offset=0, limit=400, scenario=None):
         target = self.path(path)
@@ -805,12 +809,10 @@ class Tools:
                 self.last_complete = measured
             # Build/server/runner failures do not establish business-flow progress or lack of it.
             # Retrying infrastructure is still bounded by the loop's step, cost and time limits.
-            if not automatic and not any(result.get(key) for key in ('build_error', 'server_error', 'runner_error')):
+            if not automatic and measured:
                 self.stalled += 1
             self.latest = result
-            complete = bool(result.get('tests')) and not any(result.get(k) for k in
-                ('runner_error', 'build_error', 'server_error'))
-            if complete:
+            if measured:
                 before = self._verified(self.best_result)
                 now = self._verified(result)
                 lost = before - now
@@ -891,7 +893,7 @@ class Tools:
 
     def _regressed(self, result):
         """A completed full suite clearly below the best tested version (not an infrastructure failure)."""
-        return ('tests' in result and not any(result.get(k) for k in ('build_error', 'server_error', 'runner_error'))
+        return (self.best_revision is not None and acceptance.completed_report(result)
             and result.get('passed', 0) < self.best_score - REVERT_MARGIN)
 
     def _revert(self, result, lost=(), entry_regressed=False):
@@ -1051,7 +1053,8 @@ class Tools:
 
     def completion_reason(self):
         tests = self.latest.get('tests', {})
-        if (self.needs_full_test() or self.latest.get('runner_error') or self.latest.get('entry_problems')
+        if (self.needs_full_test() or self.full_revision != self.revision
+                or not acceptance.completed_report(self.latest) or self.latest.get('entry_problems')
                 or not tests or not all(t['passed'] or name in self.disputed for name, t in tests.items())):
             return ''
         if self.latest.get('scenario_coverage'):
@@ -1086,8 +1089,10 @@ class Tools:
         return json.dumps({'working_notes': self.notes, 'files': sorted(self.snapshot()),
             'placeholders': self.placeholders(), 'untested_changes': self.dirty or self._build_after_shell,
             'diagnostic_subset_since_full_suite': self.partial,
-            'best_full_suite': {'passed': self.best_score, 'total': self.best_result.get('total', 0)},
-            'latest_full_suite': {k: self.latest[k] for k in ('passed', 'total') if k in self.latest},
+            'best_full_suite': {'passed': self.best_score, 'total': self.best_result['total']}
+                if self.best_revision is not None else None,
+            'latest_full_suite': {k: self.latest[k] for k in ('passed', 'total')}
+                if acceptance.completed_report(self.latest) else None,
             'execution_errors': {k: str(self.latest[k])[:1000] for k in
                 ('build_error', 'server_error', 'runner_error') if self.latest.get(k)},
             'largest_failure_groups': failures,

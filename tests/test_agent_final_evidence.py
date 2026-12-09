@@ -1,6 +1,7 @@
 """Deadline exits preserve app bytes without inventing a final own-test score."""
 
 import copy
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -94,6 +95,95 @@ class FinalEvidenceTest(unittest.TestCase):
             self.state.run_tests(fresh=True)
         runner.assert_not_called()
         self.assertEqual(self.state.test_evidence()['last_complete'], evidence['last_complete'])
+
+    def test_unverified_initial_source_never_overwrites_a_repair_after_runner_failure(self):
+        incomplete = [
+            {'passed': 0, 'total': 0, 'tests': {}},
+            {**completed(3), 'exit': 124},
+            {**completed(3), 'total': 4},
+            {**completed(3), 'exit': None},
+            *[{**completed(3), key: 'unverified initial result'}
+              for key in ('build_error', 'server_error', 'runner_error')],
+        ]
+        for initial in incomplete:
+            with self.subTest(initial=initial):
+                self.page.write_bytes(b'export const value = ;\r\n')
+                self.initial = initial
+                self.state = Tools(self.out, self.spec, self.tree, initial, lambda: self.time_left)
+                self.edit()
+                self.state.write_file('frontend/src/pages/Board.tsx', 'export const value = 7;')
+                current = self.state.snapshot()
+                report, run = self.run_exit([{'passed': 0, 'tests': {}, 'runner_error': 'interrupted runner'}])
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(self.state.snapshot(), current)
+                self.assertFalse(report['restored'])
+                self.assertIsNone(report['after'])
+                self.assertEqual(report['self_test']['final']['status'], 'unverified')
+                self.assertIsNone(report['self_test']['best_checkpoint'])
+                self.assertIsNone(report['self_test']['last_complete'])
+                context = json.loads(self.state.context_snapshot())
+                self.assertIsNone(context['best_full_suite'])
+                self.assertIsNone(context['latest_full_suite'])
+
+    def test_no_checkpoint_preserves_edits_at_deadline_and_on_exception(self):
+        for deadline in (False, True):
+            with self.subTest(deadline=deadline):
+                self.page.write_bytes(b'export const value = ;\r\n')
+                self.initial = {'passed': 0, 'tests': {}, 'build_error': 'initial parse failure'}
+                self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
+                self.edit()
+                current = self.state.snapshot()
+                revision = self.state.revision
+                self.time_left = 0 if deadline else 1000
+                if deadline:
+                    report, run = self.run_exit(AssertionError('Expired tests must not start'))
+                    run.assert_not_called()
+                    self.assertFalse(report['restored'])
+                    self.assertEqual(report['self_test']['final']['reason'], 'deadline')
+                else:
+                    with self.assertRaisesRegex(RuntimeError, 'runner crashed'):
+                        self.run_exit(RuntimeError('runner crashed'))
+                self.assertEqual(self.state.snapshot(), current)
+                self.assertEqual(self.state.revision, revision)
+
+    def test_first_completed_zero_pass_run_becomes_a_real_recovery_point(self):
+        self.initial = {'passed': 0, 'tests': {}, 'build_error': 'initial parse failure'}
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
+        self.edit()
+        current = self.state.snapshot()
+        with patch.object(acceptance, 'run', return_value=completed(0)):
+            self.state.run_tests(automatic=True)
+        self.assertEqual(self.state.test_evidence()['best_checkpoint']['passed'], 0)
+        self.state.write_file('frontend/src/pages/Board.tsx', 'later broken edit')
+        self.state.write_file('frontend/src/components/board/Unsaved.tsx', 'later new file')
+        report, run = self.run_exit([{'passed': 0, 'tests': {}, 'build_error': 'later parse failure'}, completed(0)])
+        self.assertEqual(run.call_count, 2)
+        self.assertTrue(report['restored'])
+        self.assertEqual(self.state.snapshot(), current)
+        self.assertEqual((report['after'], report['total']), (0, 3))
+
+    def test_incomplete_reports_cannot_rank_checkpoint_stall_or_finish(self):
+        for invalid in ({**completed(3), 'total': 4}, {**completed(3), 'exit': 124},
+                        {**completed(0), 'total': 4}, {**completed(0), 'exit': None}):
+            with self.subTest(invalid=invalid):
+                self.page.write_bytes(b'original\r\n')
+                self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
+                self.edit()
+                current = self.state.snapshot()
+                with patch.object(acceptance, 'run', return_value=invalid):
+                    self.state.run_tests()
+                self.assertEqual(self.state.snapshot(), current)
+                self.assertEqual((self.state.best_score, self.state.stalled, self.state.reverts), (2, 0, 0))
+                self.assertEqual(self.state.completion_reason(), '')
+                self.assertEqual(self.state.test_evidence()['final']['status'], 'unverified')
+                context = json.loads(self.state.context_snapshot())
+                self.assertIsNone(context['latest_full_suite'])
+                self.assertEqual(context['best_full_suite'], {'passed': 2, 'total': 3})
+                report, run = self.run_exit([self.initial])
+                self.assertEqual(run.call_count, 1)
+                self.assertTrue(report['restored'])
+                self.assertEqual(self.state.snapshot(), self.original)
+                self.assertEqual((report['after'], report['total']), (2, 3))
 
 
 if __name__ == '__main__':

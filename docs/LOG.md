@@ -13590,3 +13590,46 @@ zero-pass baseline correctly restores. Evidence: /private/tmp/
 arc-repair-no-checkpoint-20261208/root-before.log. PLAN selects this as the next
 offline round; none of the retained seven completed runs establishes that it
 caused their prior scores.
+
+### 2026-12-08 - restore only completed full-suite checkpoints
+
+Both reviewers and root reproduced a destructive recovery edge with the actual
+Tools/agent.run flow and Node syntax checks. Starting with an unverified broken
+application, a valid edit followed by a runner failure restored the initial broken
+bytes. The exception branch did the same. Five such controls include initial
+build/server/runner failures, an empty report and a thrown runner exception. Two
+positive controls start with a genuinely completed 0/10 suite and correctly
+restore the valid baseline after an invalid later edit.
+
+Tools now establishes initial and later best checkpoints only from completed
+full-suite reports. restore returns False without a checkpoint and leaves current
+files, revision and explicit seed decisions untouched. Finalization reports the
+actual restore outcome and retests only an actual restore. Completed zero-pass
+runs remain eligible. Incomplete results, including an invalid exit code or
+mismatched result count without an explicit error, cannot replace best source,
+trigger a ranking regression, count as stalled repair or establish completion.
+Compaction exposes absent full-suite measurements as null rather than a fabricated
+0/0 or a partial count. Current files still require a completed recheck to report
+a verified final own-test score; runner exceptions still propagate to the existing
+pipeline guard, after which final build/smoke remains in place.
+
+The new controls cover unverified starts, deadlines, exceptions, completed zero
+baselines, incomplete high/low reports and empty-seed/new-file preservation. An
+initial test attempt incorrectly passed a dict as mock side_effect and reused an
+unchanged edit in its deadline subcase; those test setups were corrected. The
+first broad regression then exposed an older direct-revert fixture that omitted
+the runner exit code. It now supplies real completed report metadata. The existing
+empty-seed restore control likewise explicitly creates its intended zero-pass
+checkpoint, with a separate new no-checkpoint control. Assertions still distinguish
+restored files, actual score evidence and intentional unverified state.
+
+127 selected checks pass in 4.318s, with one optional integration check skipped:
+agent, final evidence, hooks, early probe and seed decisions. Log:
+/private/tmp/arc-checkpoint-regressions-20261208-final.log. Root's final seven
+Node-checked controls and the independent rerun preserve all intended outcomes:
+/private/tmp/arc-repair-no-checkpoint-20261208/root-final.log and after.log.
+Both reviewers found no blocker; git diff --check passes. No model call, .env
+load, dependency, package or upload was added. Current GitHub keeps its frozen
+8b13f30 kit. The seven retained completed local runs all had initial passing
+tests, so these controls do not establish a cause of their existing scores or
+a new independent score improvement.

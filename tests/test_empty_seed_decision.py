@@ -110,7 +110,9 @@ class EmptySeedDecisionTest(unittest.TestCase):
         self.assertIn(SEED, Tools(self.out, self.spec, self.tree, INITIAL, lambda:1000).placeholders())
 
     def test_restore_uses_the_decision_at_the_selected_checkpoint(self):
-        # The initial snapshot was an untouched empty starter.
+        # A completed zero-pass run can checkpoint an untouched empty starter.
+        initial = {'passed': 0, 'total': 1, 'tests': {'OPEN read': {'passed':False}}, 'exit':1}
+        self.state = Tools(self.out, self.spec, self.tree, initial, lambda:1000)
         self.state.write_file(SEED, EMPTY)
         self.state.write_file(SEED, '[{"table":"items","rows":[]}]\n')
         self.state.restore()
@@ -124,6 +126,18 @@ class EmptySeedDecisionTest(unittest.TestCase):
         self.state.restore()
         self.assertNotIn(SEED, self.state.placeholders())
         self.assertEqual((self.out / SEED).read_text(), EMPTY)
+
+    def test_restore_without_a_checkpoint_keeps_new_files_and_seed_decision(self):
+        self.state.write_file(SEED, EMPTY)
+        self.state.write_file('frontend/src/components/Draft.tsx', 'export const value = 7;')
+        before = self.state.snapshot()
+        revision, decision = self.state.revision, self.state.starters.export()
+        self.assertIsInstance(decision, str)
+        self.assertFalse(self.state.restore())
+        self.assertEqual(self.state.snapshot(), before)
+        self.assertEqual(self.state.revision, revision)
+        self.assertEqual(self.state.starters.export(), decision)
+        self.assertNotIn(SEED, self.state.placeholders())
 
     def test_shell_read_does_not_confirm_but_an_observed_empty_rewrite_does(self):
         self.state.shell('cat backend/src/db/tables/seed.json')
