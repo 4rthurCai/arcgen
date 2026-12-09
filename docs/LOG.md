@@ -13850,3 +13850,51 @@ No model request, .env load, dependency installation, package, upload or new
 outputs directory was added. Temporary controls cleaned up on exit. The current
 GitHub run remains frozen at 8b13f30 and is still recovering provider stream
 interruptions; these compiler checks do not establish an independent score gain.
+
+### 2026-12-08 - keep literal documentation out of the interop write gate
+
+Both review paths independently reproduced a default Tools.write_file failure:
+literal JSX documentation and template code samples mentioning MutationObserver
+or document.querySelector were rejected as cross-module operations. The same
+visible content in an ordinary quoted string was accepted. Plain-text public
+guides and SQL identifiers also triggered this JavaScript regex and were not
+written. The independent neutral probe is under
+/private/tmp/arc-interop-source-review-20261208/.
+
+The existing primitive policy now runs on script source, using the application's
+installed TypeScript parser to mask literal strings, JSX text, regular expressions
+and static template segments before checking. Executable substitutions, nested
+template expressions, JSX expressions and event callbacks remain visible. A
+scanner removes comments after literal masking, so comment-looking displayed
+text cannot consume executable expressions. Masking preserves positions and
+line breaks; it never edits app source. Parser absence, failure or malformed
+input retains the previous conservative regex check. Plain-text assets, SQL and
+other non-script data are no longer interpreted as JavaScript.
+
+Tools writes, shell-change validation, module collection and final interop review
+use the same path. Audit identified and closed inconsistent script suffix lists;
+all eight TS/JS variants now share one set. This remains an implementation policy,
+not a new JavaScript sandbox or a change to allowed cross-module coordination.
+
+All 142 selected offline checks pass in 41.346s with no skips. Log:
+/private/tmp/arc-interop-regressions-20261208-final.log. The eight new checks cover
+actual Tools/collector/shell writes, retention of the previous file on rejection,
+independent final scanning, nested expressions, comment-looking examples, Unicode
+and CRLF line positions, parser fallback and actual Vite/server/Chromium behavior.
+The deployed app renders each original example, serves the original text guide
+and starts with a schema/seed containing the previously rejected identifier.
+Real primitive calls still fail in all tested execution positions. A separate
+no-parser shell check passes in 0.171s.
+
+The first broader run had one old FreeModeTest fixture failure: it supplied no
+parser while expecting earlier regex-based normalization. The test now exercises
+installed and absent parser behavior separately. Its parse-error example is now
+genuinely malformed JavaScript; a bare identifier had been valid syntax. The
+production form fallback was already checked by the preceding release rounds.
+Both reviewers found no remaining blocker. The original independent Tools probe
+now writes all five legitimate examples and still refuses the actual DOM call;
+previously only its ordinary quoted-string control could be written. No .env read, model request,
+new dependency, output run, package or upload was added. Temporary fixture apps
+and browsers cleaned up on exit. The immutable GitHub worker and sole monitor
+were verified live by actual PID state; the provider resumed one small write
+between further stream interruptions. No independent score gain is established.

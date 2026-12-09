@@ -3,6 +3,7 @@
 import base64
 import copy
 import json
+import os
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -118,17 +119,24 @@ class FreeModeTest(unittest.TestCase):
         self.assertFalse(state.dirty)
 
     def test_files_a_command_writes_get_the_checks_write_file_applies(self):
+        modules = os.getenv('ARC_TEST_APP_MODULES')
+        if os.getenv('ARC_NODE_TESTS') == '1' and modules:
+            (self.out / 'node_modules').symlink_to(Path(modules).resolve())
         state = Tools(self.out, self.spec, self.tree, {'passed': 0, 'total': 0, 'tests': {}}, lambda: 1000)
         form = 'export default function A() { return <form onSubmit={() => navigate("/")}><input /></form>; }'
         (self.out / 'a.tsx').write_text(form)
         result = state.shell('mv a.tsx frontend/src/pages/APage.tsx')
         page = (self.out / 'frontend/src/pages/APage.tsx').read_text()
-        self.assertIn('<form noValidate', page)
-        self.assertIn('import { navigate } from "../lib/router";', page)
-        self.assertIn('APage.tsx: normalised', result)
+        if (self.out / 'node_modules/typescript').is_dir():
+            self.assertIn('<form noValidate', page)
+            self.assertIn('import { navigate } from "../lib/router";', page)
+            self.assertIn('APage.tsx: normalised', result)
+        else:
+            self.assertEqual(page, form)  # No parser yet; Vite later supplies the form defaults.
+            self.assertNotIn('APage.tsx: normalised', result)
         (self.out / 'b.tsx').write_text('export default function B() { document.querySelector("x"); return null; }')
         result = state.shell('mv b.tsx frontend/src/pages/BPage.tsx; cp frontend/src/pages/HomePage.tsx h.tsx; '
-            'printf "x" > frontend/src/pages/HomePage.tsx')
+            'printf "export default (" > frontend/src/pages/HomePage.tsx')
         self.assertFalse((self.out / 'frontend/src/pages/BPage.tsx').exists())
         self.assertIn('BPage.tsx: change undone', result)
         if (self.out / 'node_modules/.bin/esbuild').exists():

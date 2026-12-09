@@ -216,8 +216,8 @@ class _Collector:
         for path, body in list(accepted.items()):
             body = accepted[path] = forms.add_no_validate(path, imports.add_missing_lib_imports(path,
                 imports.fix_lib_imports(path, body, self.output), self.output, peers=accepted), self.output)
-            if path.startswith('frontend/') and Path(path).suffix in {'.ts', '.tsx', '.js', '.jsx'}:
-                invalid = lint.interop_problems(body, path)
+            if path.startswith('frontend/') and Path(path).suffix in lint.INTEROP_SUFFIXES:
+                invalid = lint.interop_problems(body, path, self.output)
                 if invalid:
                     problems.extend(invalid)
                     del accepted[path]  # Reject before writing, including during compile/browser repair.

@@ -128,7 +128,12 @@ Shared non-navigation controls belong to the feature implementing the action. Cr
 declared in `url_state` and uses the router query parameters. Data another module changes (a header count) is refetched
 when `useDataVersion()` from the compiler-owned `api.ts` changes (every successful change request bumps it), never by polling. Model-owned frontend code cannot use custom
 events, dispatchEvent, MutationObserver or document.querySelector; the collector rejects these before
-overwriting files. Ordinary modules have at most 6 leaf requirements. An explicitly justified cohesive
+overwriting files. The shared interop check applies to JavaScript/TypeScript source, not plain-text
+assets or SQL. With the installed parser, it excludes literal/JSX/template/regex text and comments
+while retaining executable template substitutions, JSX expressions and callbacks. All write paths
+and final scans use the same script suffix set. Missing or failed parsing retains the conservative
+legacy check; this is an implementation policy, not a JavaScript sandbox.
+Ordinary modules have at most 6 leaf requirements. An explicitly justified cohesive
 card/menu/editor surface may have up to 12 and must use staged generation.
 The final repair loop can edit the union of module-owned paths. Compiler-owned files are read-only and
 the acceptance suite is hidden from it (as the graders' tests are): it lives in memory and is on disk only while

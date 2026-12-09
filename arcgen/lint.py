@@ -11,11 +11,28 @@ ARIA_LABEL = re.compile(r"""aria-label=\{?["'`](?P<name>[^"'`]*?[:：*]\s*|\s*\*
 IGNORED_JS = re.compile(r'''//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*' ''', re.S | re.X)
 INTEROP = re.compile(r'\bnew\s+(?:window\.)?CustomEvent\s*\(|\bdispatchEvent\s*\(|'
     r'\bMutationObserver\b|\bdocument\s*\.\s*querySelector(?:All)?\s*\(')
+INTEROP_SUFFIXES = {'.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs'}
 
 
-def interop_problems(source: str, relative: str) -> list[str]:
+def interop_problems(source: str, relative: str, output: Path | None = None) -> list[str]:
     """Model-owned code cannot invent a cross-module event or manipulate someone else's DOM."""
-    code = IGNORED_JS.sub(lambda m: ''.join('\n' if c == '\n' else ' ' for c in m[0]), source)
+    if (Path(relative).suffix not in INTEROP_SUFFIXES
+            or not any(name in source for name in ('CustomEvent', 'dispatchEvent', 'MutationObserver', 'querySelector'))):
+        return []
+    code = None
+    if output is not None and (output / 'node_modules/typescript').is_dir():
+        from arcgen import checks
+        status, result = checks.run(['node', str(Path(__file__).with_name('interop_source.cjs').resolve())],
+            output, timeout=15, input_text=json.dumps({'code': source, 'file': relative}))
+        if not status:
+            try:
+                masked = json.loads(result)
+                if isinstance(masked, str):
+                    code = masked
+            except ValueError:
+                pass
+    if code is None:
+        code = IGNORED_JS.sub(lambda m: ''.join('\n' if c == '\n' else ' ' for c in m[0]), source)
     return [f'{relative}:{code.count(chr(10), 0, match.start()) + 1}: forbidden cross-module primitive '
         f'{match[0]}. Implement shared actions in their bound owner. For Layout-to-page state use declared '
         'url_state with navigate/useSearchParams; use React props/state/refs inside one module.'
@@ -43,10 +60,10 @@ def interop_files(output: Path) -> dict[str, list[str]]:
     result = {}
     for root in ['frontend/src/pages', 'frontend/src/components']:
         for path in sorted((output / root).rglob('*')):
-            if path.suffix not in {'.ts', '.tsx', '.js', '.jsx'} or not path.is_file():
+            if path.suffix not in INTEROP_SUFFIXES or not path.is_file():
                 continue
             relative = str(path.relative_to(output))
-            messages = interop_problems(path.read_text(encoding='utf-8', errors='replace'), relative)
+            messages = interop_problems(path.read_text(encoding='utf-8', errors='replace'), relative, output)
             if messages:
                 result[relative] = messages
     return result

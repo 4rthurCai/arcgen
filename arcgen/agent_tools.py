@@ -626,7 +626,7 @@ class Tools:
     def write_file(self, path, content):
         target = self.path(path, write=True)
         content = self._normalise(path, content)
-        problems = lint.interop_problems(content, path)
+        problems = lint.interop_problems(content, path, self.output)
         if problems:
             raise ValueError('\n'.join(problems))
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -744,7 +744,7 @@ class Tools:
                 problems = ['expected UTF-8 source text']
             else:
                 content = self._normalise(path, text)
-                problems = lint.interop_problems(content, path)
+                problems = lint.interop_problems(content, path, self.output)
             if problems:
                 if path in before:
                     (self.output / path).write_bytes(before[path])

@@ -209,6 +209,25 @@ noLib/noResolve; it does not execute code or inspect hidden tests. Both reviewer
 found no remaining blocker. No independent score improvement follows from this
 round, and the sole frozen GitHub run continues with its original compiler.
 
+Next offline write-gate correction: the cross-module primitive checker rejects
+literal JSX/template code examples, plain-text public guides and SQL identifiers
+as if they were executed JavaScript. Keep the existing primitive policy, but run
+it only on source file types and mask parsed non-executable text with its original
+line positions. Inspect template interpolations, JSX expressions and callbacks
+normally. Use the same check for Tools, shell writes, collection and final review;
+without a parser or with malformed source retain the existing conservative check.
+Validate actual writes, deployment and visible examples, plus genuine forbidden
+calls. No live-kit edit, paid request, new dependency or benchmark rule is selected.
+This correction now passes 142 selected offline checks in 41.346s, with no skips,
+plus a separate no-parser shell control. Real deployed browser text and public
+guide bytes are preserved; real calls in expressions, interpolations and handlers
+remain rejected without replacing the prior file. Collection and final scans
+share all eight script suffixes. The first broader run exposed an old test that
+expected pre-parser normalization; its parser-installed and absent branches now
+both run, using genuinely malformed source for the syntax-error control. Independent
+audit found no remaining blocker. No independent score, model call or live-kit
+change follows from these checks.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and
