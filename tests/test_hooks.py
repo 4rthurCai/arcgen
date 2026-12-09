@@ -234,6 +234,25 @@ class RuleTest(unittest.TestCase):
         self.assertIn('8 file writes since', hooks.turn_end()[0])
         self.assertEqual(self.hooks(free=False, revision=20).turn_end(), [])
 
+    def test_literal_root_build_filters_update_only_build_reminders(self):
+        hooks = self.hooks()
+        commands = ['npm run build', 'npm run build 2>&1 | tail -20',
+            'npm run build 2>&1 | grep -E "warning|compiled" | head -20',
+            "npm run build | grep -F 'Literal $value' | tail -n 12",
+            'npm run build | head -n10 | tail', 'npm run build | grep compiled',
+            "npm run build | grep -- '-f/not-a-file-argument'",
+            "npm run build | grep -i -E 'failed; not a command' | head -n 8"]
+        for revision, command in enumerate(commands, 1):
+            with self.subTest(command=command):
+                self.state.revision = revision
+                hooks.context.memory['browsed_at'] = revision - 1
+                hooks.after_tool('shell', {'command': command}, 'exit 0\nfiltered output')
+                self.assertEqual(hooks.context.memory['built_at'], revision)
+                self.assertNotIn('browsed_at', hooks.context.memory)
+                self.assertNotIn('built', hooks.context.memory)
+        self.state.revision += 7
+        self.assertEqual(hooks.turn_end(), [])
+
     def test_auto_test_runs_the_suite_after_untested_edits(self):
         runs = []
         hooks = self.hooks('repair', dirty=True, dispatch=lambda name, args: runs.append(name) or 'passed 3 of 4')

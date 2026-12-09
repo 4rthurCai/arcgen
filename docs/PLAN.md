@@ -2,6 +2,28 @@
 
 ## 0. Current instruction (2026-12-09)
 
+Selected next build-feedback correction: the frozen GitHub log repeatedly shows
+successful root builds piped through literal grep/head filters, but track_build
+recognizes only a bare build or tail and continues counting those writes as
+unbuilt. Recognize a bounded grammar of literal root-build output pipelines under
+the existing bash pipefail runner. Permit only static grep patterns and head/tail
+line filters; reject compound commands, substitutions, environment/workspace
+overrides, file arguments and other redirections. Require the actual exit-0
+result. This updates reminder bookkeeping only, not browse readiness, deployment
+checks, test checkpoints or source validity. Verify real npm producer failures
+survive successful filters and cannot establish built_at. No live-kit change,
+paid request or independent score claim is selected.
+Completed: all 36 selected hook, shell and early-probe checks pass with no skips.
+Real npm producer failures survive successful grep/head filters; a trailing
+compound command that hides the failure is not recognized, and a no-match filter
+stays conservatively unverified. Dash-leading grep patterns require explicit --,
+so quoted or attached file/help options cannot be mistaken for patterns. Any
+shell still invalidates browse readiness. The early-probe integration test had a
+stale two-field mock after completed-response accounting changed its return type;
+it now mocks only the model response and exercises the real wrapper. Both
+reviewers found no blocker. This corrects observed reminder bookkeeping, not a
+measured improvement in GitHub score, build speed or token cost.
+
 Selected next feedback correction: repeated named-area checks lower-case the
 fallback aria-label and do not confirm the actual role/name or visibility. Neutral
 Chromium evidence shows Us/US, distinct aria-labelledby overrides and a hidden

@@ -28,6 +28,25 @@ BLOCKED = [
         "background within the same command."),
 ]
 SECRET = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|^OPENAI_|^ARC_|^ALL_PROXY$", re.IGNORECASE)
+_LINE_FILTER = r'(?:head|tail)(?:[ \t]+(?:-\d+|-n[ \t]*\d+))?'
+# Static shell words only. Single-quoted content is literal; double quotes may
+# not contain expansions or escapes. Unsupported syntax simply stays unverified.
+_FILTER_WORD = r'''(?:'[^'\r\n]*'|"[^"\\$`\r\n]*"|[\w./:-]+)'''
+# A dash-leading pattern needs -- even when quoted, otherwise grep may treat it
+# as a file-reading option (for example -f/path).
+_GREP_WORD = r'''(?!["']?-)''' + _FILTER_WORD
+_GREP_FILTER = rf'grep(?:[ \t]+-[EFivn]+)*[ \t]+(?:--[ \t]+{_FILTER_WORD}|{_GREP_WORD})'
+_ROOT_BUILD = re.compile(r'npm[ \t]+run[ \t]+build(?:[ \t]+2>&1)?'
+    rf'(?:[ \t]*\|[ \t]*(?:{_LINE_FILTER}|{_GREP_FILTER}))*')
+
+
+def is_root_build(command: str) -> bool:
+    """A root build followed only by literal output filters, for the pipefail runner.
+
+    The caller must also require exit 0. This is advisory build bookkeeping, not
+    a replacement for the final build, source checks or browser readiness.
+    """
+    return _ROOT_BUILD.fullmatch(command.strip()) is not None
 
 
 def environment(output: Path) -> dict:

@@ -206,6 +206,11 @@ gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），�
 | before_stop | describe_without_acting | repair，2 次 | 只描述不调用工具时要求动手 |
 | before_stop | failures_remain | repair，1 次 | 还有失败且预算剩一半以上时，要求继续修或说明原因 |
 
+`track_build` 仅认可真实退出码为 0 的根目录 `npm run build`，可带 `2>&1`
+以及限定的字面量 grep、head/tail 输出过滤。复合命令、变量替换、文件参数和其他
+重定向不提供此证据；管道沿用 shell 的 `pipefail`。这只更新构建提醒计数，
+所有 shell 调用仍会清除 browse 就绪记录，结束时的构建、启动与测试检查照常执行。
+
 ## 生成应用的运行架构
 
 应用基础设施来自 [scaffold.py](../arcgen/scaffold.py) 和 [template/](../arcgen/template/)。

@@ -195,8 +195,8 @@ class BuildProbeTest(unittest.TestCase):
                     patch.object(hook_rules, 'default_hooks', return_value=[
                         Hook('after_tool', 'track_build', hook_rules.track_build, tools=('shell', 'browse'))]), \
                     patch.object(acceptance, 'probe', return_value=outcome()) as run, \
-                    patch.object(agent, '_agent_choice', side_effect=[(turn('browse', steps='goto /'), True),
-                        (turn('finish', summary='done'), True)]) as choice:
+                    patch.object(llm, '_complete', side_effect=[turn('browse', steps='goto /'),
+                        turn('finish', summary='done')]) as choice:
                 session = agent.build(self.output, spec, self.tree, {}, lambda: 3000, self.future, self.capture)
             self.assertEqual(choice.call_count, 2)
             self.assertEqual(run.call_count, int(profile == 'full-early'))

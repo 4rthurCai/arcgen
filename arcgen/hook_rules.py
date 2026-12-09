@@ -43,9 +43,7 @@ def track_build(ctx, name, args, result):
         # A shell command can alter emitted bundles without changing a source revision.
         ctx.memory.pop('browsed_at', None)
         # A workspace-only build or a later successful command cannot attest to the root build.
-        command = str(args.get('command', '')).strip()
-        built = str(result).partition('\n')[0] == 'exit 0' and re.fullmatch(
-            r'npm[ \t]+run[ \t]+build(?:[ \t]+2>&1)?(?:[ \t]*\|[ \t]*tail(?:[ \t]+(?:-\d+|-n[ \t]*\d+))?)?', command)
+        built = str(result).partition('\n')[0] == 'exit 0' and shell.is_root_build(str(args.get('command', '')))
     if built:
         ctx.memory['built_at'] = ctx.state.revision
         if name == 'browse':

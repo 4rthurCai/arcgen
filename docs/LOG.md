@@ -15104,3 +15104,30 @@ aria-label areas; complete accessibility coverage is not claimed. The sole
 frozen GitHub worker has progressed through build step 99 and remains unchanged.
 No generated application, scenario, prompt, budget, paid request or release was
 changed. GitHub's retained independent best remains 56/100; Sheet remains 87/100.
+
+### 2026-12-09 - recognize successful filtered root builds in reminders
+
+The immutable GitHub trace repeatedly records a successful root npm build piped
+through a literal grep and head, while the reminder continues counting 24, 32 and
+40 writes as unbuilt. The hook previously accepted only a bare build or a tail
+filter. It now recognizes a bounded literal pipeline under the existing bash
+pipefail runner, requiring the actual exit-0 result. Compound commands, dynamic
+patterns, environment/workspace overrides, file arguments and other redirections
+stay unverified. Review found that a quoted dash-leading pattern could be a grep
+file/help option; such patterns now require explicit --.
+
+All 36 selected hook, shell and early-probe checks pass in 15.646s without skips.
+Actual temporary npm scripts establish that a failed producer survives successful
+filters; a trailing semicolon can hide a failure in shell but is not recognized
+by this hook. A successful producer followed by a no-match grep stays unverified.
+Only reminder bookkeeping updates, every shell still invalidates browse readiness,
+and final build/start/test checks remain independent. The selected probe regression
+initially exposed its stale two-field _agent_choice mock from b6a9403's completed
+response metadata change. The test now mocks llm._complete responses and exercises
+the real wrapper, retaining its profile/feedback assertions. No paid call occurs.
+
+Both reviewers found no blocker. Baseline and final logs are
+/private/tmp/arc-build-filter-before-20261209.log and
+/private/tmp/arc-build-filter-final-20261209.log. The live GitHub kit is unchanged
+and its worker/monitor remain active, with no terminal independent result. This
+fix does not establish a score, runtime or token reduction. No package was made.
