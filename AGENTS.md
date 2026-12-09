@@ -92,6 +92,12 @@ instead of returning an approximate result. File existence, revisions, permissio
 and persistence remain application logic. The public API is listed in both compiler
 prefixes; it neither classifies requirements nor forces every application to use it.
 
+The existing eight-write build reminder can append one entry-progress note in free mode.
+It requires two due reminders to observe all three frontend entry starters as exact original
+bytes. Replaced, removed or unreadable parts reset that observation; unreadable files never
+suppress the ordinary build reminder. The note permits alternate routing/components and
+neither infers feature coverage nor adds a model request, test run or stop gate.
+
 The shared frontend router gives different path-parameter values separate page state. Query
 changes keep the page mounted. A route or spec page may declare `stateParams` when only some
 path parameters identify the record, as in a form whose other parameter selects its step.

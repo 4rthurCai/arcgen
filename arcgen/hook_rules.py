@@ -3,7 +3,7 @@
 import json
 import re
 
-from arcgen import checks, contract, seeds, shell, wording, web_profile
+from arcgen import checks, contract, free_scaffold, seeds, shell, wording, web_profile
 from arcgen.hooks import Effect, Hook
 
 REPAIR_ONLY_TOOLS = ('run_tests', 'dispute_test', 'replay_tests')
@@ -87,6 +87,28 @@ def file_size(ctx, name, args, result):
         'a long file is cut off in transit and costs a whole turn.')
 
 
+def _entry_progress(ctx):
+    """One factual note after two due reminders find the whole default entry untouched."""
+    if ctx.memory.get('untouched_entry_reported'):
+        return ''
+    paths = [path for path in free_scaffold.STARTERS if path.startswith('frontend/src/')]
+    source_path = getattr(ctx.state, 'path', None)
+    try:
+        unchanged = bool(paths) and callable(source_path) and all(
+            source_path(path).read_bytes() == free_scaffold.STARTERS[path].encode('utf-8') for path in paths)
+    except (OSError, ValueError):
+        unchanged = False
+    previous = ctx.memory.get('untouched_entry_at_reminder', False)
+    ctx.memory['untouched_entry_at_reminder'] = unchanged
+    if not unchanged or not previous:
+        return ''
+    ctx.memory['untouched_entry_reported'] = True
+    return ('\nEntry files still match the original scaffold:\n' + '\n'.join(paths)
+        + '\nAfter fixing build errors, connect one complete source-defined flow from the normal user entry '
+        'through its page and data actions, and verify it with browse. Replace default routing/components '
+        'if appropriate.')
+
+
 def build_reminder(ctx):
     if not ctx.state.free:
         return None
@@ -95,7 +117,7 @@ def build_reminder(ctx):
         return None
     ctx.memory['build_reminded_at'] = revision
     return Effect(note=f'{revision - built} file writes since your last successful `npm run build`. Build now with '
-        'the shell and fix what fails before writing more.')
+        'the shell and fix what fails before writing more.' + _entry_progress(ctx))
 
 
 def auto_test(ctx):

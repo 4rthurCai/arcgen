@@ -319,9 +319,24 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed offline correction: expose an observed untouched entry during construction.
+GitHub completed 57 turns including 30 backend writes/edits and repeated
+successful builds, while App, HomePage and Layout all retain their exact starter
+bytes. Reuse the existing eight-write build reminder; only after two due reminders
+observe all three unchanged, append one bounded fact and suggest completing and
+verifying one source-defined flow through the chosen entry. Do not require an
+unused default component, infer backend/feature coverage, add a gate/request/test
+or change the early-probe boundary. Verify rewritten entry/home/layout, optional
+removal, literal source bytes, cadence and actual build-message delivery. All 48
+hook/free-mode/entry/probe checks and two existing real Chromium probe checks pass
+without skips. Both reviewers found no remaining blocker, including real unreadable
+file controls: unrelated seed permissions cannot suppress the original reminder,
+and unavailable entry bytes reset the observation. This is a targeted feedback
+hypothesis; model adoption and score gains remain unmeasured.
+
 Completed correction: preserve exact source identities in repair evidence.
-A source-loaded report for distinct scenarios EDIT and EDIT: currently attaches
-EDIT's outcome to EDIT:'s failed full title, while reading by EDIT: is ambiguous.
+A source-loaded report for distinct scenarios EDIT and EDIT: previously attached
+EDIT's outcome to EDIT:'s failed full title, while reading by EDIT: was ambiguous.
 Literal punctuation now wins over a legacy extra separator consuming the same
 prefix; different possible step prefixes remain unverified. Ordered replay notes
 use the same resolution. All 133 saved-report/source/agent/final-evidence controls

@@ -208,7 +208,7 @@ gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），�
 | after_tool | file_size | 两者 | 文件超过 400 行时提醒拆分（每个文件一次） |
 | after_tool | edited_routes | 两者 | 后端写入后，报告读取流程步骤时写库或遇到已有记录就一律返回 409 的具体 SQL 位置 |
 | turn_end | kept_names | 两者（无 spec） | 本轮有改动时重新扫描 JSX；原来存在的声明名称被改没了，就列出名称和需求原文，要求放回，自己测试拼法不同时去 dispute |
-| turn_end | build_reminder | build（无 spec） | 距上次成功构建已写 8 次文件时提醒构建 |
+| turn_end | build_reminder | build（无 spec） | 距上次成功构建已写 8 次文件时提醒构建；连续两次到期提醒均确认三个入口文件仍为初始字节时，附加一次入口进度提示 |
 | turn_end | auto_test | repair | 有未测试的改动且 10 步没跑全量时自动跑一次 |
 | before_stop | placeholders_left | build，3 次 | 还有占位文件时不许结束 |
 | before_stop | build_passes | build（无 spec），2 次 | `npm run build` 失败时不许结束，附错误尾部 |

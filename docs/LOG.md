@@ -15889,3 +15889,37 @@ The sole GitHub generation remains live as PID 18082; the latest observed work
 is build step 57 editing its backend routes. It has no full-suite or independent
 result. The active kit, grader and retained packages stay unchanged; no paid
 generation, online attempt, dependency or caffeinate was added.
+
+### 2026-12-09 - report an untouched entry during construction
+
+The active GitHub build completed 57 turns and 30 backend writes/edits, with
+repeated successful builds but App.tsx, HomePage.tsx and Layout.tsx still exactly
+matching their initial scaffold. Existing instructions already prioritize the
+entry, but no check/browse call exposed this state to the model. Extend the existing
+eight-write build reminder with one bounded fact after two due reminders observe
+all three original files. It suggests completing and browsing one source-defined
+flow, allowing replacement routing and components. No extra hook, model request,
+test run, stop gate or early-probe readiness change is introduced.
+
+Neutral controls verify exact bytes, rewritten/removed optional components,
+consecutive observations, once-only delivery, unchanged source and the actual
+agent message loop without another model call. Review caught an intermediate
+permission regression: scanning all placeholders could prevent the original
+reminder when an unrelated seed was unreadable. The final helper reads only the
+three entry paths; unavailable bytes reset its observation and leave ordinary
+build reminders intact. The reviewer independently confirmed both unreadable-seed
+and unreadable-App behavior using real chmod(000), including recovery cadence.
+
+All 48 selected hook, free-mode, entry-progress and probe checks passed in 3.160s
+without skips. Two existing real Chromium probe tests passed in 26.112s after
+supplying their cached harness path; their initial missing-path errors were test
+setup errors. Both reviews found no remaining blocker. Evidence:
+/private/tmp/arc-entry-progress-before-20261209.log,
+/private/tmp/arc-entry-progress-final-20261209.log and
+/private/tmp/arc-entry-probe-browser-20261209.log.
+
+This is verified feedback delivery, not measured model adoption or a score gain.
+PID 18082 remains active at 2h56m; its latest observed step 59 reply was cut off
+and the existing recovery asked for smaller work. No completed own suite or
+independent result exists. The running kit, grader, inputs and retained packages
+remain unchanged; no new generation, online attempt, dependency or caffeinate.
