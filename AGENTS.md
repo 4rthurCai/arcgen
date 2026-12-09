@@ -283,6 +283,13 @@ an assertion. Shared `draft_functions.cjs` resolves stable local function aliase
 excluding reassigned bindings and uniterated generators. Helper page arguments are
 checked per call site. This establishes assertion presence, not source coverage.
 Working notes saved through `remember` survive build/repair and compaction; a new compilation clears them.
+Completed tool replies receive a whole-batch metadata/pairing check before history or execution.
+Unpairable batches have no tool effects and get at most two consecutive recovery turns;
+the third ends the phase with the session intact. Valid envelopes still receive per-call
+JSON argument checks, including completed prefixes at the output limit. Stream continuations
+may omit type; an explicit non-null type other than function remains rejected even if a later
+fragment says function. Existing missing-ID fallback is unchanged, and duplicate assembled
+IDs are rejected. SDK serializer warnings do not print malformed values before this check.
 Tool dispatch checks Python argument binding before execution. Rejected field names receive bounded
 missing/unknown-field diagnostics plus the public required/optional fields, without argument values.
 It does not infer aliases or coerce types. Private hook arguments remain accepted by the real method

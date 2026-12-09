@@ -395,6 +395,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         **({'restore_error':state.restore_error} if state.restore_error else {}),
         'reverts':state.reverts, 'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'hooks':hooks.counts,
+        'tool_envelope_recoveries':turns.envelope_recoveries,
         'history':state.history, 'seconds':round(time.monotonic()-started,1)}
     if state.latest.get('entry_unavailable'):
         report['entry_unavailable'] = state.latest['entry_unavailable']
@@ -519,7 +520,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None, cap
         last_prompt = prompt
         status, _ = turns.apply(choice, messages, keep_reasoning, step)
         turns.progress(step, (time.monotonic() - started) / 60, _spent(usage, assumed), cost(_spent(usage, assumed)), budget)
-        if status == 'output_limit':
+        if status in ('output_limit', 'invalid_tool_calls'):
             reason = status
             break
         if status == 'empty':
@@ -540,6 +541,7 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None, cap
         'usage':_spent(usage), 'assumed_cached_tokens':assumed, 'warm_build_prefix':warm_build_prefix,
         'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'cut_off_recoveries':turns.cut_off_recoveries,
+        'tool_envelope_recoveries':turns.envelope_recoveries,
         'probed_after_writers':probed_after_writers,
         'hooks':hooks.counts, 'prompt_chars':prompt_chars, 'seconds':round(time.monotonic() - started, 1)}
     if early:

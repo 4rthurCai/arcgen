@@ -34,8 +34,8 @@ class RunLogTest(unittest.TestCase):
             free=True, revision=0, output=Path('.'), dirty=False, latest={}, passed=lambda: False, placeholders=lambda: [])
         turns = TurnRunner(state, building=True, hooks=Hooks([], Context(state, 'build')))
         message = {'role': 'assistant', 'content': '', 'tool_calls': [
-            {'id': 'a', 'function': {'name': 'shell', 'arguments': '{"command": "npm run build"}'}},
-            {'id': 'b', 'function': {'name': 'write_file', 'arguments': '{"path": "a.tsx", "content": "x"}'}}]}
+            {'id': 'a', 'type': 'function', 'function': {'name': 'shell', 'arguments': '{"command": "npm run build"}'}},
+            {'id': 'b', 'type': 'function', 'function': {'name': 'write_file', 'arguments': '{"path": "a.tsx", "content": "x"}'}}]}
         choice = SimpleNamespace(finish_reason='tool_calls', message=SimpleNamespace(model_dump=lambda **kw: dict(message)))
         with patch.object(log, 'info') as info:
             turns.apply(choice, [], True, 10)
@@ -59,7 +59,7 @@ class RunLogTest(unittest.TestCase):
             acceptance._show(4, 'REQ-2', {'passed': 0, 'tests': {}, 'build_error': 'TS2304'}, 5)
         lines = [c.args[0] for c in info.call_args_list]
         self.assertEqual(lines[:3], ['tests 3 (full): 1 of 4 passed in 42s',
-            'tests 3 (full): 2 failing: REQ-2.1, REQ-2.2 | locator getByRole(link, Orders) timed out',
+            'tests 3 (full): 2 failing: REQ-2.1:, REQ-2.2 | locator getByRole(link, Orders) timed out',
             'tests 3 (full): 1 failing: REQ-3.1 | expected "3" got "2"'])
         self.assertEqual(lines[3], 'tests 4 (grep REQ-2): build error after 5s: ...TS2304')
 

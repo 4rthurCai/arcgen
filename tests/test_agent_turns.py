@@ -16,7 +16,7 @@ from arcgen.requirements import Requirement, Tree
 
 def response(calls=(), finish='tool_calls'):
     message = {'role': 'assistant', 'tool_calls': [
-        {'id': f'call-{i}', 'function': {'name': name, 'arguments': args if isinstance(args, str) else json.dumps(args)}}
+        {'id': f'call-{i}', 'type': 'function', 'function': {'name': name, 'arguments': args if isinstance(args, str) else json.dumps(args)}}
         for i, (name, args) in enumerate(calls)]}
     return SimpleNamespace(finish_reason=finish, message=SimpleNamespace(model_dump=lambda **kw: copy.deepcopy(message)))
 

@@ -16033,3 +16033,48 @@ reach the author and builder. The new casing correction cannot explain that
 task's score gap. Its existing worker remains active in build recovery with no
 completed own-suite or independent score. No running kit, grader, source input,
 retained package, dependency, paid request or caffeinate was changed.
+
+### 2026-12-09 - preflight completed tool batches before executing them
+
+The code reviewer used the real SDK with offline HTTP transport to reproduce a
+finished non-streaming response missing a tool-call ID. TurnRunner wrote the
+first file, then raised KeyError while creating its result message. The second
+call never ran and the build's ordinary handoff was lost. A separate finished
+stream produced two identical assembled IDs from an explicit ID and the existing
+fallback. Neither pattern has been observed in the active GitHub run.
+
+tool_envelope.py now checks the entire returned batch's role, list/object shape,
+nonempty unique IDs, function type/name and string arguments before assistant
+history, hooks or tools. Invalid batches supply value-free diagnostics and no
+tool effects. Two consecutive recovery turns are allowed; the third ends the
+phase with the existing session and source intact. A valid subsequent response
+resets this counter. Existing phase limits still apply. Valid envelopes continue
+through per-call JSON checks, so a length-limited response retains completed
+calls and paired errors for unfinished JSON. Unknown function names still receive
+the existing dispatch error, and reported provider usage remains charged.
+
+Review additionally reproduced explicit custom-type stream metadata being
+silently converted to function and executed. Assembly now retains an explicit
+non-null different type, including empty strings, through later fragments; the
+same batch preflight rejects it. Omitted/null continuation types and legacy
+missing-ID fallback remain unchanged. SDK serializer warnings are disabled during
+this inspection to avoid printing malformed values before rejection. An existing
+run-log assertion was updated to the already-established exact-ID punctuation
+behavior; no source identity or score behavior changed in this round.
+
+All 221 selected real-SDK offline transport, agent, turn, context, window, hook
+and log tests pass in 8.114s without skips or paid calls. New controls cover bad
+later calls without earlier side effects, privacy, fragmented metadata, both
+type-conflict orders, valid length replies, unknown names, bounded recovery and
+files/notes/history across actual build-to-repair handoff. The code reviewer
+independently passed the original 13 envelope controls and six type/continuation
+controls. Both reviewers found no remaining blocker. Evidence:
+/private/tmp/arc-finished-tool-envelope-20261209.jsonl,
+/private/tmp/arc-finished-tool-envelope-after-20261209.jsonl and
+/private/tmp/arc-tool-envelope-final-20261209.log.
+
+GitHub's frozen run has reached build step 77, still without a completed own
+suite or independent score. Its successful writes and working notes remain
+present; no current handoff or loss of completed work is established. The kit,
+inputs, grader and dist archives remain unchanged. No new paid generation,
+dependency, package, upload or caffeinate was started.

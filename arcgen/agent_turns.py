@@ -3,7 +3,7 @@
 import json
 import re
 
-from arcgen import hook_rules, llm, log
+from arcgen import hook_rules, llm, log, tool_envelope
 from arcgen.agent_context import prune
 from arcgen.hooks import Context, Hooks
 
@@ -50,6 +50,7 @@ class TurnRunner:
         self.phase = 'build' if building else 'repair'
         self.last_observation = None
         self.identical_reads = self.invalid_turns = 0
+        self.invalid_envelopes = self.envelope_recoveries = 0
 
     @property
     def reminders(self):
@@ -63,6 +64,7 @@ class TurnRunner:
         """Retry with smaller work only while another attempt fits before the phase's reserve."""
         self.last_observation = None
         self.invalid_turns = 0
+        self.invalid_envelopes = 0
         self.cut_offs += 1
         wait = CUT_OFF_WAIT_SECONDS * 2 ** (self.cut_offs - 2) if self.cut_offs > 1 else 0
         if available <= 0:
@@ -112,8 +114,25 @@ class TurnRunner:
         return True
 
     def apply(self, choice, messages, keep_reasoning, step):
-        message = choice.message.model_dump(exclude_none=True)
+        # SDK serializers can print malformed values to stderr before validation.
+        message = choice.message.model_dump(exclude_none=True, warnings=False)
         message = {k: v for k, v in message.items() if k in {'role', 'content', 'tool_calls', 'reasoning_content'}}
+        if issue := tool_envelope.problem(message):
+            self.invalid_envelopes += 1
+            self.last_observation = None
+            self.invalid_turns = self.truncated = 0
+            log.record('tool_envelope_rejected', phase=self.phase, step=step,
+                consecutive=self.invalid_envelopes, problem=issue)
+            log.info(f'{self.phase} {step}: no tools executed: {issue}')
+            messages.append({'role': 'user', 'content': 'The completed response had invalid tool-call metadata: '
+                + issue + '. No calls from that response were executed or added to the conversation. '
+                'Resend the intended work using complete function calls with distinct nonempty IDs, '
+                'function names and string arguments.'})
+            if self.invalid_envelopes >= MAX_INVALID_TOOL_TURNS:
+                return 'invalid_tool_calls', False
+            self.envelope_recoveries += 1
+            return 'calls', False
+        self.invalid_envelopes = 0
         if keep_reasoning:
             message.setdefault('reasoning_content', '')
         else:

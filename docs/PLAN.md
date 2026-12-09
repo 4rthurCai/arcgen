@@ -319,6 +319,22 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed recovery correction: a finished non-streaming tool response can pass the
+SDK with a missing call ID. TurnRunner currently writes the file before raising
+KeyError while forming its result message, losing both pairing and the build
+handoff. The completed batch now receives metadata/pairing checks before history
+or tools; unpairable batches have no tool effects, with two consecutive recovery
+turns before ending the phase. Valid envelopes with malformed JSON arguments stay
+individually paired, including length-limited replies and normal unknown-tool
+feedback. Stream synthetic IDs are unchanged; assembled collisions are rejected.
+Explicit non-null non-function types survive assembly and cannot be made valid by
+a later function fragment. Serializer warnings cannot print rejected values.
+All 221 SDK/agent/turn/window/context/hook/log controls pass without skips in
+8.114s, including source/notes/history retained across build-to-repair handoff.
+Both reviewers found no remaining blocker. This pattern is not observed in the active
+GitHub run, whose recent failures lack a finish frame. No active-kit mutation,
+new generation, evaluator change or package is selected.
+
 Completed offline correction: mixed-case Given/When/Then keys are already accepted
 by auxiliary source readers but disappear from clause counts and the author rule
 view. Share a source-ordered clause view retaining each original key, canonical

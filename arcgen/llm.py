@@ -165,8 +165,13 @@ def _collect(stream, timing: dict | None = None) -> ChatCompletion:
                     if getattr(delta, 'reasoning_content', None):
                         reasoning.append(delta.reasoning_content)
                     for call in delta.tool_calls or []:
-                        slot = calls.setdefault(call.index, {'id': None, 'name': '', 'arguments': ''})
+                        slot = calls.setdefault(call.index, {'id': None, 'type': 'function', 'name': '', 'arguments': ''})
                         slot['id'] = call.id or slot['id']
+                        # Omitted types on continuation deltas are ordinary. An explicit
+                        # different type must not become an executable function call.
+                        kind = getattr(call, 'type', None)
+                        if kind is not None and kind != 'function':
+                            slot['type'] = kind
                         if call.function is not None:
                             slot['name'] += call.function.name or ''
                             slot['arguments'] += call.function.arguments or ''
@@ -187,7 +192,7 @@ def _collect(stream, timing: dict | None = None) -> ChatCompletion:
             getattr(stream, 'close', lambda: None)()
     if finish is None:
         raise StreamInterrupted('stream ended without a finish reason', ''.join(content))
-    tools = [ChatCompletionMessageToolCall.model_construct(id=slot['id'] or f'call_{index}', type='function',
+    tools = [ChatCompletionMessageToolCall.model_construct(id=slot['id'] or f'call_{index}', type=slot['type'],
         function=Function.model_construct(name=slot['name'], arguments=slot['arguments']))
         for index, slot in sorted(calls.items())]
     message = ChatCompletionMessage.model_construct(role='assistant', content=''.join(content) or None,
