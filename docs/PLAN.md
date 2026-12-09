@@ -24,6 +24,21 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Current offline correction while that frozen run is active: the measured author
+still accepts a wrong numeric field when its label and expected number are only
+a substring of the containing region. Clarify complete field-value boundaries
+without imposing a DOM structure, a complete region string or extra source
+formatting. Keep genuine fragments and semantic messages valid. Extend the
+existing browser fixture with combined/split field text and wrong-prefix/wrong-
+field controls. No assertion rewriting or new helper is selected. These hand-
+written checks establish browser semantics only; authored adoption and benchmark
+effect remain unmeasured until a separately selected future run.
+The existing browser check now passes all nine expected outcomes in 11.344s:
+three correct cases and six intentionally failing cases. Complete values remain
+bound to their field with combined or split text; wrong numeric extensions and
+values in an adjacent field are rejected. Independent audit found no blocker.
+The selected GitHub worker is generating with its original frozen compiler.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and

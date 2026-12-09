@@ -1817,7 +1817,25 @@ test('wrong native text matcher', async ({page}) => {
 });
 test('fragment is not standalone text', async ({page}) => {
   await expect(page.getByText('ago',{exact:true})).toBeVisible({timeout:150});
-});"""
+});
+for (const [name, lower, upper] of [
+  ['combined field text', 'Lower: 20', 'Upper: 40'],
+  ['split field text', '<span>Lower:</span> <b>20</b>', '<span>Upper:</span> <b>40</b>'],
+  ['longer field value', 'Lower: 200', 'Upper: 40'],
+  ['value in wrong field', 'Lower: 40', 'Upper: 20'],
+]) {
+  test(name, async ({page}) => {
+    await page.setContent('<section aria-label="Limits"><div role="region" aria-label="Lower">' + lower +
+      '</div><div role="region" aria-label="Upper">' + upper + '</div></section>');
+    const limits = page.getByRole('region', {name:'Limits',exact:true});
+    // Both wrong displays contain the expected number somewhere in the summary.
+    await expect(limits).toContainText('20');
+    if (name === 'longer field value') await expect(limits).toContainText('Lower: 20');
+    for (const [label, value] of [['Lower', 'Lower: 20'], ['Upper', 'Upper: 40']]) {
+      await expect(limits.getByRole('region', {name:label,exact:true})).toHaveText(value, {timeout:150});
+    }
+  });
+}"""
         with TemporaryDirectory() as directory:
             out = Path(directory)
             acceptance.setup(out)
@@ -1829,8 +1847,9 @@ test('fragment is not standalone text', async ({page}) => {
             with acceptance.on_disk(out, {'fields.spec.ts': spec}):
                 result = acceptance._report(out, 'fields', [], SimpleNamespace(log_tail=lambda: ''),
                     {'ARC_TEST_URL': 'http://app.test'}, time.monotonic() + 60)
-            self.assertEqual((result['total'], result['passed']), (5, 1), result)
-            self.assertTrue(result['tests']['live value']['passed'])
+            self.assertEqual((result['total'], result['passed']), (9, 3), result)
+            for title in ('live value', 'combined field text', 'split field text'):
+                self.assertTrue(result['tests'][title]['passed'], result['tests'][title])
             failed = result['tests']['missing persisted value']
             self.assertIn('toHaveValue', result['errors'][failed['error']])
             self.assertIn('arc-source Editor', failed['verified_source'])
@@ -1840,6 +1859,11 @@ test('fragment is not standalone text', async ({page}) => {
                 row = result['tests'][title]
                 self.assertFalse(row['passed'], row)
                 self.assertIn(message, result['errors'][row['error']])
+            for title, received in [('longer field value', 'Lower: 200'), ('value in wrong field', 'Lower: 40')]:
+                row = result['tests'][title]
+                self.assertFalse(row['passed'], row)
+                self.assertIn('toHaveText', result['errors'][row['error']])
+                self.assertIn(received, result['errors'][row['error']])
 
     def test_empty_app_and_uncaught_error_must_coincide(self):
         root = '<div id="root"></div>'

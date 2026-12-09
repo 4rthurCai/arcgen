@@ -13421,3 +13421,31 @@ measure accumulated corrections in the full task. No other paid generation may
 run concurrently; no package, online submission or caffeinate is selected.
 The GitHub kit was prepared from the selected Git trees, and its existing grader
 dependencies installed from cache. Generation has not started at this commit.
+
+### 2026-12-08 - keep complete displayed values attached to their source field
+
+The selected GitHub 8b13f30 full-early generation is now running in its frozen kit.
+Verified its worker process and lock, and attached the existing read-only terminal
+monitor. No second generation or paid author call runs alongside it.
+
+The last frozen neutral author used a label plus numeric substring to check a
+multi-field display and accepted an incorrect longer value. Clarified that a
+label does not make a substring a complete field value. A complete-value check
+must retain the value's field association and source format/boundaries without
+inventing child markup, order or surrounding text. Required fragments still use
+fragment assertions; semantic messages remain semantic. No runtime assertion,
+source expected value or fixture helper is rewritten.
+
+Extended the existing real-browser field regression, rather than adding another
+probe project. Combined and split field text both pass. The faulty summary with
+a longer numeric value satisfies even a label-prefixed substring, but fails the
+scoped complete-field check. The expected number in the adjacent field similarly
+satisfies the wider substring and fails the correct field's check. Existing native
+live value, contenteditable, fragment and persistence outcomes are retained.
+
+The one unittest passes in 11.344s with all nine internal outcomes verified: three
+correct cases pass and six faulty matcher/display cases fail at their expected
+assertion. Log: /private/tmp/arc-field-value-boundaries-20261208.log. Independent
+audit found no blocker. These are hand-written browser semantics controls, not a
+new authored draft, application score or proof of prompt adoption. No dependencies,
+release package, online upload or caffeinate were added; the live kit is unchanged.
