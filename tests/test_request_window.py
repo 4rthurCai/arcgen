@@ -72,6 +72,97 @@ class RequestWindowTest(unittest.TestCase):
                     self.agent_choice(building)
                 self.create.assert_called_once()
 
+    def test_agent_rejects_known_retry_delay_before_sleeping(self):
+        from openai import APIStatusError
+        error = APIStatusError('Temporary rate limit', response=SimpleNamespace(status_code=429,
+            request=SimpleNamespace(url='https://example.invalid'), headers={'retry-after': '60'}),
+            body=None)
+        for building in (True, False):
+            for left in (1, 60):
+                with self.subTest(building=building, left=left):
+                    self.left = left
+                    self.create.reset_mock()
+                    self.create.side_effect = [error, reply('unexpected retry')]
+                    llm.provider_wait.reset_mock()
+                    llm.provider_wait.side_effect = lambda delay: setattr(self, 'left', self.left - delay)
+                    with self.assertRaises(request_window.Closed):
+                        self.agent_choice(building)
+                    self.create.assert_called_once()
+                    llm.provider_wait.assert_not_called()
+                    self.assertEqual(self.left, left)
+
+    def test_known_delays_cover_empty_interrupted_and_slow_retries(self):
+        from openai import APITimeoutError
+        timeout = APITimeoutError(request=SimpleNamespace(url='https://example.invalid'))
+        for first in (reply(''), llm.StreamInterrupted('cut', 'complete prefix'), timeout):
+            with self.subTest(first=type(first).__name__):
+                self.left = .5
+                self.create.reset_mock()
+                self.create.side_effect = [first, reply('unexpected retry')]
+                llm.provider_wait.reset_mock()
+                llm.provider_wait.side_effect = lambda delay: setattr(self, 'left', self.left - delay)
+                with request_window.scope(lambda: self.left), self.assertRaises(request_window.Closed) as caught:
+                    llm._complete([], 'acceptance:retry-wait', slow_retries=1)
+                self.create.assert_called_once()
+                llm.provider_wait.assert_not_called()
+                self.assertEqual(caught.exception.partial, getattr(first, 'partial', ''))
+
+    def test_real_rpm_delay_does_not_consume_the_window_or_a_start(self):
+        limit = llm.RateLimit(1)
+        limit.starts.append(0)
+        clock = [0.0]
+        llm.provider_wait.side_effect = lambda delay: clock.__setitem__(0, clock[0] + delay)
+        with patch.object(llm, 'RATE', limit), patch.object(llm.time, 'monotonic', side_effect=lambda: clock[0]):
+            with request_window.scope(lambda: 1 - clock[0]), self.assertRaises(request_window.Closed):
+                llm._complete([], 'acceptance:rpm')
+        llm.provider_wait.assert_not_called()
+        self.create.assert_not_called()
+        self.assertEqual(list(limit.starts), [0])
+        self.assertEqual(clock[0], 0)
+
+    def test_rpm_refusal_preserves_stream_prefix_for_normal_and_direct_writers(self):
+        for direct in (False, True):
+            with self.subTest(direct=direct):
+                clock = [0.0]
+                limit = llm.RateLimit(1)
+                self.create.reset_mock()
+                self.create.side_effect = [llm.StreamInterrupted('cut', 'complete prefix'), reply('unexpected retry')]
+                llm.provider_wait.reset_mock()
+                llm.provider_wait.side_effect = lambda delay: clock.__setitem__(0, clock[0] + delay)
+                saved = Mock(return_value='retained')
+                with patch.object(llm, 'RATE', limit), patch.object(llm.time, 'monotonic', side_effect=lambda: clock[0]), \
+                        patch.object(llm, '_backoff', return_value=1), request_window.scope(lambda: 10 - clock[0]), \
+                        self.assertRaises(request_window.Closed) as caught:
+                    llm.ask_text('source', 'unit', 'acceptance:rpm-prefix', saved, preserve_partial=True,
+                        parse_direct=saved if direct else None)
+                self.create.assert_called_once()
+                llm.provider_wait.assert_called_once_with(1)
+                self.assertEqual(caught.exception.partial, 'complete prefix')
+                self.assertEqual(caught.exception.direct_draft, direct)
+                saved.assert_called_once_with('complete prefix')
+                self.assertEqual(list(limit.starts), [0])
+
+    def test_sufficient_and_unscoped_retry_and_rpm_waits_still_complete(self):
+        from openai import APIStatusError
+        error = APIStatusError('Temporary rate limit', response=SimpleNamespace(status_code=429,
+            request=SimpleNamespace(url='https://example.invalid'), headers={'retry-after': '1'}),
+            body=None)
+        for scoped in (True, False):
+            with self.subTest(scoped=scoped):
+                clock = [0.0]
+                self.create.reset_mock()
+                self.create.side_effect = [error, reply('complete')]
+                llm.provider_wait.reset_mock()
+                llm.provider_wait.side_effect = lambda delay: clock.__setitem__(0, clock[0] + delay)
+                with patch.object(llm, 'RATE', llm.RateLimit(1)), \
+                        patch.object(llm.time, 'monotonic', side_effect=lambda: clock[0]), \
+                        request_window.scope((lambda: 61 - clock[0]) if scoped else None):
+                    result = llm._complete([], 'acceptance:allowed-waits')
+                self.assertEqual(result.message.content, 'complete')
+                self.assertEqual(self.create.call_count, 2)
+                self.assertEqual(llm.provider_wait.call_count, 2)
+                self.assertAlmostEqual(clock[0], 60.05)
+
     def test_agent_completed_response_is_retained_after_window_closes(self):
         def completed(**kwargs):
             self.expire()

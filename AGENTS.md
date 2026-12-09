@@ -278,7 +278,8 @@ This uses the original step and cost limits. Build and repair request admission 
 reserve before and after network/rate waits, including retries and compatibility fallbacks. Each admitted
 request recomputes its idle timeout from the remaining phase time. A closed window is a deadline, not a
 cut-off; completed in-flight replies remain usable. Local confirmed offline time remains excluded.
-A stream retry whose local backoff reaches the phase reserve ends the phase before sleeping. Agent turns may
+A stream retry or known provider/RPM wait that reaches the phase reserve ends the phase before sleeping;
+request admission retains any received response prefix for normal partial-draft handling. Agent turns may
 output 12K tokens. Page/dialog feedback review includes a shared guarded plain-text value as well as alerts;
 it is advisory and does not infer that repeated record values are errors. Existing JSX scans may send
 up to four distinct feedback patterns and two record messages per phase, before the next model turn

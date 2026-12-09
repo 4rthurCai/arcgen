@@ -22,7 +22,8 @@ def scope(remaining):
         _remaining.reset(token)
 
 
-def check(partial=''):
+def check(partial='', *, delay=0):
+    """Require positive request time after a proposed local wait, if scoped."""
     remaining = _remaining.get()
-    if remaining is not None and remaining() <= 0:
+    if remaining is not None and remaining() <= delay:
         raise Closed(partial)

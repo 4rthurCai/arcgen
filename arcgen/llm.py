@@ -356,6 +356,7 @@ class RateLimit:
                     self.starts.append(now)
                     return
                 delay = 60 - (now - self.starts[0]) + 0.05
+            request_window.check(delay=delay)
             provider_wait(delay)
 
 
@@ -424,7 +425,12 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         request_window.check(partial)
         generation = network.before_request()
         request_window.check(partial)
-        RATE.wait()  # outside the timing, so waiting for the rate limit is not a slow failure
+        try:
+            RATE.wait()  # outside request timing, so a local rate wait is not a slow failure
+        except request_window.Closed as closed:
+            # The shared limiter has no response state; preserve this caller's latest prefix.
+            closed.partial = partial
+            raise
         request_window.check(partial)  # a network/rate wait may have consumed the request window
         if timeout is not None:
             # Foreground phases supply a live clock. Refresh after waits and on every retry;
@@ -489,6 +495,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
             else:
                 failure = error
                 break
+        request_window.check(partial, delay=delay)
         log.record('model_retry', label=label, attempt=attempt, delay=round(delay, 1), seconds=round(seconds, 1),
             reason=reason, error=str(error)[:500] if error else None, **_timing(started, timing))
         log.info(f'{label}: {reason} after {seconds:.0f}s{_received(started, timing)}; retrying in {delay:.1f}s')

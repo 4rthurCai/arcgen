@@ -15227,3 +15227,38 @@ remain closed. The same-candidate independent 90/100 target on both tasks, prior
 full baselines, source isolation and anti-overfitting boundaries are retained.
 Archive/suffix hashes and the reviewers' constraint checks validate this document
 change; no application test or model call is needed.
+
+### 2026-12-09 - refuse known waits that consume a phase's request window
+
+The immutable GitHub build ended with model_error at step 108 after nine service
+responses saying Free allocated quota exceeded. Eight retries match the selected
+policy (five ordinary plus three for HTTP 429); this does not establish account
+balance. Its overall worker remained active and proceeded to self-test/repair.
+Those retries were not at the phase deadline. During review a separate real
+boundary defect was reproduced: with one second left, a 60-second Retry-After
+slept for 60 seconds and only then closed the request window. Local RPM waits
+had the same issue, consuming time reserved for later phases.
+
+request_window.check now accepts a proposed known local delay. Both provider
+backoff and the shared RPM limiter check it before sleeping. A delay equal to or
+longer than the remaining admission window closes the phase immediately. The
+limiter does not take another request slot on refusal. Its caller retains the
+latest received text prefix, so ordinary and direct draft recovery still use
+existing parsing rules. No partial tool arguments become executable. In-flight
+complete replies, waits with sufficient time, calls without a phase window and
+confirmed-offline accounting retain their prior semantics.
+
+The five new tests reproduced ten failing subcases before the fix, including
+real foreground build/repair wrappers and a real sliding RPM limiter. They now
+pass. All 178 selected request-window, LLM, author-window, agent-turn, agent and
+reconnection checks pass in 109.564s without skips, using cached Node 24/Playwright
+listing and a local listening socket. An initial ordinary batch passed with ten
+Node-gated skips; the final enabled batch covers them. No model service or new
+dependency was used. Both reviewers found no blocker, and the code reviewer
+independently confirmed the request-window suite.
+
+Evidence: /private/tmp/arc-provider-wait-before-20261209.log and
+/private/tmp/arc-provider-wait-final-20261209.log. This protects a future run near
+its phase boundary; it neither fixes the current service quota response nor
+establishes a GitHub score or token improvement. The live compiler, frozen trial,
+original retry counts and current release packages remain unchanged.

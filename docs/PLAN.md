@@ -99,6 +99,14 @@ their answers. This new discovery trial is separate from those closed experiment
 
 ### Useful work while the generation runs
 
+Completed correction: known retry/RPM delays now reject before sleep if they
+would leave no request-admission time. Any received response prefix and direct
+draft provenance survive that refusal. All 178 selected checks pass, without
+skips, including actual listing and a local-socket reconnect. Sufficient-time and
+unscoped waits, in-flight replies and confirmed-offline accounting remain intact.
+Both reviewers found no blocker. This is not the cause of the live run's eight
+allowed 429 retries, a claim about its account balance or a measured score gain.
+
 Prioritize concrete defects supported by current code and retained evidence, in
 main separately from the live kit. Current GitHub business findings include
 revision applicability and confirmation-time mutation gates, destination content
