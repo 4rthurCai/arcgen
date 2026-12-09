@@ -15131,3 +15131,37 @@ Both reviewers found no blocker. Baseline and final logs are
 /private/tmp/arc-build-filter-final-20261209.log. The live GitHub kit is unchanged
 and its worker/monitor remain active, with no terminal independent result. This
 fix does not establish a score, runtime or token reduction. No package was made.
+
+### 2026-12-09 - verify GitHub candidate-domain confusion
+
+Continued business review while the same immutable GitHub generation runs. Public
+REQ-5.3 defines an assignee as a repository member; REQ-5.3.1 requires eligible
+member usernames as option names. Permission for an organization Owner to assign
+participants is an actor capability, not authorization to offer the organization
+itself as a member. In the retained core application, routes/issues.ts first
+selects accounts from direct/team access, then appends ownerName without checking
+owner type. routes/helpers.ts returns an organization name for an organization
+owner and an account username for an account owner. These are generated routes,
+not compiler-owned code. The same candidate collection supplies UI options and
+mutation validation. A successful valid-member journey need not reject this extra
+invalid candidate.
+
+Root independently reran both read-only checks. The actual registered issue
+detail handler exposes thirteen candidates, including one organization name with
+no matching account; a legitimate member is also present. The candidate-function
+control compares the organization with two personal owners: each personal owner
+has one candidate that is an existing account and no non-account candidate. Those
+personal repositories have no seeded issues, so this control is not a detail-page
+or mutation journey. The database was opened readonly and closed, with no app,
+benchmark, live-kit or generated test edits. One second command initially used the
+host's incompatible Node ABI; rerunning explicitly with Node 24 completed normally.
+
+Evidence scripts: /private/tmp/arc-issue-member-domain.cjs and
+/private/tmp/arc-assignee-owner-kinds.cjs. The latter extracts only the unchanged
+candidate function from the retained compiled module and uses its actual helper.
+Source locations: upstream github/requirements/requirements.yaml:1973 and :1985;
+retained core backend/src/routes/issues.ts:6-22 and helpers.ts:57-64.
+This adds evidence for source-defined candidate type and eligibility coverage,
+not another GitHub-specific prompt or automatic code rewrite. Existing source-rule
+protocol can express that obligation; its prepared blind trial remains frozen.
+No new model request, independent score or package was produced.

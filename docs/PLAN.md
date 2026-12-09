@@ -24,6 +24,22 @@ it now mocks only the model response and exercises the real wrapper. Both
 reviewers found no blocker. This corrects observed reminder bookkeeping, not a
 measured improvement in GitHub score, build speed or token cost.
 
+Completed next GitHub business review: the retained core application's assignee
+candidate set appends the repository owner's display name after collecting account
+usernames. For an organization-owned repository this exposes the organization as
+an assignee even though it is not an account. Public source explicitly requires
+eligible member usernames; an organization Owner's permission to assign does not
+make the organization a member. The actual detail handler confirms this on a
+read-only database. The same candidate function has no such non-account entry for
+two personal owners, a function-level control because those repositories have no
+seeded issues. This is generated business code, not a compiler helper regression.
+Do not hardcode entity/table names, expand an existing SCN beyond its source steps,
+or equate this finding with independent lost points. Retain candidate-domain
+validation as a source-rule coverage target alongside revision applicability,
+destination content and confirmation-time mutation checks. The prepared blind
+trial and sole live generation stay unchanged; production diagnostic integration
+still requires the selected discovery measurement and reviewed source support.
+
 Selected next feedback correction: repeated named-area checks lower-case the
 fallback aria-label and do not confirm the actual role/name or visibility. Neutral
 Chromium evidence shows Us/US, distinct aria-labelledby overrides and a hidden
