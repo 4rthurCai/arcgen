@@ -288,6 +288,18 @@ Source-navigation review found no forbidden-deep-link evidence: the one old
 non-root goto is legitimate setup. A separate goBack-to-still-search-page test
 is incomplete destination verification, not proof all back/goto calls are wrong.
 
+Completed startup correction: real pinned SQLite reproduced rejection of a
+valid forward-reference and cyclic seed graph. The fixed initializer now defers
+foreign-key checking to the commit of its own one-time seed transaction. Invalid
+final references still roll back both data and the completion marker, and nested
+callers keep their existing constraint policy. Source row order, OR IGNORE,
+hashing, triggers and other constraint timings are unchanged. All 32 real
+initialization/scaffold/free-mode controls pass, including same-connection retry,
+restart and immediate enforcement after success/failure. Both reviewers found
+no blocker. The active GitHub draft has a child before its parent, but those rows
+were not connected to seed.json when inspected; this is no demonstrated failure
+or score gain for that running app. No active-kit or model-authored row change.
+
 ### Operational boundaries
 
 Keep dist/agent-105bd58.zip and dist/agent-e739dbf.zip. No new package, upload,

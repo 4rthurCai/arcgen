@@ -157,6 +157,102 @@ finally { db.close(); }
         self.start()
         self.assertEqual(self.sql('SELECT enabled,details,password FROM children'), before)
 
+    def test_valid_forward_and_cyclic_references_commit_as_one_graph(self):
+        self.schema('''
+CREATE TABLE IF NOT EXISTS folders (id TEXT PRIMARY KEY, parent TEXT REFERENCES folders(id));
+CREATE TABLE IF NOT EXISTS notebooks (id TEXT PRIMARY KEY, first_entry TEXT NOT NULL REFERENCES entries(id));
+CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, notebook TEXT NOT NULL REFERENCES notebooks(id));
+''')
+        self.seed([
+            {'table': 'folders', 'rows': [{'id': 'leaf', 'parent': 'root'}, {'id': 'root'}]},
+            {'table': 'entries', 'rows': [{'id': 'opening', 'notebook': 'notes'}]},
+            {'table': 'notebooks', 'rows': [{'id': 'notes', 'first_entry': 'opening'}]},
+        ])
+        self.node('''
+import assert from 'node:assert/strict';
+import Database from 'better-sqlite3';
+import {initializeDatabase} from './db/initialize.js';
+const db = new Database('app.db');
+try {
+  initializeDatabase(db);
+  assert.equal(db.pragma('foreign_keys', {simple:true}), 1);
+  assert.equal(db.pragma('defer_foreign_keys', {simple:true}), 0);
+  assert.equal(db.inTransaction, false);
+  assert.deepEqual(db.pragma('foreign_key_check'), []);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM __arcgen_seed_state').get().n, 1);
+  // Ordinary application writes must still fail at the statement, inside a new transaction too.
+  const insert = db.prepare('INSERT INTO folders (id,parent) VALUES (?,?)');
+  assert.throws(() => insert.run('orphan', 'absent'), {code:'SQLITE_CONSTRAINT_FOREIGNKEY'});
+  db.transaction(() => {
+    assert.throws(() => insert.run('another', 'absent'), {code:'SQLITE_CONSTRAINT_FOREIGNKEY'});
+  })();
+} finally { db.close(); }
+''')
+        self.assertEqual(self.sql('SELECT id,parent FROM folders ORDER BY rowid'), [('leaf', 'root'), ('root', None)])
+        self.assertEqual(self.sql('SELECT id,notebook FROM entries'), [('opening', 'notes')])
+        self.assertEqual(self.sql('SELECT id,first_entry FROM notebooks'), [('notes', 'opening')])
+        self.sql("UPDATE folders SET parent=NULL WHERE id='leaf'")
+        self.sql("DELETE FROM folders WHERE id='root'")
+        self.start()
+        self.assertEqual(self.sql('SELECT id,parent FROM folders'), [('leaf', None)])
+
+    def test_invalid_final_reference_rolls_back_marker_and_retries_same_connection(self):
+        self.schema('CREATE TABLE IF NOT EXISTS folders (id TEXT PRIMARY KEY, parent TEXT REFERENCES folders(id));')
+        self.seed([{'table': 'folders', 'rows': [{'id': 'ok'}, {'id': 'leaf', 'parent': 'absent'}]}])
+        self.node('''
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import Database from 'better-sqlite3';
+import {initializeDatabase} from './db/initialize.js';
+const db = new Database('app.db');
+try {
+  assert.throws(() => initializeDatabase(db), {code:'SQLITE_CONSTRAINT_FOREIGNKEY'});
+  assert.equal(db.inTransaction, false);
+  assert.equal(db.pragma('foreign_keys', {simple:true}), 1);
+  assert.equal(db.pragma('defer_foreign_keys', {simple:true}), 0);
+  assert.deepEqual(db.prepare('SELECT * FROM folders').all(), []);
+  assert.equal(db.prepare("SELECT 1 FROM sqlite_master WHERE name='__arcgen_seed_state'").get(), undefined);
+  assert.throws(() => db.prepare("INSERT INTO folders VALUES ('orphan','absent')").run(),
+    {code:'SQLITE_CONSTRAINT_FOREIGNKEY'});
+  writeFileSync('db/tables/seed.json', JSON.stringify([{table:'folders', rows:[
+    {id:'leaf', parent:'root'}, {id:'root'}]}]));
+  initializeDatabase(db);
+  assert.deepEqual(db.prepare('SELECT * FROM folders ORDER BY rowid').all(),
+    [{id:'leaf', parent:'root'}, {id:'root', parent:null}]);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM __arcgen_seed_state').get().n, 1);
+  assert.deepEqual(db.pragma('foreign_key_check'), []);
+  assert.equal(db.pragma('defer_foreign_keys', {simple:true}), 0);
+} finally { db.close(); }
+''')
+
+    def test_nested_initialization_preserves_outer_transaction_policy(self):
+        self.schema('CREATE TABLE IF NOT EXISTS folders (id TEXT PRIMARY KEY, parent TEXT REFERENCES folders(id));')
+        self.seed([{'table': 'folders', 'rows': [{'id': 'leaf', 'parent': 'root'}, {'id': 'root'}]}])
+        self.node('''
+import assert from 'node:assert/strict';
+import Database from 'better-sqlite3';
+import {initializeDatabase} from './db/initialize.js';
+const db = new Database('app.db');
+try {
+  db.pragma('foreign_keys = ON');
+  db.transaction(() => {
+    assert.throws(() => initializeDatabase(db), {code:'SQLITE_CONSTRAINT_FOREIGNKEY'});
+    assert.equal(db.inTransaction, true);
+    assert.equal(db.pragma('defer_foreign_keys', {simple:true}), 0);
+    assert.deepEqual(db.prepare('SELECT * FROM folders').all(), []);
+    assert.equal(db.prepare("SELECT 1 FROM sqlite_master WHERE name='__arcgen_seed_state'").get(), undefined);
+  })();
+  // A caller which explicitly defers its own outer transaction retains that choice.
+  db.transaction(() => {
+    db.pragma('defer_foreign_keys = ON');
+    initializeDatabase(db);
+    assert.equal(db.pragma('defer_foreign_keys', {simple:true}), 1);
+  })();
+  assert.equal(db.pragma('defer_foreign_keys', {simple:true}), 0);
+  assert.deepEqual(db.pragma('foreign_key_check'), []);
+} finally { db.close(); }
+''')
+
     def test_concurrent_startups_import_only_once_without_business_unique_keys(self):
         self.schema('CREATE TABLE IF NOT EXISTS records (title TEXT);')
         self.seed([{'table': 'records', 'rows': [{'title': 'One initial record'}]}])

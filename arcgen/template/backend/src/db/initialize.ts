@@ -21,12 +21,15 @@ export function initializeDatabase(connection: Database.Database): void {
   connection.exec(readFileSync(new URL("schema.sql", directory), "utf8"));
   const seedFile = new URL("seed.json", directory);
   if (!existsSync(seedFile)) return;
+  const ownsTransaction = !connection.inTransaction;
   connection.transaction(() => {
     // This is database state, not a seed-file cache: edits/deletions must survive restarts.
     // Existing databases from older runtimes have no initialization history to recover.
     connection.exec('CREATE TABLE IF NOT EXISTS "__arcgen_seed_state" (id INTEGER PRIMARY KEY CHECK (id = 1))');
     if (connection.prepare('SELECT 1 FROM "__arcgen_seed_state" WHERE id = 1').get()) return;
     const seeds = JSON.parse(readFileSync(seedFile, "utf8")) as Seed[];
+    // Validate the complete seed graph at commit; preserve a caller-owned transaction's policy.
+    if (ownsTransaction) connection.pragma("defer_foreign_keys = ON");
     for (const seed of seeds) {
       for (const row of seed.rows) {
         const entries = Object.entries(row);

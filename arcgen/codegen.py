@@ -116,7 +116,8 @@ backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js
   and validate/write atomically in the app. Explicit empty directories need their own check.
 - src/db opens DATABASE_URL and runs src/db/tables/schema.sql at every start (use CREATE TABLE IF NOT EXISTS).
   It imports src/db/tables/seed.json: [{"table": "<table>", "rows": [{...}], "hash": []}] once per database,
-  with INSERT OR IGNORE in list order (referenced tables first); "hash" columns use hashPassword.
+  with INSERT OR IGNORE in list order; "hash" columns use hashPassword. Startup checks foreign keys at
+  seed-transaction commit, allowing forward references; triggers and other constraints keep their normal timing.
   __arcgen_seed_state is compiler-owned. Restart preserves edits/deletions; to try changed seeds use a fresh scratch DB.
 - src/app.ts serves /api/health and the built frontend and calls registerRoutes(app, db) from src/api/register.ts.
 frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension):

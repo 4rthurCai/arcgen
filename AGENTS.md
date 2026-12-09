@@ -25,6 +25,10 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
   transactions remain retryable; a completed empty dataset is still initialized. Test changed
   seeds with a fresh scratch database. Legacy databases without a marker have no recoverable
   deletion history; this is not an automatic migration of their existing startup state.
+  In its own startup seed transaction, foreign keys are checked at commit so valid forward
+  and cyclic references can be inserted in the supplied order. Invalid final references roll
+  back both data and the completion marker. Nested callers retain their transaction's constraint
+  policy; triggers and other constraints keep their normal timing.
   Seed SQL quotes table/column identifiers and binds values positionally; literal keys such as
   quoted names or __proto__ remain column data. Cookie values decode independently, retaining
   undecodable values verbatim so an unrelated preference cannot interrupt session lookup.

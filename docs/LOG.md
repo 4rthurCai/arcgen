@@ -15702,3 +15702,41 @@ yet and seed.json is still the scaffold array at this observation, so a successf
 static build does not prove data initialization or app completeness. These are
 in-progress observations, not a final failure or basis for modifying the kit.
 The existing worker, configuration, inputs and retained packages stay unchanged.
+
+### 2026-12-09 - validate the complete startup seed graph at commit
+
+While the immutable GitHub run continued, review found its current helper array
+listed a child before the referenced parent. The helper was not yet connected
+to seed.json, so this observation is not a demonstrated startup failure or an
+independent missed test. A separate neutral real-runtime control reproduced the
+fixed initializer's limitation: valid self-table forward references and a valid
+two-table reference cycle both failed before all seed rows could be inserted.
+The same-connection corrected retry also failed on that valid ordering. The
+nested-caller policy control passed before the change.
+
+The initializer now enables defer_foreign_keys only inside its own outermost
+one-time seed transaction, after checking the completion marker and parsing JSON.
+SQLite checks the complete graph at commit and resets this mode at commit or
+rollback; no manual OFF can bypass that validation. An invalid final reference
+still rolls back data and marker. Caller-owned transactions retain their own
+immediate/deferred choice. List order, INSERT OR IGNORE, hashing, trigger execution
+and non-FK constraints are not changed. The fixed helper description now states
+the startup behavior accurately. No seed values, app schema, business rules,
+task identifiers or test inputs are injected or rewritten.
+
+All 32 selected database-initialization, spec-scaffold and free-mode checks passed
+in 7.510s without skips. Real pinned better-sqlite3 controls cover forward and
+cyclic references, invalid graph rollback, same-connection correction/retry,
+completion marker, restart preservation, immediate rejection in subsequent
+autocommit/new transactions and both outer-transaction policies. Existing
+parallel-startup, missing/malformed seed, conflict/hash and quoted-identifier
+checks also pass. Both reviewers found no blocker. Evidence:
+/private/tmp/arc-seed-graph-before-20261209.log and
+/private/tmp/arc-seed-graph-after-20261209.log.
+Reference: https://www.sqlite.org/pragma.html#pragma_defer_foreign_keys.
+
+This removes a shared initialization-order failure, not a measured independent
+score loss. GitHub PID 18082 remains active; the last log observation is build
+step 28 with an unmatched edit handled without changing files. No full-suite or
+independent result exists yet. The active compiler/inputs and dist packages are
+unchanged, and no new generation, upload, dependency or caffeinate was started.
