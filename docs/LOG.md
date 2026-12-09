@@ -13361,8 +13361,6 @@ admission, interrupted repair, capacity splits and retained valid declarations.
 Their log is /private/tmp/arc-unit-recovery-20261208.log. All 46 relevant checks
 pass, as do Python compilation and git diff --check. No paid model request, new
 dependency, package, upload or caffeinate was started.
-Independent audit found no functional or overfitting blocker; its note to replace
-the in-progress regression status with the terminal result is incorporated above.
 
 ### 2026-12-08 - measure the revised author and resume bounded full-task work
 
@@ -16078,3 +16076,41 @@ suite or independent score. Its successful writes and working notes remain
 present; no current handoff or loss of completed work is established. The kit,
 inputs, grader and dist archives remain unchanged. No new paid generation,
 dependency, package, upload or caffeinate was started.
+
+### 2026-12-09 - preserve static route spelling across browser URL encoding
+
+A real React/Chromium control reproduced a declared /café/:book route losing to
+a generic parameter route after both clicking and refreshing. Browser pathname
+encodes the authored Unicode, while the previous static matcher compared raw
+strings. Compare static segments after one decoding boundary, retaining the
+original segment boundaries, case, Unicode normalization form and literal-percent
+compatibility. Dynamic parameter decoding and the public matchRoute return shape
+are unchanged; Link and page-state keys are unchanged.
+
+Both reviewers caught a compatibility issue in the first implementation: an
+earlier /%67arden/:book declaration could shadow the old exact /garden/:book
+route. The final selection retains parameter-count priority, then prefers the
+original static spelling within that tier. With no exact match it retains the
+first equivalent declaration. Thus static Unicode still wins over a generic
+dynamic route. Identical malformed static declarations keep their original
+literal match; malformed dynamic values still cannot match.
+
+The production starter passes 1/1 and the full router browser suite passes 21/21
+in 15.339s, without skips or paid calls. Controls cover direct entry, clicks,
+reload, history/drafts, both alias declaration orders, encoded separators,
+double encoding, multibyte text, literal percent, case/normalization distinctions
+and malformed dynamic/static boundaries. The code reviewer independently replayed
+the real browser controls for the original and compatibility failures, and both
+reviewers found no remaining blocker. Evidence:
+/private/tmp/arc-literal-route-before-20261209.log,
+/private/tmp/arc-literal-route-tie-prior-20261209.cjs and
+/private/tmp/arc-router-encoded-final-20261209.log.
+
+The three reviewed older GitHub apps have only ASCII static paths, so this is
+not an explanation for their score gap or a measured benchmark improvement.
+The immutable GitHub worker reached build step 80 and has begun its frontend,
+without a completed own suite or independent result. The running kit, evaluator,
+source inputs and retained packages remain unchanged. No new model generation,
+dependency, upload, package or caffeinate was started.
+Independent audit found no functional or overfitting blocker; its note to replace
+the in-progress regression status with the terminal result is incorporated above.

@@ -52,7 +52,7 @@ test('Public starter renders without identity requests', async ({page}) => {
             (out / 'frontend/public/report.txt').write_text('Reference: sample\n')
             types = checks.typecheck(out)
             self.assertFalse(types, types)
-            for name in ('navigation.spec.ts', 'session.spec.ts', 'boundaries.spec.ts', 'query.spec.ts'):
+            for name in ('navigation.spec.ts', 'session.spec.ts', 'boundaries.spec.ts', 'query.spec.ts', 'encoded.spec.ts'):
                 suite[name] = (fixtures / name).read_text()
             result = acceptance.run(out, tree, 'router', timeout=120)
-            self.assertEqual((result.get('total'), result['passed']), (17, 17), result)
+            self.assertEqual((result.get('total'), result['passed']), (21, 21), result)

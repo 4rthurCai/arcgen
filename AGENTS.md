@@ -109,6 +109,11 @@ ordinary client navigation follows the anchor's actual href. Malformed encoded d
 segments do not match a route, allowing the fallback to render instead of throwing.
 Route priority counts segments starting with ':', matching the parameter parser;
 colons within literal segments do not demote a static route.
+Static path segments accept literal Unicode and equivalent percent encodings,
+decoding only after segment boundaries are fixed. At equal parameter count an
+original static spelling match wins over an encoded alias; otherwise declaration
+order is retained. Dynamic values still decode once. Already-equal static
+spellings retain their literal behavior, including literal percent signs.
 
 The JSON client's typed response keeps envelope fields (`ok`, `status`, `data`,
 `error`) authoritative over flattened business fields, matching the runtime's

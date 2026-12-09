@@ -319,6 +319,23 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed offline navigation correction: browser pathnames percent-encode static
+Unicode segments, while matchRoute compares them with literal authored text.
+A real React/Chromium control routes /café/:book to the generic page
+even after reload; its ASCII counterpart works. Static segments now use
+one decoding boundary while preserving separators, exact spelling, literal-percent
+compatibility and dynamic-value decoding. Review caught an encoded alias shadowing
+a previously exact static route; within equal parameter counts the original
+static spelling now wins, with declaration order retained otherwise. Literal
+malformed static spellings keep their existing exact match; malformed dynamic
+values still fail closed. The production starter passes 1/1 and router suite
+21/21 in 15.339s, including direct entry, clicks, reload, encoded separators,
+alias priority and query/draft controls. Both reviewers found no blocker after
+independent browser replay of the original and compatibility failures.
+The three reviewed retained
+GitHub apps use ASCII static paths; no GitHub score gain is established. No new
+model request or modification of the running kit is selected.
+
 Completed recovery correction: a finished non-streaming tool response can pass the
 SDK with a missing call ID. TurnRunner currently writes the file before raising
 KeyError while forming its result message, losing both pairing and the build

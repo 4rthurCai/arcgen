@@ -29,18 +29,36 @@ export function useSearchParams(): URLSearchParams {
   return useMemo(() => new URLSearchParams(search), [search]);
 }
 
-export function matchRoute(pattern: string, pathname: string): Record<string, string> | null {
+function staticSegmentMatches(pattern: string, segment: string): boolean {
+  if (pattern === segment) return true;
+  // Compare one segment, never decode a separator into another path component.
+  // Authoring may use literal Unicode or an already percent-encoded path.
+  let literal = pattern;
+  try { literal = decodeURIComponent(pattern); } catch { /* Preserve literal percent signs. */ }
+  try { return literal === decodeURIComponent(segment); }
+  catch { return false; }
+}
+
+function matchPath(pattern: string, pathname: string): { params: Record<string, string>; encodedStatic: boolean } | null {
   const expected = pattern.split("/").filter(Boolean);
   const actual = pathname.split("/").filter(Boolean);
   if (expected.length !== actual.length) return null;
   const params: Record<string, string> = {};
+  let encodedStatic = false;
   for (let index = 0; index < expected.length; index += 1) {
     if (expected[index].startsWith(":")) {
       try { params[expected[index].slice(1)] = decodeURIComponent(actual[index]); }
       catch { return null; }
-    } else if (expected[index] !== actual[index]) return null;
+    } else if (expected[index] !== actual[index]) {
+      if (!staticSegmentMatches(expected[index], actual[index])) return null;
+      encodedStatic = true;
+    }
   }
-  return params;
+  return { params, encodedStatic };
+}
+
+export function matchRoute(pattern: string, pathname: string): Record<string, string> | null {
+  return matchPath(pattern, pathname)?.params ?? null;
 }
 
 const ParamsContext = createContext<Record<string, string>>({});
@@ -83,16 +101,24 @@ export function Router({ routes, fallback }: { routes: Route[]; fallback?: React
   // Static segments win over parameters, so /books/new is not captured by /books/:id.
   const parameterCount = (path: string) => path.split("/").filter(segment => segment.startsWith(":")).length;
   const ordered = [...routes].sort((left, right) => parameterCount(left.path) - parameterCount(right.path));
+  let selected: { route: Route; match: NonNullable<ReturnType<typeof matchPath>> } | undefined;
   for (const route of ordered) {
-    const params = matchRoute(route.path, pathname);
-    if (params) {
-      // Drafts, dialogs and pending state updates belong to this record. A query-only change keeps the page mounted.
-      const names = route.stateParams;
-      const keys = names?.every(name => Object.hasOwn(params, name)) ? names : Object.keys(params);
-      const identity = keys.map(name => params[name]);
-      const key = JSON.stringify([route.path, identity]);
-      return <ParamsContext.Provider key={key} value={params}>{route.render()}</ParamsContext.Provider>;
+    if (selected && parameterCount(route.path) > parameterCount(selected.route.path)) break;
+    const match = matchPath(route.path, pathname);
+    if (match) {
+      selected ??= { route, match };
+      // Within the same specificity, preserve a previously matching literal spelling.
+      if (!match.encodedStatic) { selected = { route, match }; break; }
     }
+  }
+  if (selected) {
+    const { route, match: { params } } = selected;
+    // Drafts, dialogs and pending state updates belong to this record. A query-only change keeps the page mounted.
+    const names = route.stateParams;
+    const keys = names?.every(name => Object.hasOwn(params, name)) ? names : Object.keys(params);
+    const identity = keys.map(name => params[name]);
+    const key = JSON.stringify([route.path, identity]);
+    return <ParamsContext.Provider key={key} value={params}>{route.render()}</ParamsContext.Provider>;
   }
   return <>{fallback ?? <main><h1>Page not found</h1></main>}</>;
 }

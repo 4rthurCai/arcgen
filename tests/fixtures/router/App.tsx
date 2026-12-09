@@ -55,6 +55,10 @@ export function App() {
       <Link to="/items/a?view=compact#summary">Compact summary</Link>
       <Link to="/forms/a/review#summary">Record summary</Link>
       <Link to="/period/UTC+05:30">Fixed period</Link>
+      <Link to="/shelves/café/Leaf">Open accented shelf</Link>
+      <Link to="/shelves/%63af%C3%A9/Leaf?view=compact">Encoded shelf alias</Link>
+      <Link to="/gardens/garden/Leaf">Literal garden</Link>
+      <Link to="/gardens/%67arden/Leaf">Encoded garden</Link>
     </nav>
     <label>Workspace<input /></label><p role="status" aria-label="Request">{done ? "Done" : "Idle"}</p>
     <Router routes={[
@@ -64,6 +68,17 @@ export function App() {
       { path: "/forms/:id/:step", stateParams: ["id"], render: editor },
       { path: "/period/:value", render: () => <h1>Dynamic period</h1> },
       { path: "/period/UTC+05:30", render: () => <h1>Fixed period view</h1> },
+      { path: "/shelves/:section/:id", render: () => <h1>Generic shelf</h1> },
+      { path: "/shelves/café/:id", render: () => <><h2>Accented shelf</h2>{editor()}</> },
+      { path: "/shelves/藏书/:id", render: () => <h1>Multibyte shelf</h1> },
+      { path: "/shelves/%63ounter/:id", render: () => <h1>Encoded static shelf</h1> },
+      { path: "/shelves/100%/:id", render: () => <h1>Percent shelf</h1> },
+      { path: "/shelves/a%2Fb/:id", render: () => <h1>Slash shelf</h1> },
+      { path: "/gardens/%67arden/:id", render: () => <h1>Encoded garden view</h1> },
+      { path: "/gardens/garden/:id", render: () => <h1>Literal garden view</h1> },
+      { path: "/bays/café/:id", render: () => <h1>Literal bay</h1> },
+      { path: "/bays/caf%C3%A9/:id", render: () => <h1>Encoded bay</h1> },
+      { path: "/verbatim/%C3/:id", render: () => <h1>Verbatim static spelling</h1> },
     ]} />
   </>;
 }
