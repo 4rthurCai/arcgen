@@ -11,10 +11,10 @@ from arcgen import acceptance, requirements
 from scripts import review_lifecycle_probe as probe
 
 
-HEADER = """import {test,expect,chooseOptionByLabel} from '../harness/acceptance_fixture.cjs';
+HEADER = """import {test,expect,chooseOptionByLabel,expectSelectedLabel} from '../harness/acceptance_fixture.cjs';
 async function select(page,name) {
   await chooseOptionByLabel(page.getByRole('combobox',{name:'Draft',exact:true}),name);
-  await expect(page.getByRole('combobox',{name:'Draft',exact:true})).toHaveValue(name);
+  await expectSelectedLabel(page.getByRole('combobox',{name:'Draft',exact:true}),name);
 }
 async function visible(page,revision,body) {
   await expect(page.getByRole('region',{name:'Revision',exact:true})).toHaveText(revision);
@@ -67,13 +67,13 @@ def draft(check_lifecycle):
   }});
   await test.step('READBACK',async()=>{{
     await page.reload();
-    await expect(page.getByRole('combobox',{{name:'Draft',exact:true}})).toHaveValue('Cedar');
+    await expectSelectedLabel(page.getByRole('combobox',{{name:'Draft',exact:true}}),'Cedar');
     await visible(page,'r2','Updated Cedar');
     {readback}
   }});
   await test.step('PEER',async()=>{{
     await select(page,'Maple');await page.reload();
-    await expect(page.getByRole('combobox',{{name:'Draft',exact:true}})).toHaveValue('Maple');
+    await expectSelectedLabel(page.getByRole('combobox',{{name:'Draft',exact:true}}),'Maple');
     await visible(page,'r1','First Maple');
     {peer}
   }});

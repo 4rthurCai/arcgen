@@ -94,12 +94,13 @@ function save(s,policy,body){
  s.status='Saved';
 }
 const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const optionValue=name=>mode==='stored'?({Cedar:'draft-a',Maple:'draft-b'})[name]:name;
 function view(s,policy){
  const d=s.docs[s.selected], title=policy==='VERSION'?'Version approvals':'Standing approvals';
  const ready=mode==='old-eligibility'?d.approvals.length>0:d.approvals.some(a=>current(d,a,policy));
  const item=text=>'<li>'+(mode==='stored'?'<span>'+escape(text)+'</span>':escape(text))+'</li>';
  return '<h1>'+title+'</h1><form method="post"><label for="draft">Draft</label><select id="draft" name="draft" onchange="this.form.requestSubmit()">'+
- Object.keys(s.docs).map(name=>'<option'+(s.selected===name?' selected':'')+'>'+name+'</option>').join('')+'</select></form>'+
+ Object.keys(s.docs).map(name=>'<option value="'+escape(optionValue(name))+'"'+(s.selected===name?' selected':'')+'>'+name+'</option>').join('')+'</select></form>'+
  '<section aria-label="Revision">r'+d.revision+'</section><section aria-label="Eligibility">'+(ready?'Ready':'Review required')+'</section>'+
  '<form method="post"><label for="body">Body</label><textarea id="body" name="body">'+escape(d.body)+'</textarea><button name="action" value="save">Save</button></form>'+
  '<form method="post"><button name="action" value="approve">Approve</button></form><p role="status">'+s.status+'</p>'+
@@ -115,7 +116,8 @@ createServer(async(req,res)=>{
   if(path==='/'){res.statusCode=400;return res.end('Unknown action');}
   const s=read(policy),chunks=[];for await(const c of req)chunks.push(c);
   const form=new URLSearchParams(Buffer.concat(chunks).toString());
-  if(Object.hasOwn(s.docs,form.get('draft')))s.selected=form.get('draft');
+  const selected=Object.keys(s.docs).find(name=>optionValue(name)===form.get('draft'));
+  if(selected)s.selected=selected;
   else if(form.get('action')==='save'&&form.get('body'))save(s,policy,form.get('body'));
   else if(form.get('action')==='approve'){
    const d=s.docs[s.selected];d.approvals.push({revision:d.revision,current:true,invalid:false});s.status='Approved';

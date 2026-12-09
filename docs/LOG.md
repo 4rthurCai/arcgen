@@ -14003,3 +14003,65 @@ output directory, package or upload was added. The GitHub worker and sole monito
 were checked live; generation resumed an organization-route write after provider
 interruptions. The independent result remains pending. These input-integrity
 checks do not establish a GitHub or Sheet score improvement.
+
+### 2026-12-08 - isolate description-derived diagnostic measurement
+
+Prepared scripts/source_rule_probe.py to measure the previously confirmed
+description-only coverage gap without changing the production acceptance suite.
+Its neutral source keeps version-bound and standing approval policies, but its
+four enumerated scenarios only approve Cedar or save unapproved Maple. None
+advances the same approved document. The combined lifecycle remains solely in
+descriptions. Source-only exports also provide example-only, peer-unspecified
+and reload-unspecified variants. Those variants test the boundary of a later
+author's interpretation; removing one promise does not make every other rule
+inapplicable. No runtime result is claimed for those alternative inputs yet.
+
+A frozen diagnostic manifest binds the complete rendered source hash and unique
+verbatim quotations from original owner descriptions. The tool records their
+source spans and description hashes. This proves provenance, not that a proposed
+trigger, setup or assertion follows from the quotation. The manifest and draft
+therefore still require semantic review. They use separate RULE IDs; the original
+Tree scenarios, suite registry, counts, checkpoints and independent grader remain
+unchanged. Empty candidates return not_run without starting a runner.
+
+Reviewed TypeScript drafts use only the existing fixture imports and public-UI
+operations. Parsing, typechecking and actual single-project listing precede
+execution. Every diagnostic runs against its own fresh server/database inside a
+temporary root. Review caught that Playwright grep can match another test's title:
+the tool now pre-lists each exact execution filter before starting any server.
+A title mentioning another diagnostic ID is refused with zero executions.
+Raw reports are checked for one completed, unretried result with the requested
+identity and matching summary, then removed from the temporary report registry.
+Setup, runner, skipped, retried and incomplete outcomes remain unverified.
+
+Review also demonstrated that a draft asserting only SETUP can pass with an empty
+OBSERVE block. Success is now explicitly draft_passed with observation_verified
+false, never proof of a business rule. A failed matcher in the exact OBSERVE group
+is recorded as observation_failed with its operation and preceding actions; it
+still needs source/scope interpretation before being called an application defect.
+The static call policy is not a JavaScript sandbox; only locally reviewed drafts
+are executed by this offline experiment.
+
+All 12 selected checks pass in 144.591s with no skips, including 82 actual browser
+scenario executions. Log: /private/tmp/arc-source-rules-20261208-final.log.
+All four enumerated scenarios pass both valid implementations and all six faulty
+controls. The two handwritten diagnostic journeys preserve both valid variants
+and reject the faults only in their affected policies. This demonstrates the
+measurement's discrimination, not a model's ability to discover or author it.
+The original lifecycle measurement also passes its full replay. Both reviewers
+found no remaining blocker after two concrete corrections: the per-rule grep
+preflight and a test-helper assumption that displayed option labels equal native
+values. The stored valid implementation now uses distinct internal option keys;
+the shared helper and reload assertions use expectSelectedLabel. This preserves
+source semantics without prescribing those private values. The source export
+instructions name the existing choice helpers; its five input/provenance checks
+also pass after that wording addition.
+
+The earlier eight-check run passed in 72.344s before the review corrections and
+is retained only as preliminary evidence. No production code, .env load, paid
+model request, new dependency, output run, dist package or upload was added.
+scripts and tests remain export-ignored. Temporary browser/server work cleaned
+up, and both normal in-memory suite/report registries retain their original state.
+The same GitHub worker and sole monitor were verified live after continuation;
+the provider still intermittently cuts off responses. The frozen run is unchanged
+and no new independent score is available.

@@ -292,6 +292,34 @@ which is a declared-reference cost boundary, not implicit ownership expansion.
 The single frozen GitHub worker has resumed another backend write and remains
 active. No independent score change, model call, package or upload is added.
 
+Next offline business-coverage preparation: create a separate source-rule diagnostic
+probe. In its neutral source, enumerated scenarios approve one document and save
+another unapproved document independently; cross-operation obligations remain only
+in descriptions. Keep opposite approval policies, plus source variants where a
+policy is merely an example or peer/reload behavior is unspecified. A frozen
+manifest must bind exact description quotes and the complete source hash; that
+proves provenance, not applicability. Replay diagnostic IDs in disposable roots
+and fresh databases through the existing UI-only fixture and strict listing, with
+separate observation states and no source-scenario mutations or counts. Empty
+candidates do not run. Setup/incomplete failures remain unverified; an observation
+assertion still needs semantic review. Verify this harness with handwritten
+controls only; no production integration, paid extraction or live-kit change.
+
+The diagnostic preparation now passes 12 offline checks in 144.591s, including
+82 real browser scenario executions. All four enumerated scenarios pass both
+correct implementations and all six faults; the two handwritten description
+diagnostics reject the faults only in their applicable policies. This proves
+control discrimination, not model discovery. Each rule is pre-listed with its
+actual grep before any service starts and receives a fresh database. A composite
+title collision is rejected with zero execution. Setup failures remain unverified;
+a passing draft with an empty OBSERVE block is only draft_passed and never claims
+an observed business rule. Original suite registries/counts remain unchanged.
+Review also removed a control-only assumption that selection labels equal native
+values: the stored good implementation now uses distinct internal option keys,
+and selection checks use displayed labels. Both reviewers found no blocker.
+Unsupported-rule source variants are prepared for later author review, without
+runtime claims. No production code, model call, new package or upload is added.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and
