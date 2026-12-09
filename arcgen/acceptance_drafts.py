@@ -61,6 +61,18 @@ def fixture_test_import(output, text, app_install):
     return _normalize(output, text, {}, '--fixture-test-import')
 
 
+def test_titles(output, text, source_ids, assigned_ids, app_install, fixture_tests=()):
+    """Match a surplus title separator only against unambiguous source identities."""
+    if not re.search(r'''['"`]\S+[:;,.]\s''', text):
+        return text
+    if app_install is not None:
+        app_install.result()
+    if not (output / 'node_modules/typescript').is_dir():
+        return text
+    return _normalize(output, text, {'ids': list(source_ids), 'assigned': list(assigned_ids),
+        'fixture_tests': list(fixture_tests)}, '--test-titles')
+
+
 def independent_groups(output, text, app_install):
     if 'serial' not in text or 'describe' not in text:
         return text
@@ -462,12 +474,12 @@ def without_grouped_bypasses(output, text, expected, forbidden_calls, draft_step
     return None if forbidden_calls(clean) else (clean, removed)
 
 
-def split(output, text):
+def split(output, text, fixture_tests=()):
     if not (output / 'node_modules/typescript').is_dir():
         return None
     text = module_text(text)
-    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve())],
-        output, timeout=15, input_text=text)
+    code, result = checks.run(['node', str(Path(__file__).with_name('acceptance_parts.cjs').resolve()), '--split'],
+        output, timeout=15, input_text=json.dumps({'text': text, 'sources': {'fixture_tests': list(fixture_tests)}}))
     if code:
         return None
     try:

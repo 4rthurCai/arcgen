@@ -3,12 +3,14 @@ const fs = require('node:fs');
 const ts = require(require.resolve('typescript', {paths: [process.cwd()]}));
 const input = fs.readFileSync(0, 'utf8');
 const normalizers = {'--record': './record_draft.cjs',
-    '--source-text': './source_text_draft.cjs', '--independent-groups': './test_group_draft.cjs'};
+    '--source-text': './source_text_draft.cjs', '--independent-groups': './test_group_draft.cjs',
+    '--test-titles': './test_title_draft.cjs'};
 const normalizer = normalizers[process.argv[2]];
 const browserTypes = process.argv[2] === '--browser-types';
 const fixtureRoles = process.argv[2] === '--fixture-roles';
 const fixtureImport = process.argv[2] === '--fixture-test-import';
-const draft = normalizer || browserTypes || fixtureRoles || fixtureImport ? JSON.parse(input) : null;
+const splitDraft = process.argv[2] === '--split';
+const draft = normalizer || browserTypes || fixtureRoles || fixtureImport || splitDraft ? JSON.parse(input) : null;
 const text = draft ? draft.text : input;
 const file = ts.createSourceFile('draft.ts', text, ts.ScriptTarget.Latest, true);
 const tests = [];
@@ -238,7 +240,7 @@ function paddedRoleConflict(block) {
     }
     return false;
 }
-if (draft) {
+if (normalizer) {
     const normalize = require(normalizer);
     const normalized = normalize(ts, file, draft.sources, {fixtureName, declaration});
     process.stdout.write(JSON.stringify(normalized));
@@ -519,10 +521,14 @@ if (process.argv[2] === '--grouped-declarations') {
     process.stdout.write(JSON.stringify(chunks));
     return;
 }
+const inheritedTests = new Set(splitDraft ? draft.sources.fixture_tests : []);
+function testDeclaration(fn) {
+    return fixtureName(fn) === 'test' || (ts.isIdentifier(fn)
+        && inheritedTests.has(fn.text) && !declaration(fn));
+}
 for (const statement of file.statements) {
     const call = ts.isExpressionStatement(statement) && statement.expression;
-    if (call && ts.isCallExpression(call) && ts.isIdentifier(call.expression)
-            && call.expression.text === 'test' && call.arguments.length >= 2
+    if (call && ts.isCallExpression(call) && testDeclaration(call.expression) && call.arguments.length >= 2
             && ts.isStringLiteralLike(call.arguments[0])) {
         const id = call.arguments[0].text.split(/\s/, 1)[0];
         if (!id || names.has(id)) process.exit(1);

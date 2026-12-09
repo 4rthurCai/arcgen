@@ -315,8 +315,6 @@ def units(tree):
 
 
 FORBIDDEN = acceptance_policy.LEGACY_PATTERN
-# 'SCN-1: name' fails coverage as 'SCN-1:' and costs a repair call (local Lite prestashop REQ-3.4).
-TITLE_PUNCTUATION = re.compile(r'''(\btest\s*\(\s*['"`][^\s'"`]+?)[:;,.]+(?=\s)''')
 TEST = re.compile(r'''test\s*\(\s*['"`]([^\s'"`]+)''')  # captures the scenario id that starts the title
 # "container.bySource" means page or a locator; tests that destructured or imported `container` listed nothing
 # (44 of 150 first attempts on four full tasks of baeca6a, and 9 units with 51 scenarios were dropped).
@@ -539,11 +537,13 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             return compiled
 
         @lru_cache(maxsize=2)
-        def typed_draft(text):
+        def typed_draft(text, fixture_tests=(), assigned_ids=None):
             text = acceptance_drafts.fixture_test_import(output, text, app_install)
             text = acceptance_drafts.independent_groups(output, text, app_install)
             text = acceptance_drafts.browser_types(output, text, app_install)
-            return acceptance_drafts.fixture_role_calls(output, text, app_install)
+            text = acceptance_drafts.fixture_role_calls(output, text, app_install)
+            return acceptance_drafts.test_titles(output, text, scenario_ids,
+                ids if assigned_ids is None else assigned_ids, app_install, fixture_tests)
 
         def validate(text, completed=None, direct=False, in_place=False):
             try:
@@ -559,8 +559,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 attempt[0] += 1
             removed.clear()
             can_drop = completed is None and not direct and (direct_first or attempt[0] == attempts)
-            text = typed_draft(acceptance_drafts.module_text(text))
-            text = TITLE_PUNCTUATION.sub(r'\1', text)
+            text = typed_draft(acceptance_drafts.module_text(text), assigned_ids=tuple(completed or ids))
             if draft_steps and (weak := _weak_drafts(text, {sid: draft_steps[sid] for sid in completed or ids}, test_parts(text))):
                 notes.record('source_assertion', text, weak,
                     'Missing source-step binding or a completed assertion of the Then outcome.')
@@ -771,20 +770,21 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             validate(text, completed=list(bodies), in_place=True)
 
         @lru_cache(maxsize=2)
-        def inspect_draft(source):
-            return acceptance_drafts.split(output, source)
+        def inspect_draft(source, fixture_tests=()):
+            return acceptance_drafts.split(output, source, fixture_tests)
 
-        def test_parts(text):
-            source = typed_draft(acceptance_drafts.module_text(text))
+        def test_parts(text, fixture_tests=(), assigned_ids=None):
+            source = typed_draft(acceptance_drafts.module_text(text), fixture_tests, assigned_ids)
             if app_install is not None:
                 app_install.result()  # The same parser is required by final validation; do not reject before it is ready.
             if not (output / 'node_modules/typescript').is_dir():
                 return None
-            return inspect_draft(TITLE_PUNCTUATION.sub(r'\1', source.strip()))
+            return inspect_draft(source.strip(), fixture_tests)
 
-        def marked_parts(text, assigned_ids):
-            prefix = completed_prefix(text, assigned_ids, test_parts)
-            parts = test_parts(prefix[0]) if prefix else None
+        def marked_parts(text, assigned_ids, fixture_tests=()):
+            inspect = lambda source: test_parts(source, fixture_tests, tuple(assigned_ids))
+            prefix = completed_prefix(text, assigned_ids, inspect)
+            parts = inspect(prefix[0]) if prefix else None
             if parts and list(parts['bodies']) == prefix[1] == [sid for sid in assigned_ids if sid in parts['bodies']]:
                 return parts
             raise ValueError('Output limit reached without a verifiable sequence of complete tests. Keep tests concise.')
@@ -955,15 +955,17 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             log.record('acceptance_scoped_retry', group=group, kept=list(retry.kept), pending=retry.pending,
                 reason=str(retry)[:1200])
             log.info(f'tests {group}: kept {len(retry.kept)} verified declarations, retrying {len(retry.pending)}')
+            fixture_tests = tuple(local for source, local in retry.original['imports'] if source == 'test')
             def recover_repair(text):
-                return retry.merge(marked_parts(text, retry.pending), ids, capped_bodies, save_draft)
+                return retry.merge(marked_parts(text, retry.pending, fixture_tests), ids, capped_bodies, save_draft)
             try:
                 listed = llm.ask_text(system, assignment(retry.pending) + '\nThe source check reported: '
                     + str(retry)[:1200] + '\n' + '\n'.join(helper_notes)
                     + '\nOther tests already passed compilation and listing. Return only '
                     'top-level test declarations for the assigned IDs. The following preamble is already in '
                     'scope. Use only its fixture imports. Put any new helpers inside your tests.\n' + retry.original['header'],
-                    f'acceptance:{group}.repair', lambda text: retry.merge(test_parts(text), ids, usable_bodies, save_draft),
+                    f'acceptance:{group}.repair', lambda text: retry.merge(
+                        test_parts(text, fixture_tests, tuple(retry.pending)), ids, usable_bodies, save_draft),
                     attempts=1, parse_capped=lambda text, _: recover_repair(text))
             except Exception as error:
                 listed = list(retry.kept)

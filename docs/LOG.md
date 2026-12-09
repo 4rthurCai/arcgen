@@ -13449,3 +13449,57 @@ assertion. Log: /private/tmp/arc-field-value-boundaries-20261208.log. Independen
 audit found no blocker. These are hand-written browser semantics controls, not a
 new authored draft, application score or proof of prompt adoption. No dependencies,
 release package, online upload or caffeinate were added; the live kit is unchanged.
+
+### 2026-12-08 - restrict acceptance title correction to actual fixture declarations
+
+System review reproduced a source-integrity bug with canned author output and
+real production listing. The whole-file title regex removed a colon from a
+code-like UI string inside toHaveText, yet reported 1/1 listed. It also stripped
+the colon from a legal source scenario ID, dropping that otherwise valid test.
+This defect is independent of any task's expected answers. The reproduction is
+/private/tmp/arc-title-punctuation-8b13f30-review/reproduce.py with before.log
+and after.log alongside it. The current source-preserving replay lists all three
+cases, including the retained compatibility case with an actually extra colon.
+
+Added test_title_draft.cjs through the existing TypeScript normalizer. It visits
+only fixture-bound test declarations and their ordinary describe groups. It
+preserves exact IDs from the complete source before accepting a unique extra
+punctuation suffix for an assigned ID. Ambiguous, unknown or escaped-prefix
+candidates remain untouched. No parser or invalid syntax also leaves the input
+unchanged. Edits remove only the identified suffix's raw bytes, preserving title
+suffix wording, body data, comments, helpers and existing source mark boundaries.
+
+Both complete validation and partial recovery share this normalization. Scoped
+retry normalization now uses only pending IDs, with all-source identity priority.
+Review also found the splitter only recognized the literal name test. It now
+uses the actual fixture import, including aliases, or verified inherited retry
+bindings without a local shadow. Type-only imports and custom/unbound functions
+do not count as fixture declarations. Final source/type/listing validation is
+retained; neither the source expected values nor scoring semantics change.
+
+The six new parser/listing/browser controls and ten existing request-window
+recovery tests pass in 316.965s. Normal and aliased declarations survive partial
+prefix recovery and body-only scoped retries. The actual final suite passes all
+three correct display cases and rejects all three displays with the colon removed
+at toHaveText. An initial new test assumed the existing import formatter preserved
+import spacing and failed before its browser check; the corrected test compares
+the unchanged declaration/body bytes separately from that pre-existing formatter.
+Log: /private/tmp/arc-title-recovery-20261208.log.
+
+System review compared 21 retained author files from seven runs: all 115 scenario
+IDs, assertion evidence and 174 step titles are identical between b2cb803 and the
+new parser. Root rechecked all artifact hashes and comparison fields in
+/private/tmp/arc-titles-retained-4b4z0_4j/comparison.json. Independent audit found
+no scoring, source-identity or isolation blocker. The 48 existing UnitTest and
+CoverageTest checks also pass in 773.039s, making 64 selected checks pass in this
+round. Log: /private/tmp/arc-title-existing-20261208.log. Python compilation, Node
+syntax checks and git diff --check pass. No new paid call,
+dependency, package, online upload or caffeinate was started. GitHub's live kit
+remains the immutable 8b13f30 candidate.
+
+While those checks ran, system review reproduced a separate container_root
+normalization bug. Actual listing reports 1/1 but an assertion containing the
+literal fixture-import example loses its container text. PLAN selects a separate
+AST/binding-scoped correction; a scratch prototype remains only under /private/tmp.
+Its initial parser observations are not production changes, browser verification
+or benchmark results. No additional generation was started.

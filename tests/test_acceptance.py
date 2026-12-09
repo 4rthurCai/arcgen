@@ -1410,11 +1410,6 @@ test('flow', async ({page}) => { await page.goto('/'); });"""
                 self.assertEqual(sorted(acceptance.suite(out)), expected)
                 self.assertFalse(list((out / '.arcgen/e2e').iterdir()))
 
-    def test_punctuation_after_a_scenario_id_is_dropped(self):
-        # 'SCN-REQ-3.4-01: ...' listed as 'SCN-REQ-3.4-01:' and cost a repair call in a local Lite run.
-        fixed = acceptance.TITLE_PUNCTUATION.sub(r'\1', "test('SCN-REQ-3.4-01: Update price: stock', async")
-        self.assertEqual(fixed, "test('SCN-REQ-3.4-01 Update price: stock', async")
-
     def tree(self):
         nodes = {'ROOT': Requirement('ROOT', 'App', '', None, children=['BIG', 'SMALL'])}
         nodes['BIG'] = Requirement('BIG', 'Big', '', 'ROOT', children=[f'BIG.{i}' for i in range(5)])

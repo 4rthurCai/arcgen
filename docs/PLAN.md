@@ -39,6 +39,32 @@ bound to their field with combined or split text; wrong numeric extensions and
 values in an adjacent field are rejected. Independent audit found no blocker.
 The selected GitHub worker is generating with its original frozen compiler.
 
+Next offline integrity correction: the whole-file title-punctuation regex also
+matches code-like UI strings and strips punctuation from legal source IDs. Limit
+normalization to parsed, fixture-bound test declaration titles. Preserve exact
+source identities before considering an unambiguous extra punctuation suffix;
+leave body strings, comments, helpers and unknown/ambiguous IDs unchanged. Keep
+partial-response and scoped-retry recovery on the same rules and original reply
+boundaries. Use canned source-only drafts with actual parsing/listing and browser
+controls; no paid call, live-kit change or benchmark-specific expectation.
+The splitter must recognize the same actual fixture import aliases and explicitly
+inherited retry bindings. A shadowed or arbitrary unbound function is not a test
+declaration. Retain parser evidence and final type/listing checks on reused bodies.
+This correction now passes 64 selected checks: six new AST/listing/browser
+controls, ten existing request-window/recovery checks, and 48 existing acceptance
+unit/coverage checks. All 21 sampled historical author files preserve their 115
+scenario IDs and 174 step titles. Both reviewers found no blocker; no new model
+or benchmark score follows from these results.
+
+Next offline correction while GitHub continues: container_root has the same
+whole-file rewriting defect in a different path. Real generation/listing changes
+a displayed fixture-import example inside toHaveText and treats a string mention
+as an undeclared variable. Replace that rewrite with syntax/binding-scoped fixture
+repair. Preserve the established container-as-page compatibility for ordinary
+callbacks, but never change literal data, comments, existing local roots, or
+guess a root for shared helpers and unclear binding contexts. Confirm actual
+typechecking, listing and browser behavior; keep the current candidate frozen.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and

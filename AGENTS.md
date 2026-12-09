@@ -124,6 +124,10 @@ it is listed or run, under the lock every shell command takes; raw Playwright re
 `acceptance.persist` writes all of them after the session. It gets failures grouped by error with the page at failure.
 On a saved test report, `read_file(path, scenario=...)` selects an exact scenario ID or test title and returns
 its recorded fields and shared error message. A large scenario result gives the next zero-based offset in that view.
+Acceptance title normalization uses parsed fixture declarations and all source identities. Exact source
+IDs retain their punctuation; only a unique extra punctuation suffix on an assigned ID is removed.
+Assertion text, comments and helpers are not title-edit targets. Partial test recovery recognizes fixture
+import aliases and verified inherited retry bindings, but not shadowed or arbitrary unbound functions.
 When an integer-only assertion rejects a status that matches a source-declared display template, the failure
 digest cites the formatting requirement so repair can check the current view and values.
 A failed native-only selectOption on a non-select element cites the source action and asks for
