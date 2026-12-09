@@ -15210,3 +15210,20 @@ Baseline: /private/tmp/arc-rejected-write-before-20261209.log. Final regression:
 This is a task-independent correction opportunity, not automatic rewriting of
 business behavior, a relaxed gate, measured model adoption or independent points.
 No new dependency, paid request, app package, benchmark change or online upload.
+
+### 2026-12-09 - separate current GitHub work from completed plan history
+
+PLAN section 0 had accumulated 2,285 lines mixing completed corrections, stale
+worker IDs and expired launch/keep-awake instructions with the sole current run.
+Consolidated the current goal, verified baselines, already-running immutable
+GitHub generation, single queued frozen author trial and operational boundaries.
+The entire previous section is archived byte-for-byte in PLAN-HISTORY.md, with
+an explicit inactive wrapper; existing history and section 1 remain unchanged.
+
+This changes no compiler, input, paid authorization, live run, score or release.
+The source-rule discovery trial remains conditional on a complete verified
+8b13f30 result and the single-generation lock; older semantic-review experiments
+remain closed. The same-candidate independent 90/100 target on both tasks, prior
+full baselines, source isolation and anti-overfitting boundaries are retained.
+Archive/suffix hashes and the reviewers' constraint checks validate this document
+change; no application test or model call is needed.
