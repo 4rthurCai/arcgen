@@ -112,6 +112,12 @@ unchanged for normal parse checks; the transform does not validate application i
 The shared password verifier accepts only the complete scrypt encoding produced by hashPassword
 (three fields, 16-byte hex salt and 64-byte hex digest). Invalid or truncated stored values fail
 closed; verification never derives a shorter key from damaged data.
+The backend handles JSON-parser 400/413/415 errors before application routes,
+returning generic JSON without logging the parser's attached request body. Parser
+options and size limits are unchanged; downstream business errors retain their
+own handling. Unexpected errors still use the server's 500 path. If response
+headers were already sent, error handling delegates to Express to terminate the
+partial response. This is not general application-log redaction.
 
 Without a spec (default) the session owns files under `frontend/src`, `frontend/public` and `backend/src` except the template
 libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules

@@ -9,6 +9,20 @@ import { fileURLToPath } from "node:url";
 export function createApp(connection: Database.Database) {
   const app = express();
   app.use(express.json());
+  // Only errors from the JSON parser reach this handler. Its error objects can
+  // contain the submitted body; return a generic input error without logging it.
+  app.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
+    const status = error && typeof error === "object" ? (error as { status?: unknown }).status : undefined;
+    const messages: Record<number, string> = {
+      400: "Invalid request body", 413: "Request body too large", 415: "Unsupported request encoding",
+    };
+    const message = typeof status === "number" ? messages[status] : undefined;
+    if (message && !response.headersSent) {
+      if (!response.destroyed) response.status(status as number).json({ error: message });
+      return;
+    }
+    next(error);
+  });
   app.get("/api/health", (_request, response) => response.json({ status: "ok" }));
   app.get("/api/clock.js", (_request, response) =>
     response.type("application/javascript").set("Cache-Control", "no-store").send(clockScript()));
@@ -19,9 +33,10 @@ export function createApp(connection: Database.Database) {
     app.use(express.static(frontend));
     app.get("/{*path}", (_request, response) => response.sendFile(`${frontend}/index.html`));
   }
-  app.use((error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+  app.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
+    if (response.headersSent) return next(error); // Express terminates a failed partial response.
     console.error(error);
-    if (!response.headersSent) response.status(500).json({ error: "Internal server error" });
+    response.status(500).json({ error: "Internal server error" });
   });
   return app;
 }

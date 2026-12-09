@@ -14166,3 +14166,49 @@ result remains pending. No task-score improvement is claimed from this round.
 Separate read-only audit found an Express parser error being converted to 500
 and logged with its attached body. That is retained as a distinct candidate;
 no error-handler or parser policy change is part of this shared-state round.
+
+### 2026-12-08 - preserve parser error status and terminate failed responses
+
+Continued the separate backend issue reported in review. The actual locked
+Express 5.1.0/body-parser 2.4.0 stack returns 400 for malformed JSON or corrupt
+gzip, 413 for oversized input, and 415 for unsupported charset/content encoding.
+The template's catch-all previously converted all of them to 500 and printed
+the entire error object, including raw JSON input. A new real-template HTTP
+regression reproduced all six incorrect statuses and the synthetic input in
+the log. It also reproduced an independent lifecycle error: after a route sent
+headers and part of a body, the catch-all did nothing, leaving the request open
+until the control's two-second observation timeout. Normal valid-body and
+application-error controls already passed. Baseline evidence:
+/private/tmp/arc-app-errors-20261208-before.log (three checks, eight failed assertions).
+
+A four-argument error middleware now sits immediately after express.json and
+before registerRoutes. That position scopes the exact numeric 400/413/415 mapping
+to request parsing, including corrupt compressed bodies whose errors lack a
+body-parser type. It returns generic JSON and does not log the original parser
+error. Already destroyed responses are not written. Other errors continue down
+the normal chain. No parser option, strict-JSON behavior, accepted content type
+or size limit is changed. Downstream application exceptions with status 400 and
+a parser-like type still reach the existing 500 handler; deliberate business
+422 responses keep their own body. Unexpected application errors remain logged,
+so this is not a claim of universal log redaction.
+
+The final error handler now delegates an already-started response to Express,
+which terminates its incomplete body. The transport control observes the actual
+initial 200 and partial bytes followed by an aborted response; a normal complete
+end or timeout fails. It does not depend on a platform-specific socket message.
+The server remains healthy after both malformed input and interrupted responses.
+This change does not retry mutations or convert transport failure into success.
+
+All seven selected checks pass in 4.465s with no skips: three new real HTTP
+checks and four retained cookie/password controls. The new fixture typechecks
+and builds the actual template, checks route nonexecution for bad input and
+absence of a synthetic request-body sentinel from the log, accepts ordinary JSON
+and supported gzip unchanged, and leaves text/plain outside JSON parsing.
+Log: /private/tmp/arc-app-errors-20261208-tested.log. Both reviewers found no
+remaining blocker. Cached dependency versions match the template lock; no new
+dependency or model request was made. Temporary builds and servers cleaned up.
+
+The frozen GitHub worker remains active and has written another backend route
+at step 53. No live kit, generated candidate, independent grader, retained score,
+dist package or online submission was changed. These protocol regressions prove
+the stated shared-runtime behavior, not an independent benchmark improvement.

@@ -67,6 +67,24 @@ with 15 browser scenarios. Both reviewers found no blocker. The two interrupted
 perform one write; the 202 control refreshes without claiming that state changed.
 No new provider request, independent score, package or upload is added.
 
+Selected offline backend correction: express.json reports malformed/oversized/
+unsupported input as 400/413/415, but the catch-all converts it to 500 and logs
+the parser's attached request body. Handle those exact numeric statuses directly
+after the parser and before application routes, using generic JSON messages.
+Preserve parser configuration and genuine downstream errors, even when a route
+throws an error with a parser-like status/type. Forward errors after headers have
+already been sent to Express so the partial response closes rather than hanging.
+Use the locked actual Express/body-parser stack and neutral HTTP controls. This
+does not select larger request limits, suppress arbitrary application logs, alter
+business validation, change the live run or justify any benchmark-score claim.
+The correction passes all seven selected checks in 4.465s: three new actual
+template/HTTP checks and four retained cookie/password controls. The new checks
+typecheck and build the real scaffold, verify six malformed input cases before
+routes, retain valid compressed/plain-body behavior and business errors, and
+observe a failed partial response closing rather than timing out. Both reviewers
+found no blocker. The sole frozen GitHub generation continues unchanged, with
+no new provider request, independent result, package or upload.
+
 Current offline correction while that frozen run is active: the measured author
 still accepts a wrong numeric field when its label and expected number are only
 a substring of the containing region. Clarify complete field-value boundaries
