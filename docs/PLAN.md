@@ -64,25 +64,46 @@ acknowledge changed compiler/profile, own tests, provider conditions and samplin
 it cannot attribute a difference to one fix. The pinned upstream later removed
 these tasks, so local scores do not establish current online compatibility.
 
-### Only queued paid measurement
+### Source-rule measurement completed; production channel not selected
 
-After the above verified terminal result and an available local generation lock,
-run the already-frozen source-rule author trial at
-outputs/neutral-source-rule-author-a495ee3/author_trial.py with --run through the
-existing authorized launcher. Default invocation only verifies and calls no model.
-Do not silently replace its compiler or input with current HEAD.
-The default no-model verifier passed again after the terminal result. Execution
-has not started. The approval service has recovered: the previously blocked
-Chromium regression completed with all 53 checks passing. Its earlier limit was
-separate from the model provider's HTTP 429 response; do not conflate them or
-infer credit balances.
+The original frozen source-rule author trial at
+outputs/neutral-source-rule-author-a495ee3/author_trial.py completed one SDK entry
+after the verified terminal result and generation-lock check. It failed after
+376.912s with stream ended without a finish reason. First token arrived at 24.58s;
+all 23,525 received characters were reasoning, with zero author content. There
+is no candidate. Provider usage was absent, so token consumption and cost remain
+unknown, not zero. Preserve its one-use markers; do not rerun that directory.
+
+Executed once after inspecting this failure: capacity recovery in the separate
+outputs/neutral-source-rule-author-a495ee3-no-thinking directory, through the
+existing authorized compiler_launch child and shared generation lock. Source,
+system/user messages, compiler, response envelope and 8K output cap are unchanged.
+Only request thinking is disabled (no reasoning_effort, extra_body thinking
+disabled). Actual SDK options differ only in those two thinking-related fields.
+The new runner SHA-256 is
+28821a3eb88863e3328635213b8a0c7ea1b42debace6aabaa0ab9b0bd688b8d2.
+It returned a frozen candidate after 199.117s and one SDK entry, reporting 1,110
+uncached input and 1,461 output tokens with no reasoning. This does not establish
+a causal effect of thinking settings or a settled provider cost. No more author
+request, repair or prompt variant is selected.
+
+Semantic review found two source-supported rule discoveries, correctly separating
+version-bound and standing approvals. Their literal citations passed the pinned
+source checks. The draft is protocol-invalid: direct @playwright/test import,
+nonexistent fixture helpers, wrong choice-helper arity and nested test grouping.
+Its claimed no-second-approval observation also lacks a count/membership check.
+Do not execute or manually repair it; controls_executed is zero. Preserve raw
+response/candidate hashes and semantic-review.json. There is no observed fault
+detection, scenario gain or evidence to activate a production diagnostic channel.
 
 - Compiler: a495ee3c4a5a110bcf05f12acd65663f38a2d132, frozen at
   /private/tmp/arc-source-rule-author-a495ee3.
 - Input/request/runner/dependency hashes: prepared.json in the trial directory.
 - Source SHA-256:
   ae2d18491d97d4bb5632ad8532b3c09a864d5d09f2374baa5e2257f0b593c24a.
-- Five prepared files total 35,075 bytes; no app, model reply or package is present.
+- Original preparation had five files totaling 35,075 bytes. Execution records
+  now include the failed request and scrubbed trace. That original attempt has
+  no candidate; the separate recovery candidate is retained but rejected.
 - One actual SDK create entry maximum, no redirects or SDK retries, 8K output
   cap and a 600-second request-admission window. This window is not a total wall
   deadline, and an SDK entry is not proof of HTTP delivery. Preserve one-use
@@ -104,7 +125,7 @@ semantic discovery, observations and cost are separate results. Raw OBSERVE labe
 or passing controls alone do not authorize production repair feedback.
 
 Retain ordinary SCN counts, assertions, checkpoints and stop gates. No production
-diagnostic integration is selected before this discovery measurement and review.
+diagnostic integration is selected after this measurement and review.
 The older source-only semantic-review experiments are closed: do not add an
 automatic test rewriter, review gate, repeated review calls or tune prompts against
 their answers. This new discovery trial is separate from those closed experiments.
@@ -159,10 +180,17 @@ explicit patching of complete rejected writes. Their offline checks pass, but no
 model adoption, token savings or independent point gain has been measured.
 
 Use the existing code reviewer and independent audit reviewer for concrete changes.
-The current correction is verified. Execute the one queued trial and decide whether a separate optional
-diagnostic channel is justified. Only then explicitly select the next bundled,
-high-value whole-app candidate; neither another pair nor an online run is queued
-implicitly. Continue actual useful work during waits, not paid parallel generation.
+Current selected correction: the shared API response type intersects HTTP metadata
+with same-named business payload keys, reducing valid responses to never. A real
+TypeScript consumer reproduced it; runtime already gives metadata precedence and
+keeps the raw payload in data. Match those declared types, preserving default any,
+union members, readonly arrays and primitive behavior. Also preserve declared
+business error fields and JSON null instead of intersecting them away. Changes
+must remain type-only, with cached compiler/runtime/browser controls and both
+reviewers before committing. Do not claim this caused the retained homepage crash.
+After that verified round, explicitly pin the next bundled GitHub-only local
+candidate. A pair, online run and another source-rule request are not queued.
+Continue actual useful work during waits, not paid parallel generation.
 
 ### Operational boundaries
 

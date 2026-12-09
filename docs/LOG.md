@@ -15370,3 +15370,60 @@ without skips; both reviewers report no remaining blocker. Baseline and final
 logs are /private/tmp/arc-build-probe-rejection-before-20261209.log and
 /private/tmp/arc-build-probe-trigger-final-20261209.log. This completes this
 correction's local verification, without asserting an independent score gain.
+
+### 2026-12-09 - source-rule author transport failure and one selected recovery
+
+After the verified terminal GitHub result, the original a495ee3 author trial ran
+through compiler_launch with an available shared generation lock. Exactly one
+SDK create entry was made. At 376.912s it ended without a finish reason. The trace
+records first token at 24.58s and 23,525 reasoning characters, with zero content
+and no tool arguments. No candidate or semantic/replay outcome exists. Provider
+usage was absent; character counts are not tokens and reported zero numeric
+totals must not be called zero spend. Preserve the original request, source,
+compiler, failure record and one-use markers at
+outputs/neutral-source-rule-author-a495ee3. This interruption is different from
+the earlier HTTP 429 quota message and the recovered Codex approval service limit.
+
+Based only on that transport evidence, selected one separate no-thinking capacity
+recovery. It keeps the exact original source/system/user/envelope bytes, frozen
+a495ee3 compiler, 8K output cap, single-SDK-entry guard, no redirects or SDK retries,
+600-second admission window and shared generation lock. Only thinking=False is
+passed to _complete; actual request options must be compared after invocation.
+Prepared at outputs/neutral-source-rule-author-a495ee3-no-thinking; runner hash
+28821a3eb88863e3328635213b8a0c7ea1b42debace6aabaa0ab9b0bd688b8d2.
+The default no-model verifier passes. The independent auditor found no isolation
+or overfitting blocker. This is a separately selected bounded recovery, not an
+automatic replay of the consumed marker. No prompt is tuned against a control
+outcome, since no draft was received or executed. Freeze any response before the
+unchanged semantic review and replay; success alone cannot establish a causal
+quality advantage of disabling reasoning. No new whole-app generation is queued.
+
+The code reviewer also rechecked current GitHub author inputs: the full original
+source is supplied, 18 initial writer units assign each of 100 scenarios exactly
+once, and all 60 initial/recovery file keys are unique. Existing destination-content
+guidance is present. This supplies no evidence for another grouping/parser fix;
+enumerated branch creation alone still does not prove inherited file contents,
+and uncombined description rules remain a distinct coverage question.
+
+The no-thinking recovery completed after 199.117s with one SDK entry. Actual
+request comparison confirms identical messages, model, output limit, stream,
+JSON mode and timeout; only thinking enabled->disabled and removal of
+reasoning_effort differ. Reported usage is 1,110 uncached input and 1,461 output,
+zero reasoning; the first attempt's usage remains unknown. Candidate hashes:
+manifest 3961e19883e3cc69efc3f69e69b45fc82c90d6d65d24255e7748c095baecf8a2,
+draft c75cc70ae15b3c5a9c5e8989a16dc866df882442f6c5765cf9fd7fc87b6cc6c8,
+response d3b8f58bd0220727d42743a05f62b42197e115187c572e7d44cad9b3bc9d8ad1.
+
+Review before replay accepted both literal rule citations and the discovered
+approve-then-save gap, with opposite version-bound/standing policies retained.
+The draft, however, violates fixture-only imports, invents nine fixture helpers,
+passes three arguments to two-argument choice helpers and nests its tests under
+describe. RULE-2 also claims to observe no additional approval without a count or
+complete-membership assertion. Its first unresolved item doubts exact wording
+that the source explicitly specifies. No candidate code or control app was
+executed or manually repaired. Pinned source factory hashes, compiler validation
+imports and candidate hashes were checked; semantic-review.json records
+protocol_rejected, two source-supported discoveries and controls_executed=0.
+This is neither a passing test nor observed fault detection. No production
+diagnostic channel, further author request or prompt variant is selected. The
+trial demonstrated an executable-authoring gap, not a benchmark score gain.
