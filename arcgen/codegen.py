@@ -13,6 +13,9 @@ Write only the files assigned to you. Other engineers write the other modules at
 Compiler-owned code (already exists; import it, never rewrite it)
 backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js"):
 - src/lib/util.ts: hashPassword(pw), verifyPassword(pw, stored), newToken(), nowIso(), cookies(request)
+- src/lib/text-diff.ts: diffLines(base, compare) -> {chunks:[{kind,lines}], additions,deletions}.
+  Chunks use equal/insert/delete; LF lines retain terminators and CR. DiffLimitError means a resource limit
+  was exceeded (bounds are in the helper). Supply actual text snapshots; it does not select or store revisions.
 - src/lib/types.ts: one <Table>Row interface per spec table; User is available when spec.auth is set
 - src/routes/<module>.ts: `export function register(app: Express, db: Database.Database): void` that adds the
   module's endpoints. Imports: `import type { Express } from "express"; import type Database from "better-sqlite3";`
@@ -96,6 +99,9 @@ when a successful mutation affects another view. Mount shared navigation once in
 FREE_COMPILER = """Compiler-owned code (already exists; import it, never rewrite it)
 backend (Express 5, better-sqlite3, ESM/NodeNext: relative imports END WITH ".js"):
 - src/lib/util.ts: hashPassword(pw), verifyPassword(pw, stored), newToken(), nowIso(), cookies(request)
+- src/lib/text-diff.ts: diffLines(base, compare) -> {chunks:[{kind,lines}], additions,deletions}.
+  Chunks use equal/insert/delete; LF lines retain terminators and CR. DiffLimitError means a resource limit
+  was exceeded (bounds are in the helper). Supply actual text snapshots; it does not select or store revisions.
 - src/db opens DATABASE_URL and runs src/db/tables/schema.sql at every start (use CREATE TABLE IF NOT EXISTS).
   It imports src/db/tables/seed.json: [{"table": "<table>", "rows": [{...}], "hash": []}] once per database,
   with INSERT OR IGNORE in list order (referenced tables first); "hash" columns use hashPassword.

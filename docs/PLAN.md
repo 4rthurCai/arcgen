@@ -24,6 +24,34 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected offline GitHub business correction: retained applications repeatedly
+count position mismatches or whole-file lengths instead of a minimal line
+difference. Add one compiler-owned, dependency-free backend text-diff helper that
+returns exact insert/delete/equal chunks and derives both counts from them.
+Preserve blank/repeated lines, whitespace, Unicode and line terminators; document
+the equality convention. Bound input, search work and traceback memory with an
+explicit failure, never a fabricated approximate diff. Advertise the public API
+briefly alongside the other shared helpers, without a language-specific source
+classifier. Source requirements still decide applicability, selected revisions,
+file identity, permissions and persisted snapshots. Verify reconstruction and
+minimum edit counts against an independent exhaustive oracle, operational bounds,
+real scaffold imports and fixed-file ownership. No app-specific rewrite, grader
+input, paid call, live-kit change or score claim is part of this correction.
+The missing-starter finding remains queued behind this GitHub-focused work.
+The helper now passes five new offline checks, including 369,236 comparisons
+against an independent LCS/reconstruction oracle, actual backend compilation and
+route import, long inputs and all four explicit resource limits. Forty existing
+selected checks also pass after correcting one stale profile fixture: it expected
+form rewriting without installing the required parser. Its parser-present and
+parser-absent paths are both verified; production form behavior is unchanged.
+Both reviewers found no blocker. The public helper reference adds 317 characters
+to the shared compiler prefix for every task, not only text-comparison tasks.
+No author adoption or independent score gain is established yet. The same frozen
+GitHub worker/monitor remain alive; build has reached step 67. Next GitHub business
+gap to investigate is an operation explicitly promised on multiple record types
+but implemented/tested on only the type used in enumerated scenarios. Prepare
+source-only positive/negative controls before selecting another author measurement.
+
 Selected offline phase-context correction: three retained long repair sessions
 archive their only build-to-repair handoff during compaction. The request keeps
 the original build instructions but loses the current repair rules. Keep a

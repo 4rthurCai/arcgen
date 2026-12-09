@@ -117,6 +117,11 @@ class WebProfileTest(unittest.TestCase):
                 self.assertIn('Blocked', hooks.before_tool('run_tests', {})[1])
 
     def test_write_and_shell_keep_runtime_checks_but_toggle_list_order_advice(self):
+        # Form normalization needs the installed TypeScript parser; without it
+        # collection preserves bytes and Vite applies defaults after installation.
+        modules = os.getenv('ARC_TEST_APP_MODULES') if os.getenv('ARC_NODE_TESTS') == '1' else None
+        if modules:
+            (self.out / 'node_modules').symlink_to(Path(modules).resolve(), target_is_directory=True)
         path = 'frontend/src/pages/Draft.tsx'
         source = 'export default function Draft() { return <form><button>Save</button></form>; }'
         for name in web_profile.PROFILES:
@@ -128,7 +133,10 @@ class WebProfileTest(unittest.TestCase):
                 written = self.state.write_file(path, source)
                 self.assertIn('RUNTIME_CHECK', written)
                 self.assertEqual('ORDER_ADVICE' in written, web_profile.feedback(self.spec))
-                self.assertIn('noValidate', (self.out / path).read_text())
+                if modules:
+                    self.assertIn('noValidate', (self.out / path).read_text())
+                else:
+                    self.assertEqual((self.out / path).read_text(), source)
                 def mutate(*args):
                     (self.out / path).write_text(source.replace('Save</button>', 'Save draft</button>'))
                     return 'exit 0'
@@ -136,6 +144,10 @@ class WebProfileTest(unittest.TestCase):
                     changed = self.state.shell('change the draft')
                 self.assertIn('RUNTIME_CHECK', changed)
                 self.assertEqual('ORDER_ADVICE' in changed, web_profile.feedback(self.spec))
+                if modules:
+                    self.assertIn('noValidate', (self.out / path).read_text())
+                else:
+                    self.assertEqual((self.out / path).read_text(), source.replace('Save</button>', 'Save draft</button>'))
                 self.assertEqual(order.call_count, 2 if web_profile.feedback(self.spec) else 0)
                 with self.assertRaises(ValueError):
                     self.state.path('frontend/src/lib/api.ts', write=True)

@@ -77,6 +77,16 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `phase_artifacts.py` | opt-in `ARC_PHASE_ARTIFACTS=1` experiment evidence: bounded source-only archives before acceptance feedback and after repair/final checks. Pins source/compiler/config around ingestion, validates them at capture, hashes finalized own tests without storing them in the archive, and records build/feedback status separately from capture success. Full-early captures before the probe attempt, with trigger/step/revision and terminal probe/feedback outcome kept distinct from a completed-build boundary. A missing requested capture prevents the probe. Private per-invocation paths under `.arcgen/phase-artifacts` are hidden from file tools; defaults off |
 | `template/` | fixed app skeleton; dependency versions are pinned by `package-lock.json`; `frontend/jsx-spacing.ts` restores dropped line-break word separators without adding edge spaces for proven empty native decorations. A single optional decoration preserves numeric short-circuit text, once-only evaluation and direct React sibling identity; multiple unknown conditionals retain prior spacing. Explicit spaces, opaque text sources and malformed JSX stay unchanged |
 
+The shared backend `lib/text-diff.ts` exports `diffLines(base, compare)`: exact shortest
+whole-line equal/insert/delete chunks and their additions/deletions. Lines retain LF
+terminators and CR; empty text has zero lines, without a phantom line after a final LF.
+Whitespace and Unicode are literal, so line-ending changes count as replacements.
+Multiple shortest scripts are valid, not stable line identities. Combined input and
+search/traceback limits are public `DIFF_LIMITS`; exceeding one throws `DiffLimitError`
+instead of returning an approximate result. File existence, revisions, permissions,
+and persistence remain application logic. The public API is listed in both compiler
+prefixes; it neither classifies requirements nor forces every application to use it.
+
 The shared frontend router gives different path-parameter values separate page state. Query
 changes keep the page mounted. A route or spec page may declare `stateParams` when only some
 path parameters identify the record, as in a form whose other parameter selects its step.

@@ -14332,3 +14332,87 @@ artifacts from unused free-mode default components that can be removed during
 legitimate refactoring. Runtime intentionally tolerates a missing seed, so that
 absence must not be mislabeled a deployment failure or missing Given records.
 No starter behavior, live kit, dist package or online submission changed this round.
+
+### 2026-12-08 - shared exact text differences for versioned applications
+
+Previous goal round made progress: ce26d1b was tested, reviewed, committed and
+pushed. Followed the user's request to prioritize actual GitHub business problems
+over the queued missing-starter issue. The sole frozen GitHub worker 19610 and
+monitor 20724 were revalidated alive, most recently at 5h42m and build step 67.
+Its own 100 listed scenarios remain author/listing evidence, not an execution
+score. No result.json or new independent score was present.
+
+Source requirements explicitly describe read-only comparisons of two revisions
+line by line and numeric additions/deletions. Retained application implementations
+instead count array-position mismatches or the complete lengths of both files:
+- outputs/upstream-linux-github-8b507e1f17db-full-phases/app/backend/src/routes/pulls.ts:21-23
+  and code.ts:152-155 compare the same array indexes.
+- outputs/upstream-linux-github-8b507e1f17db-core-guidance-phases/app/backend/src/routes/pulls.ts:31-34
+  counts the entire before/after files for every changed file.
+- That core application's repos.ts:454 records every new line and exactly one
+  deletion whenever the prior file exists.
+
+Root inspected the original source, implementations and generated own test. The
+own commit-difference scenario verifies a seeded path and a numeric-looking
+summary; it does not exercise an edit and check its computed difference. System
+review executed the two original diffBranches functions with neutral files: a
+single line inserted at the beginning becomes +3/-2; removing one duplicate line
+also overcounts. These demonstrate wrong text computation, not a claim about a
+particular independent failed test or all missing historical-state behavior.
+
+Added compiler-owned backend/src/lib/text-diff.ts with diffLines(base, compare).
+One shortest insert/delete path supplies both equal/insert/delete chunks and the
+summary counts. It retains actual blank/repeated lines, whitespace and Unicode.
+LF delimiters stay in line strings, including the CR of CRLF, so changing an EOL
+is a replacement. Empty text has zero lines; a trailing delimiter does not invent
+an extra empty line. Equally short scripts need not choose the same occurrence
+of a repeated line. Chunks do not promise stable comment/line identities.
+
+The dependency-free implementation interns literal lines, strips shared ends,
+handles disjoint content directly, and uses compact Myers frontiers/backtracking
+for the remainder. Public combined limits are 4,000,000 UTF-16 code units and
+100,000 lines; search has at most 8,000,000 work units and 1,000,000 stored Int32
+trace cells. Each exceeded bound throws DiffLimitError without yielding a partial
+or approximate result. Search and input limits do not become business policy.
+The caller still resolves the true snapshots, preserves history, distinguishes
+absent/empty files and renames, checks permissions and persists changes.
+
+Reviewer advice favored a concise public API listing over a source-language
+regex for applicability. Both compiler prefixes now include the same 317-character
+reference, across all tasks. There is no task-name trigger, app rewrite, grading
+input, stored expected result, new model turn or new dependency. This supplies a
+general primitive; whether the author uses it correctly remains unmeasured.
+
+Five new checks pass in 5.502s on the first run. The real scaffold backend is
+typechecked and emitted, and a model-owned example route imports/calls the emitted
+helper through NodeNext. Free/spec file tools can read but not write it; a free
+shell deletion is restored. An independent tiny LCS oracle plus two-sided chunk
+reconstruction checks 369,236 neutral comparisons, including repeated lines,
+line endings and 2,000 mixed-input samples. Long equal, sparse-edit and fully
+different inputs and empty/whitespace/Unicode boundaries pass. Review added a
+50,002-line periodic-edit input that reaches the work bound independently of
+trace storage; code-unit, line and trace bounds also fail explicitly. Successful
+calls after those failures verify that search state does not escape a call.
+Both reviewers found no blocker; system review additionally compared 1,200 mixed
+and locally edited texts against its own rolling LCS/reconstruction oracle.
+
+The existing selected regression batch ran 40 checks in 19.001s: 39 passed, and
+one profile test failed in all five profiles. Its fixture had no TypeScript parser
+but still expected immediate form normalization, contradicting the already
+documented unchanged-source fallback in forms.py. The test now supplies the
+existing cached parser when opted in and explicitly checks byte preservation
+when absent. It keeps its original profile/feedback assertions and checks both
+write and shell paths; production form code is untouched. The corrected test
+and expanded limits check pass in 3.359s; the no-parser profile path passes in
+0.083s. Final coverage is 45 distinct passing checks, no skips. Logs:
+/private/tmp/arc-text-diff-20261208-first.log,
+/private/tmp/arc-text-diff-20261208-regression.log,
+/private/tmp/arc-text-diff-20261208-final.log and
+/private/tmp/arc-text-diff-20261208-profile-fallback.log.
+
+No provider call, live-kit edit, extra generation, dist package or upload was
+performed. GitHub and Sheet have no new score from this work. The next evidenced
+business gap is a source operation required on multiple record types but implemented
+only on the one named in the enumerated scenarios. Source-rule controls should
+distinguish mandatory per-type behavior from read-only and either-page alternatives
+before testing model discovery; additional generic reminders alone are unproven.
