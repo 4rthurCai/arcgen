@@ -15564,3 +15564,50 @@ blocker in the termination/final-verification paths. Evidence:
 /private/tmp/arc-dispute-status-before-20261209.log and
 /private/tmp/arc-dispute-status-after-20261209.log. This makes reporting truthful;
 it does not recover independent points or validate any particular dispute.
+
+### 2026-12-09 - preserve prose around Given seed metadata
+
+Source-loaded neutral requirements reproduced two defects in the auxiliary
+readers: a button literally named Seed prerequisites disappeared from extracted
+names, and a business precondition after seed JSON disappeared from home-entry
+inference. The original source still reached the model. This was not a claim
+that GitHub's current failures came from lost raw DSL; GitHub/Sheet have none of
+these seed markers. The repair replaces substring truncation with one structural
+Given view. Description/When/Then bytes are not projected. Standalone metadata
+is omitted from UI evidence while ordinary trailing prose and later declarations
+survive. Only documented, valid single-line entries can be ignored when deriving
+an unconditional home entry. Unknown qualifiers, empty metadata, malformed JSON
+and multiline values cannot establish it; the operative seed parser is unchanged.
+
+Review found and closed four intermediate regressions: padded long JSON caused
+quadratic regular-expression scans; a mismatched closer exposed data as UI;
+multiline JSON could be marked complete despite the single-line startup parser;
+and restored identity mappings became fixed wording. Normal views now use short
+gaps; citation lookup alone preserves offsets. Malformed data uses matching
+delimiters and remains opaque without a trustworthy boundary. JSON object members
+are excluded from unannotated wording fallbacks, preserving direct role/name
+declarations, string lists, encoded examples and business prose after the object.
+Ordinary unmatched quotes and long escaped-quote text no longer interfere with
+this object scan. No task/test ID, identity value, new prompt instruction or
+grader observation was added to production code.
+
+All 94 selected offline checks passed in 0.489s, and all eight entry checks,
+including four actual Chromium controls, passed in 24.006s without skips. New
+controls exercise same-named links, trailing changed state, invalid/multiline
+data, source excerpts, large data and JSON/prose boundaries. One old snapshot
+test failed identically in an isolated HEAD archive: its mocked completed reports
+lacked the now-required exit status. The fixture now supplies exit:1; production
+completion/ranking rules are untouched. Both reviewers found no remaining blocker.
+
+Compared all eight retained requirement packs (six Lite plus GitHub/Sheet):
+raw prompt, extracted/serialized seeds, role catalog, UI catalog, entry actions,
+existing records and work-order hashes all match the previous compiler. This
+is compatibility evidence, not a new independent score. Evidence is retained in
+/private/tmp/arc-seed-prose-expanded-20261209.log,
+/private/tmp/arc-seed-prose-browser-20261209.log,
+/private/tmp/arc-seed-prose-baseline-20261209.json,
+/private/tmp/arc-seed-prose-revised-hashes-20261209.json and
+/private/tmp/arc-source-copy-baseline-failure-20261209.log.
+The existing 6ea3d4e GitHub worker remains active, with interrupted requests and
+bounded recovery in its log; no new own-suite or independent score exists.
+Its frozen kit, tests, configuration and two retained dist archives are unchanged.

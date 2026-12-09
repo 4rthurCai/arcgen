@@ -451,7 +451,7 @@ HEADER_ACTION = re.compile(
 
 def _header_actions(node, tree, collections):
     """A per-header command in a single named table or grid on this requirement's path."""
-    text = ' '.join(requirements.ui_passage(node.text.split('Seed prerequisites')[0]).split())
+    text = ' '.join(requirements.ui_passage(node.text).split())
     matches = [m.groups() for m in HEADER_ACTION.finditer(text)
                if not re.search(r'\b(?:except|unless|only if|when|if)\b', re.split(r'[.;]', text[m.end():], 1)[0], re.I)]
     if not matches:

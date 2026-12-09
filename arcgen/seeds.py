@@ -16,6 +16,96 @@ IDENTITY = ("id", "email", "username", "slug", "code", "name", "title")
 SHOWN = ("email", "username", "slug", "code", "name", "title", "number")
 PROMPT_CHARS = 24000
 
+# These views consume a Given, not rendered prompt lines or arbitrary UI prose.
+_VIEW_HEADER = re.compile(r'^[ \t]*Seed prerequisites(?:[ \t]+\(([^()\r\n]*)\))?:[ \t]*\r?\n?$')
+_VIEW_ROW = re.compile(r'^[ \t]*-[ \t]+[^:\r\n]+:[ \t]*(?P<data>[\[{])')
+
+
+def _data_end(text, start):
+    """Bound malformed JSON-shaped data for UI indexing; this does not validate it."""
+    stack, quoted, escaped = [], False, False
+    for position in range(start, len(text)):
+        char = text[position]
+        if quoted:
+            if escaped:
+                escaped = False
+            elif char == '\\':
+                escaped = True
+            elif char == '"':
+                quoted = False
+        elif char == '"':
+            quoted = True
+        elif char in '[{':
+            stack.append(']' if char == '[' else '}')
+        elif stack and char == stack[-1]:
+            stack.pop()
+            if not stack:
+                return position + 1
+    # No trustworthy end: the remaining Given cannot supply positive UI evidence.
+    return len(text)
+
+
+def _invalid_constant(value):
+    raise ValueError(f'Not a JSON constant: {value}')
+
+
+def prose_view(text: str, *, preserve_offsets=False) -> tuple[str, bool]:
+    """Given prose for auxiliary readers, and whether omitted metadata is fully known.
+
+    Mask standalone seed headers and JSON-shaped rows, preserving line breaks.
+    Only citation lookup needs original offsets; ordinary readers get short gaps.
+    Ordinary text ends a block and remains visible. Invalid data or
+    an unfamiliar qualifier cannot establish an unconditional entry precondition.
+    Raw source, seed extraction and prompt rendering do not use this projection.
+    """
+    if 'Seed prerequisites' not in text:
+        return text, True
+    lines, offset = [], 0
+    for line in text.splitlines(keepends=True):
+        lines.append((offset, line))
+        offset += len(line)
+    spans, complete, inside, rows, index = [], True, False, 0, 0
+    decoder = json.JSONDecoder(parse_constant=_invalid_constant)
+    while index < len(lines):
+        offset, line = lines[index]
+        if header := _VIEW_HEADER.fullmatch(line):
+            if inside and not rows:
+                complete = False
+            complete = complete and header[1] in (None, 'prepared before this scenario')
+            spans.append((offset, offset + len(line)))
+            inside, rows = True, 0
+        elif inside and (row := _VIEW_ROW.match(line)):
+            start = offset + row.start('data')
+            try:
+                _, end = decoder.raw_decode(text, start)
+                # The startup extractor accepts only a whole single-line entry.
+                # A multiline JSON value is data, but cannot certify ready seeds.
+                if end > offset + len(line) or not ENTRY.fullmatch(line):
+                    complete = False
+            except (ValueError, RecursionError):
+                complete, end = False, _data_end(text, start)
+            spans.append((offset, end))
+            rows += 1
+            while index + 1 < len(lines) and lines[index][0] + len(lines[index][1]) < end:
+                index += 1
+            # Non-whitespace after the data is not another dataset or ignorable metadata.
+            if text[end:lines[index][0] + len(lines[index][1])].strip():
+                complete, inside = False, False
+        elif line.strip():
+            if inside and not rows:
+                complete = False
+            inside = False
+        index += 1
+    if inside and not rows:
+        complete = False
+    parts, start = [], 0
+    for left, right in spans:
+        pattern = r'[^\r\n]' if preserve_offsets else r'[^\r\n]+'
+        parts.extend((text[start:left], re.sub(pattern, ' ', text[left:right])))
+        start = right
+    parts.append(text[start:])
+    return ''.join(parts), complete
+
 
 def _compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':'))

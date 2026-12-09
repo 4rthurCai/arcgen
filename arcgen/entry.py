@@ -5,7 +5,7 @@ import re
 import shutil
 from pathlib import Path
 
-from arcgen import clock, contract, log, requirements
+from arcgen import clock, contract, log, requirements, seeds
 
 HOME = re.compile(r'(?:(?:the |a |an )?(?:visitor|user) '
     r'(?:is (?:signed out |logged out )?(?:on|at)|(?:starts|begins) (?:on|at)) '
@@ -24,7 +24,10 @@ def _initial_when(steps):
     if not steps:
         return ''
     step = {k: str(v).strip() for k, v in requirements.step_items(steps[0])}
-    given = step.get('given', '').split('Seed prerequisites')[0].strip()
+    given, metadata_known = seeds.prose_view(step.get('given', ''))
+    if not metadata_known:
+        return ''
+    given = given.strip()
     start, _, tail = given.partition(';')
     if not HOME.fullmatch(start.strip()) or (tail and not CLOCK_TAIL.fullmatch(tail)):
         return ''

@@ -242,6 +242,22 @@ contradiction. All 121 agent/final-evidence/hook controls passed in 5.432s,
 covering disputed failures, passing rows with old disputes, non-disputed
 failures and invalidated final evidence without paid model calls.
 
+Completed DSL correction: ordinary Seed prerequisites text truncated auxiliary
+role/name, wording and precondition views. Source-loaded controls reproduced a
+missing same-named button and false unconditional home entry after a dataset.
+One Given-only structural view now retains surrounding prose, with short gaps
+for extraction and original offsets only for citations. Unknown qualifiers,
+empty, malformed and multiline data cannot certify a home entry; startup seed
+parsing/merging/deduplication and original prompt rendering remain unchanged.
+Unannotated wording extraction ignores JSON object members but retains explicit
+roles, plain string lists and same-line business prose. Review caught and closed
+long-mask regex cost, mismatched delimiters, multiline completeness and quoted
+data regressions before commit. All 94 focused offline checks and eight real
+Chromium/entry checks pass without skips; both reviewers found no blocker.
+All eight retained input packs have unchanged source, seeds, roles, catalog,
+entry, existing-record and work-order fingerprints. This establishes no score
+gain for these packs. No new model run or active-kit change was selected.
+
 ### Operational boundaries
 
 Keep dist/agent-105bd58.zip and dist/agent-e739dbf.zip. No new package, upload,

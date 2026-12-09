@@ -245,7 +245,7 @@ def clipboard_copies(node):
 
 def external_pastes(node):
     """Only a positive external paste action. Internal copy/cut carries its own clipboard state."""
-    clauses = re.split(r'[.;!?\n]', node.text.split('Seed prerequisites')[0])
+    clauses = re.split(r'[.;!?\n]', node.text)
     if not any(re.search(r'\b(?:external|system|OS) clipboard\b', clause, re.I)
                and not re.search(r"\b(?:not|never|unsupported|disabled|without|cannot|can't)\b", clause, re.I)
                for clause in clauses):

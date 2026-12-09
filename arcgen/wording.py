@@ -26,7 +26,7 @@ def names(tree) -> dict[str, set[str]]:
     found: dict[str, set[str]] = {}
     for node in tree.nodes.values():
         for text in contract._texts(node):
-            rest = contract.PAIR.sub(" ", requirements.ui_passage(text.split("Seed prerequisites")[0]))
+            rest = source_copy.literal_prose(contract.PAIR.sub(" ", requirements.ui_passage(text)))
             for name in QUOTED.findall(rest):
                 # Text between a closing and the next opening quote starts or ends with a space; a name does not.
                 if name == name.strip() and not re.search(r"[{<]", name):

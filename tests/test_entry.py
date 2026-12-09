@@ -118,6 +118,21 @@ class EntryBrowserTest(unittest.TestCase):
                 issues = entry.probe(self.output, (fixtures / f'{run}.html').as_uri(), tree)['entry_problems']
                 self.assertEqual([issue.split(':', 1)[0] for issue in issues], missing, issues)
 
+    def test_seed_metadata_preserves_literal_home_action_and_later_precondition(self):
+        given = 'Start on the home page.\nSeed prerequisites:\n- inventory: []'
+        steps = [{'Given':given, 'When':'Activate "Seed prerequisites"(role=link) within Main navigation.'}]
+        tree = source_tree(self.output, steps)
+        page = self.output / 'seed-entry.html'
+        for label, count in [('Seed prerequisites', 0), ('Guide prerequisites', 1)]:
+            with self.subTest(label=label):
+                page.write_text('<nav aria-label="Main navigation"><a href="/setup">' + label + '</a></nav>')
+                result = entry.probe(self.output, page.as_uri(), tree)
+                self.assertEqual(len(result['entry_problems']), count, result)
+        steps[0]['Given'] += '\nThe visitor has signed in and opened the editor.'
+        conditional = source_tree(self.output, steps)
+        self.assertEqual(entry.actions(conditional), [])
+        self.assertEqual(entry.probe(self.output, page.as_uri(), conditional), {})
+
     def test_browser_requires_the_scoped_name_and_the_declared_navigation_role(self):
         root = Requirement('R', 'Arrival', 'A navigation landmark named Main navigation. '
             'Check in navigation opens the arrival form.', None, scenarios=[{'id': 'Arrival', 'steps': [

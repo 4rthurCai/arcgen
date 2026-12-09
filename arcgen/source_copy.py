@@ -20,6 +20,28 @@ NAMED_CHILD = re.compile(r'"([^"\n]+)" (navigation|menu|toolbar|dialog|group|reg
     r'(?:contains|includes|offers) (?:a|an) (group|region|listbox|button|link) named "([^"\n]+)"')
 
 
+def literal_prose(text):
+    """JSON object members are data, not independently declared UI literals.
+
+    This applies only to the unannotated quoted-text fallback. Explicit role/name
+    declarations, plain string lists and prose after an object remain available.
+    Encoded JSON string examples have escaped member quotes, not this opening.
+    """
+    decoder = json.JSONDecoder()
+    parts, end = [], 0
+    for token in re.finditer(r'\{[ \t\r\n]*"', text):
+        if token.start() < end:
+            continue
+        try:
+            _, stop = decoder.raw_decode(text, token.start())
+        except (ValueError, RecursionError):
+            continue
+        parts.extend((text[end:token.start()], ' '))
+        end = stop
+    parts.append(text[end:])
+    return ''.join(parts)
+
+
 def prose_bindings(passage):
     for m in LANDMARK_LIST.finditer(passage):
         names = [n.strip('"') for n in re.split(r', and |, | and ', m[4])]
@@ -39,7 +61,7 @@ def catalog(tree):
     for rid, node in tree.nodes.items():
         count = 0
         for passage in contract._texts(node):
-            for parent, target in prose_bindings(passage.split('Seed prerequisites')[0]):
+            for parent, target in prose_bindings(passage):
                 for name, role in (parent, target):
                     if (rid, name, role) not in by_pair:
                         count += 1
@@ -55,7 +77,7 @@ def catalog(tree):
     passages = []
     for rid, node in tree.nodes.items():
         for passage in contract._texts(node):
-            passage = requirements.ui_passage(passage.split('Seed prerequisites')[0])
+            passage = requirements.ui_passage(passage)
             passages.append(passage)
             previous, owner = None, None
             for match in contract.PAIR.finditer(passage):
@@ -71,7 +93,7 @@ def catalog(tree):
                     scopes.setdefault(cid, set()).add(owner)
                 previous = match
             # Skip JSON and role annotations, which have their own IDs.
-            for value in QUOTED.findall(contract.PAIR.sub('', passage)):
+            for value in QUOTED.findall(literal_prose(contract.PAIR.sub('', passage))):
                 if value != value.strip() or any(c in value for c in '{}<>'):
                     continue
                 # A quoted case variant in prose can also be a locator name even without its own role annotation.

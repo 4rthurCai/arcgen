@@ -448,9 +448,9 @@ class SourceCopyTest(unittest.TestCase):
 
     def test_completed_flows_outweigh_missing_incidental_observations(self):
         tree = source()
-        old = {'passed': 1, 'total': 3, 'tests': {'S flow': {'passed': False, 'verified_source': ['menu']},
+        old = {'exit': 1, 'passed': 1, 'total': 3, 'tests': {'S flow': {'passed': False, 'verified_source': ['menu']},
             'A': {'passed': True}, 'B': {'passed': False}}}
-        new = {'passed': 2, 'total': 3, 'tests': {'S flow': {'passed': False},
+        new = {'exit': 1, 'passed': 2, 'total': 3, 'tests': {'S flow': {'passed': False},
             'A': {'passed': True}, 'B': {'passed': True, 'verified_source': ['saved record']}}}
         with TemporaryDirectory() as folder, patch.object(acceptance, 'run', return_value=new):
             out = Path(folder)

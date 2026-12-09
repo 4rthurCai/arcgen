@@ -115,6 +115,12 @@ editable drafts; neither retained data nor a successful read proves current auth
 Step extractors lowercase only string keys through an ordered view. Typed YAML extension keys
 remain opaque and retain their source types; unknown fields still block automatic home-entry
 inference. Source rendering and values are unchanged by extraction.
+Auxiliary prose readers omit only standalone Given seed blocks, keeping surrounding business
+clauses and literal controls named Seed prerequisites. Ordinary extraction uses short gaps;
+source citations alone preserve offsets. Unknown qualifiers, empty blocks, invalid or multiline
+data cannot certify fresh-home preconditions. This view does not change startup seed parsing,
+merging or prompt rendering. Unannotated wording checks exclude decoded JSON object members,
+while explicit role/name declarations, ordinary string lists and subsequent prose remain.
 
 Declared-name review is static JSX evidence, not a browser observation. Its free-mode findings
 quote requirement context and ask for verification on the source-declared page, dialog or popover;

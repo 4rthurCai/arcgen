@@ -65,6 +65,19 @@ def source_texts(node) -> list[str]:
     return texts
 
 
+def prose_texts(node, *, preserve_offsets=False) -> list[str]:
+    """Auxiliary observations omit Given dataset contents, not surrounding source prose."""
+    texts = [node.text]
+    for scenario in node.scenarios:
+        for step in scenario.get('steps') or []:
+            for key, value in step_items(step):
+                if key in {'given', 'when', 'then'}:
+                    text = str(value)
+                    texts.append(seeds.prose_view(text, preserve_offsets=preserve_offsets)[0]
+                                 if key == 'given' else text)
+    return texts
+
+
 _EXISTING = re.compile(r'\b(?:pre[- ]?provision(?:s|ed)?|seeded|existing|already (?:has|contains))\b', re.I)
 _RECORD_VALUE = re.compile(
     r'\b(?:titled|named|title|subject|description|filename|file(?: path)?)\s+(?:is\s+)?'
@@ -83,7 +96,7 @@ def existing_record_values(tree: Tree) -> dict[str, str]:
                 for _, records in seeds.given_entries(given):
                     for value in seeds.identities(records):
                         values.setdefault(value, origin)
-                for clause in re.split(r'(?<=[.!?])\s+|;\s*', given.split('Seed prerequisites')[0]):
+                for clause in re.split(r'(?<=[.!?])\s+|;\s*', seeds.prose_view(given)[0]):
                     if not _EXISTING.search(clause) or re.search(r'\b(?:no|not|without|never|template|default)\b', clause, re.I):
                         continue
                     for match in _RECORD_VALUE.finditer(clause):
@@ -136,7 +149,7 @@ def excerpt_examples(tree: Tree) -> list[dict]:
                         r'(?:is\s*:\s*|:\s*)([^\n]+)', re.I)
     examples = []
     for node in tree.nodes.values():
-        clauses = [text.split('Seed prerequisites')[0] for text in source_texts(node)]
+        clauses = prose_texts(node)
         relevant = [clause for clause in clauses if EXCERPT.search(clause)]
         if not relevant:
             continue

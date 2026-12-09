@@ -5,8 +5,8 @@ import posixpath
 import re
 from pathlib import Path
 
-from arcgen import checks, lint, vision, web_profile
-from arcgen.requirements import EXCERPT, source_texts as _texts, step_items, ui_passage
+from arcgen import checks, lint, seeds, vision, web_profile
+from arcgen.requirements import EXCERPT, prose_texts as _texts, source_texts, step_items, ui_passage
 
 PAIR = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]\s*[\(\uff08]\s*role\s*=\s*([a-z][a-z0-9-]*)\s*[\)\uff09]', re.I)
 EXAMPLES = {
@@ -120,7 +120,7 @@ _OPTION_QUALIFIER = re.compile(
 
 def confirmed_list_controls(node):
     """A named list in prose, corroborated by a singular action in the same requirement."""
-    text = ui_passage(node.text.split('Seed prerequisites')[0])
+    text = ui_passage(node.text)
     if not _CONTROL_LIST.search(text):
         return
     actions = set()
@@ -189,7 +189,8 @@ def clicked_roles(scenarios):
     result = {}
     for scenario in scenarios:
         for raw in scenario.get('steps') or []:
-            step = {key: str(value).split('Seed prerequisites')[0] for key, value in step_items(raw)}
+            step = {key: seeds.prose_view(str(value))[0] if key == 'given' else str(value)
+                    for key, value in step_items(raw)}
             when = step.get('when', '')
             if not step.get('id') or 'click' not in when.lower() or re.search(
                     r'\b(?:if|unless|while|either|or|can|could|may|might|optional(?:ly)?)\b|\brole\s*=', when, re.I):
@@ -226,7 +227,6 @@ def extract(tree) -> list[dict]:
     declared = {(pair["name"], pair["role"]) for pair in pairs}
     for rid, node in tree.nodes.items():
         for text in _texts(node):
-            text = text.split("Seed prerequisites")[0]
             for name, role, note in prose_pairs(text):
                 if (name, role) not in declared:
                     declared.add((name, role))
@@ -234,7 +234,7 @@ def extract(tree) -> list[dict]:
     # Append after older spellings to preserve all existing source IDs.
     for parse in (quoted_controls, quoted_before_role, named_tables, additional_named_controls):
         for rid, node in tree.nodes.items():
-            for name, role in parse(ui_passage(node.text.split('Seed prerequisites')[0])):
+            for name, role in parse(ui_passage(node.text)):
                 if (name, role) not in declared:
                     declared.add((name, role))
                     pairs.append({"requirement": rid, "name": name, "role": role, "prose_control": True})
@@ -246,7 +246,7 @@ def extract(tree) -> list[dict]:
                 pairs.append({"requirement": rid, "name": name, "role": role, "prose_control": True})
     # Keep older declarations and IDs in place, including confirmed lists.
     for rid, node in tree.nodes.items():
-        text = ui_passage(node.text.split('Seed prerequisites')[0])
+        text = ui_passage(node.text)
         for name, role in quoted_controls(text, _NAMED_OPTION, conservative=True):
             if (rid, name, role) not in scoped:
                 scoped.add((rid, name, role))
@@ -272,7 +272,7 @@ def shared_items(tree) -> list[dict]:
 
 def record_region_actions(tree):
     """Declared actions in requirements that identify each record by a region name template."""
-    texts = [node.text.split('Seed prerequisites')[0] for node in tree.nodes.values()]
+    texts = [node.text for node in tree.nodes.values()]
     pairs = [PAIR.findall(text) for text in texts]
     templates = {name for declarations in pairs for name, role in declarations if role.lower() == 'region'}
     records = []
@@ -547,10 +547,11 @@ def declared_in(tree, pair: dict, width: int = 120) -> str:
     """The source passage around the pair's declaration, which says where the name belongs."""
     name = pair['name']
     quoted = (json.dumps(name, ensure_ascii=False), f'“{name}”', f'`{name}`')
-    for text in _texts(tree.nodes[pair["requirement"]]):
+    node = tree.nodes[pair['requirement']]
+    for text, original in zip(_texts(node, preserve_offsets=True), source_texts(node)):
         start = min((offset for literal in quoted if (offset := text.find(literal)) >= 0), default=-1)
         if start >= 0:
-            return " ".join(text[max(0, start - width):start + len(pair["name"]) + width].split())
+            return " ".join(original[max(0, start - width):start + len(pair["name"]) + width].split())
     return ""
 
 

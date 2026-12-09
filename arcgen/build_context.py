@@ -19,7 +19,7 @@ def access_context(tree):
     """Two overlapping, non-nested exclusive lists cannot both be minimums on one role ladder."""
     lists = {}
     for node in tree.nodes.values():
-        text = ' '.join(requirements.ui_passage(node.text.split('Seed prerequisites')[0]).split())
+        text = ' '.join(requirements.ui_passage(node.text).split())
         for match in _EXCLUSIVE_ROLES.finditer(text):
             roles = frozenset(re.split(_ROLE_SEPARATOR, match['names']))
             # Compare requirements in the same feature; one list must explicitly name roles or permissions.
@@ -39,7 +39,7 @@ def access_context(tree):
 
 def clipboard_context(tree):
     for node in tree.nodes.values():
-        text = requirements.ui_passage(node.text.split('Seed prerequisites')[0])
+        text = requirements.ui_passage(node.text)
         if (re.search(r'\b(?:external|system|OS) clipboard\b', text, re.I)
                 and re.search(r'\bpaste\b', text, re.I)):
             return ('\nOn surfaces accepting OS clipboard data, consume keyboard paste once through the native '
