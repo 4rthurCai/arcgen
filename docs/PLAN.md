@@ -24,6 +24,42 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected next offline preparation: freeze one source-rule author trial using the
+existing normative source_rule_probe input and unchanged replay controls. Its
+enumerated scenarios approve and save separately; version-bound versus standing
+approval rules remain only in descriptions, matching the observed GitHub coverage
+gap. Supply only that source and the existing diagnostic author protocol, with a
+JSON response envelope for manifest and separate draft. Freeze compiler, complete
+request, runner and source hashes. Permit at most one actual HTTP request with no
+redirect/SDK retries and a 600-second request-start window. Do not launch until
+the current 8b13f30 GitHub run has a verified complete independent result and the
+local generation lock is available. Zero selected checks is a valid author result.
+Before replay, review applicability and qualifiers; unchanged control outcomes
+and raw OBSERVE labels cannot by themselves authorize production repair feedback.
+Retain ordinary SCN counts, checkpoints and stop gates. No additional neutral app,
+prompt variant, live-kit change, paid call or production integration is selected
+during preparation. First measure discovery, false failures and cost; only then
+decide whether an optional separate diagnostic channel is justified.
+Preparation is complete at outputs/neutral-source-rule-author-a495ee3 (five files,
+35,075 bytes; no app, model output or extra package). Compiler a495ee3 is frozen in
+/private/tmp/arc-source-rule-author-a495ee3. Source SHA-256 is
+ae2d18491d97d4bb5632ad8532b3c09a864d5d09f2374baa5e2257f0b593c24a.
+The existing normative input is unchanged; only the response's JSON envelope is
+specified. The default runner verifies source/request/compiler/runner and cached
+replay dependency hashes without calling a model. Seven offline real-SDK transport
+controls pass, covering single-request and one-use limits, redirects, malformed or
+truncated output, lock contention and the distinction between candidate freezing
+and semantic acceptance. The actual missing-result prerequisite blocks before a
+generation marker or client exists. The request counter counts SDK create entries,
+not proof of HTTP delivery; the admission window is not a total wall deadline.
+No paid request or new score is available. At execution, retain the original
+request/candidate bytes, review supported setup and qualifiers before replay, and
+report unverified navigation failures separately from observed assertion failures.
+Judge each proposed RULE against its actual source-backed scope. A draft selecting
+one rule need not reject faults outside that rule; an empty selection records no
+coverage. Separate semantic discovery, executability, observation and cost rather
+than treating the entire fault catalogue as an implicit expected test suite.
+
 Selected next offline context-accounting correction: foreground build/repair use
 the increase in cumulative input totals as the last request's context length.
 A real SDK empty-response retry can charge two 70K inputs while the successful

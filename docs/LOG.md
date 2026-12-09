@@ -14897,3 +14897,71 @@ scenario-faithful tests can still omit description-only contents/history. Keep t
 prepared source-derived diagnostic trial as the next business-coverage measurement
 after the sole current generation is terminal and reviewed; no duplicate prompt
 or scenario grouping change is justified by this audit alone.
+
+### 2026-12-09 - prepare the missing description-rule discovery measurement
+
+Previous turn changed production accounting in b6a9403 and recorded the input
+audit in a495ee3; it was progress. This round inspected the live process handles:
+GitHub worker 19610 and monitor 20724 remain alive, reaching build 88 at the last
+log check around 7h25. No independent result exists, so no second paid workload
+is launched. The preserved frozen kit is unchanged.
+
+Both reviewers identified the relevant next measurement. provenance_probe already
+puts identity/content/history in its explicit Then steps; another successful author
+there would not test discovery of the GitHub description-only obligations. The
+existing source_rule_probe normative source instead enumerates independent approve
+and save journeys, while its descriptions define opposite version-bound and
+standing approval policies. Its already validated runtime controls provide the
+needed contrast without inventing another neutral application or prompt rule.
+
+Prepared one source-only author request at
+outputs/neutral-source-rule-author-a495ee3. The five retained files total 35,075
+bytes. The request is 5,247 bytes and contains only the existing diagnostic
+instructions, a JSON output-envelope instruction, the source hash and full source.
+The author receives neither control implementations nor expected fault outcomes.
+The frozen compiler and result verifier are in
+/private/tmp/arc-source-rule-author-a495ee3; their 137 files come from committed
+a495ee3c4a5a110bcf05f12acd65663f38a2d132. The prepared record also pins the unchanged
+control/source factories and four cached replay dependency files.
+
+Source SHA-256:
+ae2d18491d97d4bb5632ad8532b3c09a864d5d09f2374baa5e2257f0b593c24a.
+Runner SHA-256:
+f6594a393a6397a17c3cbea396eaa00312490828d76238278f532bd5640a9bd5.
+Prepared record SHA-256:
+8e6236ac0af25a019f0cc2b3be1fea0c9f869d7c3d14affd441048507471a57e.
+
+Default verification performs no model call and checks the exact prepared bytes.
+Execution requires the completed, verified 8b13f30 GitHub independent result, the
+nonblocking local generation lock and a fresh exclusive attempt marker. It permits
+one SDK create entry, with SDK retries and redirects disabled, inside a 600-second
+request-start window. A counter of one records that entry, not proof of HTTP
+delivery if local validation fails. No credentials are read by the parent or
+default verifier. The normal authorized child launch remains the only .env reader.
+
+Seven real-SDK MockTransport controls pass without network access: normal empty
+diagnostic selection freezes once; a repeat launch and occupied lock cannot start;
+an empty response cannot issue a second HTTP request; redirects cannot forward;
+duplicate JSON and length-stopped replies remain unadopted. Parseable unsupported
+content is only candidate_frozen with semantic_review_required, never passed or
+adopted. The first test version incorrectly compared SDK extra_body options with
+their flattened HTTP JSON. Correcting that test expectation yielded seven passes
+in 0.076s without changing transport behavior. The actual missing-result guard was
+also exercised and stopped before any generation marker/client/request.
+
+Offline evidence: /private/tmp/arc-rule-trial-checks-20261208.py,
+/private/tmp/arc-rule-trial-checks-20261208.log and
+/private/tmp/arc-rule-trial-prerequisite-20261208.log; hashes and the zero-paid-call
+state are recorded in verification.json. No generation has started for this trial.
+
+The audit explicitly rejects direct production use of raw OBSERVE failures: an
+authentic quote can accompany an invented assertion or omit a qualifier. Later
+review must check the full source context, supported public journey and actual
+observation. Diagnostic drafts, grader evidence and selector strings must not
+become repair instructions. Original SCN counts, best/stall selection and stop
+gates remain untouched. This round prepares an executable capability measurement;
+it makes no discovery, production improvement or benchmark-score claim.
+System review adds that outcomes must be interpreted per proposed RULE: a check
+for one rule cannot be required to reject unrelated faults from the whole control
+catalogue. Report the scope actually discovered, including zero or one check,
+separately from whether the draft executes and produces a supported observation.
