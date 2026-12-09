@@ -395,6 +395,11 @@ completed tests and validated marked prefixes are retained. This is not a hard s
 On a localized first-draft rejection, complete test declarations with completed assertions can
 be retained after source validation, TypeScript compilation and Playwright listing. A scoped
 retry supplies the missing declarations in the same file, with the original setup and order.
+That retry receives the same ordinary fixture helpers as callback generation; source-sensitive
+clipboard, session and download helpers retain their existing conditions. New imports reserve
+names using parsed, decoded identifiers, including free references, and preserve existing aliases.
+They follow the original preamble without moving shebangs, directives or triple-slash references.
+No retained test body or assertion is rewritten, and the normal validation and request limits apply.
 After an interrupted test response, a marked prefix can survive if its source bindings, TypeScript
 check and Playwright listing agree on the assigned IDs. Only missing scenarios are sent to the
 remaining writers. The generation report records recovered IDs separately from execution results.

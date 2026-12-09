@@ -319,6 +319,24 @@ compiler-initializer defect's involvement.
 
 ### Operational boundaries
 
+Completed offline author-recovery correction: a neutral real-parser/listing
+control retains a valid first scenario but refuses a correct second scenario
+solely because it needs a documented fixture helper absent from the original
+preamble. Importing that helper in the initial draft allows the same correction.
+The existing ordinary callback helpers are now available to scoped retries too,
+without changing retained bodies or adding a request. Allocate aliases against
+the parser's decoded identifier inventory, including free references, and retain
+existing source conditions for clipboard/session/download helpers. Review caught
+and fixed leading shebang displacement by appending imports after the unchanged
+preamble. All 43 focused author/selection/event/coverage/window checks pass without
+skips (179.011s plus 24.051s), including actual Chromium verification of original
+escaped local/free bindings and the corrected selection. The code reviewer also
+replayed six neutral arms and both shebang arms with unchanged test bodies and
+no additional model request; both reviewers found no remaining blocker.
+The active GitHub's original preamble is unavailable;
+this control does not establish why its author retained 99/100 scenarios.
+No active-kit change, new model request, source-rule trial or scoring change.
+
 Completed offline navigation correction: browser pathnames percent-encode static
 Unicode segments, while matchRoute compares them with literal authored text.
 A real React/Chromium control routes /café/:book to the generic page

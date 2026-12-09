@@ -907,9 +907,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     report['request_window_closed'] = True
             return report
         except acceptance_drafts.ScopedRetry as retry:
-            helper_notes = [f'Use fixture helper {helper} through its available binding {retry.fixture_helper(helper)}.'
-                            for helper in retry.required_helpers]
-            helpers = []
+            # A scoped correction cannot replace the shared preamble. Supply the
+            # ordinary callback helpers even when the first error concerned coverage
+            # or a source step rather than the operation that needs a helper.
+            helpers = acceptance_drafts.CALLBACK_IMPORTS.split(', ')[2:] + list(retry.required_helpers)
             if pastes.keys() & set(retry.pending):
                 helpers.append('pasteExternalText')
             if copy_scenarios.intersection(retry.pending):
@@ -918,11 +919,11 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 helpers.append('withFreshSession')
             if has_download:
                 helpers.append('readDownloadBytes')
-            for helper in helpers:
-                if not re.search(r'\b' + helper + r'\b', retry.original['header']):
-                    retry.original['header'] = ("import {" + helper + "} from '../harness/acceptance_fixture.cjs';\n"
-                                                + retry.original['header'])
-                    retry.original['imports'].append([helper, helper])
+            helper_notes = []
+            for helper in dict.fromkeys(helpers):
+                local = retry.fixture_helper(helper)
+                if local != helper or helper in retry.required_helpers:
+                    helper_notes.append(f'Use fixture helper {helper} through its available binding {local}.')
             details = {'scenarios': len(ids), 'retried': retry.pending}
             log.record('acceptance_scoped_retry', group=group, kept=list(retry.kept), pending=retry.pending,
                 reason=str(retry)[:1200])

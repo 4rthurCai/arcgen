@@ -557,6 +557,14 @@ if (process.argv[2] === '--actions') {
 }
 const header = text.slice(0, tests[0].start);
 const bodies = tests.map(({id, start}, i) => [id, text.slice(start, tests[i + 1]?.start ?? text.length)]);
+// Decoded names, including free references, reserve bindings for added fixture imports.
+// A text search misses escaped identifiers such as \u0065xpectExactText.
+const identifiers = new Set();
+function collectIdentifiers(node) {
+    if (ts.isIdentifier(node)) identifiers.add(node.text);
+    ts.forEachChild(node, collectIdentifiers);
+}
+collectIdentifiers(file);
 function point(offset) {
     const p = file.getLineAndCharacterOfPosition(offset);
     return [p.line + 1, p.character + 1];
@@ -583,4 +591,4 @@ const marked = tests.filter(({id, end}, i) => {
     }
     return false;
 }).map(t => t.id);
-process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes, labelSelections, eventPayloads, marked}));
+process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, identifiers: [...identifiers], ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes, labelSelections, eventPayloads, marked}));

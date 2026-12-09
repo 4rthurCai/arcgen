@@ -16114,3 +16114,56 @@ source inputs and retained packages remain unchanged. No new model generation,
 dependency, upload, package or caffeinate was started.
 Independent audit found no functional or overfitting blocker; its note to replace
 the in-progress regression status with the terminal result is incorporated above.
+
+### 2026-12-09 - keep public fixture helpers available in scoped author retries
+
+Read-only review of the active GitHub author report identifies one unlisted
+scenario, SCN-REQ-6.2.2-01. Its complete final draft still selects labels through
+a native-only operation without a native source contract. The existing rejection
+is valid. Its original preamble was not retained, so no helper-availability
+cause can be established for that particular omission. Listed 99/100 is coverage,
+not a passing score.
+
+A separate neutral Instrument control demonstrates a compiler restriction. After
+a missing declaration or incorrect source-step ID, the first valid scenario is
+retained and only the other is requested. A correct replacement that imports the
+public choice helper is refused as a changed shared preamble, leaving 1/2 listed.
+Pre-importing that helper in the first draft makes the same replacement list 2/2.
+The independent replacement and complete pair both typecheck and list. A wrong
+scenario title instead follows ordinary whole-unit retry and is not this counterexample.
+
+The existing scoped retry now makes the same seven ordinary helpers available
+as callback generation. Existing imports and aliases are reused; new names avoid
+all decoded TypeScript identifiers in the original module, including escaped
+local names and free references. New imports follow the exact original preamble,
+keeping shebangs, directives and triple-slash references in place. Clipboard,
+session and download helpers retain their prior source/diagnostic conditions.
+The model still writes the correction, and all source, operation, compilation,
+listing and request-window checks remain. No test body, locator or assertion is
+mechanically rewritten and no extra retry is added.
+
+Review prevented two regressions: raw text matching could capture an escaped
+identifier, and prepending imports displaced a valid shebang. The final browser
+control verifies both the retained local function and an ambient typeof reference
+keep their meanings while the corrected scenario uses the new helper aliases.
+Invalid native-only selection is still rejected, with the valid sibling kept.
+All 41 selected retry/choice/coverage/event checks pass in 179.011s; two additional
+request-window and interrupted-prefix checks pass in 24.051s, without skips or
+paid model calls. An initial test-only label assertion incorrectly omitted the
+SDK attempt suffix; it was corrected before this final run.
+
+The code reviewer independently replayed six neutral arms: standalone B lists
+1/1 and all five complete/scoped variants list 2/2, with the original A/B bodies
+unchanged and two simulated replies for each scoped repair. Both shebang arms
+also list 2/2 after the final import-position fix. Both reviewers found no blocker.
+Evidence: /private/tmp/arc-scoped-helper-20261209/arms-a_j43o_u/results.json
+(before), arms-ao1gh5fv/results.json (six-arm replay),
+arms-_z7x3is0/results.json (shebang replay), and
+/private/tmp/arc-retry-helpers-final-20261209.log plus
+/private/tmp/arc-retry-helpers-window-20261209.log.
+
+GitHub remains in the immutable 6ea3d4e build, with another unfinished response at
+step 84 and no complete own-suite or independent score. This change has no measured
+model-adoption, token or benchmark gain. No running kit, hidden evaluator, source
+input or retained package was changed; no new generation, dependency, package,
+upload or caffeinate was started.

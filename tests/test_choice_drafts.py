@@ -25,21 +25,29 @@ def case(sid, action):
 
 class HelperBindingTest(unittest.TestCase):
     def test_required_helper_preserves_import_aliases_and_local_bindings(self):
-        for imports, header, expected in [
-            ([], 'const chooseOptionByLabel = 1;', 'chooseOptionByLabel2'),
-            ([['chooseOptionByLabel', 'choose']], '', 'choose'),
-            ([], '// chooseOptionByLabel\nconst chooseOptionByLabel2 = 1;', 'chooseOptionByLabel3'),
+        for imports, header, names, expected in [
+            ([], 'const chooseOptionByLabel = 1;', ['chooseOptionByLabel'], 'chooseOptionByLabel2'),
+            ([['chooseOptionByLabel', 'choose']], '', ['choose'], 'choose'),
+            ([], '// chooseOptionByLabel\nconst chooseOptionByLabel2 = 1;', ['chooseOptionByLabel2'], 'chooseOptionByLabel'),
         ]:
-            original = {'imports': imports[:], 'header': header, 'bodies': {'A': 'await unchanged();'}}
+            original = {'imports': imports[:], 'header': header, 'bodies': {'A': 'await unchanged();'},
+                        'identifiers': names[:]}
             error = acceptance_drafts.InvalidScenarios('label selection', ['B'],
                 required_helpers=('chooseOptionByLabel',))
             retry = acceptance_drafts.ScopedRetry(original, {'A': 'await unchanged();'}, ['B'], error)
             self.assertEqual(retry.required_helpers, ('chooseOptionByLabel',))
             self.assertEqual(retry.fixture_helper('chooseOptionByLabel'), expected)
             self.assertEqual(retry.fixture_helper('chooseOptionByLabel'), expected)
-            self.assertTrue(original['header'].endswith(header))
+            self.assertTrue(original['header'].startswith(header))
             self.assertEqual(original['bodies']['A'], 'await unchanged();')
             self.assertEqual(original['imports'].count(['chooseOptionByLabel', expected]), 1)
+
+    def test_new_helper_does_not_guess_without_identifier_evidence(self):
+        original = {'imports': [], 'header': '', 'bodies': {}}
+        retry = acceptance_drafts.ScopedRetry(original, {}, ['A'], ValueError('invalid draft'))
+        with self.assertRaisesRegex(ValueError, 'parsed identifier evidence'):
+            retry.fixture_helper('chooseOptionByLabel')
+        self.assertEqual(original, {'imports': [], 'header': '', 'bodies': {}})
 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses cached TypeScript and Playwright listing')

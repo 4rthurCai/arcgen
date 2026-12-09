@@ -393,15 +393,19 @@ class ScopedRetry(Exception):
         for source, local in self.original['imports']:
             if source == helper:
                 return local
-        source = self.original['header'] + '\n'.join(self.original['bodies'].values())
+        names = self.original.get('identifiers')
+        if names is None:
+            raise ValueError('Cannot add a fixture binding without parsed identifier evidence.')
         local, suffix = helper, 1
-        while re.search(r'\b' + re.escape(local) + r'\b', source):
+        while local in names:
             suffix += 1
             local = helper + str(suffix)
         imported = helper if helper == local else helper + ' as ' + local
-        self.original['header'] = ("import {" + imported + "} from '../harness/acceptance_fixture.cjs';\n"
-                                   + self.original['header'])
+        # Keep shebangs, directives and triple-slash references at their original
+        # leading positions. Imports remain top-level and before every test.
+        self.original['header'] += "\nimport {" + imported + "} from '../harness/acceptance_fixture.cjs';\n"
         self.original['imports'].append([helper, local])
+        names.append(local)
         return local
 
     def merge(self, parts, ids, usable, save):
