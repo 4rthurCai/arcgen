@@ -14883,3 +14883,17 @@ Frozen GitHub worker 19610 and monitor 20724 remain alive at about 7h12; last
 completed build action is step 83. No terminal independent result is available.
 GitHub retained best remains 56/100 and Sheet remains 87/100. The running kit is
 immutable and does not receive these offline corrections.
+
+Follow-up GitHub input audit rebuilt the public source through the current loader:
+171,496 characters, SHA-256
+117cbe5291d431e63a1d62b7cb28df1e93e7ab793f9a1b8ec8e1ee513c79bcf2.
+render_free contains that complete source exactly once; acceptance uses the same
+complete source in its shared prefix. After expanding repeated-prose references,
+all nonempty description lines match their owners for REQ-4, 4.3.2, 4.4, 6.3.1,
+6.3.3 and 6.4 (2/2, 7/7, 9/9, 10/10, 15/15 and 12/12). Assigned author units also
+retain their step references. No input-layer semantic loss is demonstrated here.
+The branch-creation scenario's enumerated Then checks the name and reload, so
+scenario-faithful tests can still omit description-only contents/history. Keep the
+prepared source-derived diagnostic trial as the next business-coverage measurement
+after the sole current generation is terminal and reviewed; no duplicate prompt
+or scenario grouping change is justified by this audit alone.
