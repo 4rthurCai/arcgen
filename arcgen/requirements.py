@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from string import punctuation
 import json
 import re
 from urllib.parse import unquote, urlsplit
@@ -200,15 +201,65 @@ def _unused_id(base, reserved):
     return sid
 
 
-_IMAGE_LINK = re.compile(r"""!\[[^\]\n]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))(?:\s+["'][^\n]*?["'])?\s*\)""")
+_IMAGE_START = re.compile(r'!\[[^\]\n]*\]\(\s*')
+_IMAGE_END = re.compile(r'''(?:\s+(?:"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|\((?:\\.|[^()\\\r\n])*\)))?\s*\)''')
+_IMAGE_NESTING = 32
+
+
+def _image_destination(text, start):
+    """Read one inline destination, balancing only its unescaped parentheses.
+
+    This completes the existing inline-image collector, not a Markdown document
+    parser. Backslash escapes are resolved before the ordinary local-path checks.
+    """
+    angle = text[start:start + 1] == '<'
+    position = start + int(angle)
+    depth = 0
+    target = []
+    while position < len(text):
+        char = text[position]
+        if char == '\\' and position + 1 < len(text) and text[position + 1] in punctuation:
+            target.append(text[position + 1])
+            position += 2
+            continue
+        if angle:
+            if char == '>':
+                position += 1
+                break
+            if char in '<\r\n':
+                return None
+        else:
+            if ord(char) <= 32 or char == '\x7f':
+                break
+            if char == '(':
+                depth += 1
+                if depth > _IMAGE_NESTING:
+                    return None  # Bound rescanning of repeated unclosed image starts.
+            elif char == ')':
+                if not depth:
+                    break
+                depth -= 1
+        target.append(char)
+        position += 1
+    else:
+        return None
+    end = _IMAGE_END.match(text, position)
+    if depth or not target or not end:
+        return None
+    return ''.join(target), end.end()
 
 
 def _markdown_images(directory, text, declared):
     """Add local screenshot files named in the prose, once per owner."""
     seen = {image['reference'] for image in declared}
     root = directory.resolve()
-    for match in _IMAGE_LINK.finditer(text):
-        target = match[1] or match[2]
+    cursor = 0
+    while match := _IMAGE_START.search(text, cursor):
+        cursor = match.end()
+        destination = _image_destination(text, match.end())
+        if destination is None:
+            continue
+        target, cursor = destination
         if not target or target.startswith(('/', '#')) or re.match(r'^[\w+.-]+:', target):
             continue
         path = Path(unquote(urlsplit(target).path))

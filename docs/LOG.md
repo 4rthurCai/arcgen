@@ -14212,3 +14212,52 @@ The frozen GitHub worker remains active and has written another backend route
 at step 53. No live kit, generated candidate, independent grader, retained score,
 dist package or online submission was changed. These protocol regressions prove
 the stated shared-runtime behavior, not an independent benchmark improvement.
+
+### 2026-12-08 - retain local screenshot destinations with parentheses
+
+Continued useful offline work while the sole frozen GitHub generation runs.
+The source-backed issue-number navigation omission already has a general author
+correction and browser controls recorded on December 2; no duplicate reminder
+was added. System review also replayed a failed build hidden by a later successful
+shell command. Existing track_build ignores that composite command, clears browse
+readiness, and the finish hook builds independently. No shell gate change was
+needed. The current live generation is unchanged and has reached step 57.
+
+Independent source review found a separate definite loss: an existing local image
+named panel(v2).png and referenced inline in the requirement prose never reaches
+image_references(). The old regex treats the first right parenthesis as the end of
+the destination. A neutral source-load regression reproduced eleven failures in
+four initial checks, including an incorrectly accepted unbalanced destination.
+Baseline: /private/tmp/arc-requirement-images-20261208-before.log. Original prose
+was retained, but pipeline vision input had no corresponding image reference.
+
+The collector now reads balanced bare destinations and Markdown backslash escapes,
+preserves angle/percent-encoded forms and optional titles, and requires the outer
+link to close. Escaping is decoded before the existing URL and resolved-directory
+checks; percent decoding still happens once. It does not repair a malformed target
+into another filename, fetch external URLs, or edit source text. Explicit metadata
+and per-owner references remain intact. Canned transcription of several spellings
+of one image performs one call, and a second describe call uses the same cache.
+
+Both reviewers found a first-draft regression: scanning only opening markers could
+register an image-like string inside a title. The parser now also returns the full
+link's end, which the collector consumes even when that link names an external,
+missing or unsupported image. New controls cover literal title/angle content and
+recovery of a later valid reference after malformed input. Follow-up review caught
+an unclosed literal opener inside a valid title consuming the next real opener
+in a global iterator; the next search now begins at the consumed link's end.
+A repeated-unclosed-
+opener probe also justified bounding bare parentheses to 32 levels; angle and
+escaped parentheses are not nested delimiters. The boundary is checked without
+truncation. Destination grammar and permitted nesting limits were checked against
+the [CommonMark rules](https://spec.commonmark.org/0.31.2/#link-destination).
+This remains an inline-destination collector, not a complete Markdown parser;
+code-block/reference-image and complex alt-text recognition are unchanged.
+
+All 31 selected checks pass in 1.486s without skips: seven new image controls plus
+the retained requirement, vision-resume and phase-artifact checks. Final log:
+/private/tmp/arc-requirement-images-20261208-final.log. The vision response is
+mocked, while source loading, image encoding, cache handling and artifact checks
+run normally. No provider request, dependency, live candidate change, new output
+directory, package or upload was added. These are source-ingestion regressions,
+not evidence of an independent score improvement.

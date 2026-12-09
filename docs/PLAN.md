@@ -24,6 +24,25 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected offline source-image correction: the inline Markdown destination regex
+drops existing screenshot files whose names contain balanced or escaped
+parentheses. Preserve those exact local references through source loading and
+vision input, without editing the prose, widening the supplied-directory boundary
+or fetching remote resources. Retain explicit image metadata, per-owner references
+and one cached transcription per resolved reference. Use neutral local files,
+malformed-destination and path-escape controls, with canned vision responses only.
+This is a bounded inline-destination correction, not a complete Markdown parser
+or an explanation of the retained benchmark scores. No paid call or live-kit edit.
+The correction passes 31 offline checks in 1.486s, with no skips, including source
+load/render, canned vision/cache and phase-artifact controls. Baseline reproduced
+eleven failures in the four initial image checks. Review caught and corrected an
+inner image-like string being re-read from an already parsed title; full-link
+consumption now happens before file eligibility checks; the next opener search
+starts at that end so literal title text cannot swallow a later real image.
+Bare unescaped nesting is
+bounded at 32 without truncating paths or blocking later references. No model
+request or independent score is part of this result.
+
 Selected offline accounting correction: a failed stream discards provider usage
 already received before its missing finish frame or disconnect. Count the last
 usage snapshot once per actual attempt, including retries, without accepting any
