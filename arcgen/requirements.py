@@ -50,11 +50,17 @@ class Tree:
         return chain[::-1]
 
 
+def step_items(step):
+    """Case-insensitive string keys, retaining opaque keys, values and source order."""
+    for key, value in step.items():
+        yield key.lower() if isinstance(key, str) else key, value
+
+
 def source_texts(node) -> list[str]:
     texts = [node.text]
     for scenario in node.scenarios:
         for step in scenario.get("steps") or []:
-            texts.extend(str(value) for key, value in step.items() if key.lower() in {"given", "when", "then"})
+            texts.extend(str(value) for key, value in step_items(step) if key in {"given", "when", "then"})
     return texts
 
 
@@ -111,8 +117,8 @@ def scenario_file_inputs(scenarios):
     """One explicitly encoded text file in the scenario's Given clauses."""
     result = {}
     for scenario in scenarios:
-        values = [value for step in scenario.get('steps') or [] for key, clause in step.items()
-                  if key.lower() == 'given' for _, _, value in file_literals(str(clause))]
+        values = [value for step in scenario.get('steps') or [] for key, clause in step_items(step)
+                  if key == 'given' for _, _, value in file_literals(str(clause))]
         if len(values) == 1:
             result[scenario['id']] = values[0]
     return result

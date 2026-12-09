@@ -186,7 +186,7 @@ def _source_step(tree, title, group):
     step = steps[0]
     source = {'requirement':rid, 'id':step.get('id')}
     for key, value in step.items():
-        if key.lower() in ('given', 'when', 'then') and isinstance(value, str):
+        if isinstance(key, str) and key.lower() in ('given', 'when', 'then') and isinstance(value, str):
             # Large source clauses can include uploaded files or seed tables. Keep both ends clearly marked.
             if len(value) > 900:
                 value = f'{value[:540]} ... [{len(value) - 780} chars omitted] ... {value[-240:]}'
@@ -423,7 +423,7 @@ def _replay_contract_note(tree, order, runs):
         'This alone does not establish a test error or an app error. Compare the failed operation above '
         'with the second scenario\'s actual preconditions and required outcome:']
     for key, value in step.items():
-        if key.lower() in ('given', 'when', 'then') and isinstance(value, str):
+        if isinstance(key, str) and key.lower() in ('given', 'when', 'then') and isinstance(value, str):
             lines.append(f'Source {key}: {value[:1200]}' + (' [truncated; read the original step]' if len(value) > 1200 else ''))
     if not step:
         lines.append('The failed operation could not be matched to one source step; read the original scenario.')

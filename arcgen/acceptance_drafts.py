@@ -4,14 +4,14 @@ import json
 from pathlib import Path
 import re
 
-from arcgen import checks, contract, seeds, source_locators
+from arcgen import checks, contract, requirements, seeds, source_locators
 
 
 def sequential_steps(scenarios):
     selected = {}
     for scenario in scenarios:
         for raw in scenario.get('steps') or []:
-            step = {key.lower(): value for key, value in raw.items()}
+            step = dict(requirements.step_items(raw))
             when = str(step.get('when', ''))
             if (step.get('id') and re.search(r'\b(?:select|click|activate|choose) each\b[^.;]*\bin turn\b', when, re.I)
                     and not re.search(r'\b(?:either|or|if|whichever)\b', when, re.I)):
@@ -35,7 +35,7 @@ def keyboard_records(node):
         steps = scenario.get('steps') or []
         if not steps:
             continue
-        last = {k.lower(): str(v) for k, v in steps[-1].items()}
+        last = {k: str(v) for k, v in requirements.step_items(steps[-1])}
         then = last.get('then', '')
         if (last.get('id') and re.search(r'keyboard[- ](?:accessible|focusable|reachable)', then, re.I)
                 and not re.search(r'\b(?:no|not|never|cannot|without|unless|if)\b', then, re.I)):
@@ -233,7 +233,7 @@ CALLBACK_IMPORTS = 'test, expect, expectExactText, expectTextToken, expectRecord
 def clipboard_copies(node):
     """Scope plain-text copy guidance to a workflow that mentions clipboard permission."""
     for scenario in node.scenarios:
-        steps = [{k.lower(): str(v) for k, v in step.items()} for step in scenario.get('steps') or []]
+        steps = [{k: str(v) for k, v in requirements.step_items(step)} for step in scenario.get('steps') or []]
         clauses = re.split(r'[.!?;\n]', '\n'.join([node.text] + [step.get('given', '') for step in steps]))
         permission = [c for c in clauses if 'clipboard' in c.lower() and re.search(r'\bpermissions?\b', c, re.I)]
         if not permission or any(re.search(r"\b(?:denied|denies|without|never|not|blocked|revoked)\b|n't\b",
@@ -255,7 +255,7 @@ def external_pastes(node):
         steps = scenario.get('steps') or []
         if len(steps) != 1:
             continue
-        step = {k.lower(): str(v) for k, v in steps[0].items()}
+        step = {k: str(v) for k, v in requirements.step_items(steps[0])}
         when = step.get('when', '')
         if (re.match(r'^(?:the user pastes|paste)\s+', when, re.I)
                 and not re.search(r'\b(?:cop(?:y|ied|ies)|cut|cuts|either|optionally)\b', when + ' ' + step.get('given', ''), re.I)
@@ -352,7 +352,7 @@ def reference_context(nodes, selected, tree):
 
 
 def callback_assignment(scenario, tree, imports=CALLBACK_IMPORTS, owner=None):
-    step = {k.lower(): v for k, v in scenario['steps'][0].items()}
+    step = dict(requirements.step_items(scenario['steps'][0]))
     lines = [f"Write the executable body for {scenario['id']} ({scenario.get('name') or scenario['id']}).",
         f"In scope: page, {imports}. Use await test.step with source ID {step['id']}.",
         "Perform the setup and actions, then assert the observable results. Define needed helpers inside the body."]

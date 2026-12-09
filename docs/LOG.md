@@ -13552,3 +13552,41 @@ title comparison. Python compilation, Node syntax and git diff --check pass.
 Temporary browser applications cleaned up on exit. No dependency, package,
 upload or caffeinate was added. GitHub continues with its original frozen kit;
 its 100 authored scenarios are listed, but independent grading has not completed.
+
+### 2026-12-08 - keep typed step metadata from aborting generation
+
+System review reproduced a source-ingestion failure in both production entry
+paths. A legal opaque step field such as on: change becomes a boolean key under
+SafeLoader; 17: change becomes an integer. Loading and rendering preserve these
+types, but render_free/scenario_file_inputs and acceptance.generate/clipboard_copies
+called lower() on every key and raised AttributeError before a model request.
+Root independently repeated the reproduction in /private/tmp/
+arc-step-metadata-review-20261208/probe.py. Quoted string keys already worked.
+
+Added a shared ordered step_items view that lowers only strings and leaves all
+other keys and values intact. Updated clause readers in requirement, acceptance,
+contract, entry and scenario diagnostics. Readback/replay use a direct string
+guard so their existing source-label capitalization stays unchanged. Typed keys
+are retained rather than dropped: home-entry inference still declines steps
+with unknown conditions. Loading, source rendering, clause text and ordinary
+duplicate-case behavior remain unchanged. No task-specific rule was added.
+
+Five new neutral checks cover real build/author preprocessing, YAML round-trip,
+positive file/clipboard/reload/selection evidence, metadata-only negative cases,
+first/split home-entry opt-out and ordered duplicate cases. Together with 51
+existing requirement/source/build/entry checks, 56 pass in 0.344s. Ten more
+consumer regressions pass in 0.020s; one optional browser check was skipped.
+Logs: /private/tmp/arc-step-key-integrity-20261208.log and
+/private/tmp/arc-step-key-consumers-20261208.log. git diff --check passes.
+Independent audit found no blocker. No model request, .env load, dependency,
+package or upload was made. Current GitHub and Sheet sources contain only string
+step keys, so this is not an explanation for their existing scores. The active
+GitHub worker keeps its original immutable compiler and output.
+
+Separately, root confirmed system review's recovery defect with actual Node
+syntax checks: without a completed full-suite baseline, repair restores an
+unverified broken initial app over a valid edit after a runner failure. A valid
+zero-pass baseline correctly restores. Evidence: /private/tmp/
+arc-repair-no-checkpoint-20261208/root-before.log. PLAN selects this as the next
+offline round; none of the retained seven completed runs establishes that it
+caused their prior scores.

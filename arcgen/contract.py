@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from arcgen import checks, lint, vision, web_profile
-from arcgen.requirements import EXCERPT, source_texts as _texts, ui_passage
+from arcgen.requirements import EXCERPT, source_texts as _texts, step_items, ui_passage
 
 PAIR = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]\s*[\(\uff08]\s*role\s*=\s*([a-z][a-z0-9-]*)\s*[\)\uff09]', re.I)
 EXAMPLES = {
@@ -189,7 +189,7 @@ def clicked_roles(scenarios):
     result = {}
     for scenario in scenarios:
         for raw in scenario.get('steps') or []:
-            step = {key.lower(): str(value).split('Seed prerequisites')[0] for key, value in raw.items()}
+            step = {key: str(value).split('Seed prerequisites')[0] for key, value in step_items(raw)}
             when = step.get('when', '')
             if not step.get('id') or 'click' not in when.lower() or re.search(
                     r'\b(?:if|unless|while|either|or|can|could|may|might|optional(?:ly)?)\b|\brole\s*=', when, re.I):

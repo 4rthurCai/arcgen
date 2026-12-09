@@ -73,6 +73,29 @@ only verifies the unchanged fast path. Both reviewers found no remaining blocker
 Continue offline review of concrete integrity/business-coverage issues while the
 single frozen GitHub run finishes. No further paid call or release is selected.
 
+Next offline integrity correction: the loader preserves typed YAML extension
+keys, but several step extractors call lower() on every key and abort both build
+and acceptance generation before any model call. Normalize only string keys in
+a shared ordered view; retain opaque keys so conservative unknown-field gates
+still apply. Keep original source rendering, clause values and existing string
+key behavior. Verify both generation entry points and later diagnostics with
+neutral typed metadata and positive clause controls. No live-kit change, paid
+request, new dependency or task-specific rule is selected.
+This correction now passes 66 selected offline checks; one additional browser
+check was skipped. Both build views and real author preprocessing retain typed
+keys; unknown keys still block mechanical home-entry inference. Independent
+audit found no blocker. GitHub and Sheet have only string step keys, so this is
+a general ingestion fix, not an explanation for their retained scores.
+
+Next offline recovery correction: when no completed full-suite checkpoint exists,
+repair finalization can restore an unverified initial broken app over a valid new
+edit. Require a completed full-run checkpoint for rollback and best-snapshot
+ranking; a completed zero-pass run remains eligible. Preserve current edits and
+explicitly unverified evidence when no such checkpoint exists, including runner
+exceptions and exhausted time. Verify with actual source parse controls and
+stubbed runner/model responses; do not infer an independent score improvement or
+change the live GitHub compiler.
+
 Completed bounded measurement (2026-12-08 local, 2026-12-09 UTC): more than two
 hours after the terminal quota response, make one fresh source-only applicability
 author attempt at immutable 8b13f30. Use the exact previously frozen source and

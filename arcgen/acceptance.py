@@ -268,7 +268,7 @@ def native_selection_note(scenario, row, message):
     step = next((s for s in scenario.get('steps', []) if s.get('id') == step_id), None)
     if not step:
         return None
-    source = next((str(value) for key, value in step.items() if key.lower() == 'when'), '')
+    source = next((str(value) for key, value in requirements.step_items(step) if key == 'when'), '')
     if not source:
         return None
     return (f'{step_id} source When: {log.one_line(source, 280)} '
@@ -355,7 +355,7 @@ def _short_draft_steps(scenarios, *, small_task=False):
         source = scenario.get('steps') or []
         if len(source) != 1:
             return {}
-        step = {k.lower(): v for k, v in source[0].items()}
+        step = dict(requirements.step_items(source[0]))
         if not all(isinstance(step.get(k), str) and step[k].strip() for k in ('id', 'given', 'when', 'then')):
             return {}
         chars += sum(len(step[k]) for k in ('given', 'when', 'then'))
@@ -443,7 +443,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             'Keep specified typing, uploads, and in-app copy or cut steps.')
     new_sessions = {s['id'] for node in tree.nodes.values() for s in node.scenarios
         if any(re.search(r'\b(?:new|fresh) browser (?:session|context)\b', str(value), re.I)
-               for step in s.get('steps', []) for key, value in step.items() if key.lower() in ('when', 'then'))}
+               for step in s.get('steps', []) for key, value in requirements.step_items(step) if key in ('when', 'then'))}
     if new_sessions:
         system += ('\nFor an outcome required in a new browser session, import withFreshSession from the fixture. '
             'Use await withFreshSession(page, async fresh => { ... }); navigate and assert on fresh. '

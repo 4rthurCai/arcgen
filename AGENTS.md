@@ -84,6 +84,10 @@ fragment links (including an empty '#') to the browser;
 ordinary client navigation follows the anchor's actual href. Malformed encoded dynamic path
 segments do not match a route, allowing the fallback to render instead of throwing.
 
+Step extractors lowercase only string keys through an ordered view. Typed YAML extension keys
+remain opaque and retain their source types; unknown fields still block automatic home-entry
+inference. Source rendering and values are unchanged by extraction.
+
 Declared-name review is static JSX evidence, not a browser observation. Its free-mode findings
 quote requirement context and ask for verification on the source-declared page, dialog or popover;
 they do not require every named control on the entry page. Literal options supplied to the trusted

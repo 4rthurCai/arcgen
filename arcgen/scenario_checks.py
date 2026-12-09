@@ -137,7 +137,7 @@ def _remaining_row(then, description, steps):
     if not match:
         return []
     identity = match[1]
-    given = ' '.join(str(v) for step in steps for k, v in step.items() if k.lower() == 'given')
+    given = ' '.join(str(v) for step in steps for k, v in requirements.step_items(step) if k == 'given')
     if (not any(c.isalpha() for c in identity) or not any(c in '_-' or c.isdigit() for c in identity)
             or not re.search(r'(?<![\w-])' + re.escape(identity) + r'(?![\w-])', given)
             or any(name == identity for name, _ in contract.PAIR.findall(description))):
@@ -370,8 +370,8 @@ RELOAD_ACTION = re.compile(r'(?:^|[,;.]\s*|\b(?:and|then)\s+)reload'
 
 def requires_reload(steps):
     for step in steps:
-        for key, text in step.items():
-            if key.lower() != 'when':
+        for key, text in requirements.step_items(step):
+            if key != 'when':
                 continue
             action = QUOTED.sub('LABEL', str(text))
             if (RELOAD_ACTION.search(action)
@@ -398,7 +398,7 @@ def _landmark_actions(steps, description, declared, owners):
     """A source action names both a control and its enclosing accessibility role."""
     checks = []
     for step in steps:
-        when = next((str(v).strip() for k, v in step.items() if k.lower() == 'when'), '')
+        when = next((str(v).strip() for k, v in requirements.step_items(step) if k == 'when'), '')
         if re.search(r'\b(?:if|unless|optional\w*|instead|or)\b', QUOTED.sub('LABEL', when), re.I):
             continue
         # The scenario can name a landmark declared in another requirement. Bind
@@ -420,7 +420,7 @@ def _landmark_actions(steps, description, declared, owners):
             r'(?:click|activate|select|choose) (?:the )?([^,;.]+)\.?$', when, re.I)
         if menu:
             name = menu[1].strip('"“”')
-            then = next((str(v).strip() for k, v in step.items() if k.lower() == 'then'), '')
+            then = next((str(v).strip() for k, v in requirements.step_items(step) if k == 'then'), '')
             described = r'^(?:The )?menu (?:offers|contains|lists|shows) (?:the )?["“]?' + re.escape(name) + r'["”]?(?=[.;,]|$)'
             if re.match(described, then, re.I) and not any(c in name for c in '{}<>'):
                 check = {'actionScope': 'menu', 'entry': name}
@@ -467,7 +467,7 @@ def _header_actions(node, tree, collections):
 
 def _given_columns(steps):
     for step in steps:
-        given = next((str(v) for k, v in step.items() if k.lower() == 'given'), '')
+        given = next((str(v) for k, v in requirements.step_items(step) if k == 'given'), '')
         # A compact column list immediately followed by its rows distinguishes headings from data.
         match = re.search(r'\b(?:contains|has|with) ([\w-]+(?:/[\w-]+){1,15}) rows\b', given)
         if match:
@@ -511,7 +511,7 @@ def from_tree(tree):
             steps = scenario.get('steps') or []
             if not steps or not scenario.get('id'):
                 continue
-            step = {k.lower(): ' '.join(str(v).split()) for k, v in steps[-1].items() if k.lower() in ('when', 'then')}
+            step = {k: ' '.join(str(v).split()) for k, v in requirements.step_items(steps[-1]) if k in ('when', 'then')}
             when, then = step.get('when', ''), step.get('then', '')
             checks = _messages(when, then, node.text, declared) if len(steps) == 1 else []
             checks.extend(_landmark_actions(steps, node.text, declared, owners))

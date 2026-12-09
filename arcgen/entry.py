@@ -5,7 +5,7 @@ import re
 import shutil
 from pathlib import Path
 
-from arcgen import clock, contract, log
+from arcgen import clock, contract, log, requirements
 
 HOME = re.compile(r'(?:(?:the |a |an )?(?:visitor|user) '
     r'(?:is (?:signed out |logged out )?(?:on|at)|(?:starts|begins) (?:on|at)) '
@@ -23,7 +23,7 @@ def _initial_when(steps):
     """Read one initial action, never search past a transition or unknown clause."""
     if not steps:
         return ''
-    step = {k.lower(): str(v).strip() for k, v in steps[0].items()}
+    step = {k: str(v).strip() for k, v in requirements.step_items(steps[0])}
     given = step.get('given', '').split('Seed prerequisites')[0].strip()
     start, _, tail = given.partition(';')
     if not HOME.fullmatch(start.strip()) or (tail and not CLOCK_TAIL.fullmatch(tail)):
@@ -36,7 +36,7 @@ def _initial_when(steps):
     # Only a pure Given followed immediately by a When has the same entry state.
     if len(steps) < 2 or step.get('then'):
         return ''
-    following = {k.lower(): str(v).strip() for k, v in steps[1].items()}
+    following = {k: str(v).strip() for k, v in requirements.step_items(steps[1])}
     if following.get('given') or following.keys() - {'id', 'given', 'when', 'then'}:
         return ''
     return following.get('when', '')
@@ -79,7 +79,7 @@ def instructions(tree):
         bool(re.match(r'^(?:the |a )?(?:user|visitor) (?:starts|begins) (?:on|at) (?:the )?'
                       r'(?:application )?(?:home ?page|landing page)\b', str(value), re.I))
         for node in tree.nodes.values() for scenario in node.scenarios
-        for step in (scenario.get('steps') or [])[:1] for key, value in step.items() if key.lower() == 'given')
+        for step in (scenario.get('steps') or [])[:1] for key, value in requirements.step_items(step) if key == 'given')
     journey = (f'\n{home_starts} scenarios start at the home page. Exercise a shared path from / into the requested '
                'feature as the specified visitor. Follow documented navigation or search to find existing records. A direct URL only verifies '
                'the destination. Verify signed-in entry separately when required.' if home_starts > 1 else '')
