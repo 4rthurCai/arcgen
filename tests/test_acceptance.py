@@ -433,7 +433,9 @@ test('B open', async ({page}) => {
             self.assertNotIn('R:2', user)
             return 1
         with TemporaryDirectory() as directory, patch.object(llm, 'ask_text', side_effect=capture):
-            self.assertEqual(acceptance.generate(tree, Path(directory), None)['listed'], 1)
+            report = acceptance.generate(tree, Path(directory), None)
+            # This prompt-only mock returns a count without validating any file.
+            self.assertEqual((report['listed'], report['unlisted']), (0, ['S']))
 
     def test_incomplete_browser_report_cannot_supply_a_full_result(self):
         tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'Fixture', '', None)})
@@ -479,7 +481,7 @@ test('B open', async ({page}) => {
             (output/'frontend').mkdir()
             (output/'frontend/implementation.ts').write_text('IMPLEMENTATION_SHOULD_NOT_BE_READ')
             result=acceptance.generate(tree,output,SimpleNamespace(result=lambda:{'ok':True}),facts)
-            self.assertEqual(result['listed'],1)
+            self.assertEqual((result['listed'], result['unlisted']), (0, ['FLOW-1']))
 
     def test_error_dedup_keeps_locator_but_ignores_test_stack_and_ansi(self):
         first="\x1b[31mError: click failed\x1b[39m\nLocator: button Save\n\n  12 | click()\n at first.ts:12"

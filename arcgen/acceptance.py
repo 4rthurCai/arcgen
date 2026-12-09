@@ -6,12 +6,13 @@ import re
 import shutil
 import time
 import traceback
+from collections import Counter
 from contextlib import contextmanager
 from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
 
-from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, acceptance_units, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.acceptance_prefix import completed_prefix
 from arcgen.parallel import parallel_map
 
@@ -448,6 +449,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             for old in private.glob(pattern):
                 old.unlink()
     groups = units(tree)
+    unit_names = acceptance_units.file_names(tree, groups)
     scenario_count = sum(len(n.scenarios) for n in tree.nodes.values())
     source = requirements.prompt(tree)
     rule_source = requirements.prompt(tree, include_extensions=False)
@@ -511,7 +513,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         file_inputs = {sid + ':file': value for sid, value in requirements.scenario_file_inputs(local).items()}
         pastes = {sid: external_pastes[sid] for sid in ids if sid in external_pastes}
         direct_first = bool(draft_steps) and part_number is None
-        basename = re.sub(r'[^\w.-]', '_', group)
+        basename = unit_names[acceptance_units.identity(unit)]
         if part_number is not None:
             basename += f'~{part_number}'  # '~' cannot occur in a sanitized requirement name.
             group += f'.part{part_number}'
@@ -1052,11 +1054,12 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         f"scenarios, {workers or 'all'} at a time")
     outcomes = scenario_checks.from_tree(tree)
     written = parallel_map(logged, groups, workers)
-    listed_ids = {sid for titles in listed_by_file.values() for sid in titles}
+    retained = Counter(sid for name, titles in listed_by_file.items() if name in suite(output) for sid in titles)
+    listed_ids = set(retained)
     result = {}
     for (name, node_ids), outcome in zip(groups, written):
+        assigned = [s.get('id') for rid in node_ids for s in tree.nodes[rid].scenarios]
         if isinstance(outcome, Exception):
-            assigned = [s.get('id') for rid in node_ids for s in tree.nodes[rid].scenarios]
             error = log.one_line(log.scrub(f'{type(outcome).__name__}: {outcome}'), 500)
             frames = traceback.extract_tb(outcome.__traceback__)
             if frames:
@@ -1065,11 +1068,17 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             outcome = {'scenarios': len(assigned), 'listed': sum(sid in listed_ids for sid in assigned),
                 'worker_error': error}
             log.info(f"tests writer failed for {name}: {outcome['listed']} of {len(assigned)} retained; {error}")
-        result[name] = outcome
-    report = {'groups': result, 'scenarios': sum(v['scenarios'] for v in result.values()),
-        'listed': sum(v['listed'] for v in result.values()), 'seconds': round(time.monotonic() - started, 1)}
-    if report['listed'] < report['scenarios']:
-        report['unlisted'] = sorted(scenario_ids.keys() - listed_ids)
+        key = unit_names[acceptance_units.identity((name, node_ids))]
+        outcome = {**outcome, 'listed': sum(sid in listed_ids for sid in assigned)}
+        if key != name:
+            outcome.update(source_group=name, requirements=node_ids)
+        result[key] = outcome
+    report = {'groups': result, 'scenarios': len(scenario_ids),
+        'listed': len(scenario_ids.keys() & listed_ids), 'seconds': round(time.monotonic() - started, 1)}
+    if unlisted := sorted(scenario_ids.keys() - listed_ids):
+        report['unlisted'] = unlisted
+    if duplicates := sorted(sid for sid, count in retained.items() if count > 1):
+        report['duplicate_scenarios'] = duplicates
     log.info(f"acceptance tests ready: {report['listed']} of {report['scenarios']} scenarios in {report['seconds']:.0f}s")
     (output / '.arcgen/acceptance-generation.json').write_text(json.dumps(report, indent=2))
     return report

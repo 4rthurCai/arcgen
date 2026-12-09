@@ -13315,3 +13315,51 @@ it does not measure what a new model-authored draft will do. The failed 597c4dd
 quota attempt remains the latest provider evidence and .env has not been modified
 since that attempt. No model tokens, new application score, dependency, package,
 online submission or caffeinate are part of this round.
+
+### 2026-12-08 - keep distinct source units distinct through test recovery
+
+System review reproduced a deterministic acceptance coverage defect: legal IDs
+North/West and North_West both became North_West.spec.ts. Sequential generation
+listed both drafts successfully and reported 2/2, but the final delivered suite
+contained only SECOND. The root reproduction used the public loader, mocked
+author responses and real TypeScript/Playwright discovery. It failed because
+FIRST was absent, not because a browser assertion failed. Evidence is in
+/private/tmp/arc-unit-names-before-20261208.log.
+
+Added acceptance_units.py to allocate internal names before workers start, keyed
+by the original group label and ordered requirement IDs. It includes potential
+owner-only recovery units: a synthesized A..B group can itself collide with a
+literal source ID. Only ambiguous names receive a source-order unit suffix; long
+names leave room for fragment/report suffixes, and leading-dot/case/Unicode
+filesystem aliases remain distinct. Existing cut-prefix and recursive-part
+namespaces stay separate. Author prompts and source IDs are unchanged.
+
+Final generation coverage now comes from verified listings whose files remain
+in the delivered suite. A group cannot inflate coverage by returning an old
+count, and duplicate scenario executions are reported separately. Internal group
+keys remain unique; changed keys retain their original label and requirements.
+Two old prompt-only mocks returned the number 1 without ever validating a file;
+their tests now correctly require zero listed scenarios while retaining every
+prompt assertion.
+
+Four real parser/listing regressions pass in 67.711s, covering sequential and
+parallel collisions, case/long names, a merged/literal label collision and
+interrupted owner/recursive scenario splits with retained prefixes. Each lists
+the final complete suite and requires every source scenario exactly once, beyond
+checking historical counts. The 27 existing CoverageTest checks and two new
+offline controls pass in 0.220s. The latter cover reserved suffixes, Unicode/dot
+aliases and a listed file deliberately removed before final delivery. Logs are
+/private/tmp/arc-unit-names-after-20261208.log and
+/private/tmp/arc-unit-coverage-20261208.log.
+
+System review found no blocker. Root and reviewer independently compared current
+public inputs: all GitHub 60 planned keys (18 initial units) and Sheet 32 (16
+initial units) match the old names exactly. This fix cannot explain their past
+scores and supplies no independent points. The 13 selected existing window/partial
+recovery regressions also pass in 229.969s, including real SDK fake-provider
+admission, interrupted repair, capacity splits and retained valid declarations.
+Their log is /private/tmp/arc-unit-recovery-20261208.log. All 46 relevant checks
+pass, as do Python compilation and git diff --check. No paid model request, new
+dependency, package, upload or caffeinate was started.
+Independent audit found no functional or overfitting blocker; its note to replace
+the in-progress regression status with the terminal result is incorporated above.

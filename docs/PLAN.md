@@ -7,8 +7,8 @@ terminal at 87/100 independent. The one selected 597c4dd source-only author
 comparison ended after 103.918s with nine HTTP 429 responses (Free allocated
 quota exceeded), no adopted draft and no reported token usage on those calls.
 This establishes no change in author quality. Do not relaunch it or infer API
-credit balance from that response. Continue offline callback evidence correction
-and GitHub relationship/provenance controls; no further paid attempt or upload
+credit balance from that response. Continue evidence-backed offline source and
+acceptance integrity review; no further paid attempt or upload
 is selected. Earlier commands below describe completed, immutable attempts.
 
 Current offline preparation: distinguish creation provenance from equal content.
@@ -37,6 +37,23 @@ the three conflicting matcher choices and retains the earlier persistence failur
 All five internal outcomes match their expected cause (one pass and four expected
 failures). This is browser-semantics evidence, not an authored-suite or app-score
 gain; no paid retry or new release is selected.
+
+Next offline source-integrity correction: distinct legal requirement IDs can
+sanitize to one acceptance filename. The later writer then replaces a verified
+scenario while the report still adds both historical counts. Allocate deterministic
+unique internal unit names before workers start, including possible owner splits,
+and derive final coverage from retained listed files. Preserve ordinary file order,
+source IDs and assignment text. Check root/child and merged-group labels, recovery
+fragments, case/Unicode filesystem aliases and parallel writers. Use mocked author
+responses with the real parser and Playwright listing; no model call is selected.
+Neither current GitHub nor Sheet initial unit names collide, so this is a general
+DSL integrity fix, not an explanation of their existing scores.
+The correction retains both colliding scenarios in real final-suite discovery,
+including parallel and interrupted owner/scenario splits. The report also detects
+a previously listed file removed before delivery. Current GitHub's 60 planned
+keys and Sheet's 32 remain identical to the previous naming and source order.
+System review found no blocker. All 46 selected identity, coverage and existing
+recovery checks pass; no scoring claim or paid retry follows.
 
 Selected next local generation (2026-12-08): one Sheet run at immutable compiler
 `309078f54721ff947bdec8dd0111e547db2208cf`, with `full-early` and phase artifacts.
