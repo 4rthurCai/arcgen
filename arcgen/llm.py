@@ -397,7 +397,12 @@ def parse_json(text: str) -> dict:
 
 
 def _complete(messages: list[dict], label: str, json_mode: bool = True, max_tokens=None, tools=None, timeout=None,
-        slow_retries: int = 0, model: str | None = None, thinking: bool = True, effort: str | None = None):
+        slow_retries: int = 0, model: str | None = None, thinking: bool = True, effort: str | None = None,
+        completed_usage: dict | None = None):
+    # Request metadata is separate from cumulative costs, which include retries.
+    # Clear before admission so failures cannot leave an earlier response's values.
+    if completed_usage is not None:
+        completed_usage.clear()
     model = model or MODEL
     effort = REASONING if not effort or (model, effort) in _effort_rejected else effort
     options = {"model": model, "messages": messages, "max_tokens": max_tokens or MAX_OUTPUT_TOKENS}
@@ -493,7 +498,7 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
         def retry_options(next_effort=effort):
             try:
                 return _complete(messages, label, json_mode, max_tokens, tools, timeout, slow,
-                    model, thinking, next_effort)
+                    model, thinking, next_effort, completed_usage=completed_usage)
             except request_window.Closed as closed:
                 # An option fallback can be denied after an earlier stream yielded source.
                 # Keep the latest nonempty response, without joining independent replies.
@@ -541,6 +546,8 @@ def _complete(messages: list[dict], label: str, json_mode: bool = True, max_toke
     choice = response.choices[0] if response.choices else None
     usage = response.usage
     reported = _usage_fields(usage)
+    if completed_usage is not None:
+        completed_usage.update(reported)
     completion, reported_cache = reported['completion_tokens'], reported['cached_prompt_tokens']
     log.record("model_call", label=label, model=model, seconds=round(seconds, 2),
         thinking_request=options.get("extra_body", {}).get("thinking", {}).get("type", "provider_default"),

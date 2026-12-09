@@ -176,12 +176,12 @@ def _spent(start, assumed=0):
     return used
 
 
-def _prefix_estimate(before, after, last_prompt, pruned):
-    if not config.ASSUME_PREFIX_CACHE or pruned:
+def _prefix_estimate(completed, last_prompt, pruned):
+    if (not config.ASSUME_PREFIX_CACHE or pruned or completed.get('history_changed')
+            or completed.get('cached_prompt_tokens') is not None):
         return 0
-    unknown = after.get('cache_unreported_prompt_tokens', 0) - before.get('cache_unreported_prompt_tokens', 0)
-    prompt = after['prompt_tokens'] - before['prompt_tokens']
-    return max(0, min(unknown, prompt, last_prompt))
+    # Do not apply the successful request's prefix assumption to failed attempts.
+    return max(0, min(completed.get('prompt_tokens') or 0, last_prompt))
 
 
 def _phase_time(phase, state, used, started):
@@ -209,7 +209,10 @@ def _note(messages, notes):
 
 def _agent_choice(messages, label, spec, cap, remaining, turns, keep_reasoning):
     # After a broken stream spend the next reply on the requested small tool call.
-    options = dict(slow_retries=0, effort=config.AGENT_REASONING, thinking=turns.cut_offs == 0)
+    keep_reasoning = keep_reasoning and not turns.reasoning_rejected
+    completed = {}
+    options = dict(slow_retries=0, effort=config.AGENT_REASONING, thinking=turns.cut_offs == 0,
+                   completed_usage=completed)
     tools = schema(spec, building=turns.building)
     def idle_timeout():
         seconds = remaining()
@@ -222,11 +225,16 @@ def _agent_choice(messages, label, spec, cap, remaining, turns, keep_reasoning):
             choice = llm._complete(messages, label, False, cap, tools, timeout=idle_timeout, **options)
         except llm.ReasoningRejected:
             keep_reasoning = False
+            turns.reasoning_rejected = True
+            turns.prefix_changed |= any('reasoning_content' in message for message in messages)
             for message in messages:
                 message.pop('reasoning_content', None)
             choice = llm._complete(messages, label + ':without-reasoning', False, cap, tools,
                 timeout=idle_timeout, **options)
-    return choice, keep_reasoning
+    if turns.prefix_changed:
+        completed['history_changed'] = True
+        turns.prefix_changed = False
+    return choice, keep_reasoning, completed
 
 
 def _test_pending(state):
@@ -307,20 +315,19 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             max_steps += REPAIR_EXTENSION_STEPS
             log.info(f"repair extended to {max_steps} steps: full-suite best reached {best_seen} at step {last_gain}")
         step += 1
-        pruned = last_prompt > REPAIR_PRUNE_TOKENS and step - last_prune >= 20
-        if pruned:
-            prune(messages, state)
+        pruned = False
+        if last_prompt > REPAIR_PRUNE_TOKENS and step - last_prune >= 20:
+            pruned = prune(messages, state)
+            if pruned:
+                last_prompt = 0  # Keep invalidation even if this request never completes.
             last_prune = step
         _note(messages, hooks.before_model())
-        before = llm.thread_usage()
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(used)) / .000008)))
-            choice, keep_reasoning = _agent_choice(messages, f'agent:{step}', spec, cap, repair_remaining, turns, keep_reasoning)
+            choice, keep_reasoning, completed = _agent_choice(messages, f'agent:{step}', spec, cap, repair_remaining, turns, keep_reasoning)
             turns.cut_offs = 0
-            after = llm.thread_usage()
-            prompt = after['prompt_tokens'] - before['prompt_tokens']
-            assumed += _prefix_estimate(before, after, last_prompt, pruned)
-            last_prompt = prompt
+            assumed += _prefix_estimate(completed, last_prompt, pruned)
+            last_prompt = completed.get('prompt_tokens') or 0
             status, _ = turns.apply(choice, messages, keep_reasoning, step)
             turns.progress(step, (time.monotonic() - started) / 60, _spent(usage, assumed), cost(_spent(usage, assumed)), budget)
             if status in ('output_limit', 'repeated_observation', 'invalid_tool_calls'):
@@ -438,22 +445,23 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None, cap
         if build_remaining() <= 0 or hooks.context.spent >= budget:
             reason, step = ('deadline' if build_remaining() <= 0 else 'budget'), step - 1
             break
-        pruned = last_prompt > BUILD_PRUNE_TOKENS and step - last_prune >= 20
-        if pruned:
-            prune(messages, state)
+        pruned = False
+        if last_prompt > BUILD_PRUNE_TOKENS and step - last_prune >= 20:
+            pruned = prune(messages, state)
+            if pruned:
+                last_prompt = 0
             last_prune = step
         if early:
             note = early.maybe_run(state, hooks.context.memory, step - 1, build_remaining)
             if note:
                 _note(messages, [note])
         _note(messages, hooks.before_model())
-        before = llm.thread_usage()
         competing = test_generation is not None and not test_generation.done()
         warm_build_prefix = False
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(_spent(usage, assumed))) / .000008)))
             includes_probe = early and early.note and any(message.get('content') == early.note for message in messages)
-            choice, keep_reasoning = _agent_choice(messages, f'build:{step}', spec, cap, build_remaining, turns, keep_reasoning)
+            choice, keep_reasoning, completed = _agent_choice(messages, f'build:{step}', spec, cap, build_remaining, turns, keep_reasoning)
             if includes_probe:
                 early.report['feedback_response_received'] = True
         except llm.ContextOverflow as error:
@@ -504,11 +512,9 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None, cap
             log.record('build_stopped', reason=reason, error=str(error))
             break
         turns.cut_offs = 0
-        after = llm.thread_usage()
-        prompt = after['prompt_tokens'] - before['prompt_tokens']
-        cached = after['cached_prompt_tokens'] - before['cached_prompt_tokens']
-        warm_build_prefix = 0 < prompt < REPAIR_PRUNE_TOKENS and prompt / 2 <= cached <= prompt
-        assumed += _prefix_estimate(before, after, last_prompt, pruned)
+        prompt, cached = completed.get('prompt_tokens') or 0, completed.get('cached_prompt_tokens')
+        warm_build_prefix = cached is not None and 0 < prompt < REPAIR_PRUNE_TOKENS and prompt / 2 <= cached <= prompt
+        assumed += _prefix_estimate(completed, last_prompt, pruned)
         last_prompt = prompt
         status, _ = turns.apply(choice, messages, keep_reasoning, step)
         turns.progress(step, (time.monotonic() - started) / 60, _spent(usage, assumed), cost(_spent(usage, assumed)), budget)
@@ -539,5 +545,5 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None, cap
         report['early_probe'] = early.report
     (output / '.arcgen').mkdir(parents=True, exist_ok=True)
     (output / '.arcgen/build.json').write_text(json.dumps(report, indent=2))
-    return {**report, 'messages':messages, 'keep_reasoning':keep_reasoning,
+    return {**report, 'messages':messages, 'keep_reasoning':keep_reasoning and not turns.reasoning_rejected,
         'starter_decision': state.starters.export()}

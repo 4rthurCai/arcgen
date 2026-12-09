@@ -24,6 +24,32 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected next offline context-accounting correction: foreground build/repair use
+the increase in cumulative input totals as the last request's context length.
+A real SDK empty-response retry can charge two 70K inputs while the successful
+request remains 70K; the current loop treats it as 140K and may compact or disable
+warm handoff incorrectly. Expose sanitized metadata for the actual completed
+response separately from all-attempt usage. Use it for context sizing, measured
+handoff cache and optional local prefix estimates; unknown final usage must not
+inherit an earlier attempt. Keep every attempt in reported cost and phase totals.
+Only an actual prune or history rewrite should invalidate a prefix estimate;
+retain the existing prune-attempt cooldown and all context/phase/step limits.
+Verify actual SDK retries, missing/invalid usage, two foreground loops, handoff
+and phase-source/tool-pair retention. Do not execute tool calls without a finish
+frame or tune the live worker. The separate rejected-prune orphan-spill finding
+is queued for a later small correction; no paid call is selected.
+Completed: all 182 distinct selected checks pass, with the local-socket reconnect
+check run separately after the ordinary batch skipped it. Real SDK transport
+controls prove identical 70K requests cost 140K across an empty-response retry,
+while completed metadata remains 70K; compatibility fallbacks, missing/invalid
+usage and denied admission are covered. Both foreground loops preserve cost and
+use final-response context/cache; actual/no-op prune controls retain the attempt
+cooldown and invalidate only changed history even across interruptions. Review
+also found reasoning-history rejection could be forgotten after its fallback
+failed; this compatibility state now survives recovery and handoff. Phase/source
+and tool-pair retention checks remain passing. No provider call, live-kit edit,
+threshold/budget change, independent score or release is implied.
+
 Selected next offline GitHub provenance control: retained route evidence shows a
 new branch with the correct head ID but unavailable content. The existing neutral
 provenance source already requires content as well as identity/history, but all

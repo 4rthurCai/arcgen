@@ -12,7 +12,7 @@ except ModuleNotFoundError:  # Current SDK releases use httpx2; use the already 
     import httpx2 as httpx
 from openai import OpenAI
 
-from arcgen import agent, llm
+from arcgen import agent, llm, request_window
 
 
 def usage(prompt=100, cached=80, output=25, reasoning=5):
@@ -52,8 +52,11 @@ class StreamUsageTest(unittest.TestCase):
 
         def handle(request):
             self.requests.append(json.loads(request.content))
+            reply = self.replies[len(self.requests) - 1]
+            if isinstance(reply, httpx.Response):
+                return reply
             return httpx.Response(200, headers={'content-type': 'text/event-stream'},
-                stream=self.replies[len(self.requests) - 1])
+                stream=reply)
 
         client = OpenAI(api_key='fixture-key', base_url='https://fixture.invalid/v1', max_retries=0,
             http_client=httpx.Client(transport=httpx.MockTransport(handle)))
@@ -70,9 +73,58 @@ class StreamUsageTest(unittest.TestCase):
             target.start()
             self.addCleanup(target.stop)
 
-    def call(self):
+    def call(self, **options):
         return llm._complete([{'role': 'user', 'content': 'offline accounting control'}], 'build:fixture',
-            json_mode=False, tools=[{'type': 'function', 'function': {'name': 'finish'}}])
+            json_mode=False, tools=[{'type': 'function', 'function': {'name': 'finish'}}], **options)
+
+    def test_completed_request_size_is_separate_from_retry_cost(self):
+        self.replies = [Bytes([frame(finish='stop'), frame(reported=usage(70000, 65000))]),
+            Bytes([frame(text='done', finish='stop'), frame(reported=usage(70000, 65000))])]
+        completed = {'prompt_tokens': 999999}
+        self.assertEqual(self.call(completed_usage=completed).message.content, 'done')
+        self.assertEqual(completed, {'prompt_tokens': 70000, 'cached_prompt_tokens': 65000,
+            'completion_tokens': 25, 'reasoning_tokens': 5})
+        self.assertEqual(self.requests[0], self.requests[1])
+        self.assertNotIn('completed_usage', self.requests[1])
+        self.assertEqual((llm.thread_usage()['prompt_tokens'], llm.thread_usage()['cached_prompt_tokens']),
+            (140000, 130000))
+        self.assertEqual((llm.usage_summary()['calls'], llm.usage_summary()['failed']), (2, 1))
+
+    def test_option_fallback_returns_its_completed_response_metadata(self):
+        self.replies = [httpx.Response(400, json={'error': {'message': 'streaming is unsupported',
+            'type': 'invalid_request_error', 'param': 'stream'}}),
+            httpx.Response(200, json={'id': 'fixture', 'object': 'chat.completion', 'created': 0,
+                'model': llm.MODEL, 'choices': [{'index': 0, 'message': {'role': 'assistant',
+                    'content': 'done'}, 'finish_reason': 'stop'}], 'usage': usage(70000, 65000)})]
+        completed = {}
+        self.assertEqual(self.call(completed_usage=completed).message.content, 'done')
+        self.assertTrue(self.requests[0]['stream'])
+        self.assertFalse(self.requests[1].get('stream', False))
+        self.assertEqual((completed['prompt_tokens'], completed['cached_prompt_tokens']), (70000, 65000))
+        self.assertEqual(llm.thread_usage()['prompt_tokens'], 70000)
+        self.assertEqual((llm.usage_summary()['calls'], llm.usage_summary()['failed']), (2, 1))
+
+    def test_missing_final_usage_cannot_inherit_an_earlier_attempt(self):
+        self.replies = [Bytes([frame(finish='stop'), frame(reported=usage(70000, 65000))]),
+            Bytes([frame(text='done', finish='stop')])]
+        completed = {'prompt_tokens': 999999, 'cached_prompt_tokens': 999999}
+        self.call(completed_usage=completed)
+        self.assertTrue(completed and all(value is None for value in completed.values()))
+        self.assertEqual(llm.thread_usage()['prompt_tokens'], 70000)
+        self.assertEqual(llm.thread_usage()['cached_prompt_tokens'], 65000)
+
+    def test_failed_or_closed_request_clears_completed_metadata(self):
+        self.replies = [Bytes([frame(tool=True), frame(reported=usage())])]
+        completed = {'prompt_tokens': 999999}
+        with self.assertRaises(llm.CapacityError):
+            self.call(completed_usage=completed)
+        self.assertEqual(completed, {})
+        self.assertEqual(llm.thread_usage()['prompt_tokens'], 100)
+        completed['prompt_tokens'] = 999999
+        with request_window.scope(lambda: 0), self.assertRaises(request_window.Closed):
+            self.call(completed_usage=completed)
+        self.assertEqual(completed, {})
+        self.assertEqual(len(self.requests), 1)
 
     def reported_failures(self):
         return [call.kwargs for call in self.record.call_args_list if call.args[0] == 'model_failed_usage']
@@ -202,13 +254,16 @@ class StreamUsageTest(unittest.TestCase):
                 with self.assertRaises(llm.CapacityError) as stopped:
                     self.call()
                 self.assertEqual(stopped.exception.partial, 'source prefix')
-                self.assertEqual(self.call().message.content, 'done')
+                completed = {}
+                self.assertEqual(self.call(completed_usage=completed).message.content, 'done')
                 rows = [call.kwargs for call in self.record.call_args_list if call.args[0] in
                     ('model_call', 'model_failed_usage')]
                 self.assertEqual(len(rows), 2)
                 for row in rows:
                     self.assertEqual(tuple(row[key] for key in ('prompt_tokens', 'completion_tokens',
                         'cached_prompt_tokens', 'reasoning_tokens')), expected)
+                self.assertEqual(tuple(completed[key] for key in ('prompt_tokens', 'completion_tokens',
+                    'cached_prompt_tokens', 'reasoning_tokens')), expected)
                 totals = llm.usage_summary()
                 self.assertEqual((totals['calls'], totals['failed']), (2, 1))
                 self.assertEqual(tuple(totals[key] for key in ('prompt_tokens', 'completion_tokens',
@@ -245,10 +300,9 @@ class CacheAccountingTest(unittest.TestCase):
                     self.assertEqual(totals['cache_unreported_prompt_tokens'], 0)
                     self.assertEqual(totals['tokens_by_phase']['repair']['uncached_input'], 100 - int(reported))
 
-    def test_prefix_estimate_is_limited_to_current_thread_unknown_input(self):
+    def test_prefix_estimate_uses_only_the_completed_request_unknown_input(self):
         with patch.object(llm, 'USAGE', llm.Usage()), patch.object(llm, '_THREAD', threading.local()), \
                 patch.object(agent.config, 'ASSUME_PREFIX_CACHE', True):
-            before = llm.thread_usage()
             worker = threading.Thread(target=lambda: llm.USAGE.add(SimpleNamespace(prompt_tokens=1000), 1))
             worker.start()
             worker.join()
@@ -257,12 +311,17 @@ class CacheAccountingTest(unittest.TestCase):
             after = llm.thread_usage()
             self.assertEqual(after['cache_unreported_prompt_tokens'], 30)
             self.assertEqual(llm.usage_summary()['cache_unreported_prompt_tokens'], 1030)
-            self.assertEqual(agent._prefix_estimate(before, after, 500, False), 30)
-            self.assertEqual(agent._prefix_estimate(before, after, 10, False), 10)
-            self.assertEqual(agent._prefix_estimate(before, after, 0, False), 0)
-            self.assertEqual(agent._prefix_estimate(before, after, 500, True), 0)
+            completed = {'prompt_tokens': 30, 'cached_prompt_tokens': None}
+            self.assertEqual(agent._prefix_estimate(completed, 500, False), 30)
+            self.assertEqual(agent._prefix_estimate(completed, 10, False), 10)
+            self.assertEqual(agent._prefix_estimate(completed, 0, False), 0)
+            self.assertEqual(agent._prefix_estimate(completed, 500, True), 0)
+            self.assertEqual(agent._prefix_estimate({**completed, 'history_changed': True}, 500, False), 0)
+            self.assertEqual(agent._prefix_estimate({**completed, 'cached_prompt_tokens': 0}, 500, False), 0)
+            self.assertEqual(agent._prefix_estimate({**completed, 'cached_prompt_tokens': 20}, 500, False), 0)
+            self.assertEqual(agent._prefix_estimate({}, 500, False), 0)
             with patch.object(agent.config, 'ASSUME_PREFIX_CACHE', False):
-                self.assertEqual(agent._prefix_estimate(before, after, 500, False), 0)
+                self.assertEqual(agent._prefix_estimate(completed, 500, False), 0)
 
 
 if __name__ == '__main__':

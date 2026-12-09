@@ -35,7 +35,8 @@ class RequestWindowTest(unittest.TestCase):
     def agent_choice(self, building):
         return agent._agent_choice([{'role': 'assistant', 'reasoning_content': 'prior'}],
             'build:one' if building else 'agent:one', {'free': True}, 500,
-            lambda: self.left, SimpleNamespace(building=building, cut_offs=0), True)
+            lambda: self.left, SimpleNamespace(building=building, cut_offs=0,
+                prefix_changed=False, reasoning_rejected=False), True)
 
     def test_agent_checks_its_window_after_network_and_rate_waits(self):
         for building in (True, False):
@@ -79,7 +80,7 @@ class RequestWindowTest(unittest.TestCase):
         for building in (True, False):
             with self.subTest(building=building):
                 self.left = 12
-                choice, kept = self.agent_choice(building)
+                choice, kept, _ = self.agent_choice(building)
                 self.assertEqual(choice.message.content, 'finished')
                 self.assertTrue(kept)
                 request_window.check()
@@ -134,7 +135,7 @@ class RequestWindowTest(unittest.TestCase):
                                 body=None)
                         return reply('completed')
                     self.create.side_effect = request
-                    choice, kept = self.agent_choice(building)
+                    choice, kept, _ = self.agent_choice(building)
                     self.assertEqual(choice.message.content, 'completed')
                     self.assertEqual(kept, message != 'reasoning_content required')
                     self.assertEqual([call.kwargs['timeout'] for call in self.create.call_args_list], [20, 2])

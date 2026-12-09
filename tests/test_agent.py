@@ -32,7 +32,8 @@ class ToolsTest(unittest.TestCase):
                 messages = [{'role': 'assistant', 'reasoning_content': 'previous reply'}]
                 with patch.object(llm, '_complete', side_effect=[llm.ReasoningRejected('unsupported'), turn('finish')]) as model:
                     agent._agent_choice(messages, 'phase', {'free': free}, 500, lambda: 60,
-                        SimpleNamespace(building=building, cut_offs=0), True)
+                        SimpleNamespace(building=building, cut_offs=0, prefix_changed=False,
+                            reasoning_rejected=False), True)
                 first, retry = model.call_args_list
                 self.assertEqual(first.args[4], retry.args[4])
                 offered[building] = [tool['function']['name'] for tool in first.args[4]]
@@ -1174,6 +1175,99 @@ class SingleAgentBuildTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_foreground_context_uses_final_attempt_while_charging_all_attempts(self):
+        for building in (True, False):
+            replies = iter([calls(*[('write_file', {'path': path, 'content': 'implemented'})
+                for path in self.targets]), calls(('finish', {'summary': 'built'}))] if building else
+                [turn('remember', notes='keep source'), turn('remember', notes='continue')])
+            def model(*args, **kwargs):
+                reply = next(replies, None)
+                if reply is None:
+                    raise llm.ToolsUnsupported('End of the offline script')
+                for _ in range(2):
+                    llm.USAGE.add(SimpleNamespace(prompt_tokens=70000, completion_tokens=1,
+                        prompt_cache_hit_tokens=65000), 0)
+                kwargs['completed_usage'].update(prompt_tokens=70000, cached_prompt_tokens=65000)
+                return reply
+            with self.subTest(building=building), patch.object(llm, '_complete', side_effect=model), \
+                    patch.object(agent, 'BUILD_PRUNE_TOKENS', 120000), \
+                    patch.object(agent.config, 'ASSUME_PREFIX_CACHE', True), \
+                    patch.object(agent, 'prune', wraps=agent.prune) as prune:
+                report = (agent.build(self.out, self.spec, self.tree, {}, lambda: 10000) if building else
+                    agent.run(self.out, self.spec, self.tree, result(), {}, lambda: 10000))
+            prune.assert_not_called()
+            self.assertEqual(report['usage']['prompt_tokens'], 280000)
+            self.assertEqual(report['usage']['cached_prompt_tokens'], 260000)
+            self.assertEqual(report['assumed_cached_tokens'], 0)
+            self.assertAlmostEqual(report['estimated_cny'], agent.cost(report['usage']))
+            if building:
+                self.assertEqual(report['reason'], 'finished')
+                self.assertTrue(report['warm_build_prefix'])
+            else:
+                self.assertEqual(report['reason'], 'tools_unsupported')
+
+    def test_prune_attempt_cooldown_and_prefix_invalidation_survive_interruption(self):
+        for building in (True, False):
+            for allow_prune in (True, False):
+                step, attempts = 0, []
+                def model(*args, **kwargs):
+                    nonlocal step
+                    step += 1
+                    if step == 22:
+                        raise llm.CapacityError('offline disconnect')
+                    if step == 24:
+                        raise llm.ToolsUnsupported('End of the offline script')
+                    llm.USAGE.add(SimpleNamespace(prompt_tokens=150, completion_tokens=1), 0)
+                    kwargs['completed_usage'].update(prompt_tokens=150, cached_prompt_tokens=None)
+                    return turn('remember', notes=f'{step}: ' + 'source decisions ' * 400)
+                original = agent.prune
+                def prune(*args, **kwargs):
+                    changed = original(*args, **kwargs) if allow_prune else False
+                    attempts.append((step + 1, changed))
+                    return changed
+                with self.subTest(building=building, allow_prune=allow_prune), \
+                        patch.object(llm, '_complete', side_effect=model), \
+                        patch.object(agent.config, 'ASSUME_PREFIX_CACHE', True), \
+                        patch.object(agent, 'BUILD_PRUNE_TOKENS', 100), \
+                        patch.object(agent, 'REPAIR_PRUNE_TOKENS', 100), \
+                        patch.object(agent, 'prune', side_effect=prune):
+                    report = (agent.build(self.out, self.spec, self.tree, {}, lambda: 10000) if building else
+                        agent.run(self.out, self.spec, self.tree, result(), {}, lambda: 10000))
+                self.assertEqual(report['reason'], 'tools_unsupported')
+                self.assertEqual(attempts, [(2, False), (22, allow_prune)])
+                self.assertEqual(report['compactions'], int(allow_prune))
+                self.assertEqual(report['assumed_cached_tokens'], (20 if allow_prune else 21) * 150)
+                self.assertEqual(report['usage']['prompt_tokens'], 22 * 150)
+
+    def test_reasoning_history_change_stays_invalidated_after_failed_fallback(self):
+        for building in (True, False):
+            step = 0
+            def model(messages, *args, **kwargs):
+                nonlocal step
+                step += 1
+                if step == 2:
+                    self.assertTrue(any(m.get('reasoning_content') for m in messages))
+                    raise llm.ReasoningRejected('offline provider rejection')
+                if step == 3:
+                    self.assertFalse(any('reasoning_content' in m for m in messages))
+                    raise llm.CapacityError('offline disconnect after fallback')
+                if step >= 4:
+                    self.assertFalse(any('reasoning_content' in m for m in messages))
+                if step == 6:
+                    raise llm.ToolsUnsupported('End of the offline script')
+                llm.USAGE.add(SimpleNamespace(prompt_tokens=150, completion_tokens=1), 0)
+                kwargs['completed_usage'].update(prompt_tokens=150, cached_prompt_tokens=None)
+                return turn('remember', notes=f'{step}: continue from source')
+            with self.subTest(building=building), patch.object(llm, '_complete', side_effect=model), \
+                    patch.object(agent.config, 'ASSUME_PREFIX_CACHE', True):
+                report = (agent.build(self.out, self.spec, self.tree, {}, lambda: 10000) if building else
+                    agent.run(self.out, self.spec, self.tree, result(), {}, lambda: 10000))
+            self.assertEqual(report['reason'], 'tools_unsupported')
+            self.assertEqual(report['usage']['prompt_tokens'], 450)
+            self.assertEqual(report['assumed_cached_tokens'], 150)
+            if building:
+                self.assertFalse(report['keep_reasoning'])
+
     def test_writes_every_file_then_the_repair_loop_continues_the_session(self):
         body = 'export default function Page() { return <form><input /></form>; }\n'
         writes = [('write_file', {'path':path, 'content':body}) for path in self.targets]
@@ -1334,6 +1428,7 @@ class SingleAgentBuildTest(unittest.TestCase):
             for path in self.targets] + [calls(('finish', {'summary': 'built'}))])
         def model(*args, **kwargs):
             llm.USAGE.add(SimpleNamespace(prompt_tokens=100000, completion_tokens=0), 1)
+            kwargs['completed_usage'].update(prompt_tokens=100000, cached_prompt_tokens=None)
             return next(responses)
         with patch.object(agent.config, 'ASSUME_PREFIX_CACHE', True), patch.object(llm, '_complete', side_effect=model):
             session = agent.build(self.out, self.spec, self.tree, {}, lambda: 10000)
@@ -1351,6 +1446,7 @@ class SingleAgentBuildTest(unittest.TestCase):
             def model(*args, **kwargs):
                 llm.USAGE.add(SimpleNamespace(prompt_tokens=1000, completion_tokens=0,
                     prompt_cache_hit_tokens=cached), 1, label='build:fixture')
+                kwargs['completed_usage'].update(prompt_tokens=1000, cached_prompt_tokens=cached)
                 return next(responses)
             with self.subTest(cached=cached), patch.object(agent.config, 'ASSUME_PREFIX_CACHE', True), \
                     patch.object(llm, '_complete', side_effect=model):

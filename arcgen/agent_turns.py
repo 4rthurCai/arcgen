@@ -43,6 +43,8 @@ class TurnRunner:
         self.hooks = hooks or Hooks(hook_rules.default_hooks(state.spec), Context(state, 'build' if building else 'repair'))
         self.truncated, self.recoveries = 0, 0
         self.context_recoveries = 0
+        self.prefix_changed = False  # A provider fallback can rewrite history before failing.
+        self.reasoning_rejected = False
         self.cut_offs, self.cut_off_recoveries = 0, 0
         self.failed_commands = 0
         self.phase = 'build' if building else 'repair'

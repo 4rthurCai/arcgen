@@ -14837,3 +14837,49 @@ standing/version policies remain present. It does not separately model a second
 status-check predicate or execute an authorized mutation. These two broader
 claims must not be inferred from its passing controls. Select further coverage
 only when that distinction matters to a concrete author trial or source rule.
+
+### 2026-12-08 - separate request context from cumulative retry usage
+
+Previous round d4ee3fc is committed and pushed. Offline review reproduced a
+foreground accounting error through the real SDK and MockTransport: an empty
+response followed by a successful retry sends the same 70K prompt twice. Charging
+140K input is correct, but build/repair used that cumulative delta as the final
+context size. This could trigger the 120K repair threshold or suppress a measured
+warm handoff even though the successful request is only 70K. The current live
+GitHub evidence does not establish that this path occurred in that run.
+
+The shared client now optionally returns sanitized completed-response usage in a
+separate dictionary, cleared before admission. Normal retries and recursive
+provider-option fallbacks retain every attempt in cost/phase totals. Only final
+response metadata feeds context size, measured handoff cache and optional local
+prefix estimates; missing final usage cannot inherit earlier values. Explicit
+zero cache hits and failed-attempt usage receive no assumed discount.
+
+Both loops now distinguish a successful prune from a rejected no-op, retaining
+the existing 20-step attempt cooldown. An actual prune immediately invalidates the
+previous context even if its next request is interrupted. Review also caught a
+similar exception boundary in reasoning-history compatibility: stripping fields
+then failing the fallback lost both invalidation and the rejected-history choice.
+Both are retained through recovery; build/repair handoff keeps the rejected
+history setting without changing the model's configured thinking mode.
+
+All 182 distinct selected checks pass: 17 real-SDK accounting/metadata checks,
+165 foreground/phase/context/transport/reconnect checks with the one loopback test
+initially skipped and then run successfully with its socket permission. The first
+loopback invocation used a nonexistent test class, failed discovery without
+running it, and was corrected to NetworkTests. Logs:
+/private/tmp/arc-context-usage-20261208.log,
+/private/tmp/arc-context-regression-20261208.log and
+/private/tmp/arc-context-loopback-20261208.log.
+
+Foreground controls exercise both loops, actual and rejected compactions, retry
+cost, measured warm handoff and interrupted reasoning fallback. Existing source,
+repair-instruction and tool-call-pair retention controls still pass. Both reviewers
+found no remaining production blocker. No paid call, threshold/budget change,
+benchmark-specific behavior, package or upload. Rejected-prune orphan archives
+remain a separately queued disk-efficiency issue, not a claimed score defect.
+
+Frozen GitHub worker 19610 and monitor 20724 remain alive at about 7h12; last
+completed build action is step 83. No terminal independent result is available.
+GitHub retained best remains 56/100 and Sheet remains 87/100. The running kit is
+immutable and does not receive these offline corrections.

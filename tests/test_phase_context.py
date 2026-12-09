@@ -51,6 +51,7 @@ class PhaseContextTest(unittest.TestCase):
             if step > turns:
                 raise llm.ToolsUnsupported('End of the offline script')
             llm.USAGE.add(SimpleNamespace(prompt_tokens=100, completion_tokens=1), 0)
+            kwargs['completed_usage'].update(prompt_tokens=100, cached_prompt_tokens=None)
             message = exchange(step)[0]
             return SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw: copy.deepcopy(message)))
 

@@ -253,6 +253,12 @@ rules in their fixed prefix. A confirmed context overflow gets one smaller retry
 At the build-to-repair handoff, a small older history may stay inline if measured cache hits
 and the relative size of the recent exchanges favor preserving the prefix. The agent report
 records the handoff decision.
+Context length and measured handoff cache use only the completed response's sanitized usage,
+including provider-option fallbacks, never the sum of retry attempts. A missing final usage
+does not inherit earlier attempt metadata. Actual history compaction invalidates the previous
+prefix immediately; rejected no-op compactions retain it and the existing attempt cooldown.
+Reasoning-history rejection remains remembered across interrupted fallbacks and build/repair
+handoff. Prefix invalidation survives failed requests; it does not change configured thinking.
 Output-limit stops get at most three consecutive recovery turns; incomplete tool arguments never execute.
 A turn the proxy cuts off (broken stream, slow 502) is not resent at once: the session is told once that the reply did
 not arrive and to write one file (build) or one edit (repair) per turn. Further consecutive cut-offs wait 30,
@@ -285,8 +291,9 @@ once per attempt. Missing usage is not estimated. Negative, malformed and
 out-of-range token fields remain unknown; valid fields in the same snapshot survive.
 Cache hits need a valid input total, and reasoning is a subset of reported output.
 Failed attempts record only those numeric usage fields in `model_failed_usage`.
-Thread-local unknown-cache input bounds optional prefix estimates; explicit zero
-hits never receive an assumed cache discount. Reported totals stay separate from
+Only the completed request's unknown-cache input may receive an optional prefix estimate;
+failed attempts retain their measured costs and explicit zero hits never receive a discount.
+Reported totals stay separate from
 those local estimates and do not establish a settled provider bill.
 Rejected spec candidates are in the trace (`spec_candidate`), with the deterministic fixes (`doctor`, `autobind`).
 `.arcgen/generated/*-requests.json` remembers capacity failures so pipeline retries do not repeat failed
