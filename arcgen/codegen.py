@@ -30,7 +30,8 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
   useDataVersion() increases after every successful change request; list it in the dependencies of an effect
   that shows data another module changes (a header count) to refetch it, instead of polling.
 - src/lib/resource.ts: optional useApiResource<T>(url|null, identity?) -> {data,error,status,loading,reload}.
-  GET state follows URL and caller identity, excludes stale replies and refreshes after api mutations.
+  GET state follows the resolved URL and caller identity; relative URLs follow router navigation.
+  It excludes stale replies and refreshes after api mutations.
   Pass a stable account/tenant identity; null URL disables. Same-scope refresh retains data until failure.
   Keep editable drafts separate; this helper neither saves edits nor determines permissions.
 - src/lib/router.tsx: Link({to, ...anchorProps}) renders a real <a href>; navigate(to, {replace?}); useParams();
@@ -125,7 +126,8 @@ frontend (React 18, Vite, Tailwind v4 utility classes; imports have no extension
   useDataVersion() increases after every successful change request; list it in the dependencies of an effect
   that shows data another page or component changes (a header count) to refetch it, instead of polling.
 - src/lib/resource.ts: optional useApiResource<T>(url|null, identity?) -> {data,error,status,loading,reload}.
-  GET state follows URL and caller identity, excludes stale replies and refreshes after api mutations.
+  GET state follows the resolved URL and caller identity; relative URLs follow router navigation.
+  It excludes stale replies and refreshes after api mutations.
   Pass a stable account/tenant identity; null URL disables. Same-scope refresh retains data until failure.
   Keep editable drafts separate; this helper neither saves edits nor determines permissions.
 - src/lib/router.tsx: Router({routes: [{path: "/items/:id", render: () => <ItemPage />}], fallback}); Link({to,

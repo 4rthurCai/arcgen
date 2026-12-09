@@ -44,7 +44,7 @@ class ApiResourceBrowserTest(unittest.TestCase):
         with TemporaryDirectory(prefix='arc-scoped-read-') as directory:
             root = Path(directory)
             (root / 'node_modules').symlink_to(Path(modules).resolve())
-            for name in ['api.ts', 'resource.ts']:
+            for name in ['api.ts', 'resource.ts', 'router.tsx']:
                 source = free_scaffold.TEMPLATE / 'frontend/src/lib' / name
                 if source.exists():
                     shutil.copyfile(source, root / name)
@@ -79,6 +79,15 @@ class ApiResourceBrowserTest(unittest.TestCase):
 
     def test_development_strict_effect_replay_uses_only_the_active_read(self):
         self.assertEqual(self.probe('strict'), {'mode':'strict'})
+
+    def test_relative_reads_follow_navigation_without_caller_subscription_or_stale_replies(self):
+        self.assertEqual(self.probe('nav-relative'), {'mode':'nav-relative'})
+
+    def test_fixed_document_base_keeps_the_same_read_across_navigation(self):
+        self.assertEqual(self.probe('nav-base'), {'mode':'nav-base'})
+
+    def test_absolute_read_paths_do_not_refresh_for_unrelated_routes(self):
+        self.assertEqual(self.probe('nav-absolute'), {'mode':'nav-absolute'})
 
     def test_real_frontend_imports_typecheck_with_nullable_generic_results(self):
         modules = os.getenv('ARC_TEST_APP_MODULES')

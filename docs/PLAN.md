@@ -155,6 +155,17 @@ Code review found and reproduced an observer conversion exception; the final
 fixture catches it without adding an application error. Both reviewers now find
 no blocker. No independent score or token improvement has been measured.
 
+Completed shared-read correction: a persistent useApiResource reader with a
+relative URL kept the previous workspace's data after router navigation because
+its raw URL string had not changed. Real HTTP/React/Chromium reproduced this
+against an equivalent explicit-target control. Scope and request now use one
+browser-resolved URL and observe shared-router navigation; fragments do not alter
+HTTP identity. Fixed-base and absolute targets remain stable. All 13 resource
+browser/type/ownership checks pass; the reviewer independently replayed both
+arms. This does not observe arbitrary base mutations without a render or infer
+authorization. No retained GitHub/Sheet deduction or score gain is attributed
+to it; frozen candidates remain unchanged.
+
 Completed correction: known retry/RPM delays now reject before sleep if they
 would leave no request-admission time. Any received response prefix and direct
 draft provenance survive that refusal. All 178 selected checks pass, without

@@ -16518,3 +16518,46 @@ coverage is not evidence of the observed deduction's cause.
 No speculative role gate, seed-specific navigation, altered evaluator or new
 model prompt was added. Preserve these distinctions when the running generation
 and queued fixed-input repair produce complete independent results.
+
+### 2026-12-09 - bind relative GET state to its real navigation target
+
+The previous turn produced evidence preventing an unsupported role correction.
+This turn confirmed workers 18082 and 98046 alive; the existing GitHub build
+advanced to step 108 while the cold pilot remained behind the legacy lock.
+No additional paid measurement or grader was launched.
+
+The code reviewer reproduced a separate shared-runtime defect using real HTTP,
+production React and Chromium. A persistent reader used useApiResource('summary')
+across /workspace/Amber/overview -> /workspace/Blue/overview. The raw URL prop
+stayed identical, so it made no Blue request and kept Amber data/status 200 with
+loading=false. Manual refresh finally fetched Blue, still showing Amber while
+pending. The equivalent explicit URL correctly fetched Blue and hid old state.
+The initial control even subscribed the parent to location, so the difference
+was not merely a missing render in that example.
+
+The optional helper now subscribes to the existing router location itself and
+resolves the URL against document.baseURI during render. Scope and the eventual
+GET share that exact resolved target, excluding fragments that HTTP does not
+send. Fixed-base/root-relative/absolute targets do not refetch on unrelated
+navigation. Invalid URLs retain the existing asynchronous error state. Caller
+identity, null-disable, local drafts, mutation refresh, abort and publication
+guards remain. Arbitrary base-element mutations without render and unnotified
+history writes are not claimed as observed; no authorization is inferred.
+
+All 13 resource ownership/browser/type checks passed without skips in 13.034s
+using cached dependencies, zero model requests and zero benchmark runs. New
+real-HTTP controls use a persistent reader whose caller does not subscribe to
+location, shared Link/history navigation, held responses and a transport that
+ignores abort. They verify first-render data/status clearing, A-B-A stale reply
+exclusion, retained drafts, unchanged effective destinations, fixed base,
+query/fragment neutrality and invalid-URL failure. Existing strict-mode,
+unmount, mutation, payload and error/recovery controls still pass.
+Log: /private/tmp/arc-relative-resource-tests.log.
+
+The reviewer independently replayed the original two-arm control after changing
+only its expected wait order: relative and explicit targets now both request
+Blue automatically, remain empty/0/loading while held and become Blue/200/idle
+after delivery. Scripts are /private/tmp/arc-relative-resource-review/probe.cjs
+and probe-after.cjs. Both reviewers found no blocker. Existing GitHub examples
+mostly use root-relative API URLs; no historical deduction or independent score
+gain is attributed to this change. Running/frozen kits and dist remain unchanged.

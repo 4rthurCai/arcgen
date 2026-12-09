@@ -26,18 +26,19 @@ const entry = `
 import React, {useEffect, useLayoutEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {api} from './api';
+import {Link} from './router';
 ${baseline ? oldHook : "import {useApiResource} from './resource';"}
 window.readSignals = [];
 window.observations = [];
 const nativeFetch = window.fetch;
 window.fetch = (url, options) => {
   if (!options?.method || options.method === 'GET') window.readSignals.push(options?.signal);
-  return nativeFetch(url, ${mode === 'races' ? '{...options, signal:undefined, cache:"no-store"}' : 'options'});
+  return nativeFetch(url, ${['races', 'nav-relative'].includes(mode) ? '{...options, signal:undefined, cache:"no-store"}' : 'options'});
 };
 function Reader({url, identity}) {
   const state = ${baseline ? 'useRetainedLoad(url)' : 'useApiResource(url, identity)'};
   const [draft, setDraft] = useState('');
-  useLayoutEffect(() => { window.observations.push({url, identity, data:state.data,
+  useLayoutEffect(() => { window.observations.push({url, identity, pathname:window.location.pathname, data:state.data,
     loading:state.loading, error:state.error, status:state.status}); });
   return <section><output aria-label="Selected URL">{url ?? 'disabled'}</output>
     <output aria-label="Read data">{state.data?.label ?? ''}</output>
@@ -51,11 +52,16 @@ function Reader({url, identity}) {
   </section>;
 }
 function App() {
-  const [url, setUrl] = useState('/read?record=amber'), [identity, setIdentity] = useState(1);
+  const [url, setUrl] = useState(${JSON.stringify(['nav-relative', 'nav-base'].includes(mode) ? 'summary' : '/read?record=amber')}), [identity, setIdentity] = useState(1);
   const [mounted, setMounted] = useState(true), [extra, setExtra] = useState(0);
   const [write, setWrite] = useState('idle');
   return <main>
     {mounted && <Reader url={url} identity={identity}/>}
+    <Link to="/workspace/Blue/overview">Blue workspace</Link>
+    <Link to="/workspace/Amber/overview">Amber workspace</Link>
+    <Link to="?view=details">Another view</Link>
+    <Link to="#anchor">Same page anchor</Link>
+    <button onClick={() => setUrl('http://[')}>Invalid URL</button>
     <button onClick={() => setUrl('/read?record=blue')}>Choose blue</button>
     <button onClick={() => setUrl('/read?record=amber')}>Choose amber</button>
     <button onClick={() => setUrl(null)}>Disable</button>
@@ -79,7 +85,7 @@ createRoot(document.getElementById('app')).render(${mode === 'strict' ? '<React.
   const reads = [];
   let writes = 0;
   const server = http.createServer((request, response) => {
-    if (request.url.startsWith('/read?') || request.url === '/' && request.headers['sec-fetch-dest'] === 'empty') {
+    if (request.method === 'GET' && request.headers['sec-fetch-dest'] === 'empty') {
       const read = {request, response, closed:false};
       response.on('close', () => { read.closed = true; });
       reads.push(read); return;
@@ -93,7 +99,8 @@ createRoot(document.getElementById('app')).render(${mode === 'strict' ? '<React.
       response.setHeader('Content-Type', 'application/javascript'); return response.end(bundle);
     }
     response.setHeader('Content-Type', 'text/html');
-    response.end('<!doctype html><div id="app"></div><script src="/app.js"></script>');
+    response.end('<!doctype html>' + (mode === 'nav-base' ? '<base href="/shared/">' : '')
+      + '<div id="app"></div><script src="/app.js"></script>');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const browser = await chromium.launch({headless:true});
@@ -102,7 +109,7 @@ createRoot(document.getElementById('app')).render(${mode === 'strict' ? '<React.
     page.setDefaultTimeout(3500);
     const errors = [];
     page.on('pageerror', error => errors.push(String(error)));
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.goto(`http://127.0.0.1:${server.address().port}${mode.startsWith('nav-') ? '/workspace/Amber/overview' : '/'}`);
     const field = name => page.getByRole('status', {name, exact:true});
     const click = name => page.getByRole('button', {name, exact:true}).click();
     const expectReads = count => expect.poll(() => reads.length).toBe(count);
@@ -183,6 +190,63 @@ createRoot(document.getElementById('app')).render(${mode === 'strict' ? '<React.
       await expect(error).toBeEmpty();
       assert.deepEqual(await page.evaluate(() => window.readSignals.map(signal => signal.aborted)),
         [true, true, true, true, false]);
+    } else if (mode.startsWith('nav-')) {
+      await expectReads(1);
+      const initialTarget = mode === 'nav-relative' ? '/workspace/Amber/summary'
+        : mode === 'nav-base' ? '/shared/summary' : '/read?record=amber';
+      assert.equal(reads[0].request.url, initialTarget);
+      await reply(0, {label:'Amber'});
+      await expect(data).toHaveText('Amber');
+      await page.getByLabel('Local draft').fill('Keep draft');
+      const link = name => page.getByRole('link', {name, exact:true}).click();
+      await link('Blue workspace');
+      await expect(page).toHaveURL(/\/workspace\/Blue\/overview$/);
+      if (mode === 'nav-relative') {
+        await expectReads(2);
+        assert.equal(reads[1].request.url, '/workspace/Blue/summary');
+        await expectEmptyPending();
+        const firstBlue = await page.evaluate(() => window.observations.find(row => row.pathname === '/workspace/Blue/overview'));
+        assert.equal(firstBlue.data, null, 'persistent reader must hide old scope in its first route render');
+        assert.equal(firstBlue.status, 0);
+        await link('Amber workspace');
+        await expectReads(3);
+        assert.equal(reads[2].request.url, '/workspace/Amber/summary');
+        await reply(1, {label:'Late blue'});
+        await expectEmptyPending();
+        await reply(2, {label:'Returned amber'});
+        await expect(data).toHaveText('Returned amber');
+        await page.goBack();
+        await expectReads(4);
+        assert.equal(reads[3].request.url, '/workspace/Blue/summary');
+        await expectEmptyPending();
+        await reply(3, {label:'Blue via history'});
+        await expect(data).toHaveText('Blue via history');
+        await page.goForward();
+        await expectReads(5);
+        await reply(4, {label:'Amber via history'});
+        await expect(data).toHaveText('Amber via history');
+        await link('Another view');
+        await link('Same page anchor');
+        await frames();
+        assert.equal(reads.length, 5, 'query/hash changes do not change this relative request target');
+      } else {
+        await frames();
+        assert.equal(reads.length, 1, 'fixed base and absolute paths do not refetch on unrelated navigation');
+        await expect(data).toHaveText('Amber');
+        await expect(loading).toHaveText('false');
+        await click('Refresh');
+        await expectReads(2);
+        assert.equal(reads[1].request.url, initialTarget);
+        await reply(1, {label:'Refreshed same scope'});
+        await expect(data).toHaveText('Refreshed same scope');
+      }
+      await expect(page.getByLabel('Local draft')).toHaveValue('Keep draft');
+      const count = reads.length;
+      await click('Invalid URL');
+      await expect(error).not.toBeEmpty();
+      await expect(data).toBeEmpty();
+      await expect(loading).toHaveText('false');
+      assert.equal(reads.length, count, 'invalid URLs retain the ordinary transport-error state');
     } else {
       await expectReads(1);
       await reply(0, {label:'Amber'});

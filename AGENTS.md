@@ -129,7 +129,11 @@ declared `error` type and null values. Types without a declared error retain the
 optional string-error convenience; default `any`, unions and array behavior remain.
 
 The optional compiler-owned `lib/resource.ts` exports `useApiResource<T>(url|null, identity?)`.
-It binds GET results to the exact URL and a caller-supplied scalar identity. A scope change
+It binds GET results to the resolved HTTP URL and a caller-supplied scalar identity.
+Relative URLs follow document.baseURI when the shared router navigates; scope and request
+use the same resolved target, excluding fragments. Fixed-base and absolute targets that
+stay the same do not refetch for unrelated navigation. Arbitrary base-element mutations
+without a render and unnotified history writes are not observed. A scope change
 or disabled URL hides prior state before effects run; cancelled or superseded reads cannot
 publish. Same-scope refresh retains the last completed state with loading=true, then clears
 data on HTTP or transport failure. It refetches on useDataVersion and explicit reload, without
