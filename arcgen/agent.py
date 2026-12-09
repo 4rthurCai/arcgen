@@ -262,7 +262,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         phase_instructions = 'The build phase is over; continue with whole-app repair. ' + repair_rules(spec)
         handoff_message = {'role':'user', 'content':phase_instructions
             + '\nBuild stop reason: ' + str(session.get('reason', 'unknown'))
-            + '\nFiles still holding scaffold placeholders:\n' + ('\n'.join(state.placeholders()) or '(none)')
+            + '\nMissing required files or remaining scaffold placeholders:\n' + ('\n'.join(state.placeholders()) or '(none)')
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}
         messages.append(handoff_message)
         state.phase_context = (phase_instructions, handoff_message)
@@ -527,7 +527,8 @@ def build(output, spec, tree, descriptions, remaining, test_generation=None, cap
     log.info(f"build ended: {reason} after {step} steps, {time.monotonic() - started:.0f}s, "
         f"{cost(_spent(usage, assumed)):.2f} of {budget:.2f} CNY; placeholders left: {', '.join(left) or 'none'}; "
         f"hooks {hooks.counts}")
-    report = {'reason':reason, 'web_profile':web_profile.name(spec), 'steps':step, 'tool_calls':state.calls, 'timing':timing, 'files':len(targets) - len(left),
+    report = {'reason':reason, 'web_profile':web_profile.name(spec), 'steps':step, 'tool_calls':state.calls, 'timing':timing,
+        'files':len(set(targets) - set(left)),
         'placeholders':left, 'estimated_cny':cost(_spent(usage, assumed)), 'budget_cny':budget,
         'usage':_spent(usage), 'assumed_cached_tokens':assumed, 'warm_build_prefix':warm_build_prefix,
         'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,

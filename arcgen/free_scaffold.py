@@ -41,6 +41,13 @@ export function registerRoutes(app: Express, db: Database.Database): void {
     "backend/src/db/tables/seed.json": "[]\n",
 }
 
+# These paths are part of the fixed entry/database contract. Default UI components
+# may be removed when the application replaces their imports and route structure.
+REQUIRED_STARTERS = frozenset({
+    'frontend/src/App.tsx', 'backend/src/api/register.ts',
+    'backend/src/db/tables/schema.sql', 'backend/src/db/tables/seed.json',
+})
+
 
 def spec(tree) -> dict:
     """The stand-in spec: no tables, modules or owners, only what the scaffold derives from the source."""

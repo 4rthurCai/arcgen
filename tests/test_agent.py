@@ -70,6 +70,10 @@ class ToolsTest(unittest.TestCase):
             target = self.out / path
             target.parent.mkdir(parents=True,exist_ok=True)
             target.write_text('original\noriginal\n')
+        for name in ('a', 'b'):
+            route = self.out / f'backend/src/routes/{name}.ts'
+            route.parent.mkdir(parents=True, exist_ok=True)
+            route.write_text('export function register(app, db) {}\n')
         self.state = Tools(self.out,self.spec,self.tree,result(),lambda:1000)
         self.patcher = patch.object(llm,'USAGE',llm.Usage())
         self.patcher.start()
@@ -700,6 +704,17 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual((self.out/page).read_text(),'better')
         self.assertFalse((self.out/'frontend/src/components/a/Extra.tsx').exists())
 
+    def test_missing_required_route_keeps_stalled_repair_open_until_it_is_written(self):
+        path = 'backend/src/routes/a.ts'
+        (self.out / path).unlink()
+        def runner(*args, **kwargs):
+            return result(10 if (self.out / path).is_file() else 0)
+        script = [turn('run_tests', fresh=True) for _ in range(3)] + [
+            turn('write_file', path=path, content='export function register(app, db) {}\n')]
+        report = self.run_loop(script, runner)
+        self.assertEqual((report['reason'], report['steps'], report['after']), ('passed', 4, 10))
+        self.assertTrue((self.out / path).is_file())
+
     def test_full_suite_reuse_requires_a_completed_run_at_the_current_revision(self):
         known = {**result(4), 'exit': 1}
         state = Tools(self.out, self.spec, self.tree, known, lambda: 1000)
@@ -870,7 +885,8 @@ class ToolsTest(unittest.TestCase):
             raise llm.ToolsUnsupported('stop')
         self.run_loop(model)
         listing = seen[0].split('Editable files (paths from the app root):\n')[1].split('\nInitial failures:')[0]
-        self.assertEqual(listing.splitlines(), ['frontend/src/pages/A.tsx', 'frontend/src/pages/B.tsx'])
+        self.assertEqual(listing.splitlines(), ['backend/src/routes/a.ts', 'backend/src/routes/b.ts',
+            'frontend/src/pages/A.tsx', 'frontend/src/pages/B.tsx'])
 
     def test_edits_without_a_test_run_get_an_automatic_full_run(self):
         runs = []

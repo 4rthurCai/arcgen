@@ -24,6 +24,35 @@ outside the compiler and do not edit the live kit. No other paid author or app
 generation while it is active. Continue offline business-coverage investigation;
 no new package, online submission or caffeinate is selected.
 
+Selected next offline completeness correction: deleting a required starter removes
+it from Tools.placeholders instead of reporting unfinished work. Free mode must
+retain missing App.tsx, register.ts, schema.sql and seed.json; removed default
+Layout/HomePage can remain absent after a valid reorganization, with imports/build
+checked normally. Spec mode must retain missing owned work_files, excluding
+compiler-owned and unowned fallback files. Preserve explicit empty-seed decisions
+only for their existing source/byte evidence, checkpoint/restore and handoff.
+Count completed initial build targets by identity, so a newly missing path cannot
+make the files count negative. Use deletion, recreation, owned/unowned controls
+and canned build/repair turns. Keep existing phase/stop limits and full-suite
+score semantics. Presence is neither source coverage nor proof of deployability;
+missing seed is not always an immediate startup failure. No paid request or
+live-kit edit is selected.
+The correction passes 149 distinct selected checks without skips, including the
+actual Chromium early-probe fixture. Required-file deletions remain in context and
+the existing stop gate; a canned repair with a missing owned route proceeds past
+three stalls, writes it and performs its pending full recheck. Optional removed
+default components and unowned fallback Layout are not newly required. Explicit
+empty seed/checkpoint/handoff semantics remain covered, and all starter source
+literals are unchanged. Review found no remaining blocker. The new build fixtures
+needed a source scenario to receive a nonzero test budget; an older repair fixture
+needed the routes it already declared, with its expected file inventory updated.
+One intermediate misplaced constant was caught and corrected before commit. No
+budget, phase limit, source-coverage check or reported scenario score was changed.
+Review also identified required symlink paths that is_file accepts but source tools
+and snapshots reject. The existence check now preserves that exact path identity;
+direct and parent-directory symlinks remain unfinished without reading target
+bytes. The 18 affected file/seed checks pass after this addition.
+
 Selected next offline GitHub correction: retained query pages keep the mounted
 useLoad state when branch/path/search changes. Its cleanup excludes late replies
 but it still exposes the previous successful record and its action targets while

@@ -110,7 +110,7 @@ def placeholders_left(ctx, kind):
     if not left:
         return None
     if kind == 'finish':
-        return Effect(block='These files are still placeholders; write them, then finish:\n' + '\n'.join(left))
+        return Effect(block='These files are missing or still placeholders; write them, then finish:\n' + '\n'.join(left))
     return Effect(block='No tool was called. Write the remaining files with write_file:\n' + '\n'.join(left))
 
 

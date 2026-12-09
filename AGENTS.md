@@ -140,6 +140,14 @@ partial response. This is not general application-log redaction.
 
 Without a spec (default) the session owns files under `frontend/src`, `frontend/public` and `backend/src` except the template
 libraries and `free_scaffold.owned`; a shell command that changes a fixed file has it restored at once. The rules
+for unfinished files retain missing App.tsx, register.ts, schema.sql and seed.json in free mode.
+Required files must have the same resolved path identity that file tools and snapshots accept;
+symlinked required files or parent directories remain unfinished without reading their target bytes.
+Default Layout/HomePage may be removed after replacing their use; build checks still enforce imports.
+Spec mode tracks missing model-owned work files, excluding compiler-owned and unowned fallback files.
+Existing owned stub bytes remain unfinished, subject only to the explicit empty-seed decision above.
+The build files count measures resolved initial targets; newly missing paths remain in its unfinished list.
+These checks do not prove source coverage, seed completeness or successful deployment. The rules
 below on modules, widgets and `url_state` apply only with `ARC_SPEC=1`.
 Applications implement their own account behavior when the requirements call for it. In spec mode the plan declares the schema, endpoints and owners. The scaffold does not install a session API or provider.
 Ownership rules: compiler-owned files (`scaffold.owned`) are never written by the model. A module may write

@@ -1102,13 +1102,23 @@ class Tools:
             'disputes': self.disputed}, ensure_ascii=False, indent=2)
 
     def placeholders(self):
-        """Unfinished starters, retaining an explicit, source-bound empty-seed decision."""
+        """Unwritten or missing required files, with source-bound empty-seed evidence."""
         stubs = scaffold.stubs(self.spec)
-        order = {path: i for i, path in enumerate(specs.work_files(self.spec) or stubs)}
-        return sorted((path for path, stub in stubs.items() if path not in self.compiler
-            and (self.output / path).is_file() and (self.output / path).read_bytes() == stub.encode('utf-8')
-            and not self.starters.complete(path, stub.encode('utf-8'))),
-            key=lambda path: (order.get(path, len(order)), path))
+        work = specs.work_files(self.spec)
+        required = free_scaffold.REQUIRED_STARTERS if self.free else set(work)
+        order = {path: i for i, path in enumerate(work or stubs)}
+        left = []
+        for path, stub in stubs.items():
+            if path in self.compiler or not self._owned(path):
+                continue
+            target, raw = self.output / path, stub.encode('utf-8')
+            # File tools and snapshots use this exact path identity, not a symlink target.
+            if not target.is_file() or target.resolve() != target:
+                if path in required:
+                    left.append(path)
+            elif target.read_bytes() == raw and not self.starters.complete(path, raw):
+                left.append(path)
+        return sorted(left, key=lambda path: (order.get(path, len(order)), path))
 
     def spill(self, value):
         text = value if isinstance(value,str) else json.dumps(value, ensure_ascii=False, indent=2)

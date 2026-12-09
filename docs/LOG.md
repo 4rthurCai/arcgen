@@ -14608,3 +14608,78 @@ GitHub run has reached build step 73 after successful bounded stream recovery;
 there is still no new independent result. Next round may address another evidenced
 GitHub build/coverage defect while this generation runs, without starting a second
 paid generation.
+
+### 2026-12-08 - retain missing required artifacts in unfinished work
+
+Previous round 9ffcc1e is committed and pushed. Took the queued completeness bug
+while the frozen GitHub generation continued. Tools.placeholders required a file
+to exist before it could be unfinished. Deleting App.tsx, register.ts, schema.sql
+or seed.json therefore removed it from the build context, stop feedback and
+unfinished-work stall exception. A directory at a required file path had the same
+effect. Separately, spec scaffold's default Layout could be reported unfinished
+even when no module was allowed to write it.
+
+Free mode now retains those four required paths if they are not files. Default
+HomePage/Layout can be removed after their uses are replaced; actual build/import
+checks remain responsible for dangling references. Spec mode uses work_files and
+model ownership, so declared pages, routes and widgets remain required but an
+unowned fallback Layout does not. Existing owned stubs still use exact byte
+comparison and the same source-bound explicit-empty-seed evidence. No starter
+source literal, ownership permission or source coverage rule changed.
+
+The existing unfinished list flows into context snapshots, check results, stop
+feedback, early-probe readiness and repair's existing stall rule. Stop limits and
+phase budgets are unchanged. Build files now counts resolved original target
+identities, so deleting an already written required path cannot make that number
+negative. Newly missing paths still appear in the current unfinished list. This
+does not make all exits hard deployment gates or convert file presence into source
+coverage; a missing seed file does not always cause an immediate runtime failure.
+
+Seven new controls cover deletion of all four required files, a directory at one
+required path, removal of unused default components, empty seed deletion and
+unobserved recreation, owned spec pages/routes/widgets versus fallback Layout,
+newly missing files in the build report and a canned finish/recreate flow. One
+additional repair control verifies that a missing route prevents an early stall
+exit, is rewritten, and receives the normal pending full recheck. Its scored
+responses are canned control-flow inputs, not browser or benchmark results.
+
+Before the fix, the existing behavior produced seven relevant missing-file or
+ownership assertion failures. Two new canned-build controls also stopped before
+calling the model because their fixture had zero source scenarios and therefore
+zero build budget; a neutral source scenario now admits those canned calls. The
+first implementation attempt accidentally inserted the required-path constant
+inside the App starter string; the batch caught the absent Python attribute.
+Moved it to module scope before commit and verified the entire STARTERS AST value
+is unchanged from HEAD. No faulty starter was packaged or used by the frozen run.
+
+The old generic repair fixture declared two route files but never created them.
+Its previous stalled-result expectation failed under the corrected missing-file
+check. Added those ordinary route files and a separate deletion regression instead
+of exempting missing routes from production checks. The 147-test selected batch
+then passed 146 in 17.988s; the only remaining failure was that fixture's exact
+editable-file inventory, which correctly now includes its two routes. Updating
+that expected list and rerunning that check passed in 0.009s. All 147 distinct
+checks pass, no skips, including the real Chromium early-probe control, source
+coverage, seed handoff/checkpoints, build/repair and final-evidence regressions.
+Both reviewers found no remaining implementation blocker. Logs are
+/private/tmp/arc-missing-starters-20261208-before.log,
+/private/tmp/arc-missing-starters-20261208-first.log,
+/private/tmp/arc-missing-starters-20261208-fixed.log,
+/private/tmp/arc-missing-starters-20261208-repair-fixture.log,
+/private/tmp/arc-missing-starters-20261208-regression.log and
+/private/tmp/arc-missing-starters-20261208-final.log.
+
+No provider request, live-kit edit, new dependency, release or upload. Verified
+worker 19610 and monitor 20724 still alive after about 6h28; latest completed model
+tool step is build 73 and result.json remains absent. GitHub's independent best
+is still 56/100, Sheet 87/100. These offline fixes do not establish a new score.
+
+Final review found one related existing discrepancy: is_file follows a symlink,
+while source file tools, snapshots and phase archives do not accept that redirected
+file identity. The check now also requires target.resolve() == target. A required
+file or parent-directory symlink therefore remains unfinished without reading its
+target bytes. Two real filesystem controls prove the path is a file to is_file but
+unwritable through the normal file tool and absent from the snapshot, then verify
+it remains in unfinished work. Eighteen affected file/seed checks pass in 2.032s;
+final coverage is 149 distinct passing checks, no skips. System review found no
+blocker. Additional log: /private/tmp/arc-missing-starters-20261208-path-identity.log.
