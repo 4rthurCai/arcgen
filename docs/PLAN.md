@@ -11,14 +11,21 @@
 - The fixed-app calibration's isolated API baseline is complete: 1/3 controls pass.
   Clean integration passes; unrelated target-file loss and conflicting overwrite
   remain. Controller and app run in separate processes; all readback is through
-  public APIs. One private repair calibration is now queued behind the occupied
-  repair lane: outputs/repair-calibration-ee1bc10, worker PID 28985. Verify its live
-  handle, then inspect result.json when terminal; do not relaunch repair.started.
+  public APIs. The private repair calibration is now running beside Sheet:
+  outputs/repair-calibration-ee1bc10, worker PID 47417. The old unstarted waiter
+  28985 was stopped under verified no-child/no-paid-start conditions. Its original
+  selection is retained in schedule-before; only scheduling and the worker seal
+  changed. It holds generation and build-only lanes, preventing new jobs in those
+  lanes while allowing one repair job. This bounds cooperating launchers to two
+  model jobs, not all machine processes. Verify the new live handle, then inspect
+  result.json when terminal; do not relaunch repair.started.
   The 11.9s dry run reproduces the exact three outcomes with zero model calls.
   It admits at most 12 SDK entries, uses a 0.60 CNY estimated admission budget and
   a 1800s request-admission window (in-flight work/final checks can exceed it).
   Keep this diagnostic separate from original own/independent scores. Audit actual
   edits before treating improvements as general repair evidence; no upload selected.
+  The migrated worker reproduced the same 1/3 baseline in 10.5s and entered repair.
+  New selection SHA a0a8dfecc0b7876c33141d9e1480a5acf23a8abd1df014380152ede945b0f1b5.
 - Production rollback-evidence correction is pushed as 7ce069f (120 checks pass).
 - Pushed repair correction ee1bc10 prevents restoring a checkpoint to itself when a
   complete same-source recheck scores lower. Preserve that real current score and
@@ -43,6 +50,13 @@
   already prevented for new authors by test_values; do not infer clipboard failure
   from them or add another author rule. Two paste own cases add Enter before a
   display-text check and never reach their source-required reload. Preserve scores.
+- Four further sorting/filtering own failures are contradicted by their actual
+  setup or over-specific expectations (see latest LOG). Do not repair the app to
+  those assertions. A separate source-derived UI date probe on the retained exact
+  archive confirms a real non-ISO date sorting defect: ISO January/February order
+  correctly, English month names sort February before January and retain that
+  wrong order after reload. This is not the cause of the old ISO-input failure.
+  Evidence: repair-paste-probe-8b08cec/date-result.json; no model call or score gain.
 
 
 ### Objective and evidence

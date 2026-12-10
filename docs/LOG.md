@@ -17182,3 +17182,58 @@ step73 had a382s stream cut-off and is recovering, not terminal. No new independ
 result, paid repair launch, package or online upload. Next retain these diagnostic
 controls while awaiting the existing fixed-input outcomes; do not mutate their
 sealed suites or restart a slow live worker.
+
+### 2026-12-09 - Separate sort defects and start the bounded repair calibration
+
+The previous goal turn was a verified wait on live Sheet and calibration handles.
+Continued source/own-test review rather than raising repair limits. Four remaining
+sort/filter failures do not establish their assumed implementation defects:
+5.1.1-02 assigns the latest fixture date to Bravo but asserts Charlie first;
+5.1.1-03 gets correct sorted formulas and rejects11 with the configured0..10
+range but expects another source scenario's0..100 message;5.1.1-04 asserts fixed
+physical row coordinates where the source requires visible sorted order;5.1.2-02
+leaves the old Date condition active while expecting it to have been replaced.
+These cases passed their setup and reached the later failing assertion; existing
+snapshots support the concrete distinctions. Scores and frozen suites are unchanged.
+
+Separate real candidate: the source at requirements.yaml:1204 requires parseable
+dates to compare as dates. The app's comparator accepts Date.parse only behind an
+additional ISO-prefix regex. A source-derived UI probe on the exact retained
+27-file emitted-app archive confirms this: ISO2026-02-01/2026-01-01 sorts to
+January/February with associated record names; February1,2026/January1,2026 sorts
+to February/January instead. Both outcomes persist after reload. The input
+readback, selected-range endpoint, sort controls, immediate and reloaded rows are
+recorded. No private benchmark or model call was used. This defect does not explain
+5.1.1-02, whose own fixture used ISO dates. Do not claim independently recovered
+points. New controller date-probe.cjs and date-result.json share the small retained
+archive in outputs/repair-paste-probe-8b08cec; run.py --date rechecks all hashes and
+uses isolated database state. The report explicitly has upstream_score:null.
+
+The three-control GitHub repair diagnostic was waiting behind a long Sheet repair
+at roughly step80/150. That schedule delayed the fast feedback the user requested.
+Both auxiliary generation/build-only locks were verified free, and the queued
+worker had neither repair.started nor repair.log. Independent review found no
+reverse lock order for generation then build-only, but required migration under
+the existing experiment lock and a second admission check. The migration verified
+PID28985's exact command, stopped it briefly, checked it had no child and no paid
+start/log, and terminated only that unstarted waiter. After obtaining its released
+experiment.lock, rechecked both absence conditions and preserved its original
+worker.py, selection.json and worker.json in schedule-before.
+
+Only worker scheduling changed: it now holds both generation and build-only lanes
+through execution, allowing the existing repair lane to coexist and excluding new
+generation/build-only work. At most two jobs governed by these launchers can run;
+this is not a machine-wide concurrency claim. The existing experiment lock and
+one-shot paid marker remain. Compiler, runner, packet, app, source, model,12-call,
+0.60CNY estimated admission and1800s admission limits are identical; the comparison
+of all other selection fields passed. Source/API isolation is unchanged. Preserve
+this concurrency change as a measurement condition when comparing elapsed times.
+
+Migration evidence: outputs/repair-calibration-ee1bc10/schedule-migration.json.
+Old selection SHA02ce9bdbf08b2fc1673c5cfc590fd4bd7939606745ae094d14eea566abb6abc6;
+new selection SHAa0a8dfecc0b7876c33141d9e1480a5acf23a8abd1df014380152ede945b0f1b5.
+New worker PID47417 verified alive after14s; old28985 is gone. Initial API diagnostic
+reproduced1/3 in10.5s, then entered repair. No final outcome yet. Sheet70626/70629
+still live, last full own77/100; selected pivot run2/9 is not a new full score.
+No new compiler behavior, package or online upload in this round. Audit diagnostic
+repair edits and complete results when terminal before choosing the next paid run.
