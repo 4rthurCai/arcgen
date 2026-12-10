@@ -22,6 +22,8 @@ write_file. Start with the shared prerequisite of the largest failure group. Req
 After a narrow edit, use grep for a representative failing scenario when its outcome determines your next edit.
 If a flow passes alone but fails in the full suite, call replay_tests(first, second) with the preceding
 scenario that uses the same records and the failing scenario. To inspect repeated setup, pass the same ID twice.
+If the preceding scenario failed after a write, use continue_after_failure=true to observe its remaining
+effects in the second scenario. A failed first scenario does not establish the second scenario's prerequisites.
 Compare the first failing action against the source's ownership, uniqueness and persistence rules.
 For conflicting feedback assertions, read the scenario evidence and compare the active inputs with the
 original source step. Render the applicable message for each condition. Dispute a contradictory assertion

@@ -16647,3 +16647,40 @@ the expanded integration control passed in 6.227s after the final guard.
 Log: /private/tmp/arc-browse-intermediate-tests.log. Both reviewers found no
 remaining blocker. No frozen app, original suite, grader, dist package or live
 configuration was modified. No independent score improvement is claimed.
+
+### 2026-12-09 - repair-only focus and ordered partial-write diagnostics
+
+The user selected repair optimization because fixed-input tests avoid generation
+latency. Review found no budget/stall/rollback explanation for cold GitHub 44/100:
+own scores rose monotonically and completed at 1.36/3.50 CNY. Do not add blind
+post-pass model turns or claim a larger allowance fixes the observed frontier.
+
+A concrete diagnostic limitation remained: replay_tests always stopped at the
+first failed test, even if that test had already persisted data. Existing GitHub
+failure evidence shows why that matters, but this round does not rerun or modify
+the frozen app. Add optional strict-boolean continue_after_failure, default false,
+so two exact scenarios can expose a completed failure's remaining effects on one
+fresh database with separate browser contexts. Complete-report and exact-identity
+checks, process-alive validation and one deadline remain mandatory. Keep first
+and second outcomes separate, explicitly warn that first-fail does not establish
+second Given, and never update full scores, best snapshots or stall counters.
+
+Real neutral SQLite/Chromium controls show READ alone passing; WRITE saving an
+invalid row then failing; default replay stopping; enabled replay exposing both
+failures; and a corrected rejection path making both pass. They also verify exact
+scenario matching, hidden-suite cleanup and unchanged checkpoint/stall state.
+Review identified a stopped server with a plain DOM matcher failure as an uncovered
+infrastructure condition. Added a process check before position two and a real
+POST-then-exit-9 control proving the second test is not started and the original
+first result is retained. Boundary mocks cover incomplete reports, exit 124,
+identity mismatches and exhausted shared deadline. 94 loop/boundary tests passed
+in 2.097s; the five-case real replay suite passed in 43.810s; expanded final browser
+control passed in 12.290s. Logs: /private/tmp/arc-repair-loop-tests.log,
+/private/tmp/arc-replay-full-tests.log, /private/tmp/arc-replay-effects-final.log.
+
+Select one sheet-full fixed-input cold-repair measurement after committing this
+candidate. It retains the old app/source/own-suite and historical runtime, and
+uses the unchanged independent grader only after repair. Independent input 4/100
+and original warm final 81/100 are different from the new cold outcome. This is
+the first current-harness Sheet cold baseline, not an isolated causal estimate
+of one tool option. No new generation, own-test authoring, package or online upload.

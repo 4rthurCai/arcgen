@@ -22,7 +22,7 @@ PARAMS = {
         {'path':'string', 'old':'string', 'new':'string', 'draft':'string'}, ['path','old','new']),
     'write_file': ('Write a complete model-owned file. Compiler files and tests are read-only.', {'path':'string', 'content':'string'}, ['path','content']),
     'run_tests': ('Run UI tests on a fresh database. Omit grep for a full checkpoint. Repeated full requests reuse the last complete result for unchanged code; fresh=true reruns it to investigate flaky behavior.', {'grep':'string', 'fresh':'boolean'}, []),
-    'replay_tests': ('Diagnose shared data by running two exact scenario IDs or listed test titles in order on one fresh database, each in a separate browser context. The IDs may be identical. Stops on the first failure.', {'first':'string', 'second':'string'}, ['first', 'second']),
+    'replay_tests': ('Diagnose shared data by running two exact scenario IDs or listed test titles in order on one fresh database, each in a separate browser context. The IDs may be identical. Stops on the first failure unless continue_after_failure=true; that continues after a completed failing test to inspect its effects, never after incomplete or infrastructure results.', {'first':'string', 'second':'string', 'continue_after_failure':'boolean'}, ['first', 'second']),
     'check': ('Typecheck and deterministic role/label/interop/ARIA checks; static warnings can be false positives.', {}, []),
     'shell': ('Run a bash command in the app root (1 CPU, 2 GB; one heavy command at a time): npm run build, start the '
         'server on a free port with DATABASE_URL under .scratch/ and curl its API. Processes it starts stop when it '
@@ -983,7 +983,9 @@ class Tools:
             for check in t.get('verified_source', ())}
 
     @repair_runtime.guarded
-    def replay_tests(self, first, second):
+    def replay_tests(self, first, second, continue_after_failure=False):
+        if type(continue_after_failure) is not bool:
+            raise ValueError('continue_after_failure must be a boolean')
         order = []
         known = {**self.initial.get('tests', {}), **self.latest.get('tests', {})}
         for sid in (first, second):
@@ -997,11 +999,15 @@ class Tools:
         started = time.monotonic()
         try:
             outcome = acceptance.replay(self.output, self.tree, self.serial, order,
-                self.dirty or self._build_after_shell, max(1, min(acceptance.SUITE_SECONDS, self.remaining()-10)))
+                self.dirty or self._build_after_shell, max(1, min(acceptance.SUITE_SECONDS, self.remaining()-10)),
+                continue_after_failure=continue_after_failure)
         finally:
             self.test_seconds['selected'] += time.monotonic() - started
         steps = outcome.get('runs', [])
         lines = ['Shared database replay (diagnostic).']
+        if continue_after_failure:
+            lines.append('Continuation enabled: the first test may leave partial changes after failing. '
+                         'The second result does not prove its Given setup was satisfied.')
         for index, result in enumerate(steps):
             lines.append(f'Position {index + 1}, {order[index][0]}: ' + str(self.digest(result)))
         if note := _replay_contract_note(self.tree, order, steps):

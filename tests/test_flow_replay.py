@@ -12,6 +12,47 @@ from arcgen.requirements import Requirement, Tree
 
 
 class ReloadContractTest(unittest.TestCase):
+    def test_replay_continuation_requires_a_complete_exact_first_result(self):
+        tree = Tree('R', {'R': Requirement('R', 'Bookmarks', '', None)})
+        first = {'passed':0, 'total':1, 'exit':1, 'seconds':0,
+                 'tests':{'WRITE':{'passed':False, 'error':'1'}}, 'errors':{'1':'Rejected result missing'}}
+        second = {'passed':1, 'total':1, 'exit':0, 'seconds':0, 'tests':{'READ':{'passed':True}}, 'errors':{}}
+        cases = [(first, False, 1), (first, True, 2),
+                 ({**first, 'runner_error':'interrupted'}, True, 1),
+                 ({**first, 'server_error':'exited'}, True, 1),
+                 ({**first, 'build_error':'bad build'}, True, 1),
+                 ({**first, 'exit':124}, True, 1),
+                 ({**first, 'total':2}, True, 1),
+                 ({**first, 'tests':{'WRONG':{'passed':False}}}, True, 1)]
+        with TemporaryDirectory() as directory, patch.object(acceptance.checks, 'Server') as server, \
+                patch.object(acceptance.time, 'monotonic', return_value=0):
+            server.return_value.__enter__.return_value.process.poll.return_value = None
+            out = Path(directory)
+            acceptance.setup(out)
+            for result, enabled, count in cases:
+                with self.subTest(result=result, enabled=enabled), \
+                        patch.object(acceptance, '_report', side_effect=[result.copy(), second]) as report:
+                    outcome = acceptance._execute(out, tree, 'probe', None, False, 10,
+                        [('WRITE', ('flow.spec.ts', 2)), ('READ', ('flow.spec.ts', 7))],
+                        continue_after_failure=enabled)
+                    self.assertEqual(len(outcome['runs']), count)
+                    self.assertEqual(report.call_count, count)
+                    self.assertEqual(outcome['runs'][0]['passed'], 0)
+            server.return_value.__enter__.return_value.process.poll.return_value = 7
+            with patch.object(acceptance, '_report', side_effect=[first, second]) as report:
+                outcome = acceptance._execute(out, tree, 'probe', None, False, 10,
+                    [('WRITE', ('flow.spec.ts', 2)), ('READ', ('flow.spec.ts', 7))],
+                    continue_after_failure=True)
+                self.assertEqual(report.call_count, 1)
+                self.assertEqual(outcome['runs'], [first])
+                self.assertIn('status 7 before replay position 2', outcome['server_error'])
+            with patch.object(acceptance, '_report') as report:
+                outcome = acceptance._execute(out, tree, 'probe', None, False, 0,
+                    [('WRITE', ('flow.spec.ts', 2)), ('READ', ('flow.spec.ts', 7))],
+                    continue_after_failure=True)
+                report.assert_not_called()
+                self.assertIn('deadline', outcome['runner_error'])
+
     def test_explicit_browser_reload_only(self):
         for text in ('Reload the page.', 'Save, then reload.', 'Choose a value and reload the current view.'):
             self.assertTrue(scenario_checks.requires_reload([{'When': text}]), text)
@@ -56,6 +97,67 @@ test('CASE.A first account', async ({page}) => { await bookmark(page, 'first'); 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for Chromium integration')
 class FlowReplayTest(unittest.TestCase):
+    def test_completed_failure_can_be_followed_without_losing_its_side_effects(self):
+        existing = os.getenv('ARC_TEST_HARNESS')
+        if not existing:
+            self.skipTest('Set ARC_TEST_HARNESS; this test does not install dependencies')
+        tree = Tree('R', {'R': Requirement('R', 'Bookmarks',
+            'A rejected submission displays Rejected and does not create a bookmark.', None)})
+        suite = '''import {test, expect} from '../harness/acceptance_fixture.cjs';
+test('WRITE rejected submission', async ({page}) => {
+  await page.goto('/first');
+  await page.getByRole('button', {name:'Bookmark'}).click();
+  await expect(page.getByRole('heading')).toHaveText('Rejected', {timeout:700});
+});
+test('READ no saved bookmark', async ({page}) => {
+  await page.goto('/first');
+  await expect(page.getByRole('heading')).toHaveText('first');
+  await expect(page.getByRole('listitem')).toHaveCount(0, {timeout:700});
+});'''
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            for name in ('node_modules', 'browsers'):
+                (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            app = out / 'backend/dist/server.js'
+            app.parent.mkdir(parents=True)
+            app.write_text(SERVER)
+            acceptance.suite(out)['effects.spec.ts'] = suite
+            initial = acceptance.run(out, tree, 'initial-effects', rebuild=False)
+            self.assertEqual((initial['passed'], initial['total']), (0, 2), initial)
+            alone = acceptance.run(out, tree, 'alone-effects', grep='READ ', rebuild=False)
+            self.assertEqual(alone['passed'], 1, alone)
+            state = Tools(out, free_scaffold.spec(tree), tree, initial, lambda:120)
+            baseline = (state.best_score, state.stalled, len(state.history))
+            normal = state.replay_tests('WRITE', 'READ')
+            self.assertIn('Did not run: READ no saved bookmark', normal)
+            self.assertNotIn('Position 2,', normal)
+            continued = state.replay_tests('WRITE', 'READ', continue_after_failure=True)
+            self.assertIn('Position 1, WRITE rejected submission: passed 0 of 1', continued)
+            self.assertIn('Position 2, READ no saved bookmark: passed 0 of 1', continued)
+            self.assertIn('does not prove its Given setup', continued)
+            self.assertIs(state.latest, initial)
+            self.assertEqual((state.best_score, state.stalled, len(state.history)), baseline)
+            self.assertTrue(state.needs_full_test())
+            self.assertFalse(state.passed())
+            with self.assertRaisesRegex(ValueError, 'must be a boolean'):
+                state.replay_tests('WRITE', 'READ', continue_after_failure='false')
+            app.write_text(SERVER.replace("db.prepare('INSERT OR IGNORE INTO saved VALUES (?,?)').run(owner, 'Field guide');",
+                "res.setHeader('Content-Type','text/html'); return res.end('<h1>Rejected</h1>');"))
+            fixed = state.replay_tests('WRITE', 'READ', continue_after_failure=True)
+            self.assertIn('Position 1, WRITE rejected submission: passed 1 of 1', fixed)
+            self.assertIn('Position 2, READ no saved bookmark: passed 1 of 1', fixed)
+            self.assertEqual((state.best_score, state.stalled, len(state.history)), baseline)
+            app.write_text(SERVER.replace(
+                'res.writeHead(303, {Location: req.url}); return res.end();',
+                'res.writeHead(303, {Location: req.url}); res.end(); setTimeout(() => process.exit(9), 100); return;'))
+            exited = state.replay_tests('WRITE', 'READ', continue_after_failure=True)
+            self.assertIn('Position 1, WRITE rejected submission: passed 0 of 1', exited)
+            self.assertIn('server exited with status 9 before replay position 2', exited)
+            self.assertIn('Did not run: READ', exited)
+            self.assertNotIn('Position 2,', exited)
+            self.assertFalse(any((out / '.arcgen/e2e').glob('*.spec.ts')))
+
     def test_fresh_session_keeps_server_state_but_resets_browser_state(self):
         tree = Tree('R', {'R': Requirement('R', 'Bookmarks', 'The shared clock starts at 2026-07-21T00:00:00+08:00.', None)})
         spec = """import {test, expect, withFreshSession} from '../harness/acceptance_fixture.cjs';

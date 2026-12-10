@@ -1173,7 +1173,7 @@ def _show(serial, grep, summary, seconds):
         log.info(f"{name}: ...and {len(ranked) - GROUPS_SHOWN} more failure groups")
 
 
-def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
+def _execute(output, tree, serial, grep, rebuild, deadline, order=None, continue_after_failure=False):
     notice = ''
     if rebuild:
         code, text = checks.build(output, timeout=max(1,deadline-time.monotonic()))
@@ -1199,6 +1199,10 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
             for index, (title, (file, line)) in enumerate(order, 1):
                 if time.monotonic() >= deadline:
                     return {'runs': runs, 'runner_error': 'Replay deadline reached before ' + title}
+                process = getattr(server, 'process', None)
+                if index > 1 and process is not None and (status := process.poll()) is not None:
+                    return {'runs': runs, 'server_error':
+                            f'Application server exited with status {status} before replay position {index}'}
                 # Playwright file filters are regexes. Constrain the location and title independently.
                 select = [r'(^|/)' + re.escape(file) + '$:' + str(line), '--grep', re.escape(title)]
                 label = f'{serial}-{index}'
@@ -1207,7 +1211,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
                     result['runner_error'] = f'Replay expected exactly {title!r}, found {list(result["tests"])}'
                 runs.append(result)
                 _show(label, title, result, result['seconds'])
-                if result.get('runner_error') or not result['passed']:
+                if not completed_report(result) or (not result['passed'] and not continue_after_failure):
                     break
             return {'runs': runs}
         if serial == 'build-probe' and time.monotonic() >= deadline:
@@ -1222,10 +1226,11 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None):
         return result
 
 
-def replay(output, tree, serial, order, rebuild, timeout):
+def replay(output, tree, serial, order, rebuild, timeout, *, continue_after_failure=False):
     """Each position gets a new Playwright context and the same running app. Repetitions are intentional."""
     with on_disk(output, dict(suite(output))):
-        return _execute(output, tree, f'replay-{serial}', None, rebuild, time.monotonic() + timeout, order)
+        return _execute(output, tree, f'replay-{serial}', None, rebuild, time.monotonic() + timeout, order,
+                        continue_after_failure=continue_after_failure)
 
 
 def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios=None):

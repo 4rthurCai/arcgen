@@ -40,7 +40,9 @@ compare_results.load_run; the process handles are gone. Do not restart them.
 The full and build-only compilers, generated apps and provider conditions differ;
 33 -> 44 is not a measured repair gain. Cold repair gained three independent
 cases, regressed one and left 55 failing. These results remain below the retained
-56/100 best. No new paid run, online upload or package is selected this round.
+56/100 best. No online upload or package is selected. The subsequent user instruction
+prioritizes repair-only improvements and fast fixed-input measurements; the one
+selected next measurement is described below.
 
 The cold suite's initial 58 failures included 30 copies of a downstream search
 ambiguity: a late parent read overwrote an entered fork name, creating a second
@@ -75,6 +77,35 @@ These are advisory observations, not failed actions, source violations or score.
 All 28 browser/report regressions passed in 67.165s; expanded caps/boundary control
 passed in 6.227s. Both reviewers found no blocker. No model adoption or independent
 score gain from this compiler change is yet measured.
+
+### Current repair-only round
+
+Prioritize fixed-input cold repair over new generation, following the user's
+latest instruction. The completed GitHub cold run used only 1.36/3.50 CNY and
+stopped after own 100/100, with no rollback; more budget is not an evidenced cure.
+Keep known semantic coverage gaps separate from broken state/evidence delivery.
+
+Added an opt-in continuation to replay_tests for a preceding test that writes
+before its assertion fails. The default still stops after the first failure.
+Only a complete exact first result can continue; server exit, infrastructure,
+incomplete reports and the shared deadline stop the replay. The tool records both
+real outcomes without treating the failed setup as valid or changing full-suite
+scores, best snapshots or stall counts. Neutral SQLite/Chromium controls verify
+second-alone pass, default-first-fail stop, continued two failures after a partial
+write, and both passes after correcting rejection persistence. A real process-exit
+control verifies that an ordinary first matcher failure does not hide the dead
+server. Ninety-four loop/boundary checks passed in 2.097s; five full replay controls
+passed in 43.810s; the expanded final browser control passed in 12.290s. Fixed
+GitHub archive execution was not repeated and no score gain is yet established.
+
+Select one cold measurement of sheet-full from the next committed repair
+candidate, using its verified old app/own-suite/source and the same pinned 100-case
+grader. The old input's independent baseline is 4/100, with historical warm repair
+81/100 (not a cold control). This supplies the missing Sheet fixed-input baseline
+for the current harness; it is not a causal estimate of the new replay flag alone.
+Do not reauthor tests, regenerate the app, change historical runtime files or expose
+grader content to the repair session. Record the actual first full own result,
+independent gained/regressed cases, duration and usage before selecting a repeat.
 
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence

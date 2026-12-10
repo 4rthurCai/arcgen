@@ -294,7 +294,11 @@ This is not a cross-process filesystem transaction or an expansion of file-tool 
 An applicable home-page check that cannot run is
 reported as unverified. An otherwise passing suite needs no further model turn for that infrastructure outcome.
 In repair, `replay_tests(first, second)` runs exact scenario IDs, including the same ID twice, each in a fresh
-browser context against one database. A failure at the first position ends the replay. After a completed
+browser context against one database. A failure at the first position ends the replay by default.
+The optional boolean continue_after_failure allows the second position after a completed failing first
+test, preserving any partial writes for diagnosis. Incomplete results, identity mismatches, a stopped
+server and the shared deadline still stop it. Both outcomes remain diagnostic; failed setup is never
+assumed valid and no replay updates scores, best checkpoints or stall counts. After a completed
 first-pass, second-fail replay, the tool quotes the failed source step when it can be matched. This is
 evidence for checking setup and source contradictions, not an automatic dispute or score change. Scenarios explicitly
 requiring a browser reload can be checked against Navigation Timing. Use `expectAcrossReload` when the source
