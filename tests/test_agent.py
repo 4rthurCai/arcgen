@@ -308,6 +308,38 @@ class ToolsTest(unittest.TestCase):
                     {'entry_problems': ['No link to settings']}):
             self.assertIn(notice, self.state.digest({**passing, **gap}))
 
+    def test_write_observations_are_bounded_diagnostics_not_success_or_payloads(self):
+        from arcgen.agent_tools import _recent_writes
+        writes = [{'method':'POST', 'path':f'/api/items/{i}?private=query#fragment', 'status':200}
+                  for i in range(8)]
+        writes[-1]['transferFailed'] = True
+        full = {'passed':0, 'total':2, 'errors':{'one':'Expected current item to change'}, 'tests':{
+            'S first':{'passed':False, 'error':'one', 'recentMutations':writes},
+            'T other':{'passed':False, 'error':'one', 'recentMutations':[
+                {'method':'DELETE', 'path':'/unrelated', 'status':204}]}}}
+        original = copy.deepcopy(full)
+        text = self.state.digest(full)
+        self.assertIn('HTTP status does not prove persisted state', text)
+        self.assertIn('POST /api/items/5 -> 200', text)
+        self.assertIn('POST /api/items/7 -> 200 (response transfer failed)', text)
+        for omitted in ('/api/items/4', 'private', 'query', 'fragment', '/unrelated'):
+            self.assertNotIn(omitted, text)
+        compact = self.state.digest(full, inline_limit=1)
+        self.assertIn('Last observed write (HTTP status only): POST /api/items/7 -> 200', compact)
+        self.assertNotIn('/api/items/6', compact)
+        self.assertEqual(full, original)
+        invalid = [None, {'method':'GET', 'path':'/read', 'status':200},
+            {'method':'POST', 'path':'//foreign/api', 'status':200},
+            {'method':'POST', 'path':'/api', 'status':True},
+            {'method':'POST', 'path':'/api', 'status':999},
+            {'method':'POST', 'path':42, 'status':'failed'}]
+        self.assertEqual(_recent_writes({'recentMutations':invalid}), [])
+        self.assertEqual(_recent_writes({'recentMutations':{'path':'/api'}}), [])
+        self.assertEqual(_recent_writes({'recentMutations':[
+            {'method':'PATCH', 'path':'/draft', 'status':'pending'},
+            {'method':'DELETE', 'path':'/draft', 'status':'failed'}]}),
+            ['PATCH /draft -> pending', 'DELETE /draft -> failed'])
+
     def test_native_option_click_evidence_keeps_missing_choices_and_custom_popups_distinct(self):
         click = {'operation':'Click', 'target':"getByRole('option', { name: 'Evening', exact: true })"}
         owner = {'operation':'Click', 'target':'arc-source 45 R:1 combobox Delivery'}

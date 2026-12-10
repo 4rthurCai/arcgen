@@ -4,6 +4,14 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
+- Latest user instruction: finish the coherent optimization/review batch before
+  testing; do not launch a paid experiment for each small edit. The already-running
+  0004ef5 calibration may finish with frozen inputs. Current batch adds bounded
+  successful-write routing observations to failed own tests, preserving status-only
+  semantics and actual secondary-page ownership. Unified validation passed178
+  checks in82.920s, including real Chromium failure attribution and existing fixture
+  controls. No new paid comparison is selected; wait for the frozen calibration's
+  terminal evidence before choosing the next fixed-input measurement.
 - Both former workers are terminal and their PIDs are gone. Sheet cold repair
   6c3e250 finished at independent85/100 and own5 -> 91/100 (190 steps, about
   3.00 CNY estimated repair,20840s before grading). Result/frozen/archive/source/
@@ -19,9 +27,15 @@
   calibration previously created spill copies and extra reads; on those same
   source bytes, first reads now contain19892/19866 characters, no spill, with the
   merge endpoint visible in the first relevant read.118 offline tests pass.
-  Next measure this candidate on the same fixed API input and12-call limit;
-  preserve0.60 CNY/1800s admission bounds. Do not claim model adoption from the
-  deterministic replay. Compare source diffs and retained passing controls.
+  Candidate0004ef5 is now running on the same fixed API input and12-call limit:
+  outputs/repair-calibration-0004ef5, workerPID84883. Verify the handle before
+  treating it as terminal; never relaunch repair.started. The8.7s dry run reproduced
+  1/3 at zero SDK/provider calls. Reviewer compared144 compiler files: only
+  agent_tools.py differs; controller/app/source/runtime/runner/limits are identical.
+  Preserve0.60 CNY/1800s admission bounds. This run uses the ordinary repair lane
+  rather than overlapping Sheet, so timing is not a controlled causal comparison.
+  Compare source edits, retained passing controls and actual calls before claiming
+  model adoption; diagnostic success is still not an independent GitHub score.
 - Production rollback-evidence correction is pushed as 7ce069f (120 checks pass).
 - Pushed repair correction ee1bc10 prevents restoring a checkpoint to itself when a
   complete same-source recheck scores lower. Preserve that real current score and
@@ -53,6 +67,15 @@
   correctly, English month names sort February before January and retain that
   wrong order after reload. This is not the cause of the old ISO-input failure.
   Evidence: repair-paste-probe-8b08cec/date-result.json; no model call or score gain.
+- Final Sheet analysis distinguishes15 first failures:3 confirmed app defects
+  (stale callback writes old worksheet, wrong adjacent tab after deletion, cell
+  change does not commit inline edit),7 unsupported locator/wording assumptions,
+  4 procedures that stop before the target action, and1 mixed undo/shared-state
+  issue. Do not change declared text, delete unrelated records or fabricate extra
+  dialogs to satisfy the latter groups. The stale-listener advisory was actually
+  delivered in this run; adding the same warning again is not a fix. Next focus
+  on source-action/readback fidelity in fast fixed-app repair diagnostics while
+  the independent denominator and original reports remain unchanged.
 
 
 ### Objective and evidence

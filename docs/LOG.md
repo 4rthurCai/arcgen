@@ -17277,3 +17277,91 @@ open. Existing event_subscription advisory already addresses the first pattern;
 check whether it was emitted before adding any duplicate rule. Own tests often
 substitute formula-bar Enter for required grid gestures, so author fidelity needs
 separate evidence. No original completed run has been altered or regraded here.
+
+The reviewed pagination change is committed as0004ef5. Prepared a fresh comparison
+in outputs/repair-calibration-0004ef5, preserving the completed ee1bc10 directory.
+The original app archive was revalidated with load_run, then freshly extracted;
+private dependencies installed offline. Controller bytes/hash, app index, runtime,
+source hash map, byte-identical runner, expected initial identities, limits and
+isolation were independently compared. Relative compiler manifests both contain
+144files; only agent_tools.py differs. The worker uses the ordinary repair lane
+now that Sheet is terminal, which is an explicit timing/load confound rather than
+an identical-environment causal trial. The8.7s dry run again reports exactly1/3,
+zero SDK/provider calls. Started one worker PID84883 after review; same12-call,
+0.60CNY estimated admission budget and1800s request window. No model outcome yet.
+Do not relaunch its one-shot marker or treat this three-control measurement as
+an upstream score. No package or online upload selected.
+
+Final Sheet failure triage uses actual requests and snapshots, not timeout labels.
+Three confirmed app errors (all own-green): switching to Sheet2 then pasting sends
+POST to Sheet1; deleting the final Pivot1 selects Sheet1 despite Sheet2 being the
+unique adjacent tab; clicking B2 leaves Edit B1 uncommitted. Native paste's captured
+props.onBatch was already explicitly flagged in trace:163 and spill012:371, so this
+is not a missing scanner. The cross-sheet setup can validly use formula-bar entry;
+its own test missed a different input path, not necessarily its stated setup. The
+inline-edit own test instead substitutes formula-bar Enter and omits B1 readback.
+These distinctions motivate runtime source-action controls, not duplicate advice.
+
+Seven independent checks use unsupported constraints:1.1.1-01 requires the row's
+timestamp inside its link;1.2.2-02,2.1.3-02/-03 and2.1.4-02 use lowercase-only regex
+against source-declared capitalized errors;5.1.1-03 borrows 'from' wording from a
+special range instead of the general 'between' rule;5.1.2-02 expects 'Date is before'
+instead of the declared 'Before'. Four others stop before their target action:
+1.3.2-01 waits for correct4 to disappear before export;4.2.2-03 waits on an empty
+reference before creating the reciprocal cycle;5.1.1-04 tries to select a hidden
+filtered cell before sort;5.3.1-06 waits for an extra filter dialog before pivot.
+Do not infer downstream results or tailor app behavior to these probes.
+
+The remaining3.2.2-07 mixes a globally shared list count (58 existing workbooks at
+entry) with conflicting undo interpretations. Its second newly created workbook
+remains; the scenario says it should disappear while the description and own test
+favor undoing its cell edit. Do not delete unrelated data to make the list count2.
+This categorization is evidence about first blockers, not adjusted pass counts or
+a guarantee that later steps would pass. Original independent85/100 stays intact.
+Evidence is in the retained evaluation-dvy41ca7 artifacts/trace.zip files, source
+requirements and final own spill036; system review supplied the per-case audit.
+
+
+### 2026-12-10 - Bounded write-routing evidence and session attribution
+
+User requested completing the optimization/review batch before testing, rather
+than starting experiments for every small edit. Kept the existing0004ef5 API
+calibration frozen and running; no new paid experiment, package or upload began.
+
+The completed Sheet audit showed a successful HTTP200 write to the previous
+worksheet. Existing acceptance evidence only retained failed requests, hiding
+that routing observation when a later assertion failed. The shared own-test
+fixture now retains at most six same-origin POST/PUT/PATCH/DELETE observations
+for fetch/xhr/document traffic associated with its Page. Each contains method,
+pathname (160 characters maximum) and HTTP/pending/failed status. Bodies, headers,
+query and fragment values are excluded by this collector. Path segments are not
+anonymized and can contain business identifiers. Page-associated child-frame
+traffic can contribute; the trail does not attribute a request to an assertion.
+A200 response is not proof of persistence or a successful source outcome.
+
+Failed-scenario attachments use the actual observed page, including a secondary
+session that closes before teardown or an earlier page with an existing naming
+hazard. Listener cleanup occurs after evidence capture, in finally. Review found
+that equal error messages could reuse an earlier caught session; in-memory Error
+identity now deduplicates propagation of the same exception instead. Only bounded
+observation fields, not Error objects, enter JSON. Existing tests, error groups,
+scores and acceptance semantics remain unchanged. This does not make already-green
+but semantically incomplete own tests detect the missing scenario gesture.
+
+Detailed failure digests show at most three recent writes for the first example
+of representative groups. The compact failure index retains its last write under
+the original3450-character bound; raw per-scenario observations remain available.
+No source identity, application name, expected output or benchmark implementation
+is used in this mechanism. Both reviewers checked the code and isolation; their
+lifecycle and compact-index findings were incorporated before unified validation.
+
+Unified validation:178 tests passed in82.920s, no skips, in
+/private/tmp/arc-write-evidence-batch.log. Includes repair/turn/final-evidence
+controls, acceptance coverage, all AcceptanceFixtureTest browser controls, and a
+new seven-scenario neutral server: HTTP200 wrong-target failure versus correct
+pass, bounded history excluding reads/foreign requests, child scalar assertion,
+child fixture hazard, final foreign-page exclusion, and equal-message failures
+from two different sessions. Sent query/header/body sentinels do not appear in
+the new trail; saved input reports stay unchanged. Syntax and whitespace checks
+also passed. Cached Node24/Playwright dependencies were reused; no paid API calls
+were made by validation. Independent GitHub/Sheet scores are unchanged.

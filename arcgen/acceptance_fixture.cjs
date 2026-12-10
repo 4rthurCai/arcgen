@@ -23,6 +23,7 @@ async function observeScopes(page, verified) {
   }));
 }
 const VERIFIED = Symbol('verifiedSource');
+const MUTATIONS = Symbol('recentMutations');
 const testPages = new WeakMap();
 const BEFORE_ACTION = Symbol.for('arcgen.beforeAction');
 const ENTER = Symbol('enterApplication');
@@ -86,11 +87,13 @@ async function rememberFailedPage(page, error) {
   try {
     const state = testPages.get(base.info());
     if (!state) return;
+    if (state.failure?.error === error) return;
     state.failure = null;
     const url = page.url();
     if (page === state.primary || new URL(url).origin !== state.origin || page.isClosed()) return;
     const aria = await page.locator('body').ariaSnapshot({timeout: 500});
-    if (page.url() === url) state.failure = {messages:[error.message, String(error)], url, aria:aria.slice(0, 16000)};
+    if (page.url() === url) state.failure = {error, messages:[error.message, String(error)], url, aria:aria.slice(0, 16000),
+      recentMutations:page[MUTATIONS]?.() || []};
   } catch { /* Preserve the original action or assertion error when the page has gone away. */ }
 }
 
@@ -240,7 +243,7 @@ async function withFreshSession(page, use) {
     try {
       await monitorTestPage(fresh, () => use(fresh), info, pages);
     } catch (error) {
-      if (!pages.failure?.messages.includes(error.message)) await rememberFailedPage(fresh, error);
+      await rememberFailedPage(fresh, error);
       throw error;
     }
   } finally {
@@ -312,79 +315,123 @@ async function crashedDestination(page, origin) {
     ? 'Application root remained empty after an uncaught error on ' + new URL(last.href).pathname + ': ' + last.message : '';
 }
 
+// Observe routing, not business success. Never read payloads, headers or query strings.
+function trackMutations(page, origin) {
+  const entries = [], byRequest = new WeakMap();
+  const sameOrigin = () => {
+    try { return !!origin && new URL(page.url()).origin === origin; } catch { return false; }
+  };
+  const request = value => {
+    if (!sameOrigin() || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(value.method())
+      || !['fetch', 'xhr', 'document'].includes(value.resourceType())) return;
+    let url;
+    try { url = new URL(value.url()); } catch { return; }
+    if (url.origin !== origin) return;
+    const entry = {method:value.method(), path:url.pathname.slice(0,160), status:'pending'};
+    byRequest.set(value, entry);
+    entries.push(entry);
+    if (entries.length > 6) entries.shift();
+  };
+  const response = value => {
+    const entry = byRequest.get(value.request());
+    if (entry) entry.status = value.status();
+  };
+  const failed = value => {
+    const entry = byRequest.get(value);
+    if (!entry) return;
+    if (typeof entry.status === 'number') entry.transferFailed = true;
+    else entry.status = 'failed';
+  };
+  page.on('request',request); page.on('response',response); page.on('requestfailed',failed);
+  return {
+    snapshot:() => sameOrigin() ? entries.map(entry => ({...entry})) : [],
+    stop:() => {page.off('request',request);page.off('response',response);page.off('requestfailed',failed);},
+  };
+}
+
 async function monitorTestPage(page, use, info, pages) {
   // Both call forms operate on the supplied locator, including its original scope.
   page.chooseOptionByLabel ??= chooseOptionByLabel;
   page.expectSelectedLabel ??= expectSelectedLabel;
   const {origin, verified} = pages;
-  if (origin) await page.addInitScript(watchDocumentErrors);
-  const earlier = new Map();
-  let firstConflict;
-  page[VERIFIED] = verified;
-  watchActions(page);
-  page[BEFORE_ACTION] = async () => {
-    await observeScopes(page, verified);
-    const names = await sharedNames(page, bindings).catch(() => []);
-    const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
-    for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
-    if (names.length && !firstConflict) {
-      const url = page.url();
-      const aria = await page.locator('body').ariaSnapshot({timeout:500}).catch(String);
-      firstConflict = {url, aria:page.url() === url ? aria.slice(0,16000) : ''};
-    }
-  };
-  const consoleErrors = [], pageErrors = [], apiErrors = [], pending = [];
-  page.on('pageerror', error => {
-    consoleErrors.push(String(error));
-    const route = new URL(page.url()).pathname;
-    const message = String(error).slice(0, 500);
-    if (pageErrors.length < 12 && !pageErrors.some(e => e.route === route && e.message === message))
-      pageErrors.push({route, message});
-  });
-  page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
-  page.on('requestfailed', r => apiErrors.push({url:r.url(), error:r.failure()?.errorText}));
-  page.on('response', r => {
-    if (r.status() >= 400) pending.push(r.text().catch(String).then(body =>
-      apiErrors.push({url:r.url(), method:r.request().method(), status:r.status(), body:body.slice(0,2000)})));
-  });
-  if (process.env.ARC_TEST_CLOCK) await page.clock.install({time:new Date(process.env.ARC_TEST_CLOCK)});
-  await use();
-  page[BEFORE_ACTION] = null;
-  if (!page.isClosed()) await observeScopes(page, verified);
-  if (page === pages.primary && verified.size) await info.attach('verified-source', {contentType:'application/json',
-    body:JSON.stringify([...verified].sort())});
-  let fixtureError = '', earlierConflict;
-  if (info.status === 'passed') {
-    const final = page.isClosed() ? [] : await sharedNames(page, bindings).catch(() => []);
-    const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
-      .map(([name, path]) => `${name} (on ${path})`)];
-    if (shared.length) {
-      fixtureError = 'Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +
-        '. Check the controls in their source-defined scopes. Preserve separately required actions.';
-      if (!final.length) earlierConflict = firstConflict;
-    } else if (origin && pageErrors.length && !page.isClosed()) fixtureError = await crashedDestination(page, origin);
-  }
-  if (page !== pages.primary) {
-    if (fixtureError) {
-      const error = new Error(fixtureError);
-      if (earlierConflict) pages.failure = {...earlierConflict, messages:[error.message, String(error)]};
+  const mutations = trackMutations(page, origin);
+  page[MUTATIONS] = mutations.snapshot;
+  try {
+    if (origin) await page.addInitScript(watchDocumentErrors);
+    const earlier = new Map();
+    let firstConflict;
+    page[VERIFIED] = verified;
+    watchActions(page);
+    page[BEFORE_ACTION] = async () => {
+      await observeScopes(page, verified);
+      const names = await sharedNames(page, bindings).catch(() => []);
+      const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
+      for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
+      if (names.length && !firstConflict) {
+        const url = page.url();
+        const aria = await page.locator('body').ariaSnapshot({timeout:500}).catch(String);
+        firstConflict = {url, aria:page.url() === url ? aria.slice(0,16000) : '',
+          recentMutations:page.url() === url ? mutations.snapshot() : []};
+      }
+    };
+    const consoleErrors = [], pageErrors = [], apiErrors = [], pending = [];
+    page.on('pageerror', error => {
+      consoleErrors.push(String(error));
+      const route = new URL(page.url()).pathname;
+      const message = String(error).slice(0, 500);
+      if (pageErrors.length < 12 && !pageErrors.some(e => e.route === route && e.message === message))
+        pageErrors.push({route, message});
+    });
+    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    page.on('requestfailed', r => apiErrors.push({url:r.url(), error:r.failure()?.errorText}));
+    page.on('response', r => {
+      if (r.status() >= 400) pending.push(r.text().catch(String).then(body =>
+        apiErrors.push({url:r.url(), method:r.request().method(), status:r.status(), body:body.slice(0,2000)})));
+    });
+    if (process.env.ARC_TEST_CLOCK) await page.clock.install({time:new Date(process.env.ARC_TEST_CLOCK)});
+    try { await use(); } catch (error) {
+      await rememberFailedPage(page, error);
       throw error;
     }
-    return;
-  }
-  if (info.status !== 'passed' || fixtureError) {
-    const failed = pages.failure;
-    const observed = failed && info.errors.some(error => failed.messages.includes(error.message)) ? failed : earlierConflict;
-    if (!observed && pending.length)
-      await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
-    const aria = observed ? observed.aria : await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
-    const documentErrors = !observed && origin ? await page.evaluate(expected =>
-      location.origin === expected ? window[Symbol.for('arcgen.documentError')]?.errors || [] : [], origin).catch(() => []) : [];
-    await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
-      url:observed ? observed.url : page.url(), aria:aria.slice(0,16000),
-      ...(observed ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, documentErrors, apiErrors})})});
-  }
-  if (fixtureError) throw new Error(fixtureError);
+    page[BEFORE_ACTION] = null;
+    if (!page.isClosed()) await observeScopes(page, verified);
+    if (page === pages.primary && verified.size) await info.attach('verified-source', {contentType:'application/json',
+      body:JSON.stringify([...verified].sort())});
+    let fixtureError = '', earlierConflict;
+    if (info.status === 'passed') {
+      const final = page.isClosed() ? [] : await sharedNames(page, bindings).catch(() => []);
+      const shared = [...final, ...[...earlier].filter(([name]) => !final.includes(name))
+        .map(([name, path]) => `${name} (on ${path})`)];
+      if (shared.length) {
+        fixtureError = 'Strict-mode hazard. Names: ' + shared.slice(0, 5).join(' | ') +
+          '. Check the controls in their source-defined scopes. Preserve separately required actions.';
+        if (!final.length) earlierConflict = firstConflict;
+      } else if (origin && pageErrors.length && !page.isClosed()) fixtureError = await crashedDestination(page, origin);
+    }
+    if (page !== pages.primary) {
+      if (fixtureError) {
+        const error = new Error(fixtureError);
+        if (earlierConflict) pages.failure = {...earlierConflict, error, messages:[error.message, String(error)]};
+        else await rememberFailedPage(page, error);
+        throw error;
+      }
+      return;
+    }
+    if (info.status !== 'passed' || fixtureError) {
+      const failed = pages.failure;
+      const observed = failed && info.errors.some(error => failed.messages.includes(error.message)) ? failed : earlierConflict;
+      if (!observed && pending.length)
+        await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
+      const aria = observed ? observed.aria : await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);
+      const documentErrors = !observed && origin ? await page.evaluate(expected =>
+        location.origin === expected ? window[Symbol.for('arcgen.documentError')]?.errors || [] : [], origin).catch(() => []) : [];
+      await info.attach('failure-evidence', {contentType:'application/json', body:JSON.stringify({
+        url:observed ? observed.url : page.url(), aria:aria.slice(0,16000),
+        recentMutations:observed ? observed.recentMutations || [] : mutations.snapshot(),
+        ...(observed ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, documentErrors, apiErrors})})});
+    }
+    if (fixtureError) throw new Error(fixtureError);
+  } finally { mutations.stop(); delete page[MUTATIONS]; }
 }
 
 const test = base.extend({

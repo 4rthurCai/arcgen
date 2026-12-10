@@ -133,10 +133,31 @@ def _error_preview(error):
     return '\n'.join((context, wanted, actual)).lstrip('\n')
 
 
+def _recent_writes(test):
+    """Bounded observed routes, never request values or a claim of persisted state."""
+    entries = test.get('recentMutations')
+    if not isinstance(entries, list):
+        return []
+    rows = []
+    for entry in entries[-6:]:
+        if not isinstance(entry, dict):
+            continue
+        method, path, status = (entry.get(key) for key in ('method', 'path', 'status'))
+        if (method not in ('POST', 'PUT', 'PATCH', 'DELETE') or not isinstance(path, str)
+                or not path.startswith('/') or path.startswith('//')
+                or not (type(status) is int and 100 <= status <= 599
+                        or isinstance(status, str) and status in ('pending', 'failed'))):
+            continue
+        route = log.one_line(path.split('?', 1)[0].split('#', 1)[0], 160)
+        rows.append(f'{method} {route} -> {status}'
+                    + (' (response transfer failed)' if entry.get('transferFailed') is True else ''))
+    return rows[-3:]
+
+
 def _failure_index(overview, ranked, result, full_path):
     """Fit representative failures in the space formerly used by a head/tail spill preview."""
     lines = [overview[:1200], f'Full grouped report: {full_path} (read_file).']
-    for key, members in ranked:
+    for rank, (key, members) in enumerate(ranked):
         title, sample = members[0]
         action = sample.get('failed_operation') or {}
         message = ANSI.sub('', result.get('errors', {}).get(key, ''))
@@ -147,6 +168,8 @@ def _failure_index(overview, ranked, result, full_path):
         observed = _named_controls(sample.get('aria') or '', action.get('target') or '', 0)
         group = (f'[{key}] {len(members)} test(s), e.g. {title.partition(" ")[0][:120]}: {detail}\n{cause}'
                  + (f'\n{log.one_line(observed, 175)}' if observed else ''))
+        if rank < SNAPSHOT_GROUPS and (writes := _recent_writes(sample)):
+            group += '\nLast observed write (HTTP status only): ' + writes[-1]
         if sum(len(line) + 1 for line in lines) + len(group) > 3450:
             break
         lines.append(group)
@@ -1237,6 +1260,9 @@ class Tools:
             if prior:
                 lines.append('Last completed actions in the first example: ' + ' -> '.join(
                     ' '.join(filter(None, (p['operation'], p.get('target', '')[:100]))) for p in prior))
+            if rank < SNAPSHOT_GROUPS and (writes := _recent_writes(members[0][1])):
+                lines.append('Recent write requests in the first example (HTTP status does not prove persisted state): '
+                    + '; '.join(writes))
             conflicts = {f"{error.get('method', 'Request')} {urlsplit(error['url']).path}"
                 for _, test in members for error in test.get('apiErrors', [])
                 if error.get('status') == 409 and error.get('url')}

@@ -233,6 +233,14 @@ it is listed or run, under the lock every shell command takes; raw Playwright re
 On a saved test report, `read_file(path, scenario=...)` selects an exact scenario ID or test title and returns
 its recorded fields and shared error message. Failed scenarios with a unique source owner also show that
 requirement's verbatim description, separate from the matched step; this is context, not a dispute verdict.
+Failed own scenarios retain up to six recent same-origin write request methods,
+pathnames and HTTP statuses from the observed page; this trail excludes request
+bodies, headers, queries and fragments. Path segments remain literal and can contain
+business identifiers. Secondary-session evidence follows the actual error object
+until Playwright serializes it, so equal error text does not reuse a caught earlier
+session's page. Digests show up to three writes for representative groups, or the
+last one within the existing compact-index budget. These are routing observations,
+not proof of persistence, causation or scenario success.
 A large scenario result gives the next zero-based offset in that view. JSON escapes Unicode paragraph
 separators so pagination retains their exact values without changing ordinary non-ASCII text.
 Long ordinary source reads also paginate on the original path, with the next offset and remaining

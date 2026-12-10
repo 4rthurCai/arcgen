@@ -1449,6 +1449,118 @@ test('flow', async ({page}) => { await page.goto('/'); });"""
 
 
 class AcceptanceFixtureTest(unittest.TestCase):
+    def test_successful_writes_retain_routes_on_the_actual_failing_page(self):
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'savedTo':'Current' if self.path.startswith('/api/current')
+                                            else 'Other'}).encode())
+            def do_GET(self):
+                target = 'current' if self.path == '/fixed' else 'previous'
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html')
+                self.end_headers()
+                self.wfile.write(('''<button onclick="save()">Save</button><p role="status">Ready</p>
+                <script>async function save(){
+                  const r=await fetch('/api/''' + target + '''?private=query#fragment',{
+                    method:'POST',headers:{'X-Private':'header-secret'},body:'body-secret'});
+                  const data=await r.json();document.querySelector('[role=status]').textContent=data.savedTo;
+                }</script>''').encode())
+        http = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        thread = Thread(target=http.serve_forever, daemon=True); thread.start()
+        server = SimpleNamespace(url=f'http://127.0.0.1:{http.server_port}', log_tail=lambda:'')
+        spec = """import {test,expect,withFreshSession} from '../harness/acceptance_fixture.cjs';
+async function write(page, path, method='POST') {
+  await page.evaluate(async ({path,method}) => {
+    await (await fetch(path + '?private=query#fragment', {method,
+      headers:{'X-Private':'header-secret'}, ...(method==='GET'?{}:{body:'body-secret'})})).text();
+  }, {path,method});
+}
+for (const mode of ['broken','fixed']) test(mode, async ({page}) => {
+  await page.goto('/' + mode);
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(page.getByRole('status')).toHaveText('Current',{timeout:300});
+});
+test('bounded', async ({page}) => {
+  await page.goto('/');
+  for (let i=0;i<8;i++) await write(page,'/api/item/'+i);
+  await write(page,'/read-only','GET');
+  await page.route('http://foreign.invalid/**',route=>route.fulfill({status:200,body:'ok',
+    headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'X-Private'}}));
+  await write(page,'http://foreign.invalid/write');
+  expect('unchanged').toBe('changed');
+});
+for (const mode of ['scalar','hazard']) test('secondary '+mode, async ({page}) => {
+  await page.goto('/primary');await write(page,'/api/parent');
+  await withFreshSession(page,async fresh => {
+    await fresh.goto('/secondary');await write(fresh,'/api/child');
+    if(mode==='scalar') expect(await fresh.getByRole('status').textContent()).toBe('Saved');
+    else await fresh.evaluate(()=>document.body.insertAdjacentHTML('beforeend',
+      '<section><a href="/open">Open</a><button>Open</button></section>'));
+  });
+});
+test('foreign final page', async ({page}) => {
+  await page.goto('/');await write(page,'/api/local');
+  await page.route('http://foreign.invalid/**',route=>route.fulfill({status:200,
+    contentType:'text/html',body:'<p>External</p>'}));
+  await page.goto('http://foreign.invalid/');
+  expect('unchanged').toBe('changed');
+});
+test('same message different sessions', async ({page}) => {
+  await page.goto('/primary');
+  async function child(path) {
+    await withFreshSession(page,async fresh=>{
+      await fresh.goto(path);await write(fresh,'/api'+path);
+      expect(await fresh.getByRole('status').textContent()).toBe('Saved');
+    });
+  }
+  try { await child('/caught'); } catch {}
+  await child('/failed');
+});
+"""
+        try:
+            with TemporaryDirectory() as directory:
+                out = Path(directory); acceptance.setup(out)
+                if existing := os.getenv('ARC_TEST_HARNESS'):
+                    for name in ('node_modules', 'browsers'):
+                        (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name)
+                else:
+                    self.assertTrue(browser_check.install(out)['ok'])
+                with acceptance.on_disk(out, {'writes.spec.ts':spec}):
+                    report = acceptance._report(out, 'writes', [], server,
+                        {'ARC_TEST_URL':server.url}, time.monotonic()+75)
+                self.assertEqual((report['passed'],report['total']), (1,7), report)
+                failed = report['tests']['broken']
+                self.assertEqual(failed['recentMutations'], [
+                    {'method':'POST','path':'/api/previous','status':200}])
+                self.assertEqual(failed.get('apiErrors'), [])
+                self.assertNotIn('recentMutations', report['tests']['fixed'])
+                rows = report['tests']['bounded']['recentMutations']
+                self.assertEqual([row['path'] for row in rows], [f'/api/item/{i}' for i in range(2,8)])
+                reason = report['errors'][report['tests']['bounded']['error']]
+                self.assertIn('unchanged', reason)
+                self.assertIn('changed', reason)
+                for mode in ('scalar','hazard'):
+                    child = report['tests']['secondary '+mode]
+                    self.assertEqual(child['url'],server.url+'/secondary',child)
+                    self.assertEqual(child['recentMutations'], [
+                        {'method':'POST','path':'/api/child','status':200}])
+                self.assertEqual(report['tests']['foreign final page']['recentMutations'], [])
+                repeated = report['tests']['same message different sessions']
+                self.assertEqual(repeated['url'],server.url+'/failed',repeated)
+                self.assertEqual(repeated['recentMutations'], [
+                    {'method':'POST','path':'/api/failed','status':200}])
+                for row in report['tests'].values():
+                    evidence = json.dumps(row.get('recentMutations', []))
+                    for private in ('query','fragment','header-secret','body-secret','foreign.invalid'):
+                        self.assertNotIn(private, evidence)
+        finally:
+            http.shutdown();thread.join();http.server_close()
+
     def test_download_reads_bytes_from_the_clicked_file(self):
         spec = """import {test, expect, readDownloadBytes} from '../harness/acceptance_fixture.cjs';
 for (const [title, body] of [['binary', 'AP8NCg=='], ['wrong bytes', 'AP4NCg=='], ['empty', '']]) {
