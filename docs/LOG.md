@@ -17650,3 +17650,80 @@ run. Static review also confirmed the existing --frozen independent scorer can
 grade a genuinely changed terminal calibration archive without another model
 call. PLAN records provenance, unchanged-source and100-case manifest checks;
 no grading or new package/upload has started.
+
+
+## 2026-12-10: Sheet repair completed; grade the unchanged terminal archive
+
+The selected f49b4ea worker27555 exited0 and produced repair.done. Its initial
+five public-source gestures reproduced2/5. After10 SDK calls and five edit_file
+calls, the internal complete diagnostic reached5/5 (serial1, source revision5),
+including before-release paste into the new worksheet and preservation of the
+original worksheet after reload. Repair used500175 input tokens (436864 cached),
+13276 output,0.25030456 estimated CNY and1996.5s. The subsequent separate fresh
+check passed build but returned server_error at startup before executing any
+scenario. Its only retained output was a listening line on62599. Final
+measurement remains unverified and measured_passed/total remain null; no terminal
+record was relabelled or overwritten.
+
+Verified selection/packet/runner/worker/preparer/dry-baseline seals, compiler and
+source hashes, final archive SHA and member index against the packet/runtime.
+Input and output have62 regular files with unchanged names/modes. The only
+changed files are SheetGrid.tsx and routes/sheets.ts. Model edits use current
+callbacks for paste, commit the prior inline coordinate when selection changes,
+and activate an adjacent worksheet after deletion. No test-specific answers or
+fixture identifiers were added. Both reviewers independently checked evidence.
+Static review also found unmeasured interactions: clipboard and inline-draft
+state lack worksheet identity during an optimistic switch; an added displayRef
+is not used by the old key handler. These are not claimed test failures or
+silently fixed in the frozen artifact.
+
+Selected one independent100-case evaluation of exact archive
+1cacc0f8fed7a4c26e96139cfd44bbb5ff44afcaaafcf9d78b90017a37bf1ff1,
+without rerunning the five diagnostics or calling a model. Preparation script,
+frozen.json and verified.json are retained under
+outputs/sheet-repair-calibration-f49b4ea (independent-input for the latter two).
+Metadata explicitly separates internal5/5 and the unverified fresh final.
+Pinned requirement/grader files equal the retained independent85/100 baseline.
+The Linux Playwright image is present. Scorer worker37623 is running in
+outputs/upstream-linux-sheet-f49b4ea8005b-1cacc0f8fed7. No score yet; verify its
+actual report and compare with load_run using explicit frozen_directory.
+
+While that score runs, added general startup diagnostics to checks.Server. A
+failed start retains process exit, observed port, health status/attempt count
+and elapsed observation time since spawn returned. HTTP response bodies are
+never appended; only status0 carries a scrubbed,240-character transport error.
+The total returned log tail remains bounded, and a new successful start clears
+old failure evidence. Existing stdout is unchanged. Health200 plus a live process
+is still required; no timeout, retry, health predicate or scoring policy changed.
+The new fields cannot retroactively explain the historical final startup failure.
+
+Both static reviews completed before unified offline validation:54 checks passed
+in0.433s with no skips, /private/tmp/arc-startup-evidence-batch.log. Controls cover
+non200/private response body, transport failure and secret scrubbing, absent port,
+process exit before/after health success, bounded tails and successful restart.
+No new paid repair, new generated app, release package or upload was started.
+
+
+### Independent result:88/100, three gains and no regressions
+
+Worker37623 exited after one complete100-case Linux score,265.3s. Validated with
+compare_results.load_run using the explicit independent-input frozen directory;
+task/upstream/experiment,62-file source archive, requirement/grader manifests,
+unique unretried test identities and count/status/exit consistency all agree.
+Saved comparison.json against cold-repair-sheet-full-6c3e2502722d:85 -> 88,
+three newly passed,85 retained,zero regressions,twelve still failing. The gains
+are2.1.2-01 worksheet switch/paste,2.1.4-04 active adjacent tab after deletion,
+and3.1.1-03 selection-change commit. That supports real transfer from the narrow
+source-derived diagnostics to the unchanged independent suite; one run is not
+proof of repeatability, generalization to unseen tasks or effectiveness of later
+commits not present in f49b4ea.
+
+The final fresh five-case startup result remains unverified in its original
+record; independent scoring did not rewrite it. The latter used its own fresh
+deployment and complete browser suite. Remaining12 first failures retain the
+previously documented source-capitalization/locator conflicts and procedures
+that stop before the required outcome. Source inspection again confirms exact
+capitalized error text and the named condition Before. Do not change those
+requirements or delete unrelated records to raise this number. Target90+ is not
+achieved. Next select a justified GitHub repair input using retained artifacts;
+no new paid run is selected merely because this score is terminal.

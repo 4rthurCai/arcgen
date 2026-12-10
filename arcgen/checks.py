@@ -173,12 +173,14 @@ class Server:
         work.mkdir(parents=True, exist_ok=True)
         self.database, self.log_path = work / f"{name}.db", work / f"{name}.log"
         self.process: subprocess.Popen | None = None
+        self.start_failure: dict | None = None
 
     @property
     def url(self) -> str:
         return f"http://127.0.0.1:{self.port}"
 
     def start(self, timeout: float = 60) -> bool:
+        self.start_failure = None
         for suffix in ("", "-wal", "-shm"):
             Path(f"{self.database}{suffix}").unlink(missing_ok=True)
         self.port = 0
@@ -186,13 +188,24 @@ class Server:
             self.process = subprocess.Popen(["node", "backend/dist/server.js"], cwd=self.output, stdout=stream,
                 stderr=subprocess.STDOUT, env=_environment({"PORT": "0", "DATABASE_URL": str(self.database)}),
                 start_new_session=True)
-        deadline = time.monotonic() + timeout
+        started = time.monotonic()
+        deadline = started + timeout
+        health_status, health_error, attempts = None, None, 0
+
+        def failed(reason, exit_code):
+            self.start_failure = dict(reason=reason, port=self.port or None,
+                exit_code=exit_code, health_attempts=attempts, last_health_status=health_status,
+                elapsed_seconds=round(time.monotonic() - started, 2))
+            if health_error:
+                self.start_failure['last_transport_error'] = health_error
+            return False
         # The compiler-owned server reports its kernel-assigned port after bind.
         with self.log_path.open("rb") as startup:
             pending = b"\n"
             while (remaining := deadline - time.monotonic()) > 0:
-                if self.process.poll() is not None:
-                    return False
+                exit_code = self.process.poll()
+                if exit_code is not None:
+                    return failed('process_exited', exit_code)
                 if not self.port:
                     pending += startup.read(65536)
                     for match in re.finditer(rb"\nApplication listening at http://localhost:([0-9]{1,5})\r?(?=\n)", pending):
@@ -201,13 +214,26 @@ class Server:
                             self.port = port
                             break
                     pending = pending[-80:]
-                if self.port and _get(f"{self.url}/api/health", min(2, remaining))[0] == 200:
-                    return self.process.poll() is None
+                if self.port:
+                    health_status, detail = _get(f"{self.url}/api/health", min(2, remaining))
+                    attempts += 1
+                    # Only transport errors are included, never an HTTP response body.
+                    health_error = log.scrub(detail)[:240] if health_status == 0 else None
+                    if health_status == 200:
+                        exit_code = self.process.poll()
+                        return True if exit_code is None else failed('process_exited_after_health', exit_code)
                 time.sleep(min(0.1, max(0, deadline - time.monotonic())))
-        return False
+        exit_code = self.process.poll()
+        return failed('process_exited' if exit_code is not None else
+                      'health_timeout' if self.port else 'port_not_reported', exit_code)
 
     def log_tail(self, limit: int = 3000) -> str:
-        return self.log_path.read_text(encoding="utf-8", errors="replace")[-limit:] if self.log_path.is_file() else ""
+        if limit <= 0:
+            return ''
+        text = self.log_path.read_text(encoding="utf-8", errors="replace")[-limit:] if self.log_path.is_file() else ''
+        if self.start_failure:
+            text += '\nStartup observation: ' + json.dumps(self.start_failure, ensure_ascii=False)
+        return text[-limit:]
 
     def stop(self) -> None:
         if self.process and self.process.poll() is None:

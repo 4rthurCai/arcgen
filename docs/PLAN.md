@@ -4,6 +4,36 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
+- Independent scoring is now terminal: f49b4ea's repaired Sheet archive scored
+  88/100 versus the exact input's85/100,3 gains and0 regressions,265.3s grading.
+  Worker37623 exited; load_run(...,100,frozen_directory=independent-input) verified
+  the full report, manifests and archive, and comparison.json records the delta.
+  Gains are2.1.2-01 (worksheet paste),2.1.4-04 (adjacent tab after deletion),
+  3.1.1-03 (selection commits edit). This is still below90, not goal completion.
+  The final five-case startup failure remains unverified in its original result.
+  Remaining12 independent first blockers match the earlier source-conflict and
+  premature-procedure analysis; do not alter required capitalization/Before or
+  fabricate extra dialogs/list deletion for those tests. Next prioritize selecting
+  an evidence-backed GitHub repair input rather than rerunning unchanged Sheet.
+- f49b4ea Sheet diagnostic is terminal (worker27555 exited0, repair.done):
+  initial2/5 -> internal complete5/5 at revision5,10 SDK calls,0.2503 estimated
+  CNY,1996.5s repair. The final fresh startup returned server_error before any
+  scenario ran, so measured_passed/total remain null. Keep both facts; do not
+  substitute internal5/5 for the unverified final. All sealed inputs and the
+  62-member archive passed verification; only SheetGrid.tsx and sheets.ts changed.
+- Selected one no-model independent score of that exact changed archive. Frozen
+  input: outputs/sheet-repair-calibration-f49b4ea/independent-input; requirements
+  and grader manifests equal the retained85/100 baseline. Destination:
+  outputs/upstream-linux-sheet-f49b4ea8005b-1cacc0f8fed7. Worker37623 is now terminal;
+  the completed full report was verified as described above. Never launch a duplicate.
+- While grading, completed general startup observability: failed checks expose
+  observed port, process exit, health status/attempts and elapsed probe time.
+  Scrubbed bounded transport errors only, no health response bodies; successful
+  restart clears earlier failure. No verdict or retry changes. Both reviews
+  completed,54 offline checks pass in0.433s, no skips. Log:
+  /private/tmp/arc-startup-evidence-batch.log. This cannot recover the missing
+  historical startup observation. Static cross-sheet draft/cut ownership risks
+  remain unmeasured and were not added to or fixed in the scored archive.
 - Repair resource visibility batch is complete: append a factual net request
   window, estimated remaining phase budget and previous logical request duration
   before each repair request. Keep the cached history prefix and existing limits;
