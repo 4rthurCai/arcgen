@@ -17427,3 +17427,54 @@ replaces the captured callback, while earlier independent network evidence prove
 a wrong-target write occurred on a different execution. Next distinguish pending
 and settled switch delivery in a separate controlled probe; preserve this baseline
 and do not silently rewrite it into a failing case. No new paid comparison started.
+
+
+### 2026-12-10 - Repair lifecycle batch before further paid measurement
+
+The separate frozen Sheet switch probe completed in24.69s with both timing
+protocols satisfied,1/2 diagnostic assertions, no model calls and unchanged app
+source. See outputs/sheet-switch-timing-1bf5101/result.json. Settled delivery:
+held -> release-start -> released200 -> paste with old grid detached -> write
+/api/sheets/2/cells; refreshed target='New worksheet', other='Original worksheet'.
+Pending delivery: held -> paste with old grid connected -> write
+/api/sheets/3/cells -> release-start -> released200; refreshed target='',
+other='New worksheet'. Reviewer independently checked result and manifest.
+This establishes persistence to the wrong record on this frozen app under that
+schedule, not a general failure rate or independent task score. DOM identity and
+the ensuing refresh GET are instrumentation only. A future repair control must
+allow delayed activation, disabled editing or queued writes, judging the source
+outcome after completion rather than demanding an optimistic implementation.
+
+Following the user's batch-before-tests instruction, no further paid experiment
+was started. Two read-only audits found three generic repair lifecycle problems:
+
+- Terminal selection omitted the reverse of the existing delivery tie-break.
+  A fully tested equal-score revision could lose required files while the more
+  complete checkpoint remained unused. Shared comparison now requires identical
+  listed tests, passing identities, source observations and entry evidence before
+  ranking a strict subset of unfinished files. Final exit restores that better
+  checkpoint and requests its real recheck, without interrupting intermediate
+  refactors or ranking incomparable changes. Review caught the same-byte empty
+  seed decision case; restoration considers session state as well as file bytes.
+- Replay forced at least one second of execution after clearing full_revision,
+  even after the finalization reserve was exhausted. It now checks admission
+  first, preserving verified state when nothing can run. Started replays still
+  require the existing full-suite recheck.
+- A caught secondary-session scalar failure could share a message with a later
+  primary failure. Final attachment selection now requires a unique matching
+  terminal error with the same ordered full-test-file stack frames (or the same
+  error object), not message alone. Missing/boxed/mismatched stacks fall back to
+  available primary evidence. This is stronger corroboration, not identity proof
+  for distinct errors with identical full stacks. Raw errors remain in memory.
+
+Added neutral regression controls for restoration/recheck, missing-file and
+passing-identity exchanges, expired replay, rejected same-byte seed writes,
+caught child versus primary failures, shared helper call sites, absent stacks
+and child soft assertions. Both reviews finished before consolidated execution.
+Validation passed200 tests in140.925s with no skips; log:
+/private/tmp/arc-repair-lifecycle-batch.log. This includes actual Chromium failure
+ownership and replay controls, repair-loop/final-evidence regressions, empty-seed
+decision controls and acceptance coverage. Whitespace validation also passed.
+No task names, grader assertions or expected business answers enter these
+mechanisms. No paid model call or new benchmark run; independent scores remain
+unchanged. No release archive or online submission selected for this batch.

@@ -1039,13 +1039,7 @@ class Tools:
                     # Preserve a verified delivery fix even when business-test coverage
                     # does not measure that file. Never trade missing files or weaken
                     # the existing entry/source evidence to win this final tie-break.
-                    same_entry = all(result.get(key) == self.best_result.get(key)
-                        for key in ('entry_problems', 'entry_unavailable'))
-                    passing = lambda report: {name for name, test in report.get('tests', {}).items()
-                        if test.get('passed')}
-                    improved = improved or (same_entry and now == before
-                        and passing(result) == passing(self.best_result)
-                        and unfinished < self.best_unfinished)
+                    improved = improved or (self._delivery_tie(result) and unfinished < self.best_unfinished)
                 if not improved and lost:
                     return self._revert(result, lost)
                 if improved or not self.best_result:
@@ -1092,12 +1086,15 @@ class Tools:
             if len(matches) != 1:
                 raise ValueError(f'Expected one listed test for scenario ID or title {sid!r}, found {len(matches)}')
             order.append(matches[0])
+        timeout = min(acceptance.SUITE_SECONDS, self.remaining() - 10)
+        if timeout < 1:
+            return 'Replay not started: no execution time remains after the finalization reserve.'
         self.serial += 1
         self.partial, self.full_revision = True, None
         started = time.monotonic()
         try:
             outcome = acceptance.replay(self.output, self.tree, self.serial, order,
-                self.dirty or self._build_after_shell, max(1, min(acceptance.SUITE_SECONDS, self.remaining()-10)),
+                self.dirty or self._build_after_shell, timeout,
                 continue_after_failure=continue_after_failure)
         finally:
             self.test_seconds['selected'] += time.monotonic() - started
@@ -1120,6 +1117,20 @@ class Tools:
     def unverified_tie(self, result):
         return (result.get('passed') == self.best_score and self.best_result.get('entry_problems') == []
             and bool(result.get('entry_unavailable')))
+
+    def _delivery_tie(self, result):
+        """Compare delivery only when complete business, entry and source evidence ties."""
+        best = self.best_result
+        passing = lambda report: {name for name, test in report.get('tests', {}).items() if test.get('passed')}
+        return (acceptance.completed_report(result) and acceptance.completed_report(best)
+            and result['passed'] == best['passed'] and result['tests'].keys() == best['tests'].keys()
+            and passing(result) == passing(best) and self._verified(result) == self._verified(best)
+            and all(result.get(key) == best.get(key) for key in ('entry_problems', 'entry_unavailable')))
+
+    def delivery_regressed(self, result):
+        # Do not interrupt intermediate refactors. At exit, retain the more
+        # complete verified delivery; incomparable missing-file sets do not rank.
+        return self._delivery_tie(result) and self.best_unfinished < set(self.placeholders())
 
     def _regressed(self, result):
         """A completed full suite clearly below the best tested version (not an infrastructure failure)."""

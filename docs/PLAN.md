@@ -4,6 +4,27 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
+- Current batch (2026-12-10): finish implementation and both reviews, then one
+  consolidated local regression run. No paid repair or new generation is selected.
+  Fix terminal selection of a strictly more complete equal-evidence checkpoint,
+  including same-byte empty-seed decisions; reject expired replay before changing
+  verification state; require test-file stack corroboration instead of only error
+  wording before reusing a closed secondary session's failure evidence. Test
+  verdicts, graders and application business rules remain unchanged. Both reviews
+  are complete; consolidated validation passed200 tests in140.925s with no skips,
+  including actual Chromium session-attribution and replay controls. Log:
+  /private/tmp/arc-repair-lifecycle-batch.log. Next prepare the coherent fixed-app
+  repair input and disclose its actual request bound before selecting one paid
+  comparison; do not rerun a completed diagnostic or launch one per small edit.
+- The pending/settled Sheet switch diagnostic has completed without a model call:
+  outputs/sheet-switch-timing-1bf5101/result.json,24.69s,1/2 with both timing
+  protocols complete. Settled switch writes the new worksheet and preserves the
+  old one. A paste while the actual switch response is held writes the old
+  worksheet; after release200 and reload the new one is empty and the old value
+  is overwritten. Source archive is unchanged. These are two schedules of one
+  obligation, not an independent score. Future repair diagnostics must judge
+  final values rather than remount/GET/request ordering: disabling editing or
+  queueing a paste until switch completion can be correct. No paid run selected.
 - Latest user instruction: finish the coherent optimization/review batch before
   testing; do not launch a paid experiment for each small edit. The already-running
   0004ef5 calibration has finished with frozen inputs. Current batch adds bounded
@@ -19,9 +40,9 @@
   an independent score. Clipboard still has earlier wrong-target network evidence,
   but the new ordinary flow does not reproduce it: WorkbookLoader clears/remounts
   on every successful api() write, replacing captured callbacks after switch-save
-  completion. Next isolate pending response versus settled switch before selecting
-  that diagnostic for paid repair; do not add another static warning or change the
-  passing control to claim an old defect is stable. No model repair run selected.
+  completion. The separate timing control above now isolates that schedule;
+  do not add another static warning or change the passing control to claim an
+  unconditional defect. No model repair run selected.
 - API calibration0004ef5 is terminal, worker84883 is gone, final verified2/3
   versus ee1bc10's1/3. Both archives match their59 indexed files. Normal merge
   remains correct and conflicting integration now returns409 without changing

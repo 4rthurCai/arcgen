@@ -97,6 +97,22 @@ async function rememberFailedPage(page, error) {
   } catch { /* Preserve the original action or assertion error when the page has gone away. */ }
 }
 
+function sameFailure(record, error, file) {
+  if (record.error === error) return true;
+  if (!record.messages.includes(error.message) || typeof file !== 'string' || !file) return false;
+  // Playwright serializes errors and filters its internal frames. Compare all
+  // frames in this test file, not just a matcher message or a helper's first
+  // frame: a caught child failure can have the same wording as a later failure
+  // in the primary session. Missing/boxed stacks cannot confirm that child.
+  const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const frame = new RegExp('^\\s*at (?:.*?\\()?'+escaped+':(\\d+):(\\d+)\\)?$');
+  const frames = value => typeof value?.stack === 'string' ? value.stack.split('\n')
+    .map(line => frame.exec(line)).filter(Boolean).map(match => match[1]+':'+match[2]) : [];
+  const captured = frames(record.error), terminal = frames(error);
+  return captured.length > 0 && captured.length === terminal.length
+    && captured.every((location, index) => location === terminal[index]);
+}
+
 function recordLocator(locator) {
   const label = locator.description();
   if (label?.startsWith('arc-source ') || label?.startsWith('arc-locator ')) locator.page()[VERIFIED]?.add(label);
@@ -419,7 +435,8 @@ async function monitorTestPage(page, use, info, pages) {
     }
     if (info.status !== 'passed' || fixtureError) {
       const failed = pages.failure;
-      const observed = failed && info.errors.some(error => failed.messages.includes(error.message)) ? failed : earlierConflict;
+      const observed = failed && info.errors.filter(error => sameFailure(failed, error, info.file)).length === 1
+        ? failed : earlierConflict;
       if (!observed && pending.length)
         await Promise.race([Promise.allSettled(pending), new Promise(r => setTimeout(r, 1000))]);
       const aria = observed ? observed.aria : await page.locator('body').ariaSnapshot({timeout:1500}).catch(String);

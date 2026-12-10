@@ -88,6 +88,74 @@ class FinalEvidenceTest(unittest.TestCase):
         self.assertEqual((report['after'], report['total']), (2, 3))
         self.assertEqual(report['self_test']['final']['status'], 'verified')
 
+    def test_final_equal_score_restores_missing_delivery_and_rechecks(self):
+        route = self.out / 'backend/src/routes/board.ts'
+        for kind in ('deleted', 'stub'):
+            with self.subTest(kind=kind):
+                route.write_bytes(self.original['backend/src/routes/board.ts'])
+                self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda:1000)
+                if kind == 'deleted':
+                    route.unlink()
+                else:
+                    route.write_text(scaffold.stubs(self.spec)['backend/src/routes/board.ts'])
+                self.state.dirty, self.state.revision = True, 1
+                with patch.object(acceptance, 'run', return_value=copy.deepcopy(self.initial)):
+                    self.state.run_tests()
+                self.assertEqual(self.state.best_revision, 0)
+                self.assertIn('backend/src/routes/board.ts', self.state.placeholders())
+                report, run = self.run_exit([copy.deepcopy(self.initial)])
+                self.assertTrue(report['restored'])
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(self.state.snapshot(), self.original)
+                self.assertEqual(report['self_test']['final']['status'], 'verified')
+                self.assertEqual(report['after'], 2)
+
+    def test_delivery_tie_does_not_rank_different_passes_or_missing_sets(self):
+        route = self.out / 'backend/src/routes/board.ts'
+        route.unlink()
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda:1000)
+        route.write_text('export function register(app, db) {}\n')
+        self.page.unlink()
+        self.state.dirty, self.state.revision = True, 1
+        with patch.object(acceptance, 'run', return_value=copy.deepcopy(self.initial)):
+            self.state.run_tests()
+        report, run = self.run_exit(AssertionError('Incomparable missing files'))
+        self.assertFalse(report['restored'])
+        run.assert_not_called()
+        self.assertFalse(self.page.exists())
+        self.assertTrue(route.exists())
+
+        self.page.write_bytes(self.original['frontend/src/pages/Board.tsx'])
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda:1000)
+        route.unlink()
+        self.state.dirty, self.state.revision = True, 1
+        swapped = completed()
+        swapped['tests']['S0 record']['passed'], swapped['tests']['S2 record']['passed'] = False, True
+        with patch.object(acceptance, 'run', return_value=swapped):
+            self.state.run_tests()
+        report, run = self.run_exit(AssertionError('Different passing scenarios'))
+        self.assertFalse(report['restored'])
+        run.assert_not_called()
+        self.assertFalse(route.exists())
+
+    def test_expired_replay_preserves_the_verified_revision_without_starting(self):
+        for title, row in self.initial['tests'].items():
+            row['location'] = {'file': 'checks.spec.ts', 'line': 1}
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda:self.time_left)
+        before = (self.state.full_revision, self.state.serial, self.state.partial,
+                  self.state.test_evidence(), self.state.test_seconds.copy())
+        self.time_left = 3
+        with patch.object(acceptance, 'replay', side_effect=AssertionError('No replay time')) as replay:
+            message = self.state.replay_tests('S0', 'S1')
+        replay.assert_not_called()
+        self.assertIn('Replay not started', message)
+        self.assertEqual((self.state.full_revision, self.state.serial, self.state.partial,
+                         self.state.test_evidence(), self.state.test_seconds), before)
+        report, run = self.run_exit(AssertionError('No pending work'))
+        run.assert_not_called()
+        self.assertEqual(report['after'], 2)
+        self.assertEqual(report['self_test']['final']['status'], 'verified')
+
     def test_same_checkpoint_keeps_current_measurement_for_all_rollback_triggers(self):
         for trigger in ('score', 'source', 'entry'):
             with self.subTest(trigger=trigger):

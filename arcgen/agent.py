@@ -379,7 +379,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     _test_pending(state)
     restored = (state.needs_full_test() or state.latest.get('passed', 0) < state.best_score
         or not acceptance.completed_report(state.latest))
-    if state.unverified_tie(state.latest) and state.source_state() != state.best_source:
+    if (state.delivery_regressed(state.latest) or
+            state.unverified_tie(state.latest) and state.source_state() != state.best_source):
         restored = True
     restored = state.restore() if restored else False
     # The pending run may already have restored the checkpoint. Recheck those

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from arcgen import acceptance, agent, build_probe, free_scaffold, hook_rules, scaffold
+from arcgen import acceptance, agent, build_probe, free_scaffold, hook_rules, scaffold, shell
 from arcgen.agent_tools import Tools
 from arcgen.hooks import Context
 from arcgen.requirements import Requirement, Tree
@@ -167,6 +167,32 @@ class EmptySeedDecisionTest(unittest.TestCase):
         self.assertIn(SEED, state.placeholders())
         self.assertTrue(state.dirty)
         self.assertIsNone(state.full_revision)
+
+    def test_final_delivery_restores_seed_decision_when_rejected_shell_keeps_bytes(self):
+        self.remaining_starters()
+        self.state.write_file(SEED, EMPTY)
+        complete = {'passed':1, 'total':1, 'tests':{'OPEN read':{'passed':True}}, 'exit':0}
+        with patch.object(acceptance, 'run', return_value=complete):
+            self.state.run_tests(fresh=True)
+        saved_decision = self.state.starters.export()
+        def invalid_write(*args):
+            (self.out / SEED).write_bytes(b'\xff')
+            return 'exit 0'
+        with patch.object(shell, 'run', side_effect=invalid_write):
+            self.assertIn('change undone', self.state.shell('invalid seed write control'))
+        self.assertEqual(self.state.source_state(), self.state.best_source)
+        self.assertIn(SEED, self.state.placeholders())
+        with patch.object(acceptance, 'run', return_value=complete):
+            self.state.run_tests()
+        with patch.object(agent, 'Tools', return_value=self.state), \
+                patch.object(agent, '_agent_choice', side_effect=RuntimeError('end control')), \
+                patch.object(acceptance, 'run', return_value=complete) as run:
+            report = agent.run(self.out, self.spec, self.tree, complete, {}, lambda:1000)
+        self.assertTrue(report['restored'])
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(self.state.starters.export(), saved_decision)
+        self.assertEqual(report['self_test']['final']['status'], 'verified')
+        self.assertEqual(report['after'], 1)
 
     def test_restore_without_a_checkpoint_keeps_new_files_and_seed_decision(self):
         self.state.write_file(SEED, EMPTY)

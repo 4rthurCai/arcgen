@@ -1521,6 +1521,31 @@ test('same message different sessions', async ({page}) => {
   try { await child('/caught'); } catch {}
   await child('/failed');
 });
+for (const helper of [false,true]) test('caught child then primary '+helper, async ({page}) => {
+  await page.goto('/primary');await write(page,'/api/parent');
+  async function assertStatus(target) { expect(await target.getByRole('status').textContent()).toBe('Saved'); }
+  try { await withFreshSession(page,async fresh=>{
+    await fresh.goto('/caught');await write(fresh,'/api/caught');
+    if (helper) await assertStatus(fresh);
+    else expect(await fresh.getByRole('status').textContent()).toBe('Saved');
+  }); } catch {}
+  if (helper) await assertStatus(page);
+  else expect(await page.getByRole('status').textContent()).toBe('Saved');
+});
+test('child without stack', async ({page}) => {
+  await page.goto('/primary');await write(page,'/api/parent');
+  await withFreshSession(page,async fresh=>{
+    await fresh.goto('/secondary');await write(fresh,'/api/child');
+    const error=new Error('Unlocated failure');error.stack=undefined;throw error;
+  });
+});
+test('secondary soft locator', async ({page}) => {
+  await page.goto('/primary');await write(page,'/api/parent');
+  await withFreshSession(page,async fresh=>{
+    await fresh.goto('/secondary');await write(fresh,'/api/child');
+    await expect.soft(fresh.getByRole('status')).toHaveText('Saved',{timeout:100});
+  });
+});
 """
         try:
             with TemporaryDirectory() as directory:
@@ -1533,7 +1558,7 @@ test('same message different sessions', async ({page}) => {
                 with acceptance.on_disk(out, {'writes.spec.ts':spec}):
                     report = acceptance._report(out, 'writes', [], server,
                         {'ARC_TEST_URL':server.url}, time.monotonic()+75)
-                self.assertEqual((report['passed'],report['total']), (1,7), report)
+                self.assertEqual((report['passed'],report['total']), (1,11), report)
                 failed = report['tests']['broken']
                 self.assertEqual(failed['recentMutations'], [
                     {'method':'POST','path':'/api/previous','status':200}])
@@ -1544,7 +1569,7 @@ test('same message different sessions', async ({page}) => {
                 reason = report['errors'][report['tests']['bounded']['error']]
                 self.assertIn('unchanged', reason)
                 self.assertIn('changed', reason)
-                for mode in ('scalar','hazard'):
+                for mode in ('scalar','hazard','soft locator'):
                     child = report['tests']['secondary '+mode]
                     self.assertEqual(child['url'],server.url+'/secondary',child)
                     self.assertEqual(child['recentMutations'], [
@@ -1554,6 +1579,11 @@ test('same message different sessions', async ({page}) => {
                 self.assertEqual(repeated['url'],server.url+'/failed',repeated)
                 self.assertEqual(repeated['recentMutations'], [
                     {'method':'POST','path':'/api/failed','status':200}])
+                for title in ('caught child then primary false', 'caught child then primary true', 'child without stack'):
+                    primary = report['tests'][title]
+                    self.assertEqual(primary['url'],server.url+'/primary',primary)
+                    self.assertEqual(primary['recentMutations'], [
+                        {'method':'POST','path':'/api/parent','status':200}])
                 for row in report['tests'].values():
                     evidence = json.dumps(row.get('recentMutations', []))
                     for private in ('query','fragment','header-secret','body-secret','foreign.invalid'):

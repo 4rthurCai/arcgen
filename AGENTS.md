@@ -237,8 +237,11 @@ Failed own scenarios retain up to six recent same-origin write request methods,
 pathnames and HTTP statuses from the observed page; this trail excludes request
 bodies, headers, queries and fragments. Path segments remain literal and can contain
 business identifiers. Secondary-session evidence follows the actual error object
-until Playwright serializes it, so equal error text does not reuse a caught earlier
-session's page. Digests show up to three writes for representative groups, or the
+until Playwright serializes it. Reusing a closed session's snapshot then requires
+a unique terminal match with equal message and ordered test-file stack frames,
+not just equal error text. Missing or mismatched stacks fall back to available
+primary evidence; identical full stacks are corroboration, not identity proof.
+Digests show up to three writes for representative groups, or the
 last one within the existing compact-index budget. These are routing observations,
 not proof of persistence, causation or scenario success.
 A large scenario result gives the next zero-based offset in that view. JSON escapes Unicode paragraph
@@ -304,9 +307,11 @@ complete recheck of that same state remains the current measurement, with the ol
 separately; no artificial revision, restore or extra final recheck is created. Real state changes
 still restore and require verification. Snapshot equality retains link validation and I/O failure handling.
 Completed full-suite pass counts rank repair snapshots first. Ties favor fewer measured home-entry problems,
-then retained source observations. When pass identities, entry evidence and source observations are
+then retained source observations. When listed tests, pass identities, entry evidence and source observations are
 unchanged, strictly fewer unfinished required files/stubs also preserve a new checkpoint. Trading
-missing files does not qualify. Reusing the current best's full report can retain an explicit same-byte
+missing files does not qualify. At exit, this same strict comparison restores a more complete checkpoint
+and requests a real recheck, including when only an explicit empty-seed decision regressed.
+Reusing the current best's full report can retain an explicit same-byte
 empty-seed decision without another test run; it cannot update a different revision's checkpoint.
 Repair completion checks these existing delivery requirements separately from real test pass counts;
 missing/unreadable files remain reported even if all tests pass. `entry.py` and `entry_probe.cjs` check exact source-defined first
@@ -320,7 +325,8 @@ This is not a cross-process filesystem transaction or an expansion of file-tool 
 An applicable home-page check that cannot run is
 reported as unverified. An otherwise passing suite needs no further model turn for that infrastructure outcome.
 In repair, `replay_tests(first, second)` runs exact scenario IDs, including the same ID twice, each in a fresh
-browser context against one database. A failure at the first position ends the replay by default.
+browser context against one database. Replay checks the same finalization reserve as run_tests before
+starting or invalidating full-suite evidence. A failure at the first position ends the replay by default.
 The optional boolean continue_after_failure allows the second position after a completed failing first
 test, preserving any partial writes for diagnosis. Incomplete results, identity mismatches, a stopped
 server and the shared deadline still stop it. Both outcomes remain diagnostic; failed setup is never
