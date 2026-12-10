@@ -17365,3 +17365,65 @@ from two different sessions. Sent query/header/body sentinels do not appear in
 the new trail; saved input reports stay unchanged. Syntax and whitespace checks
 also passed. Cached Node24/Playwright dependencies were reused; no paid API calls
 were made by validation. Independent GitHub/Sheet scores are unchanged.
+
+
+### 2026-12-10 - Completed pagination calibration and next repair input
+
+API calibration0004ef5 ended with a separate final controller execution verifying
+2/3, versus the frozen ee1bc10 baseline1/3. PID84883 is absent. Reviewer checked
+all59 files (content, size, mode) in both final archives against result.app.files;
+the original input, controller, runtime, public requirements and12-entry cap match.
+The144-file compiler manifests differ only in agent_tools.py. Clean integration
+still passes. Same-line conflict now returns409 and retains target head/content
+and Open PR state. The remaining unrelated-target-edit control still deletes the
+extra file. Actual candidate changes are confined to pulls.ts and schema.sql,
+adding a recorded base snapshot and conflict detection before commit. The accepted
+write path still uses the old two-branch diff, explaining the remaining loss.
+
+New repair used12 SDK entries,1185.98s,0.23851624 estimated CNY,779297 prompt tokens
+(704256 cached) and7533 completion tokens (5543 reasoning). Old repair used the
+same12-entry cap, about0.1801 CNY and544s, with no source edits. The former run
+shared provider load with Sheet; timing and one sample cannot establish a causal
+pagination effect. Neither result is an independent GitHub score. Final two
+candidate calls read source after2/3 feedback and had no remaining edit request.
+The SDK cap is not visible in the session and is labelled deadline despite time
+and money remaining. Future experimental admission should disclose this true cap
+and record its actual stop cause, without changing the completed runs.
+
+Prepared outputs/sheet-source-gestures-e58c243 as a small no-model diagnostic,
+referencing the already-verified final Sheet app archive instead of copying more
+source packages into outputs. Four independently created workbooks check active
+worksheet paste, the unique adjacent tab after deleting the last of three, inline
+edit commit by changing selection, and Escape cancellation as a passing control.
+Actions and effects come from the public requirements, with no independent test
+code or assertions copied. The suite gets one fresh temporary database, and each
+scenario gets a fresh browser context and new workbook. Preparation does not claim
+an initial score. All code and manifest preparation precede review and execution;
+no new model run is authorized by this diagnostic's creation.
+
+
+After both reviews, the gesture diagnostic adds explicit existing-tab switching,
+soft value-only readbacks of both worksheets around reload (hard navigation and
+identity assertions retained), tab order by accessible names, deletion absence
+after reload, and named SETUP/GESTURE/READBACK stages. Paste alone permits30s to
+retain four independent value observations; production suite timeouts are not
+changed. App dependencies install offline in the temporary app, avoiding Vite
+writes into another experiment's node_modules. The129-file manifest was finalized
+before execution. No model, .env or grader cases are inputs to this diagnostic.
+
+The unified no-model baseline completed in20.59s:2/4, with unchanged source and
+all four expected identities. Report: sheet-source-gestures-e58c243/result.json;
+execution log: /private/tmp/arc-sheet-source-gestures.log. Delete-last completed
+its UI confirmation and then observed Sheet2 aria-selected=false instead oftrue.
+Inline selection completed the click, then the edit textbox remained visible.
+Both failure attachments include bounded successful-write paths/statuses, without
+turning those HTTP200 observations into claims of correct state. Escape cancel
+and the ordinary switch/paste arm pass. This is not an independent Sheet score.
+
+The passing paste arm is material counterevidence to treating stale props as an
+unconditional failure. WorkbookLoader's effect clears data and remounts EditorPage
+on every api() write version change. Active-sheet save therefore eventually
+replaces the captured callback, while earlier independent network evidence proves
+a wrong-target write occurred on a different execution. Next distinguish pending
+and settled switch delivery in a separate controlled probe; preserve this baseline
+and do not silently rewrite it into a failing case. No new paid comparison started.

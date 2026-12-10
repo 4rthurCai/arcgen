@@ -6,12 +6,32 @@
 
 - Latest user instruction: finish the coherent optimization/review batch before
   testing; do not launch a paid experiment for each small edit. The already-running
-  0004ef5 calibration may finish with frozen inputs. Current batch adds bounded
+  0004ef5 calibration has finished with frozen inputs. Current batch adds bounded
   successful-write routing observations to failed own tests, preserving status-only
   semantics and actual secondary-page ownership. Unified validation passed178
   checks in82.920s, including real Chromium failure attribution and existing fixture
-  controls. No new paid comparison is selected; wait for the frozen calibration's
-  terminal evidence before choosing the next fixed-input measurement.
+  controls. No new paid comparison is selected. Prepare source-faithful Sheet
+  gesture diagnostics against its retained final app, with an already-correct
+  cancel control. Reviewed baseline outputs/sheet-source-gestures-e58c243 completed
+  in20.59s with2/4, zero model calls, unchanged source and no infrastructure error.
+  Delete-last activation and selection-commit fail after their real UI actions;
+  Escape and ordinary switch/paste pass. Do not overwrite this baseline or call it
+  an independent score. Clipboard still has earlier wrong-target network evidence,
+  but the new ordinary flow does not reproduce it: WorkbookLoader clears/remounts
+  on every successful api() write, replacing captured callbacks after switch-save
+  completion. Next isolate pending response versus settled switch before selecting
+  that diagnostic for paid repair; do not add another static warning or change the
+  passing control to claim an old defect is stable. No model repair run selected.
+- API calibration0004ef5 is terminal, worker84883 is gone, final verified2/3
+  versus ee1bc10's1/3. Both archives match their59 indexed files. Normal merge
+  remains correct and conflicting integration now returns409 without changing
+  target files/head or PR state; an unrelated target-only file is still deleted.
+  Twelve SDK entries,1186s repair,0.2385 CNY estimated,779297 input/704256 cached,
+  7533 output tokens. This is a narrow diagnostic, not an independent GitHub score
+  or a causal estimate from one differently scheduled pair. Source inspection
+  now led to four edits, but the opaque external SDK cap still ended work before
+  the last issue was addressed. Future calibrations must disclose the real cap
+  and distinguish that terminal cause from time/cost; do not retrofit frozen runs.
 - Both former workers are terminal and their PIDs are gone. Sheet cold repair
   6c3e250 finished at independent85/100 and own5 -> 91/100 (190 steps, about
   3.00 CNY estimated repair,20840s before grading). Result/frozen/archive/source/
@@ -27,9 +47,9 @@
   calibration previously created spill copies and extra reads; on those same
   source bytes, first reads now contain19892/19866 characters, no spill, with the
   merge endpoint visible in the first relevant read.118 offline tests pass.
-  Candidate0004ef5 is now running on the same fixed API input and12-call limit:
-  outputs/repair-calibration-0004ef5, workerPID84883. Verify the handle before
-  treating it as terminal; never relaunch repair.started. The8.7s dry run reproduced
+  Candidate0004ef5 ran on the same fixed API input and12-call limit:
+  outputs/repair-calibration-0004ef5, now terminal; never relaunch repair.started.
+  The8.7s dry run reproduced
   1/3 at zero SDK/provider calls. Reviewer compared144 compiler files: only
   agent_tools.py differs; controller/app/source/runtime/runner/limits are identical.
   Preserve0.60 CNY/1800s admission bounds. This run uses the ordinary repair lane
