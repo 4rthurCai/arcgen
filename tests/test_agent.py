@@ -1286,12 +1286,12 @@ class ToolsTest(unittest.TestCase):
         words = SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw: {'role':'assistant', 'content':'I would fix Layout.'}))
         seen = []
         def model(messages, *a, **kw):
-            seen.append(messages[-1])
+            seen.append(copy.deepcopy(messages))
             return words if len(seen) < 3 else turn('finish', summary='blocked')
         report = self.run_loop(model)
         self.assertEqual(report['steps'], 4)  # two nudges, then failures_remain asks once more after finish
         self.assertEqual((report['hooks']['describe_without_acting'], report['hooks']['failures_remain']), (2, 1))
-        self.assertIn('No tool was called', seen[1]['content'])
+        self.assertTrue(any('No tool was called' in str(m.get('content')) for m in seen[1]))
         self.assertEqual(self.run_loop(lambda *a, **kw: words)['reason'], 'model_finished')
 
     def test_first_message_lists_editable_files_but_no_tests(self):
@@ -1432,8 +1432,8 @@ class ToolsTest(unittest.TestCase):
                 raise llm.ReasoningRejected('reasoning_content rejected')
             return turn('run_tests')
         self.run_loop(model)
-        self.assertIn('reasoning_content',histories[1][2])
-        self.assertNotIn('reasoning_content',histories[2][2])
+        self.assertIn('reasoning_content', next(m for m in histories[1] if m['role'] == 'assistant'))
+        self.assertNotIn('reasoning_content', next(m for m in histories[2] if m['role'] == 'assistant'))
         self.assertTrue(all('reasoning_content' not in m for m in histories[-1]))
 
     def test_assistant_turn_without_reasoning_keeps_an_empty_field(self):
@@ -1445,7 +1445,58 @@ class ToolsTest(unittest.TestCase):
             reply.message.model_dump = lambda **kw: {k: v for k, v in dump().items() if k != 'reasoning_content'}
             return reply
         self.run_loop(model)
-        self.assertEqual(histories[1][2]['reasoning_content'], '')
+        self.assertEqual(next(m for m in histories[1] if m['role'] == 'assistant')['reasoning_content'], '')
+
+    def test_repair_resource_snapshots_use_net_request_window_and_preserve_prefix(self):
+        now, offline, histories = [1000.0], [0.0], []
+        def remaining():
+            return 600 - (now[0] - 1000) + offline[0]
+        def respond(messages, *args, **kwargs):
+            histories.append(copy.deepcopy(messages))
+            if len(histories) == 1:
+                now[0] += 140
+                offline[0] += 100
+                return turn('read_file', path='frontend/src/pages/A.tsx')
+            now[0] += 20
+            return turn('run_tests', fresh=True)
+        with patch.object(agent.time, 'monotonic', side_effect=lambda: now[0]), \
+                patch.object(llm.network, 'seconds', side_effect=lambda: offline[0]), \
+                patch.object(llm, '_complete', side_effect=respond), \
+                patch.object(acceptance, 'run', return_value=result()):
+            report = agent.run(self.out, self.spec, self.tree, result(), {}, remaining)
+        self.assertEqual(report['reason'], 'stalled')
+        snapshots = [json.loads(history[-1]['content'].split(': ', 1)[1]) for history in histories]
+        self.assertEqual([s['request_window_seconds'] for s in snapshots], [540, 500, 480, 460])
+        self.assertNotIn('previous_request_active_seconds', snapshots[0])
+        self.assertEqual([s['previous_request_active_seconds'] for s in snapshots[1:]], [40, 20, 20])
+        self.assertTrue(all(s['estimated_budget_remaining_cny'] == report['budget_cny'] for s in snapshots))
+        for previous, current in zip(histories, histories[1:]):
+            self.assertEqual(current[:len(previous)], previous)
+        self.assertNotIn('sdk', json.dumps(snapshots).lower())
+
+    def test_repair_resource_snapshot_clamps_exhausted_limits_without_inventing_calls(self):
+        note = agent._repair_resource_note(-1, -.0001, 0)
+        self.assertEqual(json.loads(note.split(': ', 1)[1]), {
+            'request_window_seconds': 0, 'estimated_budget_remaining_cny': 0,
+            'previous_request_active_seconds': 0})
+
+    def test_repair_resource_snapshot_accounts_for_failed_request_before_retry(self):
+        now, histories = [1000.0], []
+        def respond(messages, *args, **kwargs):
+            histories.append(copy.deepcopy(messages))
+            if len(histories) == 1:
+                now[0] += 30
+                raise llm.CapacityError('response interrupted')
+            return turn('run_tests', fresh=True)
+        with patch.object(agent.time, 'monotonic', side_effect=lambda: now[0]), \
+                patch.object(llm.network, 'seconds', return_value=0), \
+                patch.object(llm, '_complete', side_effect=respond), \
+                patch.object(acceptance, 'run', return_value=result(10)):
+            report = agent.run(self.out, self.spec, self.tree, result(), {}, lambda: 600 - (now[0] - 1000))
+        self.assertEqual((report['reason'], report['steps']), ('passed', 2))
+        status = json.loads(histories[1][-1]['content'].split(': ', 1)[1])
+        self.assertEqual((status['request_window_seconds'], status['previous_request_active_seconds']), (510, 30))
+        self.assertTrue(any('did not arrive' in str(m.get('content')) for m in histories[1]))
 
     def test_initial_pass_needs_no_model(self):
         with patch.object(llm,'_complete') as model:

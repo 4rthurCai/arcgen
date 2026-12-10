@@ -397,6 +397,10 @@ This uses the original step and cost limits. Build and repair request admission 
 reserve before and after network/rate waits, including retries and compatibility fallbacks. Each admitted
 request recomputes its idle timeout from the remaining phase time. A closed window is a deadline, not a
 cut-off; completed in-flight replies remain usable. Local confirmed offline time remains excluded.
+Before each logical repair request, an appended resource snapshot states the net request window,
+locally estimated remaining phase budget and previous logical request's active duration. The duration
+includes retries/waits but excludes confirmed local offline time. These are sampled facts, not an
+account balance or a forecast of available SDK calls; admission remains authoritative during retries.
 A stream retry or known provider/RPM wait that reaches the phase reserve ends the phase before sleeping;
 request admission retains any received response prefix for normal partial-draft handling. Agent turns may
 output 12K tokens. Page/dialog feedback review includes a shared guarded plain-text value as well as alerts;

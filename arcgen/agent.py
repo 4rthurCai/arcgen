@@ -212,6 +212,16 @@ def _note(messages, notes):
         messages.append({'role':'user', 'content':'\n'.join(notes)})
 
 
+def _repair_resource_note(seconds, cny, previous):
+    status = {'request_window_seconds': round(max(0, seconds), 1),
+              'estimated_budget_remaining_cny': round(max(0, cny), 4)}
+    if previous is not None:
+        status['previous_request_active_seconds'] = round(max(0, previous), 1)
+    return ('Resources before this repair request (time excludes the finalization reserve; '
+        'previous request time includes retries/waits but excludes confirmed local offline time; '
+        'cost is the local estimate, not account balance): ' + json.dumps(status, separators=(',', ':')))
+
+
 def _agent_choice(messages, label, spec, cap, remaining, turns, keep_reasoning):
     # After a broken stream spend the next reply on the requested small tool call.
     keep_reasoning = keep_reasoning and not turns.reasoning_rejected
@@ -299,6 +309,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     best_seen, last_gain, extensions = state.best_score, None, 0
     stall_checked_revision = None
     reviewed = None
+    previous_request_seconds = None
     while True:
         used = _spent(usage, assumed)
         hooks.context.step, hooks.context.spent = step + 1, cost(used)
@@ -357,10 +368,18 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             if pruned:
                 last_prompt = 0  # Keep invalidation even if this request never completes.
             last_prune = step
-        _note(messages, hooks.before_model())
+        notes = hooks.before_model()
+        notes.append(_repair_resource_note(repair_remaining(), budget - cost(_spent(usage, assumed)),
+                                           previous_request_seconds))
+        _note(messages, notes)
         try:
             cap = min(TURN_MAX_TOKENS, max(512, int((budget-cost(used)) / .000008)))
-            choice, keep_reasoning, completed = _agent_choice(messages, f'agent:{step}', spec, cap, repair_remaining, turns, keep_reasoning)
+            request_started, offline_started = time.monotonic(), llm.network.seconds()
+            try:
+                choice, keep_reasoning, completed = _agent_choice(messages, f'agent:{step}', spec, cap, repair_remaining, turns, keep_reasoning)
+            finally:
+                previous_request_seconds = max(0, time.monotonic() - request_started
+                    - (llm.network.seconds() - offline_started))
             turns.cut_offs = 0
             assumed += _prefix_estimate(completed, last_prompt, pruned)
             last_prompt = completed.get('prompt_tokens') or 0

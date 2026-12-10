@@ -4,6 +4,23 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
+- Repair resource visibility batch is complete: append a factual net request
+  window, estimated remaining phase budget and previous logical request duration
+  before each repair request. Keep the cached history prefix and existing limits;
+  account for confirmed offline time and failed attempts without forecasting SDK
+  availability. Both static reviews passed;207 offline regressions pass in5.692s,
+  no skips (/private/tmp/arc-repair-resources-batch.log). No model adoption or score
+  gain measured. The running f49b4ea remains frozen and now has two source edits
+  at step7, after six read-only requests. Do not start a second calibration yet.
+- After f49b4ea terminates, verify result/archive/member identities and compare
+  source indexes to the input (not gzip hashes). If there is a verified changed
+  app, stage its exact archive with distinct source-gesture-repair-calibration
+  provenance and use sheet_holdout.py --task sheet --frozen for one unchanged
+  100-case Linux evaluation, with no model generation. Keep the five diagnostic
+  observations separately named; do not call them the original own suite or a
+  complete task score. Verify requirement/grader manifests against the retained
+  Sheet baseline and load_run(...,100,frozen_directory=...) after grading. Do not
+  grade unchanged bytes, restart an incomplete worker or upload before evidence.
 - Current coherent batch: repair must judge a stall against the current tested
   revision, not the counter accumulated before its latest edit. Review pending
   changes before stopping/step extension, deliver that report to continued model

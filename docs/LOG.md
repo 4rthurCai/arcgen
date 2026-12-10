@@ -17610,3 +17610,43 @@ final-score, source-clause, report-view and author-coverage checks also pass.
 The existing f49b4ea paid Sheet diagnostic remains frozen and live. This batch
 started no additional model or benchmark run and makes no independent-score or
 whole-run cost claim. No new release package or upload selected.
+
+
+## 2026-12-10: Expose actual repair resources without changing allowances
+
+Read-only review of completed GitHub fixed-app diagnostics and the live frozen
+Sheet diagnostic found that local source I/O was not the dominant elapsed cost.
+The first two GitHub calibrations spent about98% of wall time in first-token and
+stream time. Both hit their12 SDK allowance below the0.60 CNY budget; their old
+wrapper reported that cap as deadline. They remain unchanged. The Sheet run's
+first six successful requests totaled1127s and performed eight source/evidence
+reads. Step7 subsequently made two source edits, so this is not proof that the
+reads were unnecessary or that a forced edit would have been correct.
+
+Production admission knows its remaining request window, but model-facing budget
+feedback previously exposed only a late cost notice. Repair now appends a small
+resource snapshot before each logical request: remaining time after the existing
+finalization reserve, estimated remaining phase CNY and previous logical request
+active duration. The latter includes retries and waits but subtracts confirmed
+local offline time; the finally block retains failed-attempt timing too. Initial
+requests omit prior duration. No SDK allowance is inferred from loop steps, no
+account balance is claimed, and no edits are forced. Generation, limits, thinking,
+acceptance and scoring are unchanged. Earlier messages are not rewritten. This
+is a sampled status, not a new transport admission mechanism or retry forecast.
+
+Both static reviewers found no blocker before unified offline validation. Final
+result:207 tests passed in5.692s, no skips; log at
+/private/tmp/arc-repair-resources-batch.log. Fake-clock controls cover a140s request
+with100s confirmed offline, descending net window values, unchanged prior message
+prefixes, failed-request timing, first-request omission and exhausted limit
+clamping. Existing replay/rollback/hooks/request-window tests pass. The initial
+run exposed one new fixture using a cached full test; changing that fixture to
+fresh=true exercises its intended retry measurement. No production correction
+was needed after that validation finding.
+
+The f49b4ea experiment is still live and unchanged. This batch makes no model
+adoption, latency reduction or independent-score claim and starts no new paid
+run. Static review also confirmed the existing --frozen independent scorer can
+grade a genuinely changed terminal calibration archive without another model
+call. PLAN records provenance, unchanged-source and100-case manifest checks;
+no grading or new package/upload has started.
