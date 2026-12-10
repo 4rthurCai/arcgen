@@ -16938,3 +16938,52 @@ validation/semantic artifacts are retained with comparison.json in the trial dir
 The report-link fix is separately committed/pushed as 7ce069f; it is not credited
 with an author or Sheet improvement. Sheet's next completed own run is 70/100,
 still in repair with no terminal independent result.
+
+
+### 2026-12-09 - reject generic author self-review after one fixed-draft trial
+
+Selected exactly one incremental author revision, using the frozen ordinary
+baseline's first two messages, its unmodified raw response, and a generic prompt
+to check executable source outcomes. The prompt distinguishes preconditions,
+actions and outcomes, keeps original source above prior draft assumptions, and
+contains no app, independent grader, diagnosed defects or manual correction list.
+Request SHA b73b6f45883f000f127d23355139afa869f991e4159ce83a8d34ff379dff8245;
+compiler/common options remain frozen cc2a7a1. Audit verified actual SDK messages
+and non-message options. An inherited selection.scope first-draft description is
+corrected in a separate metadata record, preserving original selection bytes;
+actual request/comparison always declared the additional author revision.
+
+One SDK entry completed normally in 395.752s: input 62,888 (60,672 reported cached,
+2,216 uncached), output 5,381 including 3,287 reasoning. No usage is estimated.
+Raw response SHA 8b03d7c45a489b14d335ee06d613496468b8ce30c422b85e61626297b75b35f9;
+normal adopted module SHA 89ac21a991f4af9c36d20fdd952177b5f356682c3718c9ee9e46372d67c1e38d.
+Frozen normal validation/listing retained 5/5 scenarios and 8/8 steps with no
+followup request or rejected candidate; no provider access during validation.
+
+Both reviewers independently confirm no new target head/content/refresh/blocked
+state readback and no merge commit/time assertion. The revision adds source
+method-text visibility and a post-reload protection explanation, but replaces
+exact reviewer text checks with a Remove-control proxy and removes blocked-PR
+Open checks. Explanation text is explicitly present in the full source and is
+not an invented expectation; step-title prose is not assertion coverage. Neither
+no-provider listing nor these changed assertions prove application correctness.
+No app replay or independent grading was run. Decision: no production self-review
+hook, no hand-fixed draft, no repeat. Evidence: outputs/author-outcome-review-cc2a7a1/
+comparison.json and validation/semantic-review.md.
+
+This rules out two selected generic author additions on the retained draft; it
+does not show that all source auditing fails. Next isolate whether the repairer
+can resolve already confirmed source failures when given real operation/readback
+evidence, using fixed apps and genuine assertions. Preparation must preserve
+separate full-own/independent results and hide oracle implementation from the app
+session. The original Sheet repair is live (PIDs 70626/70629 verified at 01:05:12),
+latest completed own 70/100, no new independent outcome. No active run was changed.
+
+Read-only dependency feasibility: the current shell policy forbids new packages,
+and the backend template includes Express/SQLite only. Public docs describe
+[node-diff3](https://github.com/bhousel/node-diff3) as operating on original and two
+changed buffers; it does not recover missing application ancestry. The
+[formula parser](https://github.com/LesterLyu/fast-formula-parser) requires caller
+cell/range values and explicitly excludes some reference forms. These are possible
+algorithm components, not complete application-state solutions. No installation,
+version selection or dependency policy change was made; no score gain is inferred.

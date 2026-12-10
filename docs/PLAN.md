@@ -2,6 +2,19 @@
 
 ## 0. Current instruction (2026-12-09)
 
+### Immediate next action (supersedes chronological selections below)
+
+- Sheet fixed-input repair 6c3e250 remains live; latest complete own suite 70/100,
+  independent outcome pending. Verify PIDs 70626/70629 before treating it as ended.
+- Source-focus pair and generic author self-review are complete and rejected for
+  production. Both failed to add target-state readback; do not repeat either.
+- Prepare one fixed-app repair calibration from the retained three genuine merge
+  controls. Replace the direct SQL head observation with public API readback and
+  pin source/app/control bytes. Keep this diagnostic separate from original
+  own/independent scores. No additional paid repair or upload is selected yet.
+- Production rollback-evidence correction is pushed as 7ce069f (120 checks pass).
+
+
 ### Objective and evidence
 
 Pursue both general requirement compilation and verifiable high scores: preserve
@@ -260,6 +273,52 @@ check explicit outcome-to-assertion coverage using a frozen draft/source, rather
 than repeat source placement alone. Do not expose independent tests or app code
 to the author and do not manually strengthen a candidate's assertions. Keep the
 production evidence-link fix 7ce069f separate from these negative author results.
+
+Selected next small measurement: one additional source-only author revision of
+the frozen ordinary baseline, in outputs/author-outcome-review-cc2a7a1. The four
+messages are the identical ordinary system/user, the exact raw baseline response
+(e041fd2c...), and a generic instruction to compare executable checks with source
+preconditions/actions/observable outcomes. No diagnosed gap, app code, grader or
+semantic-review findings are included. Original source outranks draft assumptions.
+Request SHA-256 b73b6f45883f000f127d23355139afa869f991e4159ce83a8d34ff379dff8245.
+Use the same frozen compiler/common options and at most one new SDK entry. Keep
+all five scenarios; retain raw output without hand repair. Reuse ordinary frozen
+validation/listing with network/model access blocked, then compare gained, lost
+and unsupported assertions against the prior review criteria. Listing alone is
+not success. Only a new correctly scoped, source-supported business readback can
+justify fixed-app execution. This isolates the incremental usefulness of a second
+author revision, not the independent effect of the wording versus extra inference.
+No default pipeline change, full generation or new cold repair is selected.
+
+The one outcome self-review is now terminal and closed. It used one normal SDK
+entry, 395.752s, 62,888 input (60,672 cached), 5,381 output (3,287 reasoning).
+Frozen validation again listed 5/5 with no retries. It still omits every decisive
+target-state/commit readback, replaces exact reviewer text assertions with a
+Remove-control proxy, and loses both blocked-PR Open assertions. Do not enable
+this generic post-draft reminder or repeat it. Compact evidence and the metadata
+scope correction are in outputs/author-outcome-review-cc2a7a1. No app execution or
+independent score was needed to reject the absent checks.
+
+Next prepare a bounded repair calibration on the existing confirmed source
+business failures, rather than more wording variants. The unchanged final GitHub
+cold app has three retained HTTP controls: clean integration, preservation of an
+unrelated target edit, and rejection of a same-line conflict without mutation.
+Use only a verified copy, original source, and actual public operation/readback
+observations as repair feedback; never supply the oracle code, grader or repair
+solution. Preserve original full own-suite and independent scores separately.
+The diagnostic's observations/counts are not a substitute for those measurements.
+Before selecting a paid calibration, remove the probe's direct schema-dependent
+head read in favor of the app's observed public readback, pin unchanged inputs and
+controls, distinguish setup/protocol failures from completed business assertions,
+and reuse existing repair execution where possible. No additional paid repair,
+package or online upload is selected yet. The live Sheet worker remains untouched.
+
+A separate dependency feasibility read confirms that only Express/SQLite are
+installed in the backend and package additions are denied. This may constrain
+complex algorithms, but adding a library is not a proven repair: a three-way text
+merge still requires a correct ancestor and application transaction/history; a
+formula parser still needs correct cell/range state callbacks. Do not change the
+dependency policy or install packages without a separately selected comparison.
 
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence
