@@ -4,7 +4,7 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
-- Sheet fixed-input repair 6c3e250 remains live; latest complete own suite 76/100,
+- Sheet fixed-input repair 6c3e250 remains live; latest complete own suite 77/100,
   independent outcome pending. Verify PIDs 70626/70629 before treating it as ended.
 - Source-focus pair and generic author self-review are complete and rejected for
   production. Both failed to add target-state readback; do not repeat either.
@@ -24,6 +24,13 @@
   complete same-source recheck scores lower. Preserve that real current score and
   the historical best separately. Actual source/seed changes still restore and
   require a recheck; no source revision is invented for a no-op. See the latest LOG.
+- Repair evidence now attaches the failed scenario owner's original requirement
+  description on demand, using existing bounded pagination. Six retained Sheet
+  own failures click Apply inside a dialog whose source declares Create; Apply
+  belongs to a separate editor region. This context supports source verification,
+  never an automatic dispute, app rewrite or score change. Neutral fidelity and
+  repair controls pass (116). No model adoption or score gain is measured yet;
+  the live Sheet kit and queued API calibration remain frozen and unchanged.
 
 
 ### Objective and evidence

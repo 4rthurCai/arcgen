@@ -231,7 +231,10 @@ the acceptance suite is hidden from it (as the graders' tests are): it lives in 
 it is listed or run, under the lock every shell command takes; raw Playwright reports are read and removed, and
 `acceptance.persist` writes all of them after the session. It gets failures grouped by error with the page at failure.
 On a saved test report, `read_file(path, scenario=...)` selects an exact scenario ID or test title and returns
-its recorded fields and shared error message. A large scenario result gives the next zero-based offset in that view.
+its recorded fields and shared error message. Failed scenarios with a unique source owner also show that
+requirement's verbatim description, separate from the matched step; this is context, not a dispute verdict.
+A large scenario result gives the next zero-based offset in that view. JSON escapes Unicode paragraph
+separators so pagination retains their exact values without changing ordinary non-ASCII text.
 Evidence keeps literal source punctuation distinct. A single legacy colon separator can resolve only without
 an exact identity collision; overlapping step prefixes do not receive a guessed source quotation. Ordered
 replay notes use the same resolution. These views never relabel or rescore the saved report.

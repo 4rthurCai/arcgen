@@ -249,17 +249,30 @@ def _scenario_evidence(content, scenario, tree):
         group = (test.get('failed_operation') or {}).get('group') or ''
         if source := _source_step(tree, title, group):
             evidence['original_source_step'] = source
+        if matched := _source_case(tree, title):
+            node = tree.nodes[matched[0]]
+            if node.text:
+                # Requirement prose can distinguish controls that a scenario only
+                # refers to indirectly. Keep it verbatim and let read_file paginate;
+                # target-name matching cannot safely infer ownership or a dispute.
+                evidence['original_source_requirement'] = {
+                    'id': node.id, 'name': node.name, 'description': node.text}
     evidence.update(test)
     if test.get('error') in report.get('errors', {}):
         evidence['error_message'] = report['errors'][test['error']]
     # A long list of observations or earlier steps must not bury the actual failure.
     # Reorder the view only; the saved report and every field remain unchanged.
     first = ('title', 'passed', 'original_source_step', 'failed_operation', 'error',
-             'error_message', 'url', 'path_notes')
+             'error_message', 'url', 'path_notes', 'original_source_requirement')
     last = ('verified_source', 'steps', 'aria')
     order = [*first, *(key for key in evidence if key not in first and key not in last), *last]
     evidence = {key: evidence[key] for key in order if key in evidence}
-    return json.dumps(evidence, ensure_ascii=False, indent=2)
+    rendered = json.dumps(evidence, ensure_ascii=False, indent=2)
+    # JSON permits these literal separators, but read_file's splitlines would
+    # consume them. Escape only those characters so pagination stays lossless.
+    for char in ('\u0085', '\u2028', '\u2029'):
+        rendered = rendered.replace(char, f'\\u{ord(char):04x}')
+    return rendered
 
 
 def _report_test_lines(content):

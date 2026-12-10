@@ -463,8 +463,51 @@ class ToolsTest(unittest.TestCase):
             pages.extend(lines)
         viewed = json.loads(''.join(line.partition(': ')[2] for line in pages))
         self.assertEqual(viewed, {'title':'TRANSFER saved draft', **row,
-            'original_source_step':{'requirement':'ROOT', **source}, 'error_message':'Expected East, received West'})
+            'original_source_step':{'requirement':'ROOT', **source}, 'error_message':'Expected East, received West',
+            'original_source_requirement':{'id':'ROOT', 'name':'Fixture', 'description':'Source'}})
         self.assertEqual((self.out / path).read_bytes(), original)
+
+    def test_case_read_preserves_requirement_control_ownership_and_paginated_prose(self):
+        node = self.tree.nodes['ROOT']
+        node.text = ('The "New board" dialog has a "Create" button. '
+            'The "Board settings" region has an "Apply" button.\n\n'
+            + 'Additional source paragraph.\n' * 2400
+            + '原文\u0085must\u2028retain\u2029its separators. The original final clause.')
+        node.scenarios = [{'id':'BOARD', 'steps':[
+            {'id':'OPEN', 'When':'Open a board.'}, {'id':'SAVE', 'When':'Configure it.'}]}]
+        self.tree.nodes['OTHER'] = Requirement('OTHER', 'Unrelated', 'Other private obligation.', None)
+        row = {'passed':False, 'failed_operation':{'group':'unknown helper',
+            'target':'dialog New board button Apply'}, 'error':'missing'}
+        report = {'passed':0, 'total':1, 'tests':{'BOARD creates':row},
+            'errors':{'missing':'Button not found.'}}
+        self.state.digest(report)
+        path = self.state.latest_evidence
+        before = (self.out / path).read_bytes()
+        offset, pages = 0, []
+        while True:
+            page = self.state.read_file(path, scenario='BOARD', offset=offset)
+            self.assertLessEqual(len(page), 20000)
+            if offset == 0:
+                self.assertIn('Button not found.', page)
+                self.assertIn('New board', page)
+                self.assertIn('Board settings', page)
+            lines = page.splitlines()
+            if not lines[-1].startswith('Continue this read'):
+                pages.extend(lines)
+                break
+            next_offset = int(lines.pop().split('offset=')[1].rstrip('.'))
+            self.assertGreater(next_offset, offset)
+            offset = next_offset
+            pages.extend(lines)
+        viewed = json.loads(''.join(line.partition(': ')[2] for line in pages))
+        self.assertEqual(viewed['original_source_requirement']['description'], node.text)
+        self.assertNotIn('original_source_step', viewed)  # Unknown step does not guess a binding.
+        self.assertNotIn('Other private obligation.', str(viewed))
+        self.assertEqual(viewed['failed_operation'], row['failed_operation'])
+        self.assertEqual((self.out / path).read_bytes(), before)
+        row['passed'] = True
+        self.state.digest(report)
+        self.assertNotIn('original_source_requirement', self.state.read_file(self.state.latest_evidence, scenario='BOARD'))
 
     def test_collision_digest_keeps_page_evidence_available_by_scenario(self):
         headline = 'Error: Strict-mode hazard. Names: Tags (label matches input and section[aria-label])'

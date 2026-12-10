@@ -17089,3 +17089,44 @@ Sheet PIDs70626/70629 were still live at elapsed2:03:10, with latest complete ow
 recent inspection of distinct failed scenarios and implementation files; repeated
 spill path names alone do not establish an identical-read loop. No new prompt or
 read limit was added on that assumption. No package or online submission selected.
+
+### 2026-12-09 - Give repair the owning requirement's control context
+
+The user prioritizes fixed-input repair optimization. Read-only review of retained
+Sheet full-suite evidence (spill/010, 76/100) finds six pivot scenarios first stop
+at an own-test click on Apply in the Create pivot table dialog. The frozen test
+REQ-5.3.1.spec.ts:79 performs that click; the public source YAML:1478 explicitly
+assigns Create to this dialog and Apply to the Pivot table editor region. The
+failure snapshot shows Create. Three other pivot cases first fail elsewhere and
+are not attributed to this mismatch. The scenario's When says creates/applies
+without repeating those ownership declarations. No app rename or test edit is
+justified by this evidence.
+
+The scenario-scoped report read previously showed a matched Given/When/Then step
+but omitted the requirement description. It now also returns the unique owning
+requirement's ID, name and verbatim description for failed scenarios. Selection
+uses existing source identities, not locator text, project names or test IDs.
+Unknown step bindings do not prevent independently known requirement ownership;
+unknown/ambiguous scenario identities never borrow another requirement. Ordinary
+digests and passing scenario reads gain no extra source text. Existing 20K single
+response pagination retains the full description across pages, after the actual
+failure fields, instead of making a heuristic excerpt that may drop a qualifier.
+No saved report, expected value, dispute, checkpoint ranking or score is changed.
+
+Independent review caught Unicode U+0085/U+2028/U+2029 being consumed by the file
+reader's splitlines. Escape those characters within the scenario JSON view before
+pagination; ordinary non-ASCII text remains readable. A neutral board dialog/editor
+control with more than 20K source characters, all three separators and Chinese
+text reconstructs the exact original description across pages. It retains the
+failed operation/error, excludes unrelated source, supports an unknown step,
+adds nothing to a passed case, and leaves original report bytes unchanged.
+116 repair/fidelity/identity tests pass in 3.908s. Evidence log:
+/private/tmp/arc-source-repair-evidence.log. Source review also exercised the real
+retained failure view and recovered its exact 3175-character owner description.
+This proves evidence delivery, not that a model will act on it or improve scores.
+
+Sheet PIDs70626/70629 remain alive, with latest complete own suite 77/100 and
+independent grading pending. The previous cut/undo case now passes, so its proposed
+additional isolated replay was cancelled as redundant. Queued API calibration
+PID28985 remains behind the existing lane, with no result.json or paid start yet.
+Both sealed experiments are unchanged. No new paid generation, package or upload.
