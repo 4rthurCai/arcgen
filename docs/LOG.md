@@ -17478,3 +17478,47 @@ decision controls and acceptance coverage. Whitespace validation also passed.
 No task names, grader assertions or expected business answers enter these
 mechanisms. No paid model call or new benchmark run; independent scores remain
 unchanged. No release archive or online submission selected for this batch.
+
+
+### 2026-12-10 - Frozen Sheet repair diagnostic, reviewed as one batch
+
+Prepared outputs/sheet-repair-calibration-f49b4ea from compiler f49b4ea and the
+verified final Sheet archive4c694610493cdf0d137f08c1880ce8a805e659359d96fcd0ad27817ebcb54aa9.
+Runtime ownership comes from the original verified compiler; no runtime migration,
+original own tests or independent grader code/score enters the model packet. The
+four previous public-source gestures remain unchanged. A fifth checks worksheet
+ownership while a real switch response is held. An actionable target permits one
+paste before release; otherwise it waits for release and records a deferred paste.
+It does not prescribe remounts, extra GETs or a cell-write API. Only observed write
+requests are awaited before reload; no write is required, and failed transport is
+distinguished from successful completion. Both post-reload cell values must actually
+be read before the timing protocol can establish a diagnostic comparison.
+
+Review fixed a full-title grep mismatch, removed a cell-endpoint prerequisite and
+an unreliable networkidle wait, required both actual readbacks, added independent
+final tar index verification, and separated final-check time from request admission.
+The private suite is prelisted and every execution checks its exact selected IDs.
+The model sees expected/observed values and operation evidence, not reporter
+stack/snippet fields or test code frames. Raw reports remain outside tool-readable
+paths. Existing app logs and operation titles are still available; this is not a
+blanket payload redactor. Replay locations are withheld for this narrow experiment.
+
+After all edits and both static reviews, one isolated dry run completed in31.62s:
+2/5,0 SDK/provider calls, unchanged source index. Ordinary switch/paste and Escape
+pass; deleting the last worksheet selects the wrong neighbour, clicking another
+cell leaves inline editing open, and pending-switch paste changes the old worksheet.
+The controlled switch returned200; exactly one paste occurred before release, and
+both final cells were read. Manifest, baseline hash and absence of on-disk test
+bodies after execution were checked. Historical diagnostics remain unchanged.
+
+Select one paid cold-repair measurement next, bounded to24 actual SDK entries,
+1.0 estimated CNY and2400 active seconds including initial execution, with a separate
+240-second final diagnostic. SDK retries consume the same count. Remaining entries
+are disclosed each turn, and external admission_stop is reported separately from
+the agent's stop reason. This is a fixed-input diagnostic, not a full task score,
+new generation, independent generalization claim or online upload.
+
+The selected worker has now started under live command session27555. It acquired
+the repair lane and opened repair.log; initial remeasurement precedes any model
+admission. Follow the existing handle. Do not restart on a slow response or infer
+completion from repair.started.

@@ -4,6 +4,24 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
+- Selected next measurement: outputs/sheet-repair-calibration-f49b4ea, one cold
+  repair of the retained final Sheet app against five public-source gesture
+  diagnostics. The complete implementation/review batch is frozen. A31.62s
+  zero-model dry run verified2/5, unchanged app bytes and the pending-switch
+  protocol: ordinary paste/Escape pass; adjacent activation/selection commit/
+  pending-response paste fail. No upstream grader input or score reaches the
+  session.24 real SDK entries (including retries),1.0 estimated CNY,2400 active
+  seconds including initial measurement, plus a separate240s final diagnostic.
+  Each model turn sees the actual remaining entry count; admission_stop records
+  the true external guard without relabelling agent.reason. All five cases share
+  one fresh database per suite and each uses a fresh context/new workbook.
+  Private test frames/stacks are removed from session reports; raw reports remain
+  private. Ordinary operation titles and app logs remain diagnostic evidence.
+  Ordered replay is unavailable in this calibration. Preserve this dry baseline
+  and admit at most one paid run; do not relaunch repair.started. The selected
+  worker is now live under command session27555; poll that handle and inspect
+  run.log/repair.log, rather than inferring completion from a marker. A5/5 result would
+  be narrow repair evidence, not an independent Sheet score or completion.
 - Current batch (2026-12-10): finish implementation and both reviews, then one
   consolidated local regression run. No paid repair or new generation is selected.
   Fix terminal selection of a strictly more complete equal-evidence checkpoint,
