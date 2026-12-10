@@ -199,6 +199,12 @@ and actual usage need their own execution record. Old app, old tests, dynamic pr
 and independent grader remain excluded from both author inputs. Do not repair an
 invalid draft by hand or interpret setup failures as observed business defects.
 No new paid author request or full cold run is selected in this preparation round.
+Prepared packet: outputs/author-focus-cc2a7a1.json (280,003 bytes), SHA-256
+5a5db946f87c4dfa4144112444284ba9d396cfb78e16d631c9eda0048f040a1f.
+It pins compiler cc2a7a14bfa4d1cc5c131b0fe0bfa05849cb07f2 and 144 file hashes.
+Provider calls are zero; the synthetic dropped/listed output from interception is
+not an authored-test failure rate. Vision provenance and common execution options
+remain to be reviewed before this packet can be sent.
 
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence
