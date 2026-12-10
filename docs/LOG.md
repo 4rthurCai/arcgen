@@ -17035,3 +17035,57 @@ baseline SHA aa7d3e146d63125d558b68fcc81b2bedf32d0c90dfe041d5d060353db79aa81c.
 No model calibration was started. Sheet PIDs 70626/70629 remain alive at elapsed
 1:41:28, latest complete own 76/100, step55; no terminal independent result. Its
 frozen compiler/app/suite were not changed. No package or upload selected.
+
+### 2026-12-09 - queue one bounded fixed-app API repair calibration
+
+Previous round made verified production progress (ee1bc10, no-op rollback fix).
+This round prepares the direct repair-capacity measurement instead of another
+whole-app generation or author prompt trial. Freeze compiler ee1bc10, the retained
+7d41001 final app archive and original source/runtime inventory. The experiment
+adapts the existing agent.run test callback to three private source-derived API
+controls only. It neither changes production acceptance.run nor supplies the old
+100-case suite or independent score to the model. Original requirements stay
+complete; feedback contains genuine operation/readback evidence, not a suggested
+implementation. The one originally passing clean control remains in each full run.
+
+The adapter validates exact IDs, count/status consistency, complete results and
+bounded whitelisted observations. Selected checks cannot substitute for all three.
+Admission requires the exact initial identities (clean passes, other two fail),
+not just 1/3. Final incomplete/build/runner outcomes are explicitly unverified with
+null measured counts; a terminal process is not a verified score. Source/runtime
+bytes are checked at entry and after diagnostic execution. Controller bytes arrive
+over stdin, application server uses a separate process and a credential-free env,
+and all test operations use fresh database/account state. App code can still read
+its own evidence files; this is not an absolute application security boundary and
+post-repair diff audit remains required. A nested child sandbox could not be applied
+on this Mac under the actual inherited profile, so it was not enabled or claimed.
+
+No-provider trials caught a read-only shared dependency-cache Vite write; installed
+app-private dependencies offline without modifying that cache. They also exposed
+macOS permission errors from a second group signal after TERM: use a single KILL
+for the disposable controller/server process group and reap the controller. A real
+hanging child control verifies no child survives. Fifteen adapter checks reject
+incomplete, duplicate, malformed and inconsistent reports and preserve exact
+selected scope. The final sandbox dry run completes in 11.9s at exactly 1/3, SDK
+and usage calls zero. Startup debug added during diagnosis was removed before
+sealing the paid packet. Both reviewers closed launch blockers.
+
+Queued exactly one worker, PID28985 verified alive (Ss, elapsed20s), behind the
+existing repair lane. The experiment lock covers dry/queued/paid execution and
+refuses another invocation after repair.started. Worker and selection hashes are
+captured before queueing and rechecked after lane acquisition. Limits: 12 SDK
+entries maximum; 0.60 CNY estimated admission budget and 1800s request-admission
+window, with in-flight usage/final checks allowed to finish. Credentials are loaded
+only by the existing isolated compiler launcher from .env; no secret is stored in
+the packet or log. Queue selection SHA
+02ce9bdbf08b2fc1673c5cfc590fd4bd7939606745ae094d14eea566abb6abc6.
+Evidence: outputs/repair-calibration-ee1bc10/{selection.json,packet.json,runner.py,
+worker.py,validate.py,dry-run.json,worker.json,run.log}. Do not rerun prepare.py on
+this sealed experiment. Result.json will describe diagnostic repair only, never
+an independent GitHub score. No paid SDK call or new benchmark gain exists yet.
+
+Sheet PIDs70626/70629 were still live at elapsed2:03:10, with latest complete own
+76/100, and its frozen inputs remain untouched. Read-only tool metadata shows
+recent inspection of distinct failed scenarios and implementation files; repeated
+spill path names alone do not establish an identical-read loop. No new prompt or
+read limit was added on that assumption. No package or online submission selected.

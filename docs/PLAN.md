@@ -11,11 +11,16 @@
 - The fixed-app calibration's isolated API baseline is complete: 1/3 controls pass.
   Clean integration passes; unrelated target-file loss and conflicting overwrite
   remain. Controller and app run in separate processes; all readback is through
-  public APIs. Next bind these diagnostics to one bounded private repair run with
-  exact control-count validation, after the occupied repair lane is free. Keep it
-  separate from original own/independent scores. No paid repeat or upload is running.
+  public APIs. One private repair calibration is now queued behind the occupied
+  repair lane: outputs/repair-calibration-ee1bc10, worker PID 28985. Verify its live
+  handle, then inspect result.json when terminal; do not relaunch repair.started.
+  The 11.9s dry run reproduces the exact three outcomes with zero model calls.
+  It admits at most 12 SDK entries, uses a 0.60 CNY estimated admission budget and
+  a 1800s request-admission window (in-flight work/final checks can exceed it).
+  Keep this diagnostic separate from original own/independent scores. Audit actual
+  edits before treating improvements as general repair evidence; no upload selected.
 - Production rollback-evidence correction is pushed as 7ce069f (120 checks pass).
-- The next repair correction prevents restoring a checkpoint to itself when a
+- Pushed repair correction ee1bc10 prevents restoring a checkpoint to itself when a
   complete same-source recheck scores lower. Preserve that real current score and
   the historical best separately. Actual source/seed changes still restore and
   require a recheck; no source revision is invented for a no-op. See the latest LOG.
