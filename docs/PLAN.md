@@ -98,9 +98,13 @@ server. Ninety-four loop/boundary checks passed in 2.097s; five full replay cont
 passed in 43.810s; the expanded final browser control passed in 12.290s. Fixed
 GitHub archive execution was not repeated and no score gain is yet established.
 
-Select one cold measurement of sheet-full from the next committed repair
-candidate, using its verified old app/own-suite/source and the same pinned 100-case
-grader. The old input's independent baseline is 4/100, with historical warm repair
+One cold measurement of sheet-full is now running from immutable repair candidate
+6c3e2502722dac9c300b2e86bce5b3202c039956, using its verified old app/own-suite/source
+and the same pinned 100-case grader. Worker PID 70626 was verified alive; directory
+outputs/cold-repair-sheet-full-6c3e2502722d has repair.started and all 100 fixed own
+tests listed. Initial self-test execution is in progress, not a pass score. Packet
+SHA-256: 3698aafb2eddd5b29e7887e6ef878807049d97229da7a5c178fc5f86c7d31e08.
+Do not relaunch this directory or change its frozen inputs. The old input's independent baseline is 4/100, with historical warm repair
 81/100 (not a cold control). This supplies the missing Sheet fixed-input baseline
 for the current harness; it is not a causal estimate of the new replay flag alone.
 Do not reauthor tests, regenerate the app, change historical runtime files or expose
