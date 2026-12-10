@@ -125,6 +125,16 @@ This does not add post-pass semantic review or claim broader behavior coverage.
 168 offline controls ran in 4.361s, with one existing opt-in browser control skipped.
 The running Sheet kit, grader, original tests and archive remain unchanged.
 
+A subsequent repair-feedback fidelity check reproduced loss of distinct source
+clauses: Then/THEN in one step were both loaded/rendered but scenario evidence
+normalized them into one dictionary key. On a collision the evidence now preserves
+all original clause keys and order; unique roles keep their existing canonical
+form and per-clause bounded excerpt. 133 fidelity/identity/repair checks passed in
+2.305s. This corrects source evidence, not grader expectations or test outcomes.
+The retained GitHub cold source uses ordinary casing; no measured score loss is
+attributed to this edge. Sheet's first repaired full own suite is 68/100 after its
+initial 5/100; it is still running and independent grading has not occurred.
+
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence
 above. Their frozen kits and results stay unchanged.

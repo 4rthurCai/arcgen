@@ -11,6 +11,7 @@ from unittest.mock import patch
 import yaml
 
 from arcgen import acceptance, acceptance_drafts, build_context, llm, requirements
+from arcgen.agent_tools import _scenario_evidence
 
 
 class ClauseKeysTest(unittest.TestCase):
@@ -83,6 +84,35 @@ class ClauseKeysTest(unittest.TestCase):
         self.assertEqual(requirements.scenario_counts(tree),
                          {'scenarios': 1, 'clauses': 0, 'scenarios_without_clauses': 1})
         self.assertEqual(tree, before)
+
+    def test_repair_case_evidence_retains_colliding_clauses_and_source_order(self):
+        first = 'Saved title remains Cedar.'
+        second = 'Previous memo remains Maple.'
+        tree = self.load([{'id':'SAVE', 'Then':first, 'GIVEN':'The editor is open.',
+                          'THEN':second, 'then':'x' * 1000 + ' Keep this ending.'},
+                         {'id':'OTHER', 'Then':'Do not attach this unrelated step.'}])
+        before = copy.deepcopy(tree)
+        report = {'tests':{'EDIT save':{'passed':False, 'failed_operation':{'group':'SAVE Then inspect'},
+                                      'error':'e'}}, 'errors':{'e':'Assertion failed'}}
+        content = json.dumps(report)
+        evidence = json.loads(_scenario_evidence(content, 'EDIT', tree))
+        source = evidence['original_source_step']
+        self.assertEqual(list(source), ['requirement', 'id', 'Then', 'GIVEN', 'THEN', 'then'])
+        self.assertEqual((source['Then'], source['THEN']), (first, second))
+        self.assertIn('chars omitted]', source['then'])
+        self.assertTrue(source['then'].endswith(' Keep this ending.'))
+        self.assertNotIn('unrelated step', json.dumps(source))
+        self.assertEqual(evidence['error_message'], 'Assertion failed')
+        self.assertEqual(tree, before)
+        self.assertEqual(json.loads(content), report)
+
+    def test_unique_repair_clauses_keep_canonical_keys_without_treating_metadata_as_clauses(self):
+        tree = self.load([{'id':'SAVE', 'gIvEn':'The editor is open.', 'WHEN':'Save.', 'then':'Saved.',
+                          17:'Opaque.', 'metadata':{'THEN':'Nested metadata.'}}])
+        report = {'tests':{'EDIT save':{'passed':False}}}
+        source = json.loads(_scenario_evidence(json.dumps(report), 'EDIT', tree))['original_source_step']
+        self.assertEqual(source, {'requirement':'EDITOR', 'id':'SAVE',
+                                 'Given':'The editor is open.', 'When':'Save.', 'Then':'Saved.'})
 
     def test_actual_author_guidance_uses_mixed_case_clauses_but_not_extensions(self):
         for enabled in (True, False):

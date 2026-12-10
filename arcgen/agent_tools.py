@@ -214,12 +214,16 @@ def _source_step(tree, title, group):
     if step is None:
         return None
     source = {'requirement':rid, 'id':step.get('id')}
-    for key, value in step.items():
-        if isinstance(key, str) and key.lower() in ('given', 'when', 'then') and isinstance(value, str):
-            # Large source clauses can include uploaded files or seed tables. Keep both ends clearly marked.
-            if len(value) > 900:
-                value = f'{value[:540]} ... [{len(value) - 780} chars omitted] ... {value[-240:]}'
-            source[key.title()] = value
+    clauses = [(key, value) for key, value in step.items()
+        if isinstance(key, str) and key.lower() in ('given', 'when', 'then') and isinstance(value, str)]
+    # Canonical role names are convenient only when they are lossless. A source
+    # may declare Then and THEN separately; preserve its keys/order in that case.
+    distinct = len({key.lower() for key, _ in clauses}) == len(clauses)
+    for key, value in clauses:
+        # Large source clauses can include uploaded files or seed tables. Keep both ends clearly marked.
+        if len(value) > 900:
+            value = f'{value[:540]} ... [{len(value) - 780} chars omitted] ... {value[-240:]}'
+        source[key.title() if distinct else key] = value
     return source if len(source) > 2 else None
 
 

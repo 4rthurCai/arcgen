@@ -16731,3 +16731,23 @@ Sheet 6c3e250 completed its initial own suite at 5/100 in 348s and entered model
 repair. It is still running, with no new independent score; this later compiler
 change is not present in that immutable experiment. Its app, suite and grader
 remain unchanged by this round.
+
+### 2026-12-09 - preserve colliding source clauses in repair evidence
+
+Independent review found that source loading/prompting preserves separate Then,
+THEN and then fields, but the repair tool's original_source_step dictionary used
+title-cased keys and silently overwrote earlier outcomes. A neutral load-to-report
+control failed before the change: only the final outcome survived. On semantic
+key collisions the repair view now keeps the source's exact keys and order; without
+a collision the established canonical role keys remain unchanged. Each clause
+retains the existing bounded head/tail excerpt. Typed metadata, unrelated steps,
+original report bytes and source objects remain unchanged. No grading expectation,
+locator or assertion is rewritten. GitHub cold evidence has ordinary casing, so
+this is not an explanation of its measured 44/100.
+
+All 133 clause/extractor/identity/fidelity/repair tests passed in 2.305s; log
+/private/tmp/arc-repair-clause-fidelity.log. Independent audit found no blocker.
+No paid evaluation was started for this edge. Sheet worker 70626 was verified live;
+its first repair full suite completed at own 68/100 versus initial 5/100. This is
+ongoing self-test progress, not a final or independent score. The frozen experiment
+continues unchanged and does not include the subsequent delivery/clause fixes.
