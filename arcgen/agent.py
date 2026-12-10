@@ -39,7 +39,7 @@ test data or invent cross-module DOM/events. Dispute only when quoting a clear c
 Original screenshot facts are readable in .arcgen/vision.json. Check them before changing a control's type
 to satisfy a test's assumption. They are source evidence, not observations of the generated app.
 Use remember to retain cross-file decisions, failed approaches and next steps across context compaction.
-Stop as soon as all non-disputed tests pass; finish with any remaining blockers. No shell is available."""
+Stop as soon as all non-disputed tests pass and required files are implemented; finish with any remaining blockers. No shell is available."""
 # Single-agent mode: one session writes every module file, then tests and repairs them (cirno's design: no
 # cross-module seams, and a broken stream loses one short turn instead of a whole module).
 SOLO = ('You are the only engineer on this full-stack TypeScript web application: you write every module file, '
@@ -287,6 +287,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
         messages = [{'role':'system', 'content':rules + repair_rules(spec)}, {'role':'user', 'content':'Source requirements:\n' + requirements.prompt(tree)
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
+            + '\nMissing required files or remaining scaffold placeholders:\n' + ('\n'.join(state.placeholders()) or '(none)')
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]
     last_prune = 0 if session and session.get('messages') else last_prune
     log.info(f"repair started: tests {initial.get('passed', 0)} of {initial.get('total', 0)} pass, budget {budget:.2f} CNY, "
@@ -390,6 +391,9 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         reason = final_completion
     elif reason in ('passed', 'disputes_remaining', 'entry_unverified', 'coverage_incomplete'):
         reason = 'verification_failed'
+    unfinished = state.placeholders()
+    if unfinished and reason in ('finished', 'model_finished', 'verification_failed'):
+        reason = 'delivery_incomplete'
     used = {k:llm.thread_usage()[k]-v for k,v in usage.items()}
     timing = _phase_time('repair', state, used, started)
     measured = (f"{final_tests['passed']} of {final_tests['total']}"
@@ -403,6 +407,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         'before':initial.get('passed',0), 'after':final_tests['passed'], 'total':final_tests['total'],
         'self_test':test_evidence, 'disputes':state.disputed,
         'active_disputes':[name for name in state.disputed if state.is_disputed(name)], 'restored':restored,
+        **({'unfinished_files': unfinished} if unfinished else {}),
         **({'restore_error':state.restore_error} if state.restore_error else {}),
         'reverts':state.reverts, 'compactions':state.compactions, 'truncation_recoveries':turns.recoveries, 'repeat_reminders':turns.reminders,
         'context_recoveries':turns.context_recoveries, 'hooks':hooks.counts,

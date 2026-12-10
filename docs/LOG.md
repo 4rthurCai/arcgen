@@ -16693,3 +16693,41 @@ self-test execution has begun, with no pass count or independent outcome yet.
 Packet SHA-256: 3698aafb2eddd5b29e7887e6ef878807049d97229da7a5c178fc5f86c7d31e08.
 Existing API credentials remain confined to the authorized isolated launcher.
 No generation, test authoring, online upload or caffeinate extension was started.
+
+### 2026-12-09 - repair delivery completion and durable equal-score fixes
+
+While the immutable Sheet cold candidate runs, neutral controls reproduced two
+repair defects: an all-pass initial report ended repair with a required route
+missing; and completing a required file at unchanged 8/10 was not checkpointed,
+so a later 4/10 edit restored the version missing that file. Repair completion
+now includes the existing placeholder/required-file check, the bounded finish
+hook applies in both phases, and cold context names the missing paths. Files
+that cannot be read remain unfinished instead of crashing final inspection.
+Reports keep the actual own-test score and separately record unfinished_files;
+ordinary completion with missing delivery becomes delivery_incomplete, while
+deadline/budget/provider outcomes retain their own reasons.
+
+The final equal-score checkpoint tie-break now prefers a strictly smaller missing
+file set only when passing test identities, source observations and entry evidence
+are unchanged. It cannot trade missing files, exchange passing cases, lose source
+observations or override a worse/unverified entry result. Higher full-suite scores
+and the existing entry/source ordering retain priority. Saved seed decisions travel
+with that checkpoint. Review reproduced a same-byte explicit empty-seed decision
+lost after reusing a tested report; the reuse path now syncs that evidence only for
+the current tested best, with a complete source snapshot match and only that seed
+removed from the unfinished set. Nonbest/unverified revisions cannot certify it.
+Mode/link identity is included, not merely regular-file bytes.
+
+168 tests ran in 4.361s, with one pre-existing opt-in real-browser control skipped;
+all executed tests passed. After the full snapshot comparison was tightened, all
+11 seed decision controls passed in 0.470s. Review independently ran 12 targeted
+controls and reproduced the resolved rollback sequence. Existing final-evidence
+fixtures now implement their required route; two old build mocks were updated to
+the current three-value response contract. Logs: /private/tmp/arc-repair-delivery-regression.log
+and /private/tmp/arc-repair-seed-final.log. No paid re-evaluation was added for these
+neutral controls. No independent gain is claimed, and no package is selected.
+
+Sheet 6c3e250 completed its initial own suite at 5/100 in 348s and entered model
+repair. It is still running, with no new independent score; this later compiler
+change is not present in that immutable experiment. Its app, suite and grader
+remain unchanged by this round.

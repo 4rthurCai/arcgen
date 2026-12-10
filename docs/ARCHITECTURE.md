@@ -210,7 +210,7 @@ gate 出错按拦截处理。每次生效都写进 trace（`hook` 事件），�
 | turn_end | kept_names | 两者（无 spec） | 本轮有改动时重新扫描 JSX；原来存在的声明名称被改没了，就列出名称和需求原文，要求放回，自己测试拼法不同时去 dispute |
 | turn_end | build_reminder | build（无 spec） | 距上次成功构建已写 8 次文件时提醒构建；连续两次到期提醒均确认三个入口文件仍为初始字节时，附加一次入口进度提示 |
 | turn_end | auto_test | repair | 有未测试的改动且 10 步没跑全量时自动跑一次 |
-| before_stop | placeholders_left | build，3 次 | 还有占位文件时不许结束 |
+| before_stop | placeholders_left | build/repair，各 3 次 | 还有占位文件或缺少必需文件时不许结束；修复终态另行记录交付缺项，不改测试分数 |
 | before_stop | build_passes | build（无 spec），2 次 | `npm run build` 失败时不许结束，附错误尾部 |
 | before_stop | app_starts | build（无 spec），2 次 | 构建后起服务器，首页不可用时不许结束 |
 | before_stop | declared_pairs | 两者（无 spec） | 角色、名称与页面标题问题提示一次。最后一轮改动引入的弹窗报错问题也有一次独立提示机会 |

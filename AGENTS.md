@@ -283,7 +283,12 @@ Without one, a runner failure or deadline preserves current files and seed decis
 Incomplete reports cannot rank snapshots, count as stalled repair or establish completion; restored
 files need their own completed recheck before a final score is reported.
 Completed full-suite pass counts rank repair snapshots first. Ties favor fewer measured home-entry problems,
-then retained source observations. `entry.py` and `entry_probe.cjs` check exact source-defined first
+then retained source observations. When pass identities, entry evidence and source observations are
+unchanged, strictly fewer unfinished required files/stubs also preserve a new checkpoint. Trading
+missing files does not qualify. Reusing the current best's full report can retain an explicit same-byte
+empty-seed decision without another test run; it cannot update a different revision's checkpoint.
+Repair completion checks these existing delivery requirements separately from real test pass counts;
+missing/unreadable files remain reported even if all tests pass. `entry.py` and `entry_probe.cjs` check exact source-defined first
 actions in named home-page landmarks with a fresh browser context at smoke time and after a full suite.
 Snapshots preserve the exact bytes and modes of owned regular app files and assets, plus literal owned
 symlink entries. File/directory replacements are preflighted and changed entries staged; restore never

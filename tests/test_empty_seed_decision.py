@@ -91,6 +91,36 @@ class EmptySeedDecisionTest(unittest.TestCase):
             self.assertIn('Reused full suite', state.run_tests())
         run.assert_not_called()
         self.assertNotIn(SEED, state.placeholders())
+        state.write_file(SEED, '[{"table":"items","rows":[]}]\n')
+        self.assertTrue(state.restore())
+        self.assertNotIn(SEED, state.placeholders())
+        self.assertEqual((self.out / SEED).read_text(), EMPTY)
+
+    def test_reused_nonbest_revision_cannot_update_best_seed_decision(self):
+        complete = {'passed': 1, 'total': 1, 'tests': {'OPEN read': {'passed':True}}, 'exit':0}
+        state = Tools(self.out, self.spec, self.tree, complete, lambda:1000)
+        state.write_file('frontend/src/components/Extra.tsx', 'export const extra = 1;')
+        with patch.object(acceptance, 'run', return_value=complete):
+            state.run_tests()
+        self.assertNotEqual(state.best_revision, state.revision)
+        state.write_file(SEED, EMPTY)
+        with patch.object(acceptance, 'run') as run:
+            state.run_tests()
+        run.assert_not_called()
+        state.restore()
+        self.assertIn(SEED, state.placeholders())
+
+    def test_reused_seed_decision_requires_full_snapshot_identity(self):
+        complete = {'passed': 1, 'total': 1, 'tests': {'OPEN read': {'passed':True}}, 'exit':0}
+        state = Tools(self.out, self.spec, self.tree, complete, lambda:1000)
+        state.write_file(SEED, EMPTY)
+        path = self.out / SEED
+        path.chmod(path.stat().st_mode ^ 0o100)
+        with patch.object(acceptance, 'run') as run:
+            state.run_tests()
+        run.assert_not_called()
+        self.assertIsNone(state.starters.best)
+        self.assertIn(SEED, state.best_unfinished)
 
     def test_handoff_requires_matching_source_bytes_and_an_explicit_session(self):
         self.state.write_file(SEED, EMPTY)

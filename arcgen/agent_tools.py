@@ -505,6 +505,7 @@ class Tools:
         self.best = self.best_source.files()
         self.restore_error = None
         self.best_score = self.best_result.get('passed', 0)
+        self.best_unfinished = set(self.placeholders())
 
     def path(self, relative, write=False):
         prefix = f'{self.output}/'
@@ -900,6 +901,14 @@ class Tools:
         """automatic: a run the auto_test hook started. It can set a new best, but its result says nothing about
         whether the session's own fixes work, so it never counts toward a stall."""
         if not grep and not fresh and not self.dirty and not self.partial and self.full_revision == self.revision:
+            # A same-byte empty-seed declaration needs no new business test,
+            # but its session evidence must travel with the already tested best.
+            unfinished = set(self.placeholders())
+            if (self.best_revision == self.revision and unfinished < self.best_unfinished
+                    and self.best_unfinished - unfinished == {starter_state.SEED}
+                    and self.starters.export() is not None and self.source_state() == self.best_source):
+                self.starters.checkpoint()
+                self.best_unfinished = unfinished
             self.reused_suites += 1
             if not self.full_evidence:
                 self.digest(self.latest)
@@ -946,10 +955,21 @@ class Tools:
                 elif self.best_result.get('entry_unavailable') and result.get('entry_problems') == []:
                     entry_gain = 1
                 improved = score > self.best_score
+                unfinished = set(self.placeholders())
                 if score == self.best_score:
                     if entry_gain < 0:
                         return self._revert(result, entry_regressed=True)
                     improved = entry_gain > 0 or (now > before and not self.unverified_tie(result))
+                    # Preserve a verified delivery fix even when business-test coverage
+                    # does not measure that file. Never trade missing files or weaken
+                    # the existing entry/source evidence to win this final tie-break.
+                    same_entry = all(result.get(key) == self.best_result.get(key)
+                        for key in ('entry_problems', 'entry_unavailable'))
+                    passing = lambda report: {name for name, test in report.get('tests', {}).items()
+                        if test.get('passed')}
+                    improved = improved or (same_entry and now == before
+                        and passing(result) == passing(self.best_result)
+                        and unfinished < self.best_unfinished)
                 if not improved and lost:
                     return self._revert(result, lost)
                 if improved or not self.best_result:
@@ -960,6 +980,7 @@ class Tools:
                     self.restore_error = None
                     self.starters.checkpoint()
                     self.best_revision = self.revision
+                    self.best_unfinished = unfinished
                     self.stalled = 0
             if self._regressed(result):
                 return self._revert(result)
@@ -1232,7 +1253,8 @@ class Tools:
         tests = self.latest.get('tests', {})
         if (self.needs_full_test() or self.full_revision != self.revision
                 or not acceptance.completed_report(self.latest) or self.latest.get('entry_problems')
-                or not tests or not all(t['passed'] or self.is_disputed(name) for name, t in tests.items())):
+                or not tests or not all(t['passed'] or self.is_disputed(name) for name, t in tests.items())
+                or self.placeholders()):
             return ''
         if self.latest.get('scenario_coverage'):
             return 'coverage_incomplete'
@@ -1294,10 +1316,15 @@ class Tools:
                 continue
             target, raw = self.output / path, stub.encode('utf-8')
             # File tools and snapshots use this exact path identity, not a symlink target.
-            if not target.is_file() or target.resolve() != target:
-                if path in required:
+            try:
+                if not target.is_file() or target.resolve() != target:
+                    if path in required:
+                        left.append(path)
+                elif target.read_bytes() == raw and not self.starters.complete(path, raw):
                     left.append(path)
-            elif target.read_bytes() == raw and not self.starters.complete(path, raw):
+            except OSError:
+                # A file we cannot inspect is not evidence of implementation.
+                # Keep final reporting available even when permissions changed.
                 left.append(path)
         return sorted(left, key=lambda path: (order.get(path, len(order)), path))
 

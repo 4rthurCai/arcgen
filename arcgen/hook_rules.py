@@ -353,7 +353,7 @@ def default_hooks(spec=None) -> list[Hook]:
         Hook('turn_end', 'kept_names', kept_names),
         Hook('turn_end', 'build_reminder', build_reminder, phases=build),
         Hook('turn_end', 'auto_test', auto_test, phases=repair),
-        Hook('before_stop', 'placeholders_left', placeholders_left, phases=build, limit=3),
+        Hook('before_stop', 'placeholders_left', placeholders_left, limit=3),
         Hook('before_stop', 'build_passes', build_passes, phases=build, limit=2),
         Hook('before_stop', 'check_runtime_names_at_stop', check_runtime_names_at_stop, limit=1),
         Hook('before_stop', 'app_starts', app_starts, phases=build, limit=2),

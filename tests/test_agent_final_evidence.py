@@ -26,6 +26,9 @@ class FinalEvidenceTest(unittest.TestCase):
         self.page = self.out / 'frontend/src/pages/Board.tsx'
         self.page.parent.mkdir(parents=True)
         self.page.write_bytes(b'original\r\n')
+        route = self.out / 'backend/src/routes/board.ts'
+        route.parent.mkdir(parents=True)
+        route.write_text('export function register(app, db) {}\n')
         self.spec = {**scaffold.EMPTY_SPEC, 'modules': [{'id': 'board',
             'pages': [{'component': 'Board', 'route': '/'}]}]}
         self.tree = Tree('ROOT', {'ROOT': Requirement('ROOT', 'Board', '', None,

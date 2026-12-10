@@ -108,6 +108,55 @@ class ToolsTest(unittest.TestCase):
             self.assertNotIn('restored to the best', str(self.state.run_tests()))
         self.assertEqual(self.state.reverts, 1)
 
+    def test_equal_score_delivery_fix_survives_later_regression(self):
+        route = 'backend/src/routes/a.ts'
+        (self.out / route).unlink()
+        state = Tools(self.out, self.spec, self.tree, result(8), lambda:1000)
+        state.write_file(route, 'export function register(app, db) {}\n')
+        with patch.object(acceptance, 'run', return_value=result(8)):
+            state.run_tests()
+        self.assertEqual(state.best_revision, state.revision)
+        self.assertEqual(state.best_unfinished, set())
+        state.write_file('frontend/src/pages/B.tsx', 'broken')
+        with patch.object(acceptance, 'run', return_value=result(4)):
+            state.run_tests()
+        self.assertEqual(state.reverts, 1)
+        self.assertEqual(state.placeholders(), [])
+        self.assertTrue((self.out / route).is_file())
+
+    def test_delivery_tie_cannot_trade_missing_files_or_reduce_existing_evidence(self):
+        route = 'backend/src/routes/a.ts'
+        other = 'backend/src/routes/b.ts'
+        body = 'export function register(app, db) {}\n'
+        for changed in ('trade', 'more_missing', 'source_lost', 'entry_worse', 'entry_unavailable', 'pass_exchange'):
+            with self.subTest(changed=changed):
+                (self.out / route).unlink(missing_ok=True)
+                (self.out / other).write_text(body)
+                initial = {**result(8), 'entry_problems': []}
+                initial['tests']['test 0']['verified_source'] = ['visible action']
+                state = Tools(self.out, self.spec, self.tree, initial, lambda:1000)
+                if changed != 'more_missing':
+                    state.write_file(route, body)
+                if changed in ('trade', 'more_missing'):
+                    (self.out / other).unlink()
+                    state.dirty = True
+                    state.revision += 1
+                candidate = copy.deepcopy(initial)
+                if changed == 'source_lost':
+                    candidate['tests']['test 0'].pop('verified_source')
+                elif changed == 'entry_worse':
+                    candidate['entry_problems'] = ['missing action']
+                elif changed == 'entry_unavailable':
+                    candidate.pop('entry_problems')
+                    candidate['entry_unavailable'] = 'browser unavailable'
+                elif changed == 'pass_exchange':
+                    candidate['tests']['test 0']['passed'] = False
+                    candidate['tests']['test 9']['passed'] = True
+                with patch.object(acceptance, 'run', return_value=candidate):
+                    state.run_tests()
+                self.assertEqual(state.best_revision, 0)
+                self.assertEqual(state.best_unfinished, {route})
+
     def test_scope_union_readonly_traversal_symlink_and_lint(self):
         self.state.write_file('frontend/src/pages/B.tsx','cross-module fix')
         for path in ['frontend/src/App.tsx','.arcgen/e2e/a.spec.ts','../escape.ts','/tmp/x.ts',
@@ -892,7 +941,7 @@ class ToolsTest(unittest.TestCase):
             seen.append(messages[1]['content'])
             raise llm.ToolsUnsupported('stop')
         self.run_loop(model)
-        listing = seen[0].split('Editable files (paths from the app root):\n')[1].split('\nInitial failures:')[0]
+        listing = seen[0].split('Editable files (paths from the app root):\n')[1].split('\nMissing required files')[0]
         self.assertEqual(listing.splitlines(), ['backend/src/routes/a.ts', 'backend/src/routes/b.ts',
             'frontend/src/pages/A.tsx', 'frontend/src/pages/B.tsx'])
 
@@ -1037,6 +1086,48 @@ class ToolsTest(unittest.TestCase):
             report = agent.run(self.out,self.spec,self.tree,result(10),{},lambda:1000)
         model.assert_not_called()
         self.assertEqual(report['reason'],'passed')
+
+    def test_passing_suite_cannot_complete_with_a_missing_required_route(self):
+        path = 'backend/src/routes/a.ts'
+        (self.out / path).unlink()
+        initial = result(10)
+        state = Tools(self.out, self.spec, self.tree, initial, lambda:1000)
+        self.assertIn(path, state.placeholders())
+        self.assertEqual(state.test_evidence()['final']['passed'], 10)
+        self.assertEqual(state.completion_reason(), '')
+        with patch.object(llm, '_complete', side_effect=[
+                turn('write_file', path=path, content='export function register(app, db) {}\n'),
+                turn('run_tests')]) as model, patch.object(acceptance, 'run', return_value=initial):
+            report = agent.run(self.out, self.spec, self.tree, initial, {}, lambda:1000)
+        self.assertEqual(model.call_count, 2)
+        self.assertEqual((report['reason'], report['after']), ('passed', 10))
+        self.assertTrue((self.out / path).is_file())
+
+    def test_deadline_keeps_missing_delivery_separate_from_real_test_passes(self):
+        path = 'backend/src/routes/a.ts'
+        (self.out / path).unlink()
+        with patch.object(llm, '_complete') as model:
+            report = agent.run(self.out, self.spec, self.tree, result(10), {}, lambda:0)
+        model.assert_not_called()
+        self.assertEqual(report['reason'], 'deadline')
+        self.assertEqual(report['self_test']['final']['passed'], 10)
+        self.assertEqual(report['unfinished_files'], [path])
+
+    def test_repeated_finish_reports_incomplete_delivery_without_changing_score(self):
+        path = 'backend/src/routes/a.ts'
+        (self.out / path).unlink()
+        seen = []
+        def respond(messages, *args, **kwargs):
+            seen.append(copy.deepcopy(messages))
+            return turn('finish', summary='No further changes')
+        with patch.object(llm, '_complete', side_effect=respond), patch.object(acceptance, 'run') as tests:
+            report = agent.run(self.out, self.spec, self.tree, result(10), {}, lambda:1000)
+        self.assertEqual(report['reason'], 'delivery_incomplete')
+        self.assertEqual(report['after'], 10)
+        self.assertEqual(report['unfinished_files'], [path])
+        self.assertEqual(report['hooks']['placeholders_left'], 3)
+        self.assertIn(path, seen[0][1]['content'].split('Missing required files')[1])
+        tests.assert_not_called()
 
     def test_complete_listed_suite_reports_missing_source_scenarios(self):
         coverage = {'required':12, 'listed':10, 'unlisted':['S-11','S-12']}

@@ -30,7 +30,7 @@ REQUIRED = ['frontend/src/App.tsx', 'backend/src/api/register.ts',
 def turn(name, **arguments):
     value = {'role':'assistant', 'tool_calls':[{'id':'call', 'type':'function',
         'function':{'name':name, 'arguments':json.dumps(arguments)}}]}
-    return SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw:copy.deepcopy(value))), True
+    return SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw:copy.deepcopy(value))), True, {}
 
 
 class MissingStarterTest(unittest.TestCase):
@@ -63,6 +63,23 @@ class MissingStarterTest(unittest.TestCase):
                 finally:
                     self.state.write_file(path, FILES[path])
                 self.assertEqual(self.state.placeholders(), [])
+
+    def test_unreadable_starter_is_unfinished_instead_of_interrupting_inspection(self):
+        target = self.root.resolve() / 'backend/src/db/tables/seed.json'
+        read = Path.read_bytes
+        def inaccessible(path):
+            if path == target:
+                raise PermissionError('unreadable file')
+            return read(path)
+        with patch.object(Path, 'read_bytes', inaccessible):
+            self.assertEqual(self.state.placeholders(), ['backend/src/db/tables/seed.json'])
+
+    def test_missing_free_seed_blocks_completion_even_when_tests_pass(self):
+        (self.root / 'backend/src/db/tables/seed.json').unlink()
+        report = {'passed':1, 'total':1, 'exit':0, 'tests':{'OPEN records':{'passed':True}}}
+        state = Tools(self.root, self.spec, self.tree, report, lambda:1000)
+        self.assertEqual(state.test_evidence()['final']['passed'], 1)
+        self.assertEqual(state.completion_reason(), '')
 
     def test_removed_unused_default_components_do_not_become_required(self):
         # App has already been replaced and does not import either default component.

@@ -102,7 +102,8 @@ One cold measurement of sheet-full is now running from immutable repair candidat
 6c3e2502722dac9c300b2e86bce5b3202c039956, using its verified old app/own-suite/source
 and the same pinned 100-case grader. Worker PID 70626 was verified alive; directory
 outputs/cold-repair-sheet-full-6c3e2502722d has repair.started and all 100 fixed own
-tests listed. Initial self-test execution is in progress, not a pass score. Packet
+tests listed. The complete initial own suite measured 5/100 in 348s; model repair
+is in progress, with no new independent outcome yet. Packet
 SHA-256: 3698aafb2eddd5b29e7887e6ef878807049d97229da7a5c178fc5f86c7d31e08.
 Do not relaunch this directory or change its frozen inputs. The old input's independent baseline is 4/100, with historical warm repair
 81/100 (not a cold control). This supplies the missing Sheet fixed-input baseline
@@ -110,6 +111,19 @@ for the current harness; it is not a causal estimate of the new replay flag alon
 Do not reauthor tests, regenerate the app, change historical runtime files or expose
 grader content to the repair session. Record the actual first full own result,
 independent gained/regressed cases, duration and usage before selecting a repeat.
+
+While that immutable candidate runs, the next repair round closes a delivery-state
+gap reproduced with neutral source/filesystem controls. A complete passing own
+suite cannot end repair while existing required-file/starter checks still fail.
+Cold context lists those missing paths; the bounded stop hook also applies in
+repair. Final reports retain real test counts and separately list unfinished files.
+Under equal pass identities, entry and source evidence, a strictly smaller missing
+file set now checkpoints the repair, so a later regression cannot delete it again.
+Same-byte explicit empty seeds retain their decision when the current best's full
+report is reused; no extra suite or promotion of an unverified revision is allowed.
+This does not add post-pass semantic review or claim broader behavior coverage.
+168 offline controls ran in 4.361s, with one existing opt-in browser control skipped.
+The running Sheet kit, grader, original tests and archive remain unchanged.
 
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence
