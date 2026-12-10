@@ -16820,3 +16820,42 @@ faults, so neither repeating the reminder nor repeating that closed trial is
 selected. The next investigation is source-assignment focus with unchanged
 author protocol/shared prefix, evaluated as a distinct bounded comparison before
 any production change. No performance or score gain is claimed from this audit.
+
+### 2026-12-09 - prepare an isolated author source-focus comparison
+
+Following the verified cold-app business gap, prepared a comparison instead of
+repeating existing readback guidance. New export-ignored scripts/author_focus.py
+captures one ordinary author's first llm._complete boundary with the provider
+entry intercepted. Baseline retains the complete normal system/user/options;
+focus only appends a rendered excerpt of the assigned scenarios. It preserves
+source values/order, step and requirement ownership, references and typed/opaque
+scenario fields. Requirement descriptions and prerequisite context remain in the
+shared full source. This is explicitly a rendered excerpt, not raw YAML. Unknown,
+ambiguous/duplicate identities or a complete suffix over 32,000 characters refuse
+preparation; no truncated obligations or fallback arms are produced.
+
+The packet records source/render/request hashes, current compiler file hashes,
+preparer hash, non-secret request defaults and the cached vision file identity.
+Vision provenance is explicitly unverified pending source-only review before
+execution; matching screenshot references alone cannot authenticate its contents.
+The CLI checks unchanged compiler and original YAML bytes before saving with
+exclusive creation. Runtime validation and SDK provider options are not claimed
+to have run. No .env loading, model calls, app content or grader input occurs.
+
+Four new controls passed, followed by all 29 focus/clause/requirement-fidelity
+controls in 0.102s. Real no-provider preflight for REQ-6.4..REQ-6.6 selected five
+scenarios, with system 249,735 chars, baseline user 292 and suffix 5,677. System
+review independently captured all 18 normal author units and verified exact
+system/user/call-option equality for this unit, with zero client calls. Independent
+audit found no default or scoring change and requested the explicit vision
+provenance boundary now recorded. Logs: /private/tmp/arc-author-focus-tests.log,
+/private/tmp/arc-author-focus-final.log. The initial preflight packet in
+/private/tmp/arc-author-focus-preflight.json predates final CLI provenance fields
+and is not an execution-approved packet.
+
+One paired result would jointly change assignment length/position/repetition and
+cannot separate their effects or establish generalized quality. Before any paid
+trial, freeze new compiler/input bytes and common options/call limits; record
+validation/listing, assertion support and fixed-app observations independently.
+No closed author trial is restarted. Sheet worker 70626 remains live; its second
+full own suite after a shift-logic edit is still 68/100. The active kit is unchanged.

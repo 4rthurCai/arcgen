@@ -174,6 +174,32 @@ and a predeclared comparison; this turn starts none. Keep the active Sheet repai
 unchanged and inspect its terminal independent result before selecting another
 full cold run.
 
+Offline preparation is implemented in scripts/author_focus.py, exported outside
+the submission. It captures the ordinary first llm._complete input without any
+provider call and prepares a baseline plus a source-only suffix. Scenario excerpts
+preserve full selected cases, step boundaries, reference fields, opaque metadata
+and source order, using the existing renderer; they are not literal YAML bytes.
+Ancestor headings identify owners; full descriptions/prerequisites/screenshots
+remain in the unchanged system message. More than 32,000 suffix characters refuses
+preparation rather than clipping. No production prompt or author behavior changes.
+
+For the current GitHub unit REQ-6.4..REQ-6.6, the normal system has 249,735 characters,
+the baseline assignment 292, and the complete five-scenario suffix 5,677. An
+independent no-provider capture of all 18 normal units confirmed exact system,
+user and call-option agreement with the isolated preparation. Twenty-nine offline
+focus/fidelity controls passed in 0.102s. The suffix changes length, position and
+repetition jointly. Provider cache hits, adopted/listed coverage, assertion support
+and observed app failures must be reported separately; no one-pair score claim.
+
+Before any future author execution, freeze a distinct packet and compiler bytes,
+review the supplied cached vision as source-only input (its filename/reference
+membership is not proof), and predeclare common options/call limits. The current
+capture is before client construction, not a final SDK/wire request. SDK options
+and actual usage need their own execution record. Old app, old tests, dynamic probe
+and independent grader remain excluded from both author inputs. Do not repair an
+invalid draft by hand or interpret setup failures as observed business defects.
+No new paid author request or full cold run is selected in this preparation round.
+
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence
 above. Their frozen kits and results stay unchanged.
