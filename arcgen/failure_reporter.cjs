@@ -39,7 +39,7 @@ module.exports = class FailureReporter {
     for (const {step, group} of calls) {
       const ended = step.startTime.getTime() + step.duration;
       if (step.category !== 'pw:api' || step.error || step.duration < 0 || ended > failed.step.startTime.getTime()) continue;
-      const action = /^(Click|Tap|Check|Uncheck|Select|Navigate|Reload|Go back|Go forward)\b/i.exec(step.title);
+      const action = /^(Click|Tap|Fill|Check|Uncheck|Select|Navigate|Reload|Go back|Go forward)\b/i.exec(step.title);
       if (!action) continue;
       previous.push({ended, operation:action[1], target:String(step.params?.locator || '').slice(0, 240)});
       if (point.operation === 'toBeVisible' && /^(Click|Tap)$/i.test(action[1])

@@ -16751,3 +16751,31 @@ No paid evaluation was started for this edge. Sheet worker 70626 was verified li
 its first repair full suite completed at own 68/100 versus initial 5/100. This is
 ongoing self-test progress, not a final or independent score. The frozen experiment
 continues unchanged and does not include the subsequent delivery/clause fixes.
+
+### 2026-12-09 - retain completed field fills in repair's recent actions
+
+System review traced the earlier GitHub fork-name overwrite to a missing piece
+of feedback. The retained fixed suite awaited Click Fork, Fill Repository name,
+Click Create fork, then failed to find the heading. Both initial 42/100 and next
+54/100 reports listed only the two clicks. The reporter's whitelist omitted Fill,
+so the repair digest hid an observed prerequisite relevant to the overwrite.
+The eventual repair succeeded without this evidence; no causal score gain or
+claimed thirty-case improvement is assigned to the feedback change.
+
+Added Fill to the existing completed-interaction whitelist. Evidence still keeps
+only the operation and locator (240 characters), at most two recent operations;
+input values/full titles, failed/unfinished/overlapping calls and fixture actions
+remain excluded. A neutral Node control failed before the change and passed after.
+A real Chromium app intentionally clears a title on Save then displays an old
+heading: the failed report and Tools.digest now retain Fill Title and Click Save,
+without the private input marker. Review strengthened the fixture negative control
+to use a distinct field after Save, so an accidental fixture traversal would fail.
+
+The two initial reporter/browser controls passed in 1.954s; the expanded Node
+boundary control passed in 0.141s. All six shared-data/reload/report integration
+tests passed in 49.847s, including the new save case, with no skips. Logs:
+/private/tmp/arc-repair-fill-evidence.log and /private/tmp/arc-repair-flow-regression.log.
+Both reviewers found no production blocker or test-isolation violation. No paid
+run, grader edit, frozen-app modification or upload was added. Sheet's current
+immutable repair continues with its original reporter; changes apply to future
+candidates only.

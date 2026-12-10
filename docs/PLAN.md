@@ -135,6 +135,17 @@ The retained GitHub cold source uses ordinary casing; no measured score loss is
 attributed to this edge. Sheet's first repaired full own suite is 68/100 after its
 initial 5/100; it is still running and independent grading has not occurred.
 
+Repair feedback also lost completed field fills in its recent-action trail.
+The retained GitHub cold reports at 42/100 and 54/100 show only Fork/Create fork
+clicks, omitting an awaited Repository name fill before a later heading failure.
+This hides evidence relevant to distinguishing absent input from an overwritten
+value, but it does not establish a score loss: the run eventually fixed the app.
+Include Fill in the same two-operation bounded trail, with only the existing
+locator and operation fields. Never include input values or complete action titles.
+A neutral failing save in real Chromium confirms the action is delivered through
+the repair digest; Node controls cover skipped failed/unfinished/fixture actions,
+ordering and truncation. Neither the app nor old tests/grader are modified.
+
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence
 above. Their frozen kits and results stay unchanged.

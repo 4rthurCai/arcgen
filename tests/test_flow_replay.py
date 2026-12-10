@@ -97,6 +97,50 @@ test('CASE.A first account', async ({page}) => { await bookmark(page, 'first'); 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'set ARC_NODE_TESTS=1 for Chromium integration')
 class FlowReplayTest(unittest.TestCase):
+    def test_failed_save_retains_completed_field_edit_without_its_value(self):
+        existing = os.getenv('ARC_TEST_HARNESS')
+        if not existing:
+            self.skipTest('Set ARC_TEST_HARNESS; this test does not install dependencies')
+        tree = Tree('R', {'R': Requirement('R', 'Drafts', '', None,
+            scenarios=[{'id':'SAVE', 'steps':[{'When':'Enter a title and save.',
+                                             'Then':'The saved title is shown.'}]}])})
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            acceptance.setup(out)
+            for name in ('node_modules', 'browsers'):
+                (out / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name,
+                                                         target_is_directory=True)
+            app = out / 'backend/dist/server.js'
+            app.parent.mkdir(parents=True)
+            app.write_text("""const {createServer} = require('node:http');
+createServer((req, res) => {
+  if (req.url === '/api/health') return res.end('OK');
+  res.setHeader('Content-Type', 'text/html');
+  res.end(`<button>Open</button><label>Title<input></label><button onclick="document.querySelector('input').value=''">Save</button><h1>Old title</h1>`);
+}).listen(process.env.PORT, function() { console.log('Application listening at http://localhost:' + this.address().port); });
+""")
+            acceptance.suite(out)['save.spec.ts'] = """import {test,expect} from '../harness/acceptance_fixture.cjs';
+test('SAVE new title', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('button', {name:'Open', exact:true}).click();
+  await page.getByRole('textbox', {name:'Title', exact:true}).fill('PRIVATE_INPUT_MARKER');
+  await page.getByRole('button', {name:'Save', exact:true}).click();
+  await expect(page.getByRole('heading')).toHaveText('New title', {timeout:100});
+});"""
+            report = acceptance.run(out, tree, 'save', rebuild=False)
+            self.assertEqual((report['passed'], report['total']), (0, 1), report)
+            evidence = report['tests']['SAVE new title']
+            prior = evidence['previous_actions']
+            self.assertEqual([action['operation'].lower() for action in prior], ['fill', 'click'])
+            self.assertIn('Title', prior[0]['target'])
+            self.assertIn('Save', prior[1]['target'])
+            self.assertNotIn('PRIVATE_INPUT_MARKER', json.dumps(prior))
+            state = Tools(out, free_scaffold.spec(tree), tree, report, lambda:100)
+            feedback = state.digest(report)
+            self.assertIn('Last completed actions', feedback)
+            self.assertIn('Fill', feedback)
+            self.assertNotIn('PRIVATE_INPUT_MARKER', feedback)
+
     def test_completed_failure_can_be_followed_without_losing_its_side_effects(self):
         existing = os.getenv('ARC_TEST_HARNESS')
         if not existing:
