@@ -25,7 +25,62 @@ AGENTS.md cost ceiling, cache accounting and honest usage reports. Minimize
 unnecessary paid repeats, uploads and tokens. Use source-triggered, task-independent
 changes; no project-name, test-ID, grader-helper or seeded-identity shortcuts.
 
-### Latest completed generation
+### Latest completed measurements and next action
+
+All three local workers are terminal, with complete independent 100-case reports.
+Result/frozen/archive hashes and requirement/grader manifests were checked through
+compare_results.load_run; the process handles are gone. Do not restart them.
+
+| Candidate / measurement | Independent | Own suite | Runtime before grading | Reported total tokens |
+|---|---|---|---|---|
+| 6ea3d4e full-early | 44/100 | 99/99, one scenario unlisted | 38316.8s | 48,584,473 |
+| 7d41001 cold repair of fixed core-guidance app | 42 -> 44/100 | 42 -> 100/100 | 1693.9s, excluding queue | 8,721,016 |
+| 2967018 full build-only | 33/100 | no author or repair | 11838.9s | 18,147,463 |
+
+The full and build-only compilers, generated apps and provider conditions differ;
+33 -> 44 is not a measured repair gain. Cold repair gained three independent
+cases, regressed one and left 55 failing. These results remain below the retained
+56/100 best. No new paid run, online upload or package is selected this round.
+
+The cold suite's initial 58 failures included 30 copies of a downstream search
+ambiguity: a late parent read overwrote an entered fork name, creating a second
+same-named public repository. The first repair run still had 35 such failures;
+the next had zero after the name reset was removed. Other edits occurred in that
+round, so do not attribute its entire 54 -> 86 own-suite gain to one change.
+Independent fork creation also recovered. This is real app repair with cascading
+own-suite effects, not evidence that all 58 new own passes were independent gains.
+
+45 of the cold run's 56 final failures, and 46 of build-only's 67, first fail to
+find a visible navigation target. Representative snapshots remain on Home while
+the source places Issues/Pull requests/Compare within repositories and Teams
+within organizations. The grader's helper searches the current page then Home
+without traversing these documented discovery paths. Do not add seeded homepage
+shortcuts or weaken access rules to satisfy that helper. Downstream business
+behavior is unobserved by these failures. Keep the grader ReferenceError and all
+other failures in the official denominator. Next classify source-backed journey
+failures separately from omitted grader setup; verify actual downstream source
+outcomes before selecting broad generation or author changes.
+
+Confirmed build-only defect: the code-search view and shared repository navigation
+both expose an exact Code link despite source page-level uniqueness. Four tests
+stop there. Recovery pages also repeat a header/form link. Retained browse traces
+pass through login but end elsewhere; only the final view received name feedback.
+A neutral real-browser control reproduced that loss without benchmark identities.
+Browse now keeps at most three earlier observation batches/eight distinct names
+before interactive steps. This bounds output, not the number of scans (at most
+one per interactive step within the existing 60-step limit). No scan is inserted
+before immediate observe, assertions or held-network controls. Recheck same-origin
+after each asynchronous scan before retaining names or dispatching the action.
+These are advisory observations, not failed actions, source violations or score.
+All 28 browser/report regressions passed in 67.165s; expanded caps/boundary control
+passed in 6.227s. Both reviewers found no blocker. No model adoption or independent
+score gain from this compiler change is yet measured.
+
+The sections below retain historical implementation decisions; references to
+these three workers as active or queued are superseded by the terminal evidence
+above. Their frozen kits and results stay unchanged.
+
+### Earlier provider-failed generation
 
 The following GitHub generation is terminal; do not relaunch or regrade it:
 

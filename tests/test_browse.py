@@ -13,6 +13,93 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseTest(unittest.TestCase):
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'Requires cached Chromium')
+    def test_transient_name_collision_survives_leaving_the_page(self):
+        import json
+        existing = os.getenv('ARC_TEST_HARNESS')
+        if not existing:
+            self.skipTest('Set ARC_TEST_HARNESS; this control never installs dependencies')
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            acceptance.setup(output)
+            for name in ('node_modules', 'browsers'):
+                (output / '.arcgen/harness' / name).symlink_to(Path(existing).resolve() / name, target_is_directory=True)
+            (output / 'package.json').write_text('{"scripts":{"build":"node --version"}}')
+            server = output / 'backend/dist/server.js'
+            server.parent.mkdir(parents=True)
+            server.write_text('''require('node:http').createServer((req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  if (req.url === '/done') return res.end('<h1>Complete</h1>');
+  res.end(`<header><a href="/help">Help</a></header><main>
+    <a href="/help">Help</a><label>Memo<input></label>
+    <a href="/done">Continue</a></main>`);
+}).listen(process.env.PORT, function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});''')
+            tree = Tree('R', {'R': Requirement('R', 'Draft', '', None)})
+            steps = browse.parse('goto /\nexpect link Continue\nfill Memo = one\nfill Memo = two\n'
+                                 'click link Continue\nexpect heading Complete')
+            text = browse.run(output, tree, steps)
+            result = json.loads((output / '.arcgen/harness/browse-result.json').read_text())
+            self.assertTrue(all(step['ok'] for step in result['results']), text)
+            self.assertEqual(result['shared'], [])  # Final page has no collision.
+            self.assertIn('Help (header and page)', text)
+            observed = result['nameObservations']
+            self.assertEqual(observed, [{'step': 3, 'names': ['Help (header and page)']}])
+            self.assertIn('Before step 3', text)
+            self.assertIn('not a failed action', text)
+
+            server.write_text('''require('node:http').createServer((req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  if (req.url === '/4') return res.end('<h1>Complete</h1>');
+  const n = Number(req.url.slice(1) || 0);
+  const names = req.url === '/crowded' ? Array.from({length:12}, (_, i) => 'Help ' + i) : ['Help ' + n];
+  const links = names.map(name => '<a href="/help">' + name + '</a>').join('');
+  res.end('<header>' + links + '</header><main>' + links +
+    '<a href="/' + (Number.isFinite(n) ? n + 1 : 4) + '">Continue</a></main>');
+}).listen(process.env.PORT, function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});''')
+            path = 'goto /0\n' + 'expect link Continue\nclick link Continue\n' * 4 + 'expect heading Complete'
+            text = browse.run(output, tree, browse.parse(path))
+            result = json.loads((output / '.arcgen/harness/browse-result.json').read_text())
+            self.assertTrue(all(step['ok'] for step in result['results']), text)
+            self.assertEqual(len(result['nameObservations']), 3)
+            self.assertEqual([row['names'] for row in result['nameObservations']],
+                             [[f'Help {n} (header and page)'] for n in range(3)])
+            text = browse.run(output, tree, browse.parse('goto /crowded\nexpect link Continue\n'
+                                                        'click link Continue\nexpect heading Complete'))
+            result = json.loads((output / '.arcgen/harness/browse-result.json').read_text())
+            self.assertTrue(all(step['ok'] for step in result['results']), text)
+            self.assertEqual(len(result['nameObservations'][0]['names']), 8)
+
+            # Force navigation during the asynchronous diagnostic, then track
+            # whether the pending locator action is ever dispatched outside.
+            copied = browse.shutil.copyfile
+            dispatched = output / 'outside-dispatch'
+            def navigate_during_scan(source, target):
+                result = copied(source, target)
+                if Path(source).name == 'name_hazards.cjs':
+                    with Path(target).open('a') as f:
+                        f.write('''\nconst original = module.exports.sharedNames;
+module.exports.sharedNames = async (page, options) => {
+  const names = await original(page, options);
+  await page.goto('about:blank');
+  const getByRole = page.getByRole.bind(page);
+  page.getByRole = (...args) => {
+    require('node:fs').writeFileSync(%s, 'dispatched');
+    return getByRole(...args);
+  };
+  return names;
+};\n''' % json.dumps(str(dispatched)))
+                return result
+            with patch.object(browse.shutil, 'copyfile', side_effect=navigate_during_scan):
+                text = browse.run(output, tree, browse.parse('goto /0\nexpect link Continue\nclick link Continue'))
+            self.assertIn('leaves the generated application', text)
+            self.assertFalse(dispatched.exists(), text)
+            result = json.loads((output / '.arcgen/harness/browse-result.json').read_text())
+            self.assertFalse(result.get('nameObservations'), result)
+
     def test_rejected_batch_reports_all_malformed_comparisons_without_running(self):
         steps = ('goto /\n\nexpect-text heading Receipt\n'
             'within region "Saved :: record" :: expect-text text "A = B"\n'

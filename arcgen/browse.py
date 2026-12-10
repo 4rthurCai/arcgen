@@ -302,6 +302,12 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
             line += " -> visible" if step["visible"] else " -> hidden or absent"
         lines.append(line)
     lines.append(f"Page: {result.get('url', '')}")
+    if observations := result.get('nameObservations'):
+        lines.append('Earlier name observations (not a failed action or proof of a source violation):')
+        for observation in observations[:3]:
+            lines.append(f"Before step {observation['step']}: "
+                         + ' | '.join(name[:240] for name in observation['names'][:8]))
+        lines.append('Verify ownership in that view against the source; use separate landmarks when the source places both.')
     for event in result.get('keyEvents', []):
         canceled = 'canceled' if event['prevented'] else 'allowed'
         lines.append(f"Key at step {event['step']}: {event['before']} -> focus {event['after']}, default action {canceled}.")
@@ -333,7 +339,7 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
                  and len(steps) == len(requested_steps)
                  and all(s['ok'] and s.get('visible') is not False and s['line'] == req['line']
                          for s, req in zip(steps, requested_steps))
-                 and not any(result.get(key) for key in ('errors', 'shared', 'requests')))
+                 and not any(result.get(key) for key in ('errors', 'shared', 'requests', 'nameObservations')))
     lines.append("Accessibility snapshot (what getByRole sees):\n"
                  + _snapshot(snapshot, save_snapshot, last_step if confirmed else None))
     return "\n".join(lines)

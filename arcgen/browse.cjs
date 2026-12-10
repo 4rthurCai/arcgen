@@ -149,7 +149,7 @@ async function run() {
   refusal.on('connect', (req, socket) => socket.destroy());
   await new Promise((ready, reject) => refusal.once('error', reject).listen(0, '127.0.0.1', ready));
   let browser, reads, write;
-  const results = [], errors = [];
+  const results = [], errors = [], nameObservations = [], seenNames = new Set();
   try {
     browser = await chromium.launch({headless:true, args:[
       '--proxy-server=http://127.0.0.1:' + refusal.address().port,
@@ -176,6 +176,23 @@ async function run() {
       stepNumber++;
       try {
         if (leftApp || (step.op === 'goto' && !belongsToApp(step.value))) throw new Error(boundary);
+        // Keep bounded evidence from views a successful journey later leaves.
+        // Do not insert a scan before immediate observations, assertions or
+        // held-network controls; these retain their original sampling order.
+        if (appPage() && nameObservations.length < 3 && seenNames.size < 8 &&
+            ['goto', 'reload', 'click', 'dblclick', 'right-click', 'fill', 'select',
+             'check', 'uncheck', 'drag', 'upload', 'paste', 'press'].includes(step.op)) {
+          const names = await sharedNames(page, {recordRegions: input.recordRegions}).catch(() => []);
+          // Scanning awaits browser work; navigation may have crossed the
+          // boundary meanwhile. Never dispatch the pending action there.
+          if (leftApp || !appPage()) throw new Error(boundary);
+          const fresh = [...new Set(names.map(name => name.slice(0, 240)))].filter(name => !seenNames.has(name))
+            .slice(0, 8 - seenNames.size);
+          if (fresh.length) {
+            fresh.forEach(name => seenNames.add(name));
+            nameObservations.push({step: stepNumber, names: fresh});
+          }
+        }
         let value;
         if (step.op === 'hold-write') {
           write = await require('./browse_write.cjs').holdWrite(page, origin, step, STEP_MS);
@@ -208,6 +225,7 @@ async function run() {
     const local = !leftApp && appPage();
     const observed = local ? {snapshot, shared} : {snapshot:'(outside the generated app; no page observation)', shared:[]};
     fs.writeFileSync(input.result, JSON.stringify({results, url: local ? page.url() : '', ...observed,
+      ...(nameObservations.length ? {nameObservations} : {}),
       ...(local && keyEvents.length && results.some(step => !step.ok) ? {keyEvents} : {}),
       requests: requests.report(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {

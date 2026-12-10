@@ -32,7 +32,8 @@ PARAMS = {
         + '. Observe samples visibility now. Expect waits for visibility. Use expect-hidden after the intended view is ready. '
         'hold-get delays all matching fetch/XHR reads before dispatch. Trigger the read, wait-get, inspect the view, '
         'release-get to forward or simulate an HTTP error, then check the rendered outcome. Returns steps, the final '
-        'accessibility snapshot, duplicate names and recent app request statuses on failure.',
+        'accessibility snapshot, bounded earlier duplicate-name observations, final duplicate names '
+        'and recent app request statuses on failure.',
         {'steps':'string'}, ['steps']),
     'remember': ('Replace working notes: cross-file decisions, failed approaches and next steps. Notes survive context compaction. Maximum 8000 characters; file/test state is tracked automatically.', {'notes':'string'}, ['notes']),
     'dispute_test': ('Dispute the current failure only with a precise quoted source contradiction. Changed failure evidence requires a new review. Maximum 10% of distinct tests.', {'name':'string','reason':'string'}, ['name','reason']),

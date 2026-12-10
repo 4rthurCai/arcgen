@@ -16591,3 +16591,59 @@ existing compiler launcher; they were not read or copied by analysis commands.
 Original worker 18082 remained active and cold-repair worker 98046 remained
 queued at verification. Existing caffeinate was reused, not restarted. No new
 package or online upload was made. Do not relaunch any of these directories.
+
+### 2026-12-09 - completed split measurements and retain earlier browse evidence
+
+Verified all three result/frozen/archive and input/evaluator identities using
+compare_results.load_run(expected=100). Worker handles 18082, 98046 and 31928 no
+longer exist. Full 6ea3d4e scored 44/100 independently versus own 99/99; cold
+7d41001 scored 42 -> 44 independently versus own 42 -> 100; build-only 2967018
+scored 33/100 without acceptance generation or repair. Their pre-grade runtimes
+were 38316.8s, 1693.9s excluding queue, and 11838.9s; reported input plus output
+was 48,584,473 / 8,721,016 / 18,147,463 tokens. Failed calls without usage remain
+unreported, not free. All official denominators remain 100. No new paid run.
+
+The code reviewer traced cold-repair improvement to an actual late-response form
+bug, among other changes. NewRepoPages initialized the fork name, then reset it
+when the parent GET arrived, overwriting entered text. The wrong same-named fork
+subsequently made source repository searches ambiguous on the shared database.
+Thirty of 58 initial own failures, then 35 of 46 first-run failures, contained
+the same original/fork link pair. After removal of the reset (repair step 60),
+none of the next 14 failures had that signature and the fork scenario passed.
+That round also changed an organization heading; its entire own gain cannot be
+assigned to this edit. Independent comparison gained fork plus two code-search
+cases, regressed an organization-filter entry, and left 55 still failing.
+Evidence: cold app/.arcgen/acceptance-cold-initial.json, acceptance-1.json,
+acceptance-2.json, repair.log, comparison.json and the unchanged historical
+before-feedback archive. These are different failure frontiers, not proof that
+own-suite passes always predict independent gains.
+
+The audit reviewer found 46 named navigation misses, ten strict matches, ten
+timeouts and one grader ReferenceError in build-only. Representative misses stop
+on Home; normative source locates their views within repositories/organizations.
+Do not replace that structure with grader-specific seeded shortcuts. A real
+four-case defect duplicates exact Code links in shared repository navigation and
+the code-search view despite source uniqueness. Login/recovery also repeat a
+header/form link. These require page-owner review, not blanket removal of every
+repeated record value or substring match.
+
+Retained browse calls traverse intermediate login/forms then finish elsewhere.
+The tool only reported final-page name hazards. Added a neutral HTTP/Chromium
+Help/header + Help/body -> Complete journey; before the fix every action passed
+and the duplicate vanished from feedback. It failed the new evidence assertion.
+Browse now retains advisory pre-interaction name observations, deduplicated and
+bounded to three batches/eight names. Immediate observe, assertions and network
+controls receive no extra scan before their own operation. The existing 60-step
+limit bounds scanning opportunities; three is an output-batch limit, not a scan
+budget. No action is failed and no source violation/score is inferred.
+
+Review identified an asynchronous origin-check gap, closed before finalization:
+a scan that navigates outside the app cannot retain that batch or dispatch the
+pending action. A real-browser injected navigation with a dispatch marker proves
+both conditions. Additional controls cover repeated same-name deduplication,
+three distinct views, eight-name truncation, and a clean final page. All 28
+browser/keyboard/value/journey/report tests passed without skips in 67.165s;
+the expanded integration control passed in 6.227s after the final guard.
+Log: /private/tmp/arc-browse-intermediate-tests.log. Both reviewers found no
+remaining blocker. No frozen app, original suite, grader, dist package or live
+configuration was modified. No independent score improvement is claimed.
