@@ -17237,3 +17237,43 @@ reproduced1/3 in10.5s, then entered repair. No final outcome yet. Sheet70626/706
 still live, last full own77/100; selected pivot run2/9 is not a new full score.
 No new compiler behavior, package or online upload in this round. Audit diagnostic
 repair edits and complete results when terminal before choosing the next paid run.
+
+### 2026-12-10 - Page long source reads without a redundant spill detour
+
+User resumed the goal and explicitly requested optimization. Revalidated Sheet
+cold-repair6c3e250 through compare_results.load_run: independent85/100, own5->91,
+190steps,20839.9s before287.3s grading, build/smoke passing. Old worker handles are
+gone. The GitHub source-API calibration ended1/3 with verified unchanged app
+hashes,12 SDK entries,544s repair, about0.18/0.60CNY estimated. The experimental
+12-call cap, reported through the existing deadline handler, ended inspection
+before any source edit. This does not show that the business fixes are impossible
+or that merely increasing the task budget improves repair.
+
+Trace review identified two source reads of22506 and22779 characters. Both crossed
+20K, generated another spill file and required additional reading with a second
+line-number system. Generic read_file now returns a bounded prefix on the same
+source path, followed by its original zero-based continuation offset and remaining
+requested line count. Saved report/scenario behavior is unchanged. A first source
+line that cannot fit with the continuation notice still uses the lossless spill
+fallback, avoiding an unadvanceable cursor. No app business rule, test, expected
+value, budget or scoring gate changes.
+
+Neutral controls reconstruct an exact requested multi-page range with non-ASCII
+source text, preserve the requested end boundary and file bytes, create no spill,
+and retain a21K single-line fallback without loss.118 repair/fidelity/identity
+checks pass in2.301s (/private/tmp/arc-source-pagination.log). Independent audit
+found no blocker and clarified the first-line-plus-notice fallback description.
+On the exact two retained source files, the first responses now hold19892 and
+19866 characters, with offsets353/359 and remaining47/41 lines respectively,
+creating no spill. The merge endpoint is visible in the first pulls.ts response.
+This proves earlier availability of code, not fewer actual model calls or a
+score gain. Next measure on the same fixed API app and unchanged12-call cap.
+
+In parallel, independent Sheet analysis is separating actual failures from whole
+scenario timeouts and defective expectations. Confirmed candidates include a
+mount-scoped clipboard callback writing a previously active sheet, deletion
+selecting a nonadjacent sheet, and clicking another cell leaving the old editor
+open. Existing event_subscription advisory already addresses the first pattern;
+check whether it was emitted before adding any duplicate rule. Own tests often
+substitute formula-bar Enter for required grid gestures, so author fidelity needs
+separate evidence. No original completed run has been altered or regraded here.

@@ -4,28 +4,24 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
-- Sheet fixed-input repair 6c3e250 remains live; latest complete own suite 77/100,
-  independent outcome pending. Verify PIDs 70626/70629 before treating it as ended.
+- Both former workers are terminal and their PIDs are gone. Sheet cold repair
+  6c3e250 finished at independent85/100 and own5 -> 91/100 (190 steps, about
+  3.00 CNY estimated repair,20840s before grading). Result/frozen/archive/source/
+  grader identity checks passed. Do not relaunch its completed directory.
+- The fixed-app GitHub API calibration ee1bc10 ended at1/3, with unchanged app
+  source. Its12 SDK calls were exhausted on inspection, not by the0.60 CNY budget:
+  about0.18 CNY estimated,544s repair. This is a diagnostic, not a GitHub score.
+  Keep its terminal result and schedule migration records unchanged.
 - Source-focus pair and generic author self-review are complete and rejected for
   production. Both failed to add target-state readback; do not repeat either.
-- The fixed-app calibration's isolated API baseline is complete: 1/3 controls pass.
-  Clean integration passes; unrelated target-file loss and conflicting overwrite
-  remain. Controller and app run in separate processes; all readback is through
-  public APIs. The private repair calibration is now running beside Sheet:
-  outputs/repair-calibration-ee1bc10, worker PID 47417. The old unstarted waiter
-  28985 was stopped under verified no-child/no-paid-start conditions. Its original
-  selection is retained in schedule-before; only scheduling and the worker seal
-  changed. It holds generation and build-only lanes, preventing new jobs in those
-  lanes while allowing one repair job. This bounds cooperating launchers to two
-  model jobs, not all machine processes. Verify the new live handle, then inspect
-  result.json when terminal; do not relaunch repair.started.
-  The 11.9s dry run reproduces the exact three outcomes with zero model calls.
-  It admits at most 12 SDK entries, uses a 0.60 CNY estimated admission budget and
-  a 1800s request-admission window (in-flight work/final checks can exceed it).
-  Keep this diagnostic separate from original own/independent scores. Audit actual
-  edits before treating improvements as general repair evidence; no upload selected.
-  The migrated worker reproduced the same 1/3 baseline in 10.5s and entered repair.
-  New selection SHA a0a8dfecc0b7876c33141d9e1480a5acf23a8abd1df014380152ede945b0f1b5.
+- Current repair optimization: long source reads now paginate in place using
+  original line offsets and remaining requested count. Two22K reads in the API
+  calibration previously created spill copies and extra reads; on those same
+  source bytes, first reads now contain19892/19866 characters, no spill, with the
+  merge endpoint visible in the first relevant read.118 offline tests pass.
+  Next measure this candidate on the same fixed API input and12-call limit;
+  preserve0.60 CNY/1800s admission bounds. Do not claim model adoption from the
+  deterministic replay. Compare source diffs and retained passing controls.
 - Production rollback-evidence correction is pushed as 7ce069f (120 checks pass).
 - Pushed repair correction ee1bc10 prevents restoring a checkpoint to itself when a
   complete same-source recheck scores lower. Preserve that real current score and
@@ -37,7 +33,7 @@
   belongs to a separate editor region. This context supports source verification,
   never an automatic dispute, app rewrite or score change. Neutral fidelity and
   repair controls pass (116). No model adoption or score gain is measured yet;
-  the live Sheet kit and queued API calibration remain frozen and unchanged.
+  the completed Sheet kit and API calibration remain frozen and unchanged.
 - A short isolated UI probe of retained Sheet emitted artifacts confirms a
   stale-draft overwrite risk: opening editing immediately after paste captures the
   old value; even after the paste finishes, committing that untouched draft restores

@@ -235,6 +235,9 @@ its recorded fields and shared error message. Failed scenarios with a unique sou
 requirement's verbatim description, separate from the matched step; this is context, not a dispute verdict.
 A large scenario result gives the next zero-based offset in that view. JSON escapes Unicode paragraph
 separators so pagination retains their exact values without changing ordinary non-ASCII text.
+Long ordinary source reads also paginate on the original path, with the next offset and remaining
+requested line count, rather than requiring a second read of a spill copy. A first line too large to
+fit together with the continuation notice retains the lossless spill fallback.
 Evidence keeps literal source punctuation distinct. A single legacy colon separator can resolve only without
 an exact identity collision; overlapping step prefixes do not receive a guessed source quotation. Ordered
 replay notes use the same resolution. These views never relabel or rescore the saved report.

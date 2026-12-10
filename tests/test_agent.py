@@ -844,6 +844,43 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(self.state.spills, 1)
         self.assertEqual(resumed.spills, 0)
 
+    def test_long_source_read_pages_exact_requested_lines_without_a_second_file(self):
+        path = 'frontend/src/pages/A.tsx'
+        lines = [f'// source {i}: ' + '数据x' * 240 for i in range(100)]
+        target = self.out / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text('\n'.join(lines) + '\n')
+        original = target.read_bytes()
+        offset, limit, viewed = 7, 70, []
+        while True:
+            text = self.state.dispatch('read_file', {'path':path, 'offset':offset, 'limit':limit})
+            self.assertLessEqual(len(text), 20000)
+            page = text.splitlines()
+            if not page[-1].startswith('Continue this read'):
+                viewed.extend(page)
+                break
+            notice = page.pop()
+            next_offset, remaining = notice.partition('offset=')[2].rstrip('.').split(', limit=')
+            self.assertGreater(int(next_offset), offset)
+            self.assertEqual(int(next_offset) + int(remaining), 77)
+            offset, limit = int(next_offset), int(remaining)
+            viewed.extend(page)
+        self.assertEqual(viewed, [f'{i+1}: {lines[i]}' for i in range(7,77)])
+        self.assertEqual(self.state.spills, 0)
+        self.assertEqual(target.read_bytes(), original)
+
+    def test_oversized_physical_source_line_keeps_lossless_spill_fallback(self):
+        path = 'frontend/src/pages/A.tsx'
+        target = self.out / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        source = 'export const example = "' + 'x' * 21000 + '";'
+        target.write_text(source)
+        result = self.state.dispatch('read_file', {'path':path})
+        self.assertTrue(result.startswith('Full result: .arcgen/agent/spill/'))
+        saved = result.split()[2]
+        self.assertEqual((self.out / saved).read_text(), '1: ' + source)
+        self.assertEqual(target.read_text(), source)
+
     def test_spill_references_survive_overlapping_tool_instances_and_restart(self):
         other = Tools(self.out, self.spec, self.tree, result(), lambda: 1000)
         saved = {}

@@ -641,7 +641,23 @@ class Tools:
         stop = min(len(lines), start + min(800, limit))
         page = [f'{i+1}: {lines[i]}' for i in range(start, stop)]
         text = '\n'.join(page)
-        if not saved or len(text) <= DIGEST_CHARS:
+        if len(text) <= DIGEST_CHARS:
+            return text
+        if not saved:
+            # Ordinary source lines can be paged in place. Spilling an otherwise
+            # useful read creates a second path/line-number system and another
+            # model request before it can inspect the requested code.
+            size = 0
+            for index, line in enumerate(page):
+                notice = (f'Continue this read on the same path with offset={start + index}, '
+                          f'limit={stop - start - index}.')
+                if size + len(line) + len(notice) + 1 > DIGEST_CHARS:
+                    if index == 0:
+                        # If the first line and notice cannot fit together, line
+                        # offsets cannot advance. Keep the lossless spill fallback.
+                        return text
+                    return '\n'.join([*page[:index], notice])
+                size += len(line) + 1
             return text
         if scenario is None:
             return _spill_preview(page, start)
