@@ -285,6 +285,10 @@ Only completed full-suite reports establish a rollback checkpoint, including a r
 Without one, a runner failure or deadline preserves current files and seed decisions as unverified.
 Incomplete reports cannot rank snapshots, count as stalled repair or establish completion; restored
 files need their own completed recheck before a final score is reported.
+An identical source snapshot and empty-seed decision cannot restore a historical score. A lower
+complete recheck of that same state remains the current measurement, with the older best reported
+separately; no artificial revision, restore or extra final recheck is created. Real state changes
+still restore and require verification. Snapshot equality retains link validation and I/O failure handling.
 Completed full-suite pass counts rank repair snapshots first. Ties favor fewer measured home-entry problems,
 then retained source observations. When pass identities, entry evidence and source observations are
 unchanged, strictly fewer unfinished required files/stubs also preserve a new checkpoint. Trading

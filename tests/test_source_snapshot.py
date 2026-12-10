@@ -101,6 +101,25 @@ class SourceSnapshotTest(unittest.TestCase):
                 self.assertTrue(state.restore())
                 self.assertEqual(state.source_state(), state.best_source)
 
+    def test_unreadable_source_does_not_escape_the_restore_error_boundary(self):
+        self.file('frontend/public/data.txt')
+        state = self.state()
+        with patch.object(state, 'source_state', side_effect=PermissionError('unreadable source')):
+            self.assertFalse(state.checkpoint_unchanged())
+            self.assertFalse(state.restore())
+        self.assertEqual(state.restore_error, {'message':'unreadable source', 'current_preserved':True})
+        self.assertEqual(state.revision, 0)
+
+    def test_identical_owned_links_do_not_create_a_new_revision(self):
+        self.file('frontend/public/data.txt')
+        (self.out / 'frontend/public/alias.txt').symlink_to('data.txt')
+        state = self.state()
+        with patch('arcgen.source_snapshot.tempfile.mkdtemp', side_effect=AssertionError('No writes expected')):
+            self.assertTrue(state.checkpoint_unchanged())
+            self.assertFalse(state.restore())
+        self.assertIsNone(state.restore_error)
+        self.assertEqual(state.revision, 0)
+
     def test_protected_directory_blocker_preserves_current_score_and_entries(self):
         path = self.file('frontend/public/handbook')
         state = self.state()

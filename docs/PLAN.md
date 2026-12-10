@@ -4,15 +4,21 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
-- Sheet fixed-input repair 6c3e250 remains live; latest complete own suite 70/100,
+- Sheet fixed-input repair 6c3e250 remains live; latest complete own suite 76/100,
   independent outcome pending. Verify PIDs 70626/70629 before treating it as ended.
 - Source-focus pair and generic author self-review are complete and rejected for
   production. Both failed to add target-state readback; do not repeat either.
-- Prepare one fixed-app repair calibration from the retained three genuine merge
-  controls. Replace the direct SQL head observation with public API readback and
-  pin source/app/control bytes. Keep this diagnostic separate from original
-  own/independent scores. No additional paid repair or upload is selected yet.
+- The fixed-app calibration's isolated API baseline is complete: 1/3 controls pass.
+  Clean integration passes; unrelated target-file loss and conflicting overwrite
+  remain. Controller and app run in separate processes; all readback is through
+  public APIs. Next bind these diagnostics to one bounded private repair run with
+  exact control-count validation, after the occupied repair lane is free. Keep it
+  separate from original own/independent scores. No paid repeat or upload is running.
 - Production rollback-evidence correction is pushed as 7ce069f (120 checks pass).
+- The next repair correction prevents restoring a checkpoint to itself when a
+  complete same-source recheck scores lower. Preserve that real current score and
+  the historical best separately. Actual source/seed changes still restore and
+  require a recheck; no source revision is invented for a no-op. See the latest LOG.
 
 
 ### Objective and evidence

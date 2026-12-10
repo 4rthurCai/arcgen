@@ -157,6 +157,17 @@ class EmptySeedDecisionTest(unittest.TestCase):
         self.assertNotIn(SEED, self.state.placeholders())
         self.assertEqual((self.out / SEED).read_text(), EMPTY)
 
+    def test_same_bytes_with_a_different_seed_decision_still_restore(self):
+        initial = {'passed':0, 'total':1, 'tests':{'OPEN read':{'passed':False}}, 'exit':1}
+        state = Tools(self.out, self.spec, self.tree, initial, lambda:1000)
+        state.write_file(SEED, EMPTY)
+        self.assertEqual(state.source_state(), state.best_source)
+        self.assertFalse(state.checkpoint_unchanged())
+        self.assertTrue(state.restore())
+        self.assertIn(SEED, state.placeholders())
+        self.assertTrue(state.dirty)
+        self.assertIsNone(state.full_revision)
+
     def test_restore_without_a_checkpoint_keeps_new_files_and_seed_decision(self):
         self.state.write_file(SEED, EMPTY)
         self.state.write_file('frontend/src/components/Draft.tsx', 'export const value = 7;')

@@ -88,6 +88,67 @@ class FinalEvidenceTest(unittest.TestCase):
         self.assertEqual((report['after'], report['total']), (2, 3))
         self.assertEqual(report['self_test']['final']['status'], 'verified')
 
+    def test_same_checkpoint_keeps_current_measurement_for_all_rollback_triggers(self):
+        for trigger in ('score', 'source', 'entry'):
+            with self.subTest(trigger=trigger):
+                initial, current = completed(5, 6), completed(5, 6)
+                if trigger == 'score':
+                    current = completed(2, 6)
+                elif trigger == 'source':
+                    initial['tests']['S0 record']['verified_source'] = ['visible source region']
+                else:
+                    initial['entry_problems'], current['entry_problems'] = [], ['Entry failed']
+                state = Tools(self.out, self.spec, self.tree, initial, lambda:1000)
+                with patch.object(acceptance, 'run', return_value=current):
+                    message = state.run_tests(fresh=True)
+                self.assertIn('historical result was not reproduced', message)
+                self.assertEqual(state.revision, 0)
+                self.assertEqual(state.reverts, 0)
+                self.assertFalse(state.dirty)
+                self.assertEqual(state.test_evidence()['final']['status'], 'verified')
+                self.assertIs(state.latest, current)
+                self.assertIs(state.best_result, initial)
+                self.assertEqual(json.loads((self.out / state.full_evidence).read_text()), current)
+
+    def test_unchanged_lower_score_does_not_loop_through_final_self_restores(self):
+        from tests.test_agent import turn
+        with patch.object(acceptance, 'run', return_value=completed(2, 6)) as runner, \
+                patch.object(agent, '_agent_choice', return_value=(turn('run_tests', fresh=True), True, {})):
+            report = agent.run(self.out, self.spec, self.tree, completed(5, 6), {}, lambda:1000)
+        self.assertEqual((report['steps'], runner.call_count), (3, 3))
+        self.assertEqual((report['after'], report['total'], report['reverts']), (2, 6, 0))
+        self.assertFalse(report['restored'])
+        self.assertEqual(report['self_test']['final']['status'], 'verified')
+        self.assertEqual(report['self_test']['final']['revision'], 0)
+        self.assertEqual(report['self_test']['best_checkpoint']['passed'], 5)
+
+    def test_real_rollback_is_rechecked_once_even_if_best_score_cannot_recur(self):
+        self.initial = completed(5, 6)
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda:1000)
+        self.edit()
+        with patch.object(acceptance, 'run', return_value=completed(2, 6)):
+            self.state.run_tests()
+        self.assertEqual(self.state.reverts, 1)
+        self.assertTrue(self.state.dirty)
+        restored_revision = self.state.revision
+        report, runner = self.run_exit([completed(2, 6)])
+        self.assertEqual(runner.call_count, 1)
+        self.assertEqual(report['reverts'], 1)
+        self.assertEqual(report['self_test']['final'],
+            {'status':'verified', 'passed':2, 'total':6, 'revision':restored_revision})
+        self.assertEqual(self.page.read_bytes(), b'original\r\n')
+
+    def test_final_pending_run_that_rolls_back_still_rechecks_actual_restored_bytes(self):
+        self.initial = completed(5, 6)
+        self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda:1000)
+        self.edit()
+        report, runner = self.run_exit([completed(2, 6), completed(2, 6)])
+        self.assertEqual(runner.call_count, 2)
+        self.assertEqual(report['reverts'], 1)
+        self.assertEqual(report['after'], 2)
+        self.assertEqual(report['self_test']['final']['status'], 'verified')
+        self.assertEqual(self.page.read_bytes(), b'original\r\n')
+
     def test_refused_restore_at_deadline_reports_failure_without_deleting_current_files(self):
         self.page.unlink()
         self.page.mkdir()

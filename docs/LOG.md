@@ -16987,3 +16987,51 @@ changed buffers; it does not recover missing application ancestry. The
 cell/range values and explicitly excludes some reference forms. These are possible
 algorithm components, not complete application-state solutions. No installation,
 version selection or dependency policy change was made; no score gain is inferred.
+
+### 2026-12-09 - keep real same-source rechecks instead of restoring a checkpoint to itself
+
+The user prioritized repair-only work. A neutral real-loop reproduction exposed
+an independent recovery defect: initial 5/6 followed by complete 2/6 measurements,
+without any source edit, triggered five identical restores and ended unverified
+with pending changes. A historical score cannot be recovered by reinstalling the
+same source. Compare the full source snapshot (including modes and literal links)
+and the explicit empty-seed decision before restoration. Identical valid state
+retains the current complete report, revision and evidence; history still records
+the earlier best. Actual changes continue to restore and require rechecking.
+A final pending run that already restored real changes receives its one recheck
+without manufacturing another revision. Score ranking and benchmark assertions
+are unchanged.
+
+The initial implementation bypassed unchanged invalid-link validation and moved
+source capture outside the existing I/O failure boundary. Related tests and the
+system reviewer caught these; both were corrected before release. Identical-state
+validation uses the existing no-write restore validation path. Unreadable source
+returns to ordinary restore-error handling. Added controls cover score/source/entry
+regressions without edits, final-loop behavior, actual rollback with an unreproduced
+score, final pending rollback, unchanged valid links, unreadable source, and
+same-byte different seed decisions. Old rollback-evidence controls now make their
+required source edits explicit. 149 related offline checks passed in 4.218s
+(/private/tmp/arc-unchanged-checkpoint-final.log). The reproduction now has three
+completed 2/6 measurements, zero restores and final verified 2/6, with historical
+5/6 separate. Both reviewers closed their blockers. No model call or independent
+score gain is claimed for this control.
+
+Also completed the retained GitHub API calibration's offline baseline. The normal
+backend server runs in a separate child from the private controller, with fresh
+SQLite state and credentials stripped. All observations use public APIs; no SQL
+head readback or app-module import remains in the controller. Verify operation
+commit IDs, selected repository/branch, source and target content before mutation.
+Authentication/path rejections cannot pass a conflict check; an otherwise
+unidentified rejection is unverified. Mergeability is an observation, not a required
+source outcome. The unchanged archive still passes 1/3: clean merge passes, an
+unrelated target file disappears, and conflicting integration overwrites target
+head/content and PR status. This measures sampled API outcomes, not the original
+100-case own suite, UI behavior or independent 44/100.
+
+Evidence: outputs/source-repair-calibration-7ce069f/{preparation.json,probe.mjs,
+baseline-isolated.json}. Original app SHA 2ecf20ea0d6a1a0e4a52229f02b66daa7e9432f27567c3423f31477660968e18;
+controller SHA 2a18f1ce54e7fd7c8dae4c290c5c3b745e5aab1eabf1b48fbcda28014a56eb60;
+baseline SHA aa7d3e146d63125d558b68fcc81b2bedf32d0c90dfe041d5d060353db79aa81c.
+No model calibration was started. Sheet PIDs 70626/70629 remain alive at elapsed
+1:41:28, latest complete own 76/100, step55; no terminal independent result. Its
+frozen compiler/app/suite were not changed. No package or upload selected.

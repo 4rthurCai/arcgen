@@ -557,10 +557,30 @@ class Tools:
     def source_state(self):
         return source_snapshot.capture(self.output, self.roots, self._writable_source)
 
+    def checkpoint_unchanged(self):
+        """A historical test result cannot be restored by reinstalling identical state."""
+        if self.best_revision is None:
+            return False
+        try:
+            current = self.source_state()
+            if (current.blocked or self.best_source.blocked or current != self.best_source
+                    or self.starters.export() != self.starters.best):
+                return False
+            # Even an unchanged snapshot can contain an invalid saved link. The
+            # restore validator checks it before its no-change return, without writes.
+            source_snapshot.restore(self.output, self.best_source, current,
+                                    self.roots, self._writable_source, self.compiler)
+        except (source_snapshot.RestoreError, OSError):
+            return False
+        return True
+
     @repair_runtime.guarded
     def restore(self):
         # An initial snapshot without a completed full run is not a recovery point.
         if self.best_revision is None:
+            return False
+        if self.checkpoint_unchanged():
+            self.restore_error = None
             return False
         self._rejected_write = None
         try:
@@ -1056,6 +1076,16 @@ class Tools:
 
     def _revert(self, result, lost=(), entry_regressed=False):
         """Restore the best version at once, so later edits do not build on breakage, and say what changed."""
+        if self.checkpoint_unchanged():
+            self.latest = result
+            self.restore_error = None
+            if acceptance.completed_report(result):
+                self.full_revision = self.revision
+            self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':None,
+                'reverted':False, 'checkpoint_unchanged':True})
+            return ('The current source and seed decision already match the best checkpoint; no files were restored. '
+                'The historical result was not reproduced. Keep the current measurement and investigate the '
+                'differing runtime observations before changing source. Current-run evidence:\n' + str(self.digest(result)))
         before = self.best_result.get('tests', {})
         broke = sorted(n for n, t in result['tests'].items() if not t.get('passed') and before.get(n, {}).get('passed'))
         gained = sorted(n for n, t in result['tests'].items() if t.get('passed') and not before.get(n, {}).get('passed'))

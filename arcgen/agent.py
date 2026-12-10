@@ -382,7 +382,9 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     if state.unverified_tie(state.latest) and state.source_state() != state.best_source:
         restored = True
     restored = state.restore() if restored else False
-    if restored:
+    # The pending run may already have restored the checkpoint. Recheck those
+    # bytes without manufacturing another source revision for an identical restore.
+    if restored or state.needs_full_test() and state.checkpoint_unchanged():
         state.run_tests()
     test_evidence = state.test_evidence()
     final_tests = test_evidence['final']

@@ -131,6 +131,7 @@ class ToolsTest(unittest.TestCase):
             best_path = self.state.full_evidence
             self.state.run_tests(fresh=True)
             self.state.run_tests('selected')
+            self.state.write_file('frontend/src/pages/A.tsx', 'changed after subset')
             self.state.run_tests(fresh=True)
             snapshot = json.loads(self.state.context_snapshot())
             self.assertEqual(snapshot['latest_full_suite'], {'passed': 8, 'total': 10})
@@ -148,6 +149,7 @@ class ToolsTest(unittest.TestCase):
         state = Tools(self.out, self.spec, self.tree, best, lambda: 1000)
         with patch.object(acceptance, 'run', side_effect=[result(7), result(4)]):
             state.run_tests(fresh=True)
+            state.write_file('frontend/src/pages/A.tsx', 'changed after checkpoint')
             state.run_tests(fresh=True)
         self.assertEqual(json.loads((self.out / state.full_evidence).read_text()), best)
         self.assertEqual(json.loads((self.out / state.latest_evidence).read_text())['passed'], 4)
@@ -158,6 +160,7 @@ class ToolsTest(unittest.TestCase):
             old = self.state.best_evidence
             self.state.run_tests(fresh=True)
             new = self.state.best_evidence
+            self.state.write_file('frontend/src/pages/A.tsx', 'changed after new best')
             self.state.run_tests(fresh=True)
             self.state.run_tests(fresh=True)
         self.assertNotEqual(old, new)
@@ -169,6 +172,7 @@ class ToolsTest(unittest.TestCase):
             self.state.run_tests(fresh=True)
         best_path = self.state.best_evidence
         failed = result(4)
+        self.state.write_file('frontend/src/pages/A.tsx', 'changed before failed restore')
         self.state.restore_error = {'message': 'cannot restore', 'current_preserved': True}
         with patch.object(acceptance, 'run', return_value=failed), patch.object(self.state, 'restore', return_value=False):
             self.state.run_tests(fresh=True)
@@ -187,6 +191,7 @@ class ToolsTest(unittest.TestCase):
                 self.state.run_tests(fresh=True)
         self.assertIsNone(self.state.best_evidence)
         self.assertIsNone(json.loads(self.state.context_snapshot())['full_suite_evidence'])
+        self.state.write_file('frontend/src/pages/A.tsx', 'changed after spill failure')
         with patch.object(acceptance, 'run', return_value=result(5)):
             self.state.run_tests(fresh=True)
         self.assertNotEqual(self.state.full_evidence, old)
@@ -196,6 +201,7 @@ class ToolsTest(unittest.TestCase):
         state = Tools(self.out, self.spec, self.tree, result(8), lambda: 1000)
         with patch.object(acceptance, 'run', return_value=result(7)):
             state.run_tests(fresh=True)
+        state.write_file('frontend/src/pages/A.tsx', 'changed before spill failure')
         with patch.object(acceptance, 'run', return_value=result(4)), \
                 patch.object(state, 'write_spill', side_effect=OSError('temporary storage failure')):
             with self.assertRaises(OSError):
@@ -530,6 +536,7 @@ class ToolsTest(unittest.TestCase):
             name:{'passed':True} for name in names}}
         state = Tools(self.out, self.spec, self.tree, best, lambda:1000)
         self.assertNotIn('Full grouped report:', state.digest(failed))
+        state.write_file('frontend/src/pages/A.tsx', 'changed before regression')
         message = agent._inline(state, state._revert(failed))
         self.assertIn('below the best 20', message)
         self.assertIn('Full grouped report:', message)
