@@ -124,6 +124,87 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(state.placeholders(), [])
         self.assertTrue((self.out / route).is_file())
 
+    def test_rollback_restores_matching_report_after_intermediate_full_and_subset(self):
+        best, intermediate, subset, regressed = result(8), result(7), result(1, 1), result(4)
+        with patch.object(acceptance, 'run', side_effect=[best, intermediate, subset, regressed, best]):
+            self.state.run_tests(fresh=True)
+            best_path = self.state.full_evidence
+            self.state.run_tests(fresh=True)
+            self.state.run_tests('selected')
+            self.state.run_tests(fresh=True)
+            snapshot = json.loads(self.state.context_snapshot())
+            self.assertEqual(snapshot['latest_full_suite'], {'passed': 8, 'total': 10})
+            self.assertEqual(snapshot['full_suite_evidence'], best_path)
+            self.assertEqual(json.loads((self.out / best_path).read_text()), best)
+            diagnostic = self.out / snapshot['latest_diagnostic_evidence']
+            self.assertEqual(json.loads(diagnostic.read_text()), regressed)
+            self.assertEqual(snapshot['current_files_test_status'], 'unverified')
+            self.assertIsNone(self.state.full_revision)
+            self.state.run_tests()
+        self.assertEqual(json.loads(self.state.context_snapshot())['current_files_test_status'], 'verified')
+
+    def test_rollback_materializes_an_undigested_initial_checkpoint(self):
+        best = result(8)
+        state = Tools(self.out, self.spec, self.tree, best, lambda: 1000)
+        with patch.object(acceptance, 'run', side_effect=[result(7), result(4)]):
+            state.run_tests(fresh=True)
+            state.run_tests(fresh=True)
+        self.assertEqual(json.loads((self.out / state.full_evidence).read_text()), best)
+        self.assertEqual(json.loads((self.out / state.latest_evidence).read_text())['passed'], 4)
+
+    def test_new_best_report_replaces_previous_checkpoint_evidence(self):
+        with patch.object(acceptance, 'run', side_effect=[result(6), result(9), result(8), result(5)]):
+            self.state.run_tests(fresh=True)
+            old = self.state.best_evidence
+            self.state.run_tests(fresh=True)
+            new = self.state.best_evidence
+            self.state.run_tests(fresh=True)
+            self.state.run_tests(fresh=True)
+        self.assertNotEqual(old, new)
+        self.assertEqual(self.state.full_evidence, new)
+        self.assertEqual(json.loads((self.out / new).read_text())['passed'], 9)
+
+    def test_failed_rollback_keeps_current_report_evidence(self):
+        with patch.object(acceptance, 'run', return_value=result(8)):
+            self.state.run_tests(fresh=True)
+        best_path = self.state.best_evidence
+        failed = result(4)
+        self.state.restore_error = {'message': 'cannot restore', 'current_preserved': True}
+        with patch.object(acceptance, 'run', return_value=failed), patch.object(self.state, 'restore', return_value=False):
+            self.state.run_tests(fresh=True)
+        self.assertEqual(self.state.best_evidence, best_path)
+        self.assertNotEqual(self.state.full_evidence, best_path)
+        self.assertEqual(self.state.full_evidence, self.state.latest_evidence)
+        self.assertEqual(json.loads((self.out / self.state.full_evidence).read_text()), failed)
+
+    def test_new_best_spill_failure_cannot_restore_previous_checkpoint_report(self):
+        with patch.object(acceptance, 'run', return_value=result(6)):
+            self.state.run_tests(fresh=True)
+        old = self.state.best_evidence
+        with patch.object(acceptance, 'run', return_value=result(9)), \
+                patch.object(self.state, 'write_spill', side_effect=OSError('temporary storage failure')):
+            with self.assertRaises(OSError):
+                self.state.run_tests(fresh=True)
+        self.assertIsNone(self.state.best_evidence)
+        self.assertIsNone(json.loads(self.state.context_snapshot())['full_suite_evidence'])
+        with patch.object(acceptance, 'run', return_value=result(5)):
+            self.state.run_tests(fresh=True)
+        self.assertNotEqual(self.state.full_evidence, old)
+        self.assertEqual(json.loads((self.out / self.state.full_evidence).read_text())['passed'], 9)
+
+    def test_lazy_checkpoint_spill_failure_drops_discarded_full_report_link(self):
+        state = Tools(self.out, self.spec, self.tree, result(8), lambda: 1000)
+        with patch.object(acceptance, 'run', return_value=result(7)):
+            state.run_tests(fresh=True)
+        with patch.object(acceptance, 'run', return_value=result(4)), \
+                patch.object(state, 'write_spill', side_effect=OSError('temporary storage failure')):
+            with self.assertRaises(OSError):
+                state.run_tests(fresh=True)
+        snapshot = json.loads(state.context_snapshot())
+        self.assertEqual(snapshot['latest_full_suite']['passed'], 8)
+        self.assertIsNone(snapshot['full_suite_evidence'])
+        self.assertEqual(snapshot['current_files_test_status'], 'unverified')
+
     def test_delivery_tie_cannot_trade_missing_files_or_reduce_existing_evidence(self):
         route = 'backend/src/routes/a.ts'
         other = 'backend/src/routes/b.ts'

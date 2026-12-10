@@ -268,8 +268,11 @@ remain valid destinations. Identical writes do not dirty a tested snapshot. With
 app root (builds, a server on a free port, curl) and browse (flows in Chromium as graders locate them); with one it has neither. It never reads the hidden suite.
 At the repair step limit, pending edits receive a full-suite run. A new best pass count in the preceding
 25 steps can extend repair by 25 steps, at most twice, within its phase budget and deadline.
-Full-suite runs establish best snapshots; selected tests provide diagnostics only. Disputes are logged,
-capped at 10%, and never counted as passed tests. A dispute records the model's claim, not an automatically
+Full-suite runs establish best snapshots; selected tests provide diagnostics only.
+Rollback restores the matching historical report link with the best snapshot, while retaining the
+reverted run as separate diagnostic evidence. Current files remain unverified until a completed
+recheck. A failed report write leaves its link absent instead of pointing to an older result.
+Disputes are logged, capped at 10%, and never counted as passed tests. A dispute records the model's claim, not an automatically
 verified source contradiction. If only disputed failures remain, repair may stop with disputes_remaining;
 passed requires every measured test to pass. Invalid final evidence revokes either completion label.
 Disputes bind the current full-run failure's error, source step and operation, not its title alone.

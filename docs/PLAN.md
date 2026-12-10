@@ -206,6 +206,38 @@ Provider calls are zero; the synthetic dropped/listed output from interception i
 not an authored-test failure rate. Vision provenance and common execution options
 remain to be reviewed before this packet can be sent.
 
+The selected paired author measurement has now started in
+outputs/author-focus-pair-cc2a7a1, using the packet above and byte-verified frozen
+compiler. Baseline runs first, then focus, each in a fresh process with at most one
+SDK create entry and SDK retries disabled. Both use deepseek-flash, low reasoning,
+streaming and a common 16,384-output-token cap (an explicit override of the normal
+64,000 cap). Actual SDK arguments and usage are recorded; provider cache and order
+can differ. This measures first drafts, not the ordinary author's retry process.
+No production author change or additional full repair run is selected.
+
+Cached vision lineage is verified: cold/origin projections are byte-identical,
+all 24 image fingerprints recompute with the original prompt/model, and the trace
+records screenshot descriptions before app generation. Requirements and 24 image
+files also match public code-philia/arc-bench commit 4ea079a byte-for-byte. This
+establishes public source provenance, not transcription accuracy. An initial
+automatic approval rejection sent no request; re-review allowed the same command
+after this evidence, without changing credentials or endpoint. Retain raw drafts;
+replay normal frozen author validation offline with provider access blocked, then
+review actual source outcome assertions. Do not manually repair candidates or
+count setup/listing failures as detected app defects. Sheet remains unchanged.
+
+A neutral audit reproduced a repair checkpoint/report mismatch: complete runs
+8/10 -> 7/10 -> 4/10 restore the 8/10 files and score, but the compacted full-report
+link still named the discarded 7/10 report. Best checkpoints now retain their
+matching evidence link; successful rollback restores that historical link and
+keeps the regressed run as separate diagnostic evidence. Context explicitly says
+whether current files are verified. Initial undigested reports are materialized
+lazily; new-best or lazy spill failures leave no stale full-report link. Ranking,
+passed counts, test isolation and the mandatory restored-file recheck are unchanged.
+120 repair/compaction/final-evidence/source-snapshot controls passed in 1.248s.
+This improves evidence fidelity; no independent pass gain is claimed. Active
+Sheet and paired-author kits were frozen earlier and remain unchanged.
+
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence
 above. Their frozen kits and results stay unchanged.

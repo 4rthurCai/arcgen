@@ -16868,3 +16868,45 @@ The cached vision identity is
 source-only provenance remains explicitly unverified pending review. Provider
 calls remain zero, and the intercepted normal writer's dropped/listed log is not
 a measured draft failure rate. No execution approval is implied by preparation.
+
+
+### 2026-12-09 - paired author measurement and consistent rollback evidence
+
+Selected and started the bounded first-draft pair in
+outputs/author-focus-pair-cc2a7a1. Packet SHA remains
+5a5db946f87c4dfa4144112444284ba9d396cfb78e16d631c9eda0048f040a1f;
+all 144 compiler files match cc2a7a1. Baseline precedes focus. Each fresh child
+permits one SDK create entry, no SDK retries, same deepseek-flash/low/streaming,
+and a common explicit 16,384-token output cap instead of normal 64,000. No app,
+old tests, independent grader or dynamic-probe contents enter either request.
+Actual request options, raw responses, completion/usage and no-provider normal
+validation are distinct records; the trial does not change production authoring.
+Source-outcome review criteria were fixed before responses returned. One pair
+cannot establish score gain, generalization or a separate causal attention effect.
+
+Independent audit matched cold/original vision bytes and manifest descriptions,
+recomputed all 24 original-image fingerprints with the original prompt/model,
+and checked all vision trace calls precede app generation. Public upstream commit
+4ea079aba16900d122b2eb1396eec573fc542f18 matches all 25 supplied requirements/image
+files byte-for-byte. Initial automatic approval rejected the call as potentially
+private export and sent nothing. Re-review allowed the unchanged request after
+this public-source evidence; no endpoint/key substitution or bypass occurred.
+Vision lineage is verified, but transcription accuracy remains unproven.
+
+While the pair and immutable Sheet repair run, independent code audit reproduced
+real checkpoint feedback corruption using neutral complete results 8/10 -> 7/10
+-> 4/10. Rollback restored 8/10 files but the compacted full evidence linked 7/10.
+Best report links now follow their snapshots; triggering 4/10 evidence remains a
+separate diagnostic, and current-files verification is explicitly unverified
+until a real completed recheck. No score/rank/rollback margin changes. New best
+assignment clears the prior report link; spill failures, including lazy initial
+report materialization, cannot leave a mismatched link. Failed filesystem restore
+continues to report the actual current run, not the substituted best.
+
+120 relevant offline repair/compaction/final-evidence/source-snapshot controls
+passed in 1.248s. Six new controls cover discarded intermediate reports plus
+subsets, initially undigested checkpoints, improved checkpoints, refused restore,
+and both spill-failure boundaries. Final log:
+/private/tmp/arc-repair-checkpoint-evidence-final.log. No complete model repair
+repeat or independent gain is claimed for this evidence fix. Running frozen kits
+are not patched; the Sheet own score remains 68/100 at last completed full run.

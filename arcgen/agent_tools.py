@@ -494,7 +494,7 @@ class Tools:
         self._rejected_write = None
         self.test_seconds = {'full': 0.0, 'selected': 0.0}
         self.tool_seconds = {}
-        self.full_evidence, self.latest_evidence = None, None
+        self.full_evidence, self.latest_evidence, self.best_evidence = None, None, None
         notes = self.output / '.arcgen/agent/notes.txt'
         self.notes = notes.read_text() if notes.is_file() else ''
         self.disputed, self.history, self.reverts = {}, [], 0
@@ -981,6 +981,7 @@ class Tools:
                         result['unobserved_source'] = len(lost)
                     self.best_source = self.source_state()
                     self.best_score, self.best, self.best_result = score, self.best_source.files(), result
+                    self.best_evidence = None  # Never retain the old report if the new spill write fails.
                     self.restore_error = None
                     self.starters.checkpoint()
                     self.best_revision = self.revision
@@ -1067,6 +1068,12 @@ class Tools:
             return ('Checkpoint restoration failed: ' + (self.restore_error or {}).get('message', 'no checkpoint')
                 + '. No best-version score was substituted. Current-run evidence:\n' + str(self.digest(result)))
         self.latest, self.reverts = self.best_result, self.reverts + 1
+        self.full_evidence = self.best_evidence
+        # The restored report is historical until the restored files are rechecked.
+        # Keep its evidence with the checkpoint, not a later discarded full run.
+        if self.best_evidence is None:
+            self.best_evidence = self.write_spill(json.dumps(self.best_result, ensure_ascii=False, indent=2))
+        self.full_evidence = self.best_evidence
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':None,
             'reverted':True, **({'lost_source': sorted(lost)} if lost else {})})
         reason = (f"Lost {len(lost)} previously verified source checks: "
@@ -1086,9 +1093,13 @@ class Tools:
     def digest(self, result, *, inline_limit=DIGEST_CHARS):
         """Distinct errors and each failing test's step first; the full evidence (steps, aria snapshots,
         console/API errors, about 5K characters per test) goes to a spill file the loop can page through."""
+        if result is self.latest:
+            self.full_evidence = None  # A failed write must not label an older report as this result.
         self.latest_evidence = self.write_spill(json.dumps(result, ensure_ascii=False, indent=2))
         if result is self.latest:
             self.full_evidence = self.latest_evidence
+        if result is self.best_result:
+            self.best_evidence = self.latest_evidence
         if not result.get('tests'):
             return {**result, 'evidence': self.latest_evidence}
         lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. {EVIDENCE_LABEL}: {self.latest_evidence}"]
@@ -1304,6 +1315,7 @@ class Tools:
                 ('build_error', 'server_error', 'runner_error') if self.latest.get(k)},
             'largest_failure_groups': failures,
             'full_suite_evidence': self.full_evidence, 'latest_diagnostic_evidence': self.latest_evidence,
+            'current_files_test_status': self.test_evidence()['final']['status'],
             'disputes': self.disputed,
             'active_disputes': [name for name in self.disputed if self.is_disputed(name)]}, ensure_ascii=False, indent=2)
 
