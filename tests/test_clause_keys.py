@@ -102,7 +102,7 @@ class ClauseKeysTest(unittest.TestCase):
         self.assertIn('chars omitted]', source['then'])
         self.assertTrue(source['then'].endswith(' Keep this ending.'))
         self.assertNotIn('unrelated step', json.dumps(source))
-        self.assertEqual(evidence['error_message'], 'Assertion failed')
+        self.assertEqual(evidence['group_error_message'], 'Assertion failed')
         self.assertEqual(tree, before)
         self.assertEqual(json.loads(content), report)
 

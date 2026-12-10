@@ -4,6 +4,18 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
+- Current coherent batch: repair must judge a stall against the current tested
+  revision, not the counter accumulated before its latest edit. Review pending
+  changes before stopping/step extension, deliver that report to continued model
+  turns, and avoid an immediate duplicate same-revision infrastructure attempt.
+  Ordinary runner exceptions remain unverified; historical-runtime integrity
+  failures still abort. Label scenario-read group representatives explicitly.
+  Both static reviews are complete. Unified offline regression passed200 tests
+  in5.795s without skips (/private/tmp/arc-repair-boundary-batch.log), including
+  partial improvement followed by further repair, raised/returned infrastructure
+  failure, step-extension evidence, terminal retry bounds and integrity failure.
+  The frozen f49b4ea run remains unchanged; do not launch another paid test for
+  this batch. No measured independent-score improvement yet.
 - While the frozen f49b4ea repair remains live, completed a separate model-evidence
   compaction batch: only new visible report spills omit step reporter metadata
   and reference exactly duplicated group prose. Distinct messages, observations,

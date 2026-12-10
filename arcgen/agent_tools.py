@@ -282,11 +282,11 @@ def _scenario_evidence(content, scenario, tree):
                     'id': node.id, 'name': node.name, 'description': node.text}
     evidence.update(test)
     if test.get('error') in report.get('errors', {}):
-        evidence['error_message'] = report['errors'][test['error']]
+        evidence['group_error_message'] = report['errors'][test['error']]
     # A long list of observations or earlier steps must not bury the actual failure.
     # Reorder the view only; the saved report and every field remain unchanged.
     first = ('title', 'passed', 'original_source_step', 'failed_operation', 'error',
-             'error_message', 'url', 'path_notes', 'original_source_requirement')
+             'group_error_message', 'url', 'path_notes', 'original_source_requirement')
     last = ('verified_source', 'steps', 'aria')
     order = [*first, *(key for key in evidence if key not in first and key not in last), *last]
     evidence = {key: evidence[key] for key in order if key in evidence}

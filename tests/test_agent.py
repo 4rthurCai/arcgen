@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from arcgen import agent, acceptance, llm, pipeline, request_window, scaffold
+from arcgen import agent, acceptance, llm, pipeline, repair_runtime, request_window, scaffold
 from arcgen.agent_tools import Tools
 from arcgen.requirements import Requirement, Tree
 
@@ -453,7 +453,7 @@ class ToolsTest(unittest.TestCase):
         text = '\n'.join(line.partition(': ')[2] for line in pages)
         self.assertIn('Element absent', text)
         self.assertIn('Visible after refresh', text)
-        expected = {'title': 'S-22: large', 'passed': False, 'error': 'two', 'error_message': 'Element absent',
+        expected = {'title': 'S-22: large', 'passed': False, 'error': 'two', 'group_error_message': 'Element absent',
                     'steps': [{'title': 'Visible after refresh'}], 'aria': 'a' * 65000}
         segments = [line[i:i+1000] for line in json.dumps(expected, indent=2).splitlines()
                     for i in range(0, max(1, len(line)), 1000)]
@@ -495,9 +495,25 @@ class ToolsTest(unittest.TestCase):
             pages.extend(lines)
         viewed = json.loads(''.join(line.partition(': ')[2] for line in pages))
         self.assertEqual(viewed, {'title':'TRANSFER saved draft', **row,
-            'original_source_step':{'requirement':'ROOT', **source}, 'error_message':'Expected East, received West',
+            'original_source_step':{'requirement':'ROOT', **source}, 'group_error_message':'Expected East, received West',
             'original_source_requirement':{'id':'ROOT', 'name':'Fixture', 'description':'Source'}})
         self.assertEqual((self.out / path).read_bytes(), original)
+
+    def test_case_read_labels_representative_error_without_replacing_own_observations(self):
+        original = {'passed': 0, 'total': 2, 'tests': {
+            'FIRST example': {'passed': False, 'error': 'E'},
+            'SECOND example': {'passed': False, 'error': 'E',
+                'error_message': 'Independent case diagnostic',
+                'steps': [{'error': {'message': 'Second case terminal detail'}}]}},
+            'errors': {'E': 'Representative message from the first case'}}
+        path = self.state.write_spill(json.dumps(original, indent=2))
+        before = (self.out / path).read_bytes()
+        text = self.state.read_file(path, scenario='SECOND')
+        view = json.loads('\n'.join(line.partition(': ')[2] for line in text.splitlines()))
+        self.assertEqual(view['group_error_message'], original['errors']['E'])
+        self.assertEqual(view['error_message'], 'Independent case diagnostic')
+        self.assertEqual(view['steps'], original['tests']['SECOND example']['steps'])
+        self.assertEqual((self.out / path).read_bytes(), before)
 
     def test_case_read_preserves_requirement_control_ownership_and_paginated_prose(self):
         node = self.tree.nodes['ROOT']
@@ -1011,6 +1027,110 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual((report['reason'], report['steps'], report['after']), ('passed', 4, 10))
         self.assertTrue((self.out / path).is_file())
 
+    def test_pending_delivery_gain_resumes_repair_after_prior_stalls(self):
+        route, page = 'backend/src/routes/a.ts', 'frontend/src/pages/A.tsx'
+        (self.out / route).unlink()
+        measured = []
+        def runner(*args, **kwargs):
+            score = (10 if (self.out / page).read_text() == 'complete' else 8) if (self.out / route).is_file() else 0
+            measured.append(score)
+            return result(score)
+        script = [turn('run_tests', fresh=True) for _ in range(3)] + [
+            turn('write_file', path=route, content='export function register(app, db) {}\n'),
+            turn('write_file', path=page, content='complete'), turn('run_tests')]
+        histories, replies = [], iter(script)
+        def respond(messages, *args, **kwargs):
+            histories.append(copy.deepcopy(messages))
+            return next(replies)
+        with patch.object(llm, '_complete', side_effect=respond), \
+                patch.object(acceptance, 'run', side_effect=runner):
+            report = agent.run(self.out, self.spec, self.tree, result(), {}, lambda: 1000)
+        self.assertEqual((report['reason'], report['steps'], report['after']), ('passed', 6, 10))
+        self.assertEqual(measured, [0, 0, 0, 8, 10])
+        messages = histories[4]
+        self.assertTrue(any('Full check before deciding' in str(m.get('content')) and
+                            'passed 8 of 10' in str(m.get('content')) for m in messages))
+
+    def test_stall_recheck_does_not_repeat_infrastructure_failure_without_new_edit(self):
+        self._stall_infrastructure_retry(raised=False)
+
+    def test_stall_recheck_does_not_abort_on_raised_runner_error(self):
+        self._stall_infrastructure_retry(raised=True)
+
+    def _stall_infrastructure_retry(self, raised):
+        route, page = 'backend/src/routes/a.ts', 'frontend/src/pages/A.tsx'
+        (self.out / route).unlink()
+        observed = []
+        calls = 0
+        def runner(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 4:
+                if raised:
+                    raise OSError('worker could not start')
+                return {**result(), 'runner_error': 'worker interrupted', 'exit': 124}
+            return result(10 if (self.out / page).read_text() == 'complete' else
+                          8 if (self.out / route).is_file() else 0)
+        script = iter([*[turn('run_tests', fresh=True) for _ in range(3)],
+            *[turn('read_file', path=page, offset=i) for i in range(8)],
+            turn('write_file', path=route, content='export function register(app, db) {}\n'),
+            turn('read_file', path=route), turn('run_tests'),
+            turn('write_file', path=page, content='complete'), turn('run_tests')])
+        def response(*args, **kwargs):
+            observed.append(calls)
+            return next(script)
+        with patch.object(llm, '_complete', side_effect=response), \
+                patch.object(acceptance, 'run', side_effect=runner):
+            report = agent.run(self.out, self.spec, self.tree, result(), {}, lambda: 1000)
+        self.assertEqual((report['reason'], report['after']), ('passed', 10))
+        self.assertEqual(observed[12:14], [4, 4])
+        self.assertEqual(calls, 6)
+
+    def test_current_stall_is_rechecked_after_later_edit_in_same_turn(self):
+        page = 'frontend/src/pages/A.tsx'
+        batch = turn('run_tests', fresh=True).message.model_dump()
+        edit = turn('write_file', path=page, content='complete').message.model_dump()['tool_calls'][0]
+        edit['id'] = 'call-2'
+        batch['tool_calls'].append(edit)
+        script = [turn('run_tests', fresh=True), turn('run_tests', fresh=True),
+                  SimpleNamespace(message=SimpleNamespace(model_dump=lambda **kw: copy.deepcopy(batch)))]
+        observed = []
+        def runner(*args, **kwargs):
+            score = 10 if (self.out / page).read_text() == 'complete' else 0
+            observed.append(score)
+            return result(score)
+        report = self.run_loop(script, runner)
+        self.assertEqual((report['reason'], report['steps'], report['after']), ('passed', 3, 10))
+        self.assertEqual(observed, [0, 0, 0, 10])
+
+    def test_boundary_check_preserves_fatal_runtime_integrity_errors(self):
+        route = 'backend/src/routes/a.ts'
+        (self.out / route).unlink()
+        script = [turn('run_tests', fresh=True) for _ in range(3)] + [
+            turn('write_file', path=route, content='export function register(app, db) {}\n')]
+        with patch.object(llm, '_complete', side_effect=script), \
+                patch.object(acceptance, 'run', side_effect=[result(), result(), result(),
+                    repair_runtime.IntegrityError('historical runtime changed')]) as runner:
+            with self.assertRaises(repair_runtime.IntegrityError):
+                agent.run(self.out, self.spec, self.tree, result(), {}, lambda: 1000)
+        self.assertEqual(runner.call_count, 4)
+        self.assertFalse((self.out / '.arcgen/agent.json').exists())
+
+    def test_terminal_failed_review_is_not_immediately_retried_on_same_revision(self):
+        page = 'frontend/src/pages/A.tsx'
+        original = (self.out / page).read_bytes()
+        def respond(messages, label, *args, **kwargs):
+            step = int(label.split(':')[1])
+            return turn('run_tests', grep='selected') if step == 60 else turn('read_file', path=page, offset=step)
+        with patch.object(llm, '_complete', side_effect=respond), \
+                patch.object(acceptance, 'run', side_effect=[result(), OSError('worker unavailable')]) as runner:
+            report = agent.run(self.out, self.spec, self.tree, result(), {}, lambda: 1000)
+        self.assertEqual((report['reason'], report['steps']), ('step_limit', 60))
+        self.assertEqual(runner.call_count, 2)
+        self.assertEqual(report['self_test']['final']['status'], 'unverified')
+        self.assertIsNone(report['after'])
+        self.assertEqual((self.out / page).read_bytes(), original)
+
     def test_full_suite_reuse_requires_a_completed_run_at_the_current_revision(self):
         known = {**result(4), 'exit': 1}
         state = Tools(self.out, self.spec, self.tree, known, lambda: 1000)
@@ -1288,11 +1408,18 @@ class ToolsTest(unittest.TestCase):
                 (self.out / page).write_text('original')
                 def respond(messages, label, *args, **kwargs):
                     step = int(label.split(':')[1])
+                    if step in (61, 86) and step - 1 in gain_steps:
+                        expected = sum(gain <= step - 1 for gain in gain_steps)
+                        self.assertTrue(any('Full check before deciding' in str(m.get('content')) and
+                            f'passed {expected} of 10' in str(m.get('content')) for m in messages))
                     if step in gain_steps:
                         return turn('write_file', path=page, content=f'gain {step}')
+                    if step == 6 and 5 in gain_steps:
+                        return turn('run_tests')
                     return turn('read_file', path=page, offset=step)
                 scores = iter(range(1, len(gain_steps) + 1))
-                report = self.run_loop(respond, lambda *a, **kw: result(next(scores)))
+                with patch('arcgen.hook_rules.AUTO_TEST_STEPS', 200):
+                    report = self.run_loop(respond, lambda *a, **kw: result(next(scores)))
                 self.assertEqual((report['steps'], report['reason']), (end, 'step_limit'))
                 self.assertEqual(report['after'], len(gain_steps))
                 self.assertEqual(report['step_extensions'], (end - 60) // 25)

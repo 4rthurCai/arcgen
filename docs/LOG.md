@@ -17569,3 +17569,44 @@ Read-only projection of retained cold Sheet spills, pretty UTF-8 JSON bytes:
 Original file bytes, test identities, counts and grouped messages were verified
 unchanged. These are report-byte savings, not a measured reduction in whole-run
 tokens, paid cost or an independent score improvement. No new package/upload.
+
+
+## 2026-12-10: Judge repair stalls after measuring pending edits
+
+User requested one coherent optimization/review batch before testing. Both static
+reviewers identified a general lifecycle error: after three earlier no-gain full
+runs, writing the last required file could cause repair to stop using the old
+stall count. The terminal full check could then find a partial gain, but there
+was no model turn left to fix the remaining failures.
+
+The loop now reviews pending changes before that stop when admission permits,
+and only a completed full report for the current revision establishes a stall.
+The existing step-limit review uses the same evidence delivery, so a granted
+extension receives its actual new failures. Successful checks can reset the
+stall counter through the existing snapshot ranking; no passing threshold or
+score is changed. An actual review updates the automatic-test timestamp.
+
+Ordinary thrown runner failures retain unverified current edits and provide a
+bounded diagnostic for tool retry. Historical-runtime IntegrityError remains
+fatal. The reviewed source revision and suite serial suppress an immediate
+same-state terminal retry; real restoration changes the revision and still
+requires verification. The per-revision gate prevents automatically repeating a
+failed review every model turn. Ordinary step, time and cost bounds remain.
+
+Scenario reads now label the existing representative as group_error_message.
+They no longer overwrite an optional case-specific error_message. Original
+report bytes, error grouping, row observations, ranking and disputes are unchanged.
+This does not sanitize all top-level terminal prose or claim that it is a precise
+per-case message; reporter code frames embedded there remain a known limitation.
+
+Both reviews finished before unified offline validation:200 tests passed in
+5.795s, no skips. Log: /private/tmp/arc-repair-boundary-batch.log. Controls include
+0 -> 8 -> 10 partial delivery progress, an edit following the third no-gain test
+in one model turn, failed prechecks across the automatic-test threshold, returned
+and thrown runner failures, fatal runtime integrity, no duplicate terminal retry,
+and current evidence in the first extended model request. Existing rollback,
+final-score, source-clause, report-view and author-coverage checks also pass.
+
+The existing f49b4ea paid Sheet diagnostic remains frozen and live. This batch
+started no additional model or benchmark run and makes no independent-score or
+whole-run cost claim. No new release package or upload selected.

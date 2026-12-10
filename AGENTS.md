@@ -231,7 +231,8 @@ the acceptance suite is hidden from it (as the graders' tests are): it lives in 
 it is listed or run, under the lock every shell command takes; raw Playwright reports are read and removed, and
 `acceptance.persist` writes all of them after the session. It gets failures grouped by error with the page at failure.
 On a saved test report, `read_file(path, scenario=...)` selects an exact scenario ID or test title and returns
-its recorded fields and shared error message. Failed scenarios with a unique source owner also show that
+its recorded fields and a `group_error_message` explicitly identified as the group's representative,
+not an additional case-specific observation. Failed scenarios with a unique source owner also show that
 requirement's verbatim description, separate from the matched step; this is context, not a dispute verdict.
 New model-visible report spills use `evidence_view.py`: step errors omit reporter stack/snippet/location
 and their causes use the same projection. Messages identical to the grouped error after ANSI removal
@@ -284,7 +285,11 @@ a single declared action per source-named record when its identifying value is v
 still fail in Playwright. Actions and assertions time out after 3 s, and one full suite run may take 15 min.
 A write reports esbuild parse errors at once; a full run that fails to build, start or execute its test runner
 is not counted as a stall, nor is a run the auto_test hook started, and three stalled runs do not end the repair
-while starter files are unwritten. A completed full run more than two tests below the best tested version restores that
+while starter files are unwritten. A stall stop requires a completed full report for the current
+revision. Pending edits get the existing full check before that decision when time and budget allow;
+the same revision is not automatically retried on every turn after an infrastructure failure.
+Both this check and the step-limit check provide their new evidence if repair continues.
+A completed full run more than two tests below the best tested version restores that
 version at once and names the tests the edits broke and the gains they undid. check() preserves explicit
 source-role checks without forcing menu or tab anchors into the link role. It conditionally reviews
 buttons claiming link semantics and literal href="#" anchors whose handler contains preventDefault; real fragments

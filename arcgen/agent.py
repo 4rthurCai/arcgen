@@ -297,11 +297,36 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     reason = 'step_limit'
     keep_reasoning = session.get('keep_reasoning', True) if session else True
     best_seen, last_gain, extensions = state.best_score, None, 0
+    stall_checked_revision = None
+    reviewed = None
     while True:
         used = _spent(usage, assumed)
         hooks.context.step, hooks.context.spent = step + 1, cost(used)
-        if step == max_steps:
-            _test_pending(state)
+        review_stall = (state.stalled >= 3 and not state.placeholders()
+                and state.revision != stall_checked_revision and repair_remaining() > 0
+                and cost(used) < budget - .008)
+        if (state.needs_full_test() and (step == max_steps or review_stall)
+                and reviewed != (state.revision, state.serial)):
+            # A just-written version can improve after earlier versions stalled.
+            # Move its pending final check before the stop decision and expose
+            # that evidence if repair continues. Retry infrastructure only through
+            # ordinary tools/new edits, not automatically on every model turn.
+            revision, serial = state.revision, state.serial
+            try:
+                checked = state.run_tests()
+            except repair_runtime.IntegrityError:
+                raise
+            except Exception as error:
+                # A test-runner failure is not evidence against the current edit.
+                # run_tests invalidated its full verification before executing.
+                checked = 'Full check did not complete: ' + str(error)[:1000]
+                log.record('repair_review_failed', error=str(error)[:1000])
+            if state.serial != serial:
+                hooks.context.memory['last_full'] = step
+                reviewed = revision, state.serial
+            stall_checked_revision = state.revision
+            if checked is not None:
+                _note(messages, ['Full check before deciding whether repair can continue:\n' + _inline(state, checked)])
         complete = state.completion_reason()
         if state.finished and not complete:
             block = hooks.before_stop('finish')
@@ -309,7 +334,9 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
                 state.finished = False
                 _note(messages, [block])
         # Unwritten starters mean the app is unfinished, not that fixes stopped working (full 12306 2644969590b7).
-        reason = complete or ('stalled' if state.stalled >= 3 and not state.placeholders() else
+        stalled = (state.stalled >= 3 and not state.placeholders() and not state.needs_full_test()
+            and state.full_revision == state.revision and acceptance.completed_report(state.latest))
+        reason = complete or ('stalled' if stalled else
             'finished' if state.finished else 'deadline' if repair_remaining() <= 0 else
             'budget' if cost(used) >= budget - .008 else '')
         if reason:
@@ -376,7 +403,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             break
     reason = reason or 'step_limit'
     # Prefer a verified checkpoint; without one, keep the current app explicitly unverified.
-    _test_pending(state)
+    if reviewed != (state.revision, state.serial):
+        _test_pending(state)
     restored = (state.needs_full_test() or state.latest.get('passed', 0) < state.best_score
         or not acceptance.completed_report(state.latest))
     if (state.delivery_regressed(state.latest) or
@@ -385,7 +413,8 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     restored = state.restore() if restored else False
     # The pending run may already have restored the checkpoint. Recheck those
     # bytes without manufacturing another source revision for an identical restore.
-    if restored or state.needs_full_test() and state.checkpoint_unchanged():
+    if restored or (state.needs_full_test() and state.checkpoint_unchanged()
+                    and reviewed != (state.revision, state.serial)):
         state.run_tests()
     test_evidence = state.test_evidence()
     final_tests = test_evidence['final']
