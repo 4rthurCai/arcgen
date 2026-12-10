@@ -238,6 +238,29 @@ passed counts, test isolation and the mandatory restored-file recheck are unchan
 This improves evidence fidelity; no independent pass gain is claimed. Active
 Sheet and paired-author kits were frozen earlier and remain unchanged.
 
+The paired author trial is complete and closed: both first drafts were normally
+validated and listed 5/5, with zero author followups. Neither verifies resulting
+merge commit/time, target head/content integration, target refresh persistence or
+blocked-target unchanged state. Focus adds a radio/preselection assumption not
+required by source, and drops baseline blocked-PR Open/reload assertions. Both
+reviewers independently found the core readback gap unchanged. Do not activate
+the focus suffix or repeat this pair. No application replay or independent score
+was run; missing checks cannot detect the known content fault.
+
+Baseline: 329.350s, 60,686 input (0 cached), 9,920 output (7,837 reasoning).
+Focus: 437.020s, 62,246 input (60,672 cached), 11,543 output (9,921 reasoning).
+Exactly two SDK entries completed normally; actual SDK options match and only the
+predeclared source suffix differs in messages. The order/cache difference prevents
+causal cost/timing claims. The single pair is evidence against selecting this
+change, not proof that source focus never helps. Retained evidence:
+outputs/author-focus-pair-cc2a7a1/comparison.json and validation/semantic-review.md.
+Next prioritize the terminal fixed-Sheet repair evidence (latest own 70/100, still
+running) and source-backed business gaps. Any further author experiment should
+check explicit outcome-to-assertion coverage using a frozen draft/source, rather
+than repeat source placement alone. Do not expose independent tests or app code
+to the author and do not manually strengthen a candidate's assertions. Keep the
+production evidence-link fix 7ce069f separate from these negative author results.
+
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence
 above. Their frozen kits and results stay unchanged.

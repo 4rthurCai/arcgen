@@ -16910,3 +16910,31 @@ and both spill-failure boundaries. Final log:
 /private/tmp/arc-repair-checkpoint-evidence-final.log. No complete model repair
 repeat or independent gain is claimed for this evidence fix. Running frozen kits
 are not patched; the Sheet own score remains 68/100 at last completed full run.
+
+
+Paired author outcome: both first replies finished normally with exactly one SDK
+create entry each. Verified identical actual options/system message and exact
+predeclared suffix delta. Baseline 329.350s, input 60,686 (cached 0), output 9,920
+(reasoning 7,837). Focus 437.020s, input 62,246 (cached 60,672), output 11,543
+(reasoning 9,921). Total reported tokens 144,395; cache and arm order differ, so
+this pair cannot establish a causal latency/cost effect. Neither hit the cap.
+Frozen no-provider normal author validation/listing retained all five assigned
+cases in each arm with no followup, rejected drafts or duplicate identities.
+All eight source step IDs remain actual test.step calls, not just comments.
+Raw hashes e041fd2c799d2dde8bc4354000f8ff63474e36206527503c4a9dca5bd1b32b2d
+and 69196a2caaf609cea03245a1bd367616c7d786e706e2288b785277ae4577bc51;
+normal adopted module hashes 7033b7719a23d442bbd8266d6bbca88b1991124b251dd16cb67b81cb07f140e4
+and 799487e26c8dce5259e00cc46b31fc288b60415f6379706b48c867afc758532e.
+
+Two independent static reviews agree that the decisive merge outcome checks are
+absent in both: commit/time, target head/content integration, refreshed target and
+blocked-target preservation. Focus's checked-radio and unscoped maintainer text
+assertions do not establish the unique method or correct merger attribution;
+radio/preselection is not a source requirement. Focus also drops baseline's
+blocked-PR Open/reload checks. No candidate assertion was edited, no application
+replay was run, and no independent score gain is claimed. Decision: do not enable
+source suffix in production and do not repeat this closed pair. All compact
+validation/semantic artifacts are retained with comparison.json in the trial dir.
+The report-link fix is separately committed/pushed as 7ce069f; it is not credited
+with an author or Sheet improvement. Sheet's next completed own run is 70/100,
+still in repair with no terminal independent result.
