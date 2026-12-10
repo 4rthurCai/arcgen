@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 from arcgen import acceptance, browse, checks, contract, files, forms, free_scaffold, imports, lint, locators, log, scaffold, seeds, shell, source_snapshot, starter_state, wording, web_profile
-from arcgen import repair_runtime, spec as specs
+from arcgen import evidence_view, repair_runtime, spec as specs
 from arcgen.hook_rules import REPAIR_ONLY_TOOLS
 from arcgen.edit_context import mismatch
 from arcgen.rejected_write import RejectedWrite, fingerprint
@@ -299,7 +299,7 @@ def _scenario_evidence(content, scenario, tree):
 
 
 def _report_test_lines(content):
-    """Annotate canonical saved-report lines with their exact owning test title."""
+    """Annotate canonical report lines with their test or grouped-error owners."""
     if '\n  "tests": {' not in content:
         return {}
     try:
@@ -314,18 +314,34 @@ def _report_test_lines(content):
     starts = {'    ' + json.dumps(title, ensure_ascii=False) + ': ' + opening: title
         for title, row in report['tests'].items() if isinstance(row, dict)
         for opening in ('{', '{}')}
-    owners, inside, title, index = {}, False, None, 0
+    error_owners = {}
+    for title, row in report['tests'].items():
+        key = row.get('error') if isinstance(row, dict) else None
+        if isinstance(key, str) and key in report['errors']:
+            count, first = error_owners.get(key, (0, title))
+            error_owners[key] = count + 1, first
+    decoder = json.JSONDecoder()
+    owners, section, title, index = {}, None, None, 0
     # JSON uses LF for formatting. Other Unicode line separators inside a key
     # belong to that title, but read_file still counts them as displayed lines.
     for line in content.split('\n'):
         displayed = max(1, len(line.splitlines()))
         if line == '  "tests": {':
-            inside = True
-        elif inside and line.startswith('  }'):
-            break
-        elif inside:
+            section = 'tests'
+        elif line == '  "errors": {':
+            section, title = 'errors', None
+        elif section and line.startswith('  }'):
+            section, title = None, None
+        elif section == 'tests':
             if line.startswith('    "'):
                 title = starts.get(line.rstrip(','))
+            if title is not None:
+                owners.update((offset, title) for offset in range(index, index + displayed))
+        elif section == 'errors':
+            if line.startswith('    "'):
+                key, end = decoder.raw_decode(line[4:])
+                title = ((key, *error_owners.get(key, (0, None)))
+                    if key in report['errors'] and line[4 + end:].startswith(':') else None)
             if title is not None:
                 owners.update((offset, title) for offset in range(index, index + displayed))
         index += displayed
@@ -718,8 +734,14 @@ class Tools:
                     excerpt = line[start:start + 180]
                     location = line_number + min(match.start(), max(0, len(line) - 1)) // SPILL_LINE
                     title = owners.get(index)
-                    owner = ('[test ' + json.dumps(title[:220])
-                        + ('...' if len(title) > 220 else '') + '] ') if title is not None else ''
+                    if isinstance(title, tuple):
+                        group, count, first = title
+                        owner = ('[error group ' + json.dumps(group[:60]) + f'; {count} test(s)'
+                            + ('; example ' + json.dumps(first[:180])
+                               + ('...' if len(first) > 180 else '') if first is not None else '') + '] ')
+                    else:
+                        owner = ('[test ' + json.dumps(title[:220])
+                            + ('...' if len(title) > 220 else '') + '] ') if title is not None else ''
                     matches.append(f'{relative}:{location}: ' + owner + ('...' if start else '') + excerpt
                                    + ('...' if start + len(excerpt) < len(line) else ''))
                 line_number += max(1, (len(line) + SPILL_LINE - 1) // SPILL_LINE)
@@ -1165,7 +1187,7 @@ class Tools:
         # The restored report is historical until the restored files are rechecked.
         # Keep its evidence with the checkpoint, not a later discarded full run.
         if self.best_evidence is None:
-            self.best_evidence = self.write_spill(json.dumps(self.best_result, ensure_ascii=False, indent=2))
+            self.best_evidence = self.write_spill(evidence_view.dumps(self.best_result))
         self.full_evidence = self.best_evidence
         self.history.append({'passed':result.get('passed', 0), 'total':result.get('total', 0), 'grep':None,
             'reverted':True, **({'lost_source': sorted(lost)} if lost else {})})
@@ -1188,7 +1210,7 @@ class Tools:
         console/API errors, about 5K characters per test) goes to a spill file the loop can page through."""
         if result is self.latest:
             self.full_evidence = None  # A failed write must not label an older report as this result.
-        self.latest_evidence = self.write_spill(json.dumps(result, ensure_ascii=False, indent=2))
+        self.latest_evidence = self.write_spill(evidence_view.dumps(result))
         if result is self.latest:
             self.full_evidence = self.latest_evidence
         if result is self.best_result:
@@ -1251,7 +1273,7 @@ class Tools:
         ranked = sorted(groups.items(), key=lambda item: -len(item[1]))
         for rank, (key, members) in enumerate(ranked):
             error = ANSI.sub('', result.get('errors', {}).get(key, ''))
-            # The fixture names the colliding controls. Keep its stack and full page in the per-case report.
+            # The fixture names the colliding controls. Keep its full message and page in the per-case view.
             collision = error.startswith('Error: Strict-mode hazard. Names: ')
             preview = error.split('\n', 1)[0] if collision else error
             lines.append(f"\n[{key}] {len(members)} test(s): " + _error_preview(preview))

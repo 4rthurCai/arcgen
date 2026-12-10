@@ -4,6 +4,14 @@
 
 ### Immediate next action (supersedes chronological selections below)
 
+- While the frozen f49b4ea repair remains live, completed a separate model-evidence
+  compaction batch: only new visible report spills omit step reporter metadata
+  and reference exactly duplicated group prose. Distinct messages, observations,
+  authoritative reports and all ranking/dispute semantics are unchanged. Group
+  search retains scenario navigation. Both audits and187 offline regressions pass
+  (5.098s, no skips). Four retained pretty-JSON reports shrink by8.7%-42.3%; this
+  is byte reduction, not measured whole-run token/cost savings. Do not change the
+  active frozen compiler or launch another paid experiment for this patch.
 - Selected next measurement: outputs/sheet-repair-calibration-f49b4ea, one cold
   repair of the retained final Sheet app against five public-source gesture
   diagnostics. The complete implementation/review batch is frozen. A31.62s

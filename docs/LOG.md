@@ -17522,3 +17522,50 @@ The selected worker has now started under live command session27555. It acquired
 the repair lane and opened repair.log; initial remeasurement precedes any model
 admission. Follow the existing handle. Do not restart on a slow response or infer
 completion from repair.started.
+
+
+### 2026-12-10 - Compact repair step evidence without changing verdicts
+
+The frozen f49b4ea Sheet worker remains live under session27555. Its paid initial
+remeasurement independently reproduced2/5 before admitting the model. The latest
+observed tools read the relevant grid, editor page and worksheet routes; no repair
+gain has been measured. This production batch does not modify that worker's code
+or frozen inputs and does not launch another paid measurement.
+
+Read-only audit of four retained Sheet reports found large repeated reporter
+fields inside failed steps. Added evidence_view.py as the common serializer for
+new model-visible reports, including a lazy best-checkpoint report after rollback.
+It drops stack/snippet/location only inside step errors and their causes. If the
+entire message matches the group's message after ANSI removal, it stores a group
+reference rather than duplicate prose. Distinct messages, thrown values, subtitle,
+unknown fields and failure-presence markers survive. Review caught and fixed an
+existing group_error extension collision. Raw reports remain unchanged in memory
+and persisted acceptance artifacts; verdicts, best ranking and disputes still use
+those authoritative objects. Grouped errors and app payloads remain verbatim, so
+this is step compaction rather than complete source-frame or log redaction.
+
+Search now identifies top-level error-group matches with their group ID, total
+referencing tests and one example title, preserving an actionable path to scenario
+readback after deduplication. Ownership is derived only from canonical report
+structure and exact row.error references. A single pass counts references, and
+JSON key decoding preserves quoted keys without quadratic group scans.
+
+Both audits completed before one consolidated offline regression:187 tests passed
+in5.098s, no skips; /private/tmp/arc-evidence-view-batch.log. Neutral controls cover
+exact Expected/Received preservation (including code-frame-like literal values),
+distinct and nested errors, non-Error thrown values, extension fields, ordinary
+business payloads, search/readback and lazy rollback projection. Existing repair,
+final-evidence, context, empty-seed and acceptance-coverage checks also pass.
+
+Read-only projection of retained cold Sheet spills, pretty UTF-8 JSON bytes:
+
+| Report | Own result | Original bytes | Visible-view bytes | Reduction |
+|---|---|---:|---:|---:|
+| 001 | 5/100 | 433972 | 250324 | 42.3% |
+| 003 | 68/100 | 627418 | 556393 | 11.3% |
+| 019 | 81/100 | 353220 | 314190 | 11.0% |
+| 036 | 91/100 | 220106 | 200919 | 8.7% |
+
+Original file bytes, test identities, counts and grouped messages were verified
+unchanged. These are report-byte savings, not a measured reduction in whole-run
+tokens, paid cost or an independent score improvement. No new package/upload.

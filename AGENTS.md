@@ -233,6 +233,13 @@ it is listed or run, under the lock every shell command takes; raw Playwright re
 On a saved test report, `read_file(path, scenario=...)` selects an exact scenario ID or test title and returns
 its recorded fields and shared error message. Failed scenarios with a unique source owner also show that
 requirement's verbatim description, separate from the matched step; this is context, not a dispute verdict.
+New model-visible report spills use `evidence_view.py`: step errors omit reporter stack/snippet/location
+and their causes use the same projection. Messages identical to the grouped error after ANSI removal
+become `group_error` references; distinct messages, thrown values, other fields and failure markers remain.
+Existing extension references are never overwritten. Authoritative reports, scores, disputes and grouped
+Expected/Received text stay unchanged. This is step compaction, not a general log/source-frame redactor.
+Grouped-error search hits retain the group ID, referencing test count and one example title. Original
+acceptance artifacts and historical spills are not rewritten.
 Failed own scenarios retain up to six recent same-origin write request methods,
 pathnames and HTTP statuses from the observed page; this trail excludes request
 bodies, headers, queries and fragments. Path segments remain literal and can contain

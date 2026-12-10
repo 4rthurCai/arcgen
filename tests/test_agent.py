@@ -834,9 +834,48 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(len(matched), len(titles) + 1)
         self.assertIn('[test ', matched[1])
         self.assertNotIn('[test ', matched[-1])
+        self.assertIn('[error group "E"; 3 test(s); example "CASE-A rejected update"]', matched[-1])
         location = int(matched[1].split(':', 2)[1])
         self.assertIn('needle', self.state.read_file(path, offset=location - 1, limit=1))
         self.assertEqual((self.out / path).read_text(), content)
+
+    def test_projected_report_keeps_search_and_scenario_navigation_without_raw_frames(self):
+        message = 'Expected: needle\nReceived: actual value'
+        report = {**result(0,2), 'errors':{'E':message}}
+        for row in report['tests'].values():
+            row.update(error='E', steps=[{'title':'STEP Then saved value','error':{
+                'message':message,'stack':'hidden frame','snippet':'hidden source'}}])
+        before = copy.deepcopy(report)
+        self.state.digest(report)
+        path = self.state.latest_evidence
+        search = self.state.search('needle',path)
+        self.assertEqual(len(search.splitlines()),1)
+        self.assertIn('[error group "E"; 2 test(s); example "test 0"]', search)
+        self.assertNotIn('hidden frame',self.state.read_file(path))
+        self.assertNotIn('hidden source',self.state.read_file(path,scenario='test 0'))
+        self.assertEqual(self.state.search('hidden source',path),'No matching lines in 1 saved file(s). For one test use read_file(path, scenario=ID).')
+        for title in report['tests']:
+            view = self.state.read_file(path,scenario=title)
+            self.assertIn('Expected: needle',view)
+            self.assertIn('Received: actual value',view)
+            self.assertIn('"group_error": "E"',view)
+        self.assertEqual(report,before)
+
+    def test_lazily_restored_checkpoint_uses_the_same_compact_report_view(self):
+        initial = result(8)
+        initial['errors'] = {'E':'Distinct original assertion'}
+        initial['tests']['test 9'].update(error='E',steps=[{'title':'Then verify',
+            'error':{'message':'Distinct original assertion','stack':'hidden stack','snippet':'hidden body'}}])
+        state = Tools(self.out,self.spec,self.tree,initial,lambda:1000)
+        self.assertIsNone(state.best_evidence)
+        state.write_file('frontend/src/pages/A.tsx','bad edit')
+        with patch.object(acceptance,'run',return_value=result(4)):
+            state.run_tests()
+        saved = json.loads((self.out/state.best_evidence).read_text())
+        self.assertEqual(saved['tests']['test 9']['steps'][0]['error'],{'group_error':'E'})
+        self.assertIn('hidden body',json.dumps(initial))
+        self.assertIs(state.best_result,initial)
+        self.assertEqual(state.best_score,8)
 
     def test_report_search_does_not_infer_owners_from_ordinary_json(self):
         for body in ('plain "passed": false', json.dumps({'tests': {'case': {'passed': False}}}),
