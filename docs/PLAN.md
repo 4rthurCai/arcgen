@@ -31,6 +31,18 @@
   never an automatic dispute, app rewrite or score change. Neutral fidelity and
   repair controls pass (116). No model adoption or score gain is measured yet;
   the live Sheet kit and queued API calibration remain frozen and unchanged.
+- A short isolated UI probe of retained Sheet emitted artifacts confirms a
+  stale-draft overwrite risk: opening editing immediately after paste captures the
+  old value; even after the paste finishes, committing that untouched draft restores
+  the old value. Paste/reload and opening only after completion retain new values.
+  Evidence: outputs/repair-paste-probe-8b08cec (hashed archive, controller, two reports).
+  Source does not prescribe this exact pending-write interaction; treat it as a
+  consistency risk, not an independent lost case. Keep it available as a fast
+  fixed-input repair control after the current baseline/calibration conclude.
+  Separately, four frozen own copy cases fail on Promise-valued Locator matchers,
+  already prevented for new authors by test_values; do not infer clipboard failure
+  from them or add another author rule. Two paste own cases add Enter before a
+  display-text check and never reach their source-required reload. Preserve scores.
 
 
 ### Objective and evidence

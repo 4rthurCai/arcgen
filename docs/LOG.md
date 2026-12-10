@@ -17130,3 +17130,55 @@ independent grading pending. The previous cut/undo case now passes, so its propo
 additional isolated replay was cancelled as redundant. Queued API calibration
 PID28985 remains behind the existing lane, with no result.json or paid start yet.
 Both sealed experiments are unchanged. No new paid generation, package or upload.
+
+### 2026-12-09 - Isolate Sheet paste persistence from defective own assertions
+
+Reviewed full own report013 (77/100) and frozen test bodies while the immutable
+repair runs. Four REQ-3.2.1 cases fail because async cellText returns a Promise
+passed directly to a Locator matcher. Each case's step error confirms this;
+the shared deduplicated error stack alone only cites one representative line.
+The first failing lines are 51,96,152,177. These operations may have run, but the
+failed assertions did not inspect their intended business values. Current
+production test_values already checks this author error; no duplicate rule added.
+
+Two REQ-4.2 cases paste then add Enter and assert the gridcell's text before their
+reload. Their source asks for paste then refresh, not this additional editing
+operation. Their failure snapshots show a textbox in the target cell, new formula
+bar values and recalculated dependents, with old text in the editing draft.
+This separates faulty display-text checking from a possible real consistency risk.
+
+Ran three short browser journeys on an isolated copy of the emitted frontend and
+backend with a fresh database, new browser context and workbook per journey. No
+model call or production/frozen-run edits. Paste, await visible completion, reload
+retains 3/6/7. Immediate Enter opens the old value2; submitting the unchanged draft
+and reloading yields2/4/5. Waiting for paste completion before opening editing
+retains3/6/7. Captured source plus emitted bytes were double-read for stability;
+retained a113075-byte archive and a27-file SHA index. It is an observed compiled
+application snapshot, not a complete compiler/source archive or independent score.
+
+A second run against that exact archive added a decisive fourth arm: open editing
+immediately, then wait until dependentC1 becomes7 before submitting. At this point
+the draft still reads2 while formula bar reads3 and C1 reads7. Submit and reload
+again yields2/4/5. This distinguishes a stale draft from merely submitting before
+the paste finishes. Both controls still retain3/6/7. Each invocation has one fresh
+DB, not one DB per arm. The generic mutation-response status alone does not prove
+which write succeeded; persistent UI readback and archived capture/commit source
+are the stronger evidence. Independent review verified all archive hashes and the
+finding. Public source requires paste/reload persistence, which passes; it does not
+specify this exact pending-write interaction. Treat this as a reproducible state
+consistency risk useful for repair validation, not a claimed failed source scenario
+or independently recoverable point. Reports explicitly use upstream_score:null.
+
+Evidence directory: outputs/repair-paste-probe-8b08cec with controller, launcher,
+input.json, observed-app.tar.gz, result-initial.json and result.json. Launcher now
+replays the pinned archive, checks every input hash and cleans the whole child
+process group on timeout. Initial startup attempts exposed a host Node26/native
+Node24 ABI mismatch; switched to the worker's Node24.22.0 without rebuilding or
+modifying its dependencies. Those failed startups supplied no behavioral result.
+
+Live handles reverified at elapsed2:30:54/2:30:53 for Sheet70626/70629 and28:04 for
+queued calibration28985. Sheet's last complete own result remains77/100; model
+step73 had a382s stream cut-off and is recovering, not terminal. No new independent
+result, paid repair launch, package or online upload. Next retain these diagnostic
+controls while awaiting the existing fixed-input outcomes; do not mutate their
+sealed suites or restart a slow live worker.
