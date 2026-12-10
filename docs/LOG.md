@@ -16779,3 +16779,44 @@ Both reviewers found no production blocker or test-isolation violation. No paid
 run, grader edit, frozen-app modification or upload was added. Sheet's current
 immutable repair continues with its original reporter; changes apply to future
 candidates only.
+
+### 2026-12-09 - reproduce the business gap behind cold GitHub's own 100/100
+
+Previous turn made progress through commits 1e000e4 and 9f19f1b. On continuation,
+Sheet PID 70626 and child 70629 were verified live; model calls continued through
+step 19. Its latest full own result remains 68/100, with no independent outcome.
+No task restart, package or paid measurement was added.
+
+System review compiled the unchanged GitHub cold backend from archive
+2ecf20ea0d6a1a0e4a52229f02b66daa7e9432f27567c3423f31477660968e18
+and performed three real authenticated HTTP controls in fresh in-memory SQLite
+databases, closing each server afterward. Clean merge returns the intended draft
+content. If the target gains an unrelated file after PR creation, that file reads
+as retained before merge and missing afterward. If both branches change the same
+original line, eligibility reports true with no reasons, merge returns 200 and
+Merged, target head changes, and the draft overwrites the target's edit. Target
+content is read through the app API; the probe also records head identity from
+the database. It is not a UI/independent-score measurement.
+
+Primary inspection verified the recorded outcomes and the explicit original
+Then at requirements.yaml:2741-2751. The frozen own merge test only observes PR
+status/actor/SHA and reloads the PR, not target branch content. It failed earlier
+at login/navigation, then passed from own 86/100 through 100/100 without examining
+these outcomes. Reviewer compared diff, merge eligibility and mutation blocks
+between input archive 08927d79c5c730aca647f71e80f1972394f64b4e964f9d9462e5629eb395d09a
+and final: all three remain byte-identical. Thus this is a known first-build defect
+that incomplete feedback failed to repair, not evidence of a newly introduced
+repair regression. Earlier static risk now has concrete HTTP observations.
+
+Evidence: /private/tmp/arc-cold-merge-scope-1b7k9v98/probe.mjs and result.json.
+Probe SHA-256 7267809eb11241ff332147dec309c5f8c63f38a99dce913e3c57c22f4398daca;
+source SHA-256 2c0864b97292c56fc98f012994f323502f639579b9173776ec123bbad2bdb702;
+own test SHA-256 5647bacd8a6cc982769d0f364aed2656cae87e073d90812aeae63e617e92bdf4.
+
+The original acceptance:REQ-6.4..REQ-6.6 call reports 60,590 prompt tokens.
+Existing current prompts already explicitly require each affected object's
+public-view result. The earlier small operation-author trial detected such data
+faults, so neither repeating the reminder nor repeating that closed trial is
+selected. The next investigation is source-assignment focus with unchanged
+author protocol/shared prefix, evaluated as a distinct bounded comparison before
+any production change. No performance or score gain is claimed from this audit.

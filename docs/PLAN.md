@@ -146,6 +146,34 @@ A neutral failing save in real Chromium confirms the action is delivered through
 the repair digest; Node controls cover skipped failed/unfinished/fixture actions,
 ordering and truncation. Neither the app nor old tests/grader are modified.
 
+### Next repair-feedback investigation
+
+Do not keep selecting small tool edges as a substitute for the measured business
+gap. On the unchanged final GitHub cold backend, three fresh authenticated HTTP
+controls now confirm: a clean merge works, a later unrelated target-only file is
+deleted by merge, and conflicting edits to the same original line are reported
+mergeable and overwrite the target. The source's own merge Then explicitly asks
+for target content/readback and unchanged state when unmergeable. Its frozen own
+test checks only PR state/actor/identifier and refreshes only the PR. The relevant
+diff, eligibility and mutation code is unchanged from cold input. This is a
+first-build defect surviving incomplete repair feedback, not a repair regression.
+These are API observations, not additional benchmark cases or an independent score.
+
+Existing author instructions already require each affected object's readback;
+repeating that rule is not a selected fix. The old operation-author experiment
+already detected data faults in a small source, while this historical author call
+had 60,590 prompt tokens. Current normal authoring shares the full source prefix
+and assigns groups by IDs plus contracts/references; it does not repeat selected
+scenario text beside the assignment. Attention loss is a hypothesis, not proof.
+Next inspect/prepare a bounded comparison of ordinary versus focused source
+assignment using the existing author protocol, preserving source text, qualifiers,
+shared prerequisite context and cached prefix. Do not activate a production review
+channel or edit the fixed repair suites. Do not repeat the closed source-rule or
+operation-author trials. Any new model measurement needs a distinct pinned packet
+and a predeclared comparison; this turn starts none. Keep the active Sheet repair
+unchanged and inspect its terminal independent result before selecting another
+full cold run.
+
 The sections below retain historical implementation decisions; references to
 these three workers as active or queued are superseded by the terminal evidence
 above. Their frozen kits and results stay unchanged.
