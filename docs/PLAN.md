@@ -2,7 +2,7 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - prepare a fixed Sheet repair with separate gesture checks
+### Current round - measure one fixed Sheet repair and preserve the previous flows
 
 Keep both 90+ goals active. The original GitHub cases and the scoped
 controls now distinguish failure to discover an entry from later errors.
@@ -10,17 +10,25 @@ Keep d16359ede04a as the 60/100 reference and 8905664d1cc1 as an
 ungraded development result. Do not submit or regrade either application.
 See STAGE_EVALUATION for the original procedures and limits.
 
-Next, prepare a dry local comparison on Sheet 1cacc0f8fed7 (88/100).
-The frozen app reproduces distinct keyboard and clipboard failures.
-Use public source and fresh synthetic records. Preserve successful controls
-alongside the failing paths. Test the preflight and failure handling before
-selecting a new repair. No model run, full grade, release, upload or
-caffeinate is selected for this preparation.
+The dry comparison on Sheet 1cacc0f8fed7 (88/100) is complete.
+Select one local repair from this input using ea6e0c4 and the exact
+preflight below. Its purpose is to verify that the agent can repair
+the two independent shortcut paths and both external clipboard paths,
+preserving earlier behavior. These four defects do not explain the
+12 recorded first blockers. Do not predict an independent score gain.
+
+Implement and verify the one-shot launcher before starting it. Within
+the user's standing local testing authorization, allow up to 32 SDK
+admissions, 3000 active seconds and 1.0 estimated CNY for this one
+repair. Use the existing single local model lane and credential loader
+only in the worker. No generation, full grade, release, upload or
+caffeinate is selected. Keep working on GitHub during the repair.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
 | Sheet, f49b4ea fixed-app repair | 85 -> 88/100 independent; 3 gains, 0 regressions | Exact repaired archive, one complete Linux evaluation |
-| Sheet, five source-derived gestures | Initial 2/5; internal complete 5/5 | Separate final fresh check failed startup; final measurement remains unverified |
+| Sheet, five source-derived gestures | Initial 2/5, internal complete 5/5, later fresh replay 5/5 | Earlier failed final startup remains on record. Replayed against 1cacc0f8fed7 with historical fixtures |
+| Sheet, ea6e0c4 preflight | 12/16, model entries 0 | Separate disposable controls 16/16 then 14/16. All three apps passed the prior five. No independent result for either control |
 | GitHub, fd2ff68 repair on retained 8caf00f | 56 -> 59/100 independent, 3 gains, 0 regressions | One complete Linux evaluation on the new frozen archive |
 | GitHub, same repair | 2 -> 8/9 local diagnostics, original own suite 100 -> 100/100 | Fresh checks on both sides. Only the nine supplied feedback |
 | GitHub, 243f9e4 repair of fd2ff68 output | 59 -> 60/100 independent, 4 gains, 3 regressions | Frozen d16359ede04a. New diagnostics 4 -> 8/8. Original own suite 100/100 on both sides |
@@ -322,7 +330,7 @@ choice guidance postdate the compiler used in this comparison.
    controls, with evidence that the intervention changes the first blocked
    actions. Never repeat a started independent grade.
 
-### Completed scoped checks and next dry comparison
+### Completed scoped checks and selected comparison
 
 The original navigation helper checks the current page, then the root.
 Most of the corresponding self-tests included repository search. Both
@@ -338,20 +346,28 @@ the repair suite. Preserve direction of changes, later lines and owner
 identity. Do not infer an overview requirement or a default repository.
 Keep upstream procedures, code, traces and results outside all sessions.
 
-1. Use scripts/sheet_observations.py to verify the selected archive and
-   runtime. Keep its historical adapter and earlier controllers unchanged.
-   Pin the public input, compiler, environment and new suite separately.
-   Reject mismatches before any attempt. Do not load model credentials.
-2. Prepare a bounded source-derived suite that independently checks each
-   history command from matching states, external replacement after cut,
-   unchanged internal move, ordinary external paste and atomic batch
-   boundaries. Check both ends after refresh. Keep timing observations
-   separate from correctness. A transferred write alone proves neither
-   a correct selection nor committed content.
-3. Prove the new checks can distinguish a failing path, a working path
-   and a regression in a disposable copy. Record preflight results
-   separately from any future repair, prior suite replay or independent
-   grade. Select a single bounded local repair only after this review.
+1. Use scripts/sheet_replay.py before() and scripts/sheet_prepare.py
+   workspace() on the exact preflight in
+   outputs/gesture-preflight-sheet-ea6e0c49d252/preflight.json
+   (ff497ff1dd84944c164e526e1574b7014db880cb641d4258217219fc9ccda701).
+   Keep all bound files unchanged. In a separate directory require an
+   empty start and lock, verify inputs and the first raw probe before
+   model entry, then freeze and verify source and run identity. Never
+   start a second attempt on an existing admission marker. Use only
+   the 16 source-derived diagnostics for test feedback. Keep all old
+   test bodies, upstream results and manual patches out of the session.
+2. On a fresh deployment of the verified terminal archive compare the
+   same 16 observations individually with the preflight and separately
+   replay the prior five using the original fixtures. Record the timing
+   of the pending switch. Check the held-write behavior and ownership
+   across worksheets separately. Record usage, timing, observed gains
+   and losses before deciding if independent grading is warranted.
+3. Prioritize the larger GitHub gap next. Compare legitimate entry
+   paths across scopes and check the original navigation procedure
+   separately. Make the new evidence usable in a general repair, without
+   injecting benchmark actions into prompts or requiring a specific
+   home layout. Preserve prior checks that exposed the direction and
+   last-line failures. Do not regrade a previously scored archive.
 
 ### Historical round notes - superseded by the handoff above
 

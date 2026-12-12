@@ -18558,3 +18558,38 @@ No measured agent uptake yet.
 The final regression selection passed 392 tests in 244.027 s. No model
 calls, new independent grade, package or upload. Independent scores
 remain GitHub 60/100 and Sheet 88/100.
+
+## 2026-12-12 - Verify Sheet gesture feedback and independently replay the earlier five
+
+Prepared ea6e0c4 on the frozen 1cacc0f8fed7 application and its original
+runtime. The dry repair worker completed a single observation in 38.93 s,
+12/16 local gestures, zero SDK admissions, zero tokens and zero model cost.
+Rebuilt and verified the preflight separately. Whole source and consumed
+source have separate identities. Of ten supplied files only nine appear
+in the requirement loader input. An initial equality check rejected that
+difference. Both inventories are now verified against their own scope.
+Only the preflight and lock remain in the new 24 KiB output directory.
+
+Corrected the first observer after the grid text was found inside a span
+and a one-shot listener could consume the modifier instead of the letter.
+The final observer checks native dispatch separately from toolbar actions.
+Failures on the unchanged app were shortcut undo and redo, plus both
+paste routes after replacing a pending cut with external text. All failed
+on the relevant cells both before and after reload. All other checks
+passed, including unchanged moves and the two numeric boundaries.
+
+After review, a temporary positive control passed 16/16 in 26.20 s.
+A delayed erroneous redo and a lost menu move dropped it to 14/16 in
+28.09 s, with exactly those two failures. The older five controls passed
+on all three apps with paste before the held response was released.
+This fresh replay used f49b4ea fixtures after an initial attempt with the
+current helpers could not confirm the switch. The original suite imports
+holdWrite, which the current helper no longer exports. The earlier
+startup failure remains part of that run. These fresh results do not
+attribute the four defects to the 12 independent failures.
+
+The broader offline selection passed 162 tests in 65.624 s. The later
+60-test controller selection includes the new replay tests and overlaps
+the broader run. No new independent grade, paid run, package or upload.
+Scores remain Sheet 88/100 and GitHub 60/100. PLAN selects one bounded
+local repair next. See STAGE_EVALUATION for the records and limitations.
