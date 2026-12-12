@@ -3,7 +3,7 @@
 import json
 import re
 
-from arcgen import checks, contract, free_scaffold, seeds, shell, wording, web_profile
+from arcgen import checks, contract, entry, free_scaffold, seeds, shell, wording, web_profile
 from arcgen.hooks import Effect, Hook
 
 REPAIR_ONLY_TOOLS = ('run_tests', 'dispute_test', 'replay_tests')
@@ -215,8 +215,11 @@ def _names_state(ctx) -> dict | None:
     review = web_profile.feedback(ctx.state.spec)
     if review and 'record_scopes' not in ctx.memory:
         ctx.memory['record_scopes'] = contract.named_record_scopes(ctx.state.tree)
+    if review and 'row_actions' not in ctx.memory:
+        ctx.memory['row_actions'] = entry.row_actions(ctx.state.tree) if ctx.state.tree else {}
     report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree,
         review_feedback=review and _review_remaining(ctx, 'feedback_review'),
+        row_actions=ctx.memory.get('row_actions'),
         record_scopes=ctx.memory['record_scopes'] if review and _review_remaining(ctx, 'record_review') else {})
     ctx.memory['feedback_findings'] = {key: report.get(key) for key in ('feedback_review', 'record_review')}
     statuses = report.get('statuses')

@@ -147,6 +147,43 @@ _ACTIVATION = re.compile(
     r'(?:opens|displays|navigates to|takes (?:the )?user to)\s+[^.,;?!]{0,60}\b(?:page|view|details?|dialog)\b', re.I)
 
 
+_ROW_FIELDS = re.compile(r'\b(?:each|every) (?:row|card|item|record|result|entry) '
+                         r'(?:displays|shows|includes|contains|lists|has) (.{1,200})$', re.I)
+_FIELD_ACTION = re.compile(r'(?:clicking|tapping|activating) (?:the |its )?([a-z][a-z0-9_]{0,39}) '
+                           r'or (?:the |its )?([a-z][a-z0-9_]{0,39}) (?=opens |displays |navigates |takes )', re.I)
+
+
+def row_actions(tree):
+    """Only compare fields explicitly listed together and activated in the same sentence."""
+    actions, ambiguous = {}, set()
+    for node in tree.nodes.values():
+        for sentence in _navigation_sentences(node.text):
+            match = _ACTIVATION.search(sentence)
+            if not match or not (fields := _FIELD_ACTION.match(match[0])):
+                continue
+            listed = _ROW_FIELDS.search(sentence[:match.start()])
+            if not listed or re.search(r'\b(?:either|or|instead|alternatively)\b', listed[1], re.I):
+                continue
+            labels = set(re.findall(r'\b[a-z][a-z0-9_]{0,39}\b', listed[1].lower()))
+            pair = tuple(sorted(field.lower() for field in fields.groups()))
+            if pair[0] == pair[1] or not labels.issuperset(pair) or pair in ambiguous:
+                continue
+            # Extra words can distinguish a summary from the full row. They only
+            # rank candidate locations and never establish UI ownership.
+            labels.difference_update((*pair, 'the', 'its', 'a', 'an', 'and'))
+            declaration = (match[0], sorted(labels))
+            if pair in actions:
+                owner, *prior = actions[pair]
+                if owner not in tree.lineage(node.id) or tuple(prior) != declaration:
+                    ambiguous.add(pair)
+                    del actions[pair]
+                    continue
+            # A conflict must not free a slot for a pair whose earlier owner was skipped.
+            if len(actions) + len(ambiguous) < 8 or pair in actions:
+                actions[pair] = (node.id, *declaration)
+    return actions
+
+
 def _activation_note(tree):
     """Point to an alternative activation clause without turning prose into locators."""
     for node in tree.nodes.values():

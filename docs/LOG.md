@@ -17955,3 +17955,37 @@ overrides, unknown spreads, both API signatures, non-target cancellations
 and source comments. The final combined offline run passed 179 tests in
 148.228 s, including Chromium, repair runtime, hooks and package boundaries.
 Earlier focused groups overlap. All disposable deployments were removed.
+
+## 2026-12-11 - Preserve alternate row actions outside scenario assertions
+
+Started at 30a403b. Verified the retained input selection with final_input
+and compared the full rendered requirement, its two list scenarios and
+the original authored tests. The requirement explicitly describes two
+ways to open the same record. The scenarios check filter results and
+visibility, including one reload. The detail journey clicked the title.
+The missing number action was visible in the local browser control even
+though the original suite passed. No scenario or assertion was changed.
+
+Added source-backed advice to the existing free-mode edit scan. A direct
+text expression and a linked one must refer to the same map parameter.
+A first prototype picked the summary because it appeared earlier. The
+final version ranks locations by other displayed field matches, using a
+matching parameter noun only to break a tie. It abstains if still ambiguous.
+Ranking precedes the comparison so an already interactive list does not
+transfer its obligation to a summary. Field names and the source location
+come from public requirements. The advice requests verification and never
+establishes business coverage.
+
+On the verified 26-file GitHub frontend the baseline hook reported the
+actual list at lines 70 and 72. Edit advice grew from two to three items.
+All 51 name states, other contract evidence and stop findings were identical.
+The Sheet source did not produce a field pair. Synthetic shipping cards
+covered scoped ownership, shared links, delegated events, competing rows,
+mutually exclusive choices, key expressions, spreads and import shadowing.
+
+Both read-only reviews completed. Refinements cover independent owners,
+structure roles, null destinations, simple block returns and conflicts at the
+eight-pair cap. The combined offline group passed 162 in 76.039 s. The
+focused five passed in 4.510 s after the final edge cases. Groups overlap.
+No paid runs, independent grades, packaging to disk or uploads. The last
+independent results remain GitHub 59/100 and Sheet 88/100.

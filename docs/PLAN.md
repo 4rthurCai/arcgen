@@ -2,7 +2,7 @@
 
 ## 0. Current instruction (2026-12-11)
 
-### Current round - verify record identity across navigation
+### Current round - validate shared entry before downstream repair
 
 The selected GitHub repair and its single Linux evaluation are complete.
 Preserve both inputs and the graded output. Continue local work on source
@@ -78,17 +78,25 @@ See STAGE_EVALUATION for measurement boundaries. New browse controls,
 optional edit feedback and the resource refresh policy have local coverage
 only. A historical runtime does not acquire new template functions.
 
+The explicit two-field activation clause survives source rendering. Both
+list scenarios check filter results and visibility. The retained detail
+journey uses the title. The new optional JSX advisory identifies the plain
+number and linked title on the actual list. On the verified copy all 51
+name statuses and stop findings were unchanged. The model has not yet
+received the new feedback in a measured repair.
+
 Next steps in order
 
-1. Trace the explicit alternate-activation requirement through source rendering,
-   test authoring and repair. Determine why an inert field can coexist with
-   a passing own suite. Check independent activation of distinct fields,
-   a shared clickable container and mutually exclusive alternatives on
-   unrelated local examples. Preserve the original source clause and scope.
-2. Check the shared entry path before the downstream flows. Separate
-   discoverability from direct access and test actual clicks as well as hrefs.
-   Use both owner types and current permissions. Never add example-specific
-   links, implicit owners or menu names based on grader procedures.
+1. Prioritize the 27 first navigation blockers over adding more row hints.
+   Compare the first missing transition against the public discovery contract
+   and the retained app's visible paths. Distinguish a missing route from
+   conditional placement, access restrictions and timing. Capture real clicks
+   as well as hrefs. Never require example-specific links, implicit owners or
+   menu names based on grader procedures.
+2. Turn reproduced failures into short, source-derived checks on fresh
+   records and a separate general example. Check that the repair can see
+   the relevant evidence before it chooses a checkpoint. Keep diagnostic
+   feedback separate from both the archived suite and independent grading.
 3. Reproduce or retire Sheet's cross-worksheet clipboard/draft and stale
    display risks with public requirements and local interaction controls.
    Preserve historical app bytes and exact source wording on disputed cases.

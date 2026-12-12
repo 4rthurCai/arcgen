@@ -15,6 +15,9 @@ const result = [];
 const review = process.argv[3] === '--review', feedbackReview = [];
 const readReview = new Map();
 const reviewReadLinks = review && process.argv.includes('--read-links');
+const rowArg = process.argv.indexOf('--row-actions');
+const rowActions = review && rowArg >= 0 ? JSON.parse(process.argv[rowArg + 1]) : [];
+const rowCandidates = new Map();
 const reviewCurrent = process.argv.includes('--current');
 const collectionsArg = process.argv.indexOf('--record-collections');
 const collections = new Set(collectionsArg < 0 ? [] : JSON.parse(process.argv[collectionsArg + 1]));
@@ -31,7 +34,7 @@ const combine = (a, b) => [...new Set(a.flatMap(x => b.map(y => x + y)))].slice(
 function inspect(filename) {
   const source = fs.readFileSync(filename, 'utf8');
   const sf = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const variables = new Map(), copyImports = new Map(), routerLinks = new Set(), imports = new Map(), elements = [];
+  const variables = new Map(), copyImports = new Map(), routerLinks = new Map(), imports = new Map(), elements = [];
   const widgetBindings = new Map();
   const tagOf = node => node.openingElement || node;
   const tagName = node => tagOf(node).tagName.getText(sf);
@@ -122,7 +125,7 @@ function inspect(filename) {
           copyImports.set(x.name.text, x);
         if ((x.propertyName || x.name).text === 'Link'
             && sourcePath.replace(/\.tsx$/, '') === path.join(root, 'frontend/src/lib/router'))
-          routerLinks.add(x.name.text);
+          routerLinks.set(x.name.text, x);
         if (!x.isTypeOnly && !node.importClause.isTypeOnly) {
           const modulePath = sourcePath.replace(/\.tsx$/, '');
           const symbol = (x.propertyName || x.name).text;
@@ -301,6 +304,10 @@ function inspect(filename) {
       import_path:imports.get(tagName(node)) || null});
   }
   // Review messages are separate from role/name evidence consumed by the binding checks.
+  if (rowActions.length && source.includes('.map') && !sf.parseDiagnostics.length) {
+    require('./jsx_row_actions.cjs')(ts, sf, elements, checker, routerLinks, rowActions, rowCandidates,
+      path.relative(root, filename));
+  }
   if (reviewReadLinks && readReview.size < 2 && source.includes('useEffect') && source.includes('useState')
       && source.includes('lib/api') && source.includes('.then')) {
     const reads = require('./jsx_read_links.cjs')(ts, sf, checker(), root, readReview);
@@ -333,4 +340,6 @@ function walk(directory) {
   }
 }
 walk(path.join(root, 'frontend/src'));
-process.stdout.write(JSON.stringify(review ? {elements: result, feedback: [...feedbackReview, ...readReview.values()].slice(0, 8)} : result));
+const rowAction = [...rowCandidates.values()].find(row => row.finding)?.finding;
+process.stdout.write(JSON.stringify(review ? {elements: result, rowAction,
+  feedback: [...feedbackReview, ...readReview.values()].slice(0, 8)} : result));

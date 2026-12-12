@@ -641,7 +641,7 @@ def named_record_scopes(tree):
 
 
 def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False, review_current=False,
-        record_scopes=None) -> dict:
+        record_scopes=None, row_actions=None) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
     advisories = web_profile.feedback(spec)
@@ -655,6 +655,8 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
         args.append('--review')
     if review_feedback and not review_titles:
         args.append('--read-links')
+        if row_actions:
+            args.extend(['--row-actions', json.dumps([[pair, labels] for pair, (_, _, labels) in row_actions.items()])])
     if current:
         args.append('--current')
     if collections:
@@ -670,6 +672,14 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
             result['aria_current'] = lint.current_problems(evidence, current)
         if advisories and review and scan['feedback']:
             result['feedback_review'] = scan['feedback']
+        if review_feedback and not review_titles and row_actions and (row := scan.get('rowAction')):
+            rid, clause, _ = row_actions[tuple(row['pair'])]
+            note = (f"{row['file']}:{row['plainLine']} and :{row['linkLine']} render {row['plain']} as text "
+                    f"and {row['linked']} in a link. Check the row against {rid}: {json.dumps(clause, ensure_ascii=False)}. "
+                    "If this is that collection, activate each field separately and verify the same destination. "
+                    "A shared handler can already cover both.")
+            result.setdefault('feedback_review', []).append(note)
+            del result['feedback_review'][8:]
         if collections:
             findings = []
             for element in evidence:
