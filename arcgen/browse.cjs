@@ -204,14 +204,16 @@ async function run() {
     });
     page.on('pageerror', error => { if (appPage()) errors.push(String(error)); });
     let stepNumber = 0;
-    let pathObservation;
+    let pathObservation, rowObservation;
     const queryObservations = [];
     const visibilityChanges = [];
     let miss;
     async function scan(beforeStep) {
       const pathGaps = pathObservation ? undefined : [];
-      const names = await sharedNames(page, {recordRegions: input.recordRegions, pathGaps}).catch(() => []);
+      const rowLinks = rowObservation ? undefined : [];
+      const names = await sharedNames(page, {recordRegions: input.recordRegions, pathGaps, rowLinks}).catch(() => []);
       if (pathGaps?.length && !leftApp && appPage()) pathObservation = {beforeStep, anchors:pathGaps};
+      if (rowLinks?.length && !leftApp && appPage()) rowObservation = {beforeStep, anchors:rowLinks};
       return names;
     }
     const requests = trackRequests(page, origin, () => stepNumber);
@@ -292,6 +294,7 @@ async function run() {
     fs.writeFileSync(input.result, JSON.stringify({results, url: local ? page.url() : '', ...observed,
       ...(nameObservations.length ? {nameObservations} : {}),
       ...(local && pathObservation ? {pathObservation} : {}),
+      ...(local && rowObservation ? {rowObservation} : {}),
       ...(local && queryObservations.length ? {queryObservations} : {}),
       ...(local && visibilityChanges.length ? {visibilityChanges} : {}),
       ...(local && keyEvents.length && results.some(step => !step.ok) ? {keyEvents} : {}),

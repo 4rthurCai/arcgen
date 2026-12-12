@@ -1,0 +1,142 @@
+"""Small source-backed navigation samples, separate from fresh-home contracts."""
+
+import re
+
+from arcgen import requirements, seeds
+
+
+def journey(scenario):
+    """View one ordered Given/When/Then without merging distinct source steps."""
+    clauses = {}
+    for raw in scenario.get('steps') or []:
+        step = requirements.unambiguous_step(raw)
+        if not step or step.keys() - {'id', 'references', 'given', 'when', 'then'}:
+            return {}
+        # Keys in one mapping describe one step. Across mappings order matters.
+        parts = [(key, step[key]) for key in ('given', 'when', 'then') if key in step]
+        if not parts:
+            return {}
+        for key, text in parts:
+            if key in clauses or not isinstance(text, str) or not text.strip():
+                return {}
+            clauses[key] = text
+    if list(clauses) not in (['when', 'then'], ['given', 'when', 'then']):
+        return {}
+    return clauses
+
+
+_QUOTE = r'(?:"[^"\n]{1,64}"|“[^”\n]{1,64}”|`[^`\n]{1,64}`)'
+_ACTOR = re.compile(r'^(?:the ([\w-]+) )?(?:(signs?|logs?) in(?:, (?:and )?| and ))?', re.I)
+_OPEN = re.compile(rf'opens? (?:the )?(?P<target>{_QUOTE}|[\w-]+(?: [\w-]+){{0,4}}?)'
+                   r'(?: page)?(?= and |[.,;]|$)', re.I)
+_ENTRY = re.compile(rf'\bhas (?:an? |the )(?:valid )?({_QUOTE}) entry\b', re.I)
+_REOPEN = re.compile(
+    rf're-?opens? (?:the )?(?:same )?({_QUOTE}|[\w-]+(?: [\w-]+){{0,4}}?)(?= and |[.,;]|$)', re.I)
+_UNCERTAIN = re.compile(r"\b(?:not|never|denied|without access|example|unless|if|might|may|or)\b|n't\b|\?", re.I)
+_NEGATIVE = re.compile(r'\b(?:absent|no|hidden|redirected|missing|unavailable|unauthorized|forbidden|'
+                       r'refused|blocked|restricted|error|cannot|unable|fails?)\b', re.I)
+_DESTINATION = re.compile(r'(?:open|view|visit)s? (?:the )?([^.,;!?]{1,130})[.!]?$', re.I)
+_WRITE = re.compile(r'\b(?:create|save|delete|submit|update|confirm|edit|remove|send|publish|post|'
+                    r'upload|rename|archive|move|change|close|merge|add|apply)s?\b', re.I)
+
+
+def _action(text):
+    # Preserve literal whitespace when comparing the source's own spellings.
+    return re.sub(rf'{_QUOTE}|\s+', lambda m: ' ' if m[0].isspace() else m[0],
+                  requirements.ui_passage(text)).strip()
+
+
+def direct_destination(scenario):
+    """Choose only a navigation-ending candidate. The author must confirm its applicability."""
+    if not (parts := journey(scenario)):
+        return
+    outcome = re.sub(_QUOTE, 'item', requirements.ui_passage(parts['then']))
+    if (_UNCERTAIN.search(outcome) or _NEGATIVE.search(outcome)
+            or not re.search(r'\b(?:heading|detail page|page title)\b', outcome, re.I)):
+        return
+    action = _action(parts['when'])
+    masked = re.sub(_QUOTE, lambda m: 'x' * len(m[0]), action)
+    if _UNCERTAIN.search(masked) or _NEGATIVE.search(masked) or re.search(r'[`"“”]', masked):
+        return
+    actor = _ACTOR.match(masked)
+    # Avoid treating a subsequent edit as part of the name. Bare clicks are
+    # ambiguous. Keep them only as intermediate steps before the final open.
+    start = actor.end()
+    for separator in re.finditer(r', (?:and |then )?| (?:and |then )', masked):
+        if separator.start() < start:
+            continue
+        segment = masked[start:separator.start()]
+        if not re.fullmatch(r'(?:open|visit|view|follow|click)s? [\w -]{1,100}', segment, re.I):
+            return
+        if segment.lower().startswith('click') and _WRITE.search(action[start:separator.start()]):
+            return
+        start = separator.end()
+    target = _DESTINATION.fullmatch(masked, start)
+    if target:
+        return action[target.start(1):target.end(1)].strip(), bool(actor[2])
+
+
+def _label(target):
+    return target[1:-1] if re.fullmatch(_QUOTE, target) else target
+
+
+def named_entries(tree):
+    """The same quoted entry declared in Given and opened first by that scenario."""
+    result = {}
+    for node in tree.nodes.values():
+        for scenario in node.scenarios:
+            parts = journey(scenario)
+            if not parts.get('given') or not scenario.get('id'):
+                continue
+            action = _action(parts['when'])
+            opened = _OPEN.match(action, _ACTOR.match(action).end())
+            if not opened or not re.fullmatch(_QUOTE, opened['target']) or _UNCERTAIN.search(action):
+                continue
+            given, known = seeds.prose_view(parts['given'])
+            if not known:
+                continue
+            label = _label(opened['target'])
+            if not label or label != label.strip():
+                continue
+            for clause in re.split(r'(?<=[.;!?])\s+', requirements.ui_passage(given)):
+                if _UNCERTAIN.search(clause) or '{' in clause or '}' in clause:
+                    continue
+                if any(_label(m[1]) == label and not re.search(r'\bno\b', clause[:m.start()], re.I)
+                       for m in _ENTRY.finditer(clause)):
+                    result[scenario['id']] = label
+                    break
+    return result
+
+
+def frequent_returns(tree, routes, returns, home_transition):
+    """Match wording only within one requirement and the same stated actor and login prefix."""
+    openings, reopened = {}, {}
+    for node in tree.nodes.values():
+        if not node.scenarios:
+            continue
+        if not any(r in routes for r in tree.lineage(node.id)):
+            continue
+        for scenario in node.scenarios:
+            sid = scenario.get('id')
+            parts = journey(scenario)
+            if not parts or not sid:
+                continue
+            action = _action(parts['when'])
+            if _UNCERTAIN.search(action) or re.search(r'\bno\b', action, re.I):
+                continue
+            actor = _ACTOR.match(action)
+            scope = (node.id, actor[1], bool(actor[2]))
+            if match := _OPEN.match(action, actor.end()):
+                key = scope, _label(match['target'])
+                openings.setdefault(key, []).append(sid)
+            if sid in returns:
+                masked = re.sub(_QUOTE, lambda m: 'x' * len(m[0]), action)
+                home = home_transition.search(masked)
+                if home and (target := _REOPEN.match(action, home.start('reopen'))):
+                    reopened.setdefault((scope, _label(target[1])), sid)
+    samples = []
+    for key, sid in reopened.items():
+        ids = openings.get(key, [])
+        if len(ids) >= 2 and key[1] and (other := next((i for i in ids if i != sid), None)):
+            samples.append((key[1], other, sid))
+    return samples[:3]

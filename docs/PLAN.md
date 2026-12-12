@@ -2,7 +2,7 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - check navigation before another measurement
+### Current round - separate discovery from behavior after arrival
 
 The 243f9e4 GitHub repair and its one independent grade are complete.
 Keep both archive chains. Work locally on the navigation gap with public
@@ -217,26 +217,37 @@ keyboard equivalents did not. Upper and lower range failures left both
 sampled cells intact after reload. A positive variant passed all sampled
 gestures. No independent Sheet grade or changed frozen Sheet app.
 
+The 23 repeated GitHub entry failures were replayed from the original
+local tests on a fresh macOS deployment. All 23 stopped at navigation.
+After the home read and visible parent, the target remained absent in
+23/23 separate observations. Explicit parent journeys with the same
+actors reached 14 detail, 5 collection and 1 commit headings. In three
+others a field shared the requested name and the route had a different
+entry. No downstream pass counts follow from this. See STAGE_EVALUATION.
+
+The compiler now distinguishes a declared opening from a same-named
+field and can sample repeated first opens with explicit rediscovery.
+No new home requirement. Disposable multi-owner controls reproduced equal
+row text with distinct destinations, a stale private summary during viewer
+change and premature navigation while access was unresolved. Separate
+variants covered those observations. The 60/100 app stays frozen.
+
 Next steps in order
 
-1. Prioritize the same 23 GitHub first failures where only home or login
-   was reached on both runs. Of these, 15 visited login, 22 have a dual
-   route ancestor and two explicitly return home and reopen. Compare
-   public entry, ancestor and return paths by viewer and
-   action. Check which collection summaries and direct destinations the
-   source supports. Test with multiple parents, equal titles, an unlisted
-   record and a change of viewer. No implicit default owner, global index
-   mandate, evaluator-specific selector or unauthorized record exposure.
-2. Treat the six parent transitions separately. Exercise readiness with
-   delayed unrelated content and a pending access decision. Preserve
-   previously established safe navigation only for the same viewer and
-   scope. Verify denial and identity changes. Measure the original action
-   and eventual reachability separately. Avoid hard delays or forced clicks.
-3. Work toward a source-derived navigation check reusable beyond this
-   application. Test it on a neutral example and disposable archives.
-   Check both success and failure. Keep Sheet history, clipboard and batch
-   controls separate. Select a further measurement only after review.
-   Never repeat a started grade. Retain all 100 in both denominators.
+1. Check what happens after reaching the parent by a supported route.
+   Use public requirements and fresh synthetic data to isolate read,
+   creation and review outcomes. Include a second owner and an unrelated
+   same-titled record. Separate access denial, absent entry, incorrect
+   target and failure after arrival. Do not count diagnostic detours as
+   independent successes or invent a root listing or default owner.
+2. Compare the six parent transitions with the pending access and
+   unrelated-load controls. Check which decisions can be made from
+   already authorized parent data for the same viewer. Never skip
+   permission checks, force actions or add timing sleeps.
+3. Select the next fixed-input repair only when the source-only controls
+   distinguish a real failure from a working alternative. Keep Sheet
+   history, clipboard and batch controls separate. Never repeat a started
+   grade. Retain all 100 in both denominators.
 
 ### Historical round notes - superseded by the handoff above
 

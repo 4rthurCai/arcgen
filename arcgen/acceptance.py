@@ -14,6 +14,7 @@ from pathlib import Path
 
 from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, acceptance_units, build_context, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, shortcuts, source_copy, source_locators, vision
 from arcgen.acceptance_prefix import completed_prefix
+from arcgen.entry_paths import named_entries
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -456,6 +457,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             "Check download.suggestedFilename() when specified. For content, import readDownloadBytes from the "
             "fixture and assert the required content against the Buffer from await readDownloadBytes(download).")
     direct_scenarios = entry.direct_scenarios(tree)
+    openings = named_entries(tree)
     return_journeys = entry.return_journeys(tree)
     reentries = entry.form_reentries(tree)
     presses = shortcuts.presses(tree)
@@ -872,9 +874,13 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     + ', follow the stated path. Where UI discovery is required, rediscover the destination '
                     'as that actor without a URL shortcut. Verify the stated record or list after '
                     'reopening without repeating earlier writes. Require a home link only if specified.')
+            if targets := [sid for sid in selected if sid in openings]:
+                note += ('\nNamed entry in ' + ', '.join(targets[:3]) + '. Exercise the stated opening as that actor '
+                    'within its parent scope. Verify arrival before further interaction. A same-named field on '
+                    'the destination cannot verify the opening. Do not assume a home shortcut.')
             if direct_scenarios.intersection(selected):
-                note += ('\nWhere both entry paths apply and the group has a suitable read-only destination, '
-                    'choose one representative. Follow the required UI path and verify arrival. With the named '
+                note += ('\nFor these candidates, check that both entry paths apply to the final destination and '
+                    'the visit is read-only. Follow the required UI path and verify arrival. With the named '
                     'fixture import withDirectVisit, call await withDirectVisit(page, async direct => { ... }) to verify '
                     'that same record by its actual URL in a new tab of that session. Assert identity and '
                     'required state on direct after asserting the original Then. Do not guess routes, repeat writes or assume a particular '

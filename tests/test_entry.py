@@ -90,8 +90,8 @@ class EntryTest(unittest.TestCase):
         self.assertEqual(entry.return_journeys(tree), {'RENAMED': 'I', 'SAME': 'I', 'LIST': 'I'})
         self.assertNotIn('landing overview', entry.route_note(tree))
         item.parent = 'F'
-        self.assertIn('landing overview', entry.route_note(tree))
-        self.assertIn('Never publish unlisted', entry.route_note(tree))
+        # A common ancestor alone does not justify adding a landing summary.
+        self.assertNotIn('landing overview', entry.route_note(tree))
         self.assertIn('RENAMED, SAME, LIST', build_context.render_free(tree, {}))
         self.assertEqual(entry.direct_scenarios(tree), set())
         self.assertEqual(entry.actions(tree), [])

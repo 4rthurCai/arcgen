@@ -5,7 +5,7 @@ import re
 import shutil
 from pathlib import Path
 
-from arcgen import clock, contract, log, requirements, seeds
+from arcgen import clock, contract, entry_paths, log, requirements, seeds
 
 HOME = re.compile(r'(?:(?:the |a |an )?(?:visitor|user) '
     r'(?:is (?:signed out |logged out )?(?:on|at)|(?:starts|begins) (?:on|at)) '
@@ -107,7 +107,7 @@ _INDEPENDENT = re.compile(
     r'|\bexisting [\w -]{1,48} pages? (?:can be |are )?opened directly\b', re.I)
 _RETURN_OPEN = re.compile(
     r'\breturns? (?:to (?:the )?(?:application )?)?(?:home(?: page)?|landing page)'
-    r'(?:, (?:and )?| and |\. (?:then )?)(?:re-?opens? (?!(?:(?:a|the) )?(?:closed|archived)\b)\w'
+    r'(?:, (?:and )?| and |\. (?:then )?)(?P<reopen>re-?opens? (?!(?:(?:a|the) )?(?:closed|archived)\b)\w'
     r'|opens? [^.,;!?]{1,76} again\b)', re.I)
 _OTHER_PATH = re.compile(
     r"\b(?:urls?|uri|bookmarks?|address bar|history|deep link|directly|new tab|new window|"
@@ -212,42 +212,42 @@ def _discovery_note(tree, routes):
         note += (f'\nForm re-entry ({", ".join(list(repeated)[:3])}). Check any required feedback before '
                  'leaving. Keep the entry in its intended view, then verify the later same-named action for '
                  'that actor. Preserve access rules. Avoid adding a logout or reset.')
+    if entries := entry_paths.named_entries(tree):
+        labels = ', '.join(f'{sid} {json.dumps(name, ensure_ascii=False)}' for sid, name in list(entries.items())[:3])
+        note += (f'\nNamed entries ({labels}). Follow the opening action in its stated scope as that actor. '
+                 'A same-named field at the destination does not provide an entry. Preserve other required paths.')
     journeys = return_journeys(tree)
     if journeys:
         note += (f'\nReturn home and reopen ({", ".join(list(journeys)[:3])}). Repeat the specified path '
-                 'as that actor. Preserve the intended collection or record and any saved change. '
-                 'For a navigable summary, link its heading to the full list in the same scope. Verify arrival.')
-        overlap = next((owner for rid in journeys.values() for owner in tree.lineage(rid) if owner in routes), None)
-        if overlap:
-            note += (f' In {overlap}, where permitted by the source, consider a compact landing overview '
-                     'linking collections and records from live data. '
-                     'Keep exact titles with scope alongside. Respect listing permissions on each surface. '
+                 'as that actor. Rediscover the same collection or record and verify any saved change.')
+        if routes and (samples := entry_paths.frequent_returns(tree, routes, journeys, _RETURN_OPEN)):
+            examples = ', '.join(f'{json.dumps(label, ensure_ascii=False)} ({start}, {end})'
+                                 for label, start, end in samples)
+            note += (f' Repeated first opens with home re-entry include {examples}. Check these paths from the '
+                     'landing page and after any required sign-in. Use the specified search or parent path. '
+                     'Where a landing overview already lists such data legitimately, link its scoped collection '
+                     'heading and live record titles too. Show distinguishing scope alongside exact titles. '
                      'Never publish unlisted records or assume a default collection.')
     return note
 
 
 def direct_scenarios(tree):
-    """At most one navigation ending in a visible destination per dual-entry declaration."""
-    pending, selected = set(direct_routes(tree)), set()
+    """Sample distinct destinations and sign-in paths under the closest dual-entry clause."""
+    samples = {rid: set() for rid in direct_routes(tree)}
+    selected = set()
     for node in tree.nodes.values():
-        if not pending:
-            break
-        owners = pending.intersection(tree.lineage(node.id))
-        if not owners:
+        if not node.scenarios or not samples:
+            continue
+        owner = next((rid for rid in reversed(tree.lineage(node.id)) if rid in samples), None)
+        if not owner:
             continue
         for scenario in node.scenarios:
-            steps = scenario.get('steps') or []
-            if len(steps) != 1 or not scenario.get('id'):
-                continue
-            step = requirements.unambiguous_step(steps[0])
-            action, outcome = str(step.get('when', '')), str(step.get('then', ''))
-            if (re.search(r'\b(?:open|view|visit)s?\b[^.,;!?]{0,130}[.!]?\s*$', action, re.I)
-                    and not re.search(r'\b(?:create|save|delete|submit|update|confirm|edit|remove|send)s?\b', action, re.I)
-                    and re.search(r'\b(?:heading|detail page|page title)\b', outcome, re.I)
-                    and not re.search(r'\b(?:absent|not|never|denied|hidden|redirected|unless|if)\b', outcome, re.I)):
-                selected.add(scenario['id'])
-                pending -= owners
+            if len(samples[owner]) >= 3:
                 break
+            key = entry_paths.direct_destination(scenario)
+            if scenario.get('id') and key and key not in samples[owner]:
+                samples[owner].add(key)
+                selected.add(scenario['id'])
     return selected
 
 
@@ -262,7 +262,8 @@ def route_note(tree):
                 'does not grant listing permission. Share URL construction across views, including every '
                 'owner type. Keep known, permitted navigation usable while unrelated content loads. '
                 'Where browse is available, open the parent and use observe then expect on the same link. '
-                'Wait for access checks before showing restricted controls or records. '
+                'Wait for access checks before showing restricted controls or records. On viewer or parent '
+                'change hide prior links immediately, including while the replacement read is pending. '
                 'Check named links in their specified scopes, even beside same-named headings. '
                 'Never guess a default owner or hardcode example links.')
     return note + _discovery_note(tree, routes) + _activation_note(tree)

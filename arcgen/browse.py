@@ -343,6 +343,12 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
         positions = ', '.join(map(str, gap['anchors'][:3]))
         lines.append(f'{when}, a[href] positions {positions} (1-based) had empty interior path segments. '
                      'Verify record identity and the destination after navigation. Repeated slashes can be intentional.')
+    if row := result.get('rowObservation'):
+        when = f"Before step {row['beforeStep']}" if row['beforeStep'] else 'Final page'
+        positions = ' and '.join(map(str, row['anchors'][:2]))
+        lines.append(f'{when}, sibling rows had matching row and link text but different href values at '
+                     f'a[href] positions {positions} (1-based). This may be intentional. Verify each destination '
+                     'and any distinguishing scope needed beside exact titles.')
     if observations := result.get('nameObservations'):
         lines.append('Earlier name observations (not a failed action or proof of a source violation):')
         for observation in observations[:3]:

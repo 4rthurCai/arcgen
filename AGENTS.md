@@ -173,8 +173,9 @@ data cannot certify fresh-home preconditions. This view does not change startup 
 merging or prompt rendering. Unannotated wording checks exclude decoded JSON object members,
 while explicit role/name declarations, ordinary string lists and subsequent prose remain.
 
-An explicit direct-and-parent navigation contract can suggest one representative
-read-only destination per declaring subtree. The fixture's withDirectVisit opens the
+An explicit direct-and-parent navigation contract can suggest up to three distinct
+read-only destination and sign-in samples per nearest declaration. The author
+checks applicability before revisiting. The fixture's withDirectVisit opens the
 actual same-origin URL in a new Chromium tab in the existing browser context. It
 shares the session and clock, monitors the new page and closes it after the callback.
 Main-document redirect checks are scoped to this helper. It does not infer a home
@@ -192,7 +193,15 @@ hint because the archived runtime can predate the library.
 For navigation, direct access alone never establishes listing permission.
 Independent opening and returning home to rediscover a target are separate
 source hints. Only the assigned author receives a return reminder. Neither
-hint creates a locator or changes the fresh-home probe. The optional edit
+hint creates a locator or changes the fresh-home probe. entry_paths.py accepts
+one ordered journey across separately identified clauses. Repeated first opens
+and a return must share a requirement, actor wording, sign-in prefix and target
+wording to suggest checking an existing permitted overview. A quoted Given entry
+explicitly opened in When can trigger one optional field review per phase if
+only a matching field and no static action is found. Browse can report one
+pair of sibling rows with equal sampled text and differing same-origin hrefs
+by anchor positions only. This proves neither a bad route nor a key collision.
+The optional edit
 scan in `jsx_navigation.cjs` can group up to two early loading returns above
 navigation into one existing feedback slot. Check actual reads and access
 before moving navigation. The advisory never changes a stop decision.

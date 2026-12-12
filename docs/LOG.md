@@ -18245,3 +18245,37 @@ All 240 selected offline tests passed in 450.148 s. A separate 18-test
 run verified the final conditional browse wording and automatic in-page
 navigation control. The two test groups overlap. Rechecked both prior
 controller bindings, preflight, image marker and all independent rows.
+
+## 2026-12-12 - Replay repeated GitHub entry failures with the original tests
+
+Compared the 52 upstream test and runner files against the retained kit.
+On a temporary deployment of d16359ede04a with Playwright 1.57.0 on macOS,
+the original 23 selections all failed at navigation in 23.736 seconds.
+In a separate observation using the original actors, waiting for the
+home response and visible parent alone exposed none of the targets.
+After explicit parent navigation the original entry function reached
+20 headings. Three other journeys reached a same-named field through
+another action. See STAGE_EVALUATION for the selection, the duplicate
+commit message found before deployment and limits on these observations.
+
+Two synthetic owners reproduced indistinguishable rows with different
+addresses, and a held replacement read exposed an old summary after the
+viewer changed. Another sample separated pending parent access, denial
+and an unrelated list read. Temporary changes to the respective copies
+corrected the observations. All copies and browser contexts were closed.
+
+Added conservative navigation sampling across separate DSL steps, source
+and JSX checks for a named entry versus a field, and one optional browse
+observation of sibling rows. Both reviewers contributed boundary cases.
+The scan on the retained app identified RepoPullPages.tsx line 133 with
+the original 51 name states unchanged. The GitHub entry instruction grew
+by 442 characters. Sheet retained its return action and lost 89 characters
+of generic summary guidance. All six Lite entry instructions were byte
+identical. Fresh-home actions and direct sample IDs were unchanged on
+all eight sources. These are prompt comparisons, not score estimates.
+
+115 selected offline tests passed in 104.589 seconds. A second overlapping
+60-test run including the final author guidance, entry cases, allowed
+direct-only destination and browser counterexamples passed in 63.256
+seconds. The old 15 and 19 controller hashes still match. No paid model
+requests, full grade, release, upload or new independent result.

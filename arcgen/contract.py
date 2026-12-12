@@ -640,8 +640,22 @@ def named_record_scopes(tree):
     return scopes
 
 
+def _entry_field(openings, evidence):
+    """Report a possible name collision, never require a particular control or page."""
+    for sid, name in openings.items():
+        matches = [e for e in evidence if e['names'] == [name] and not e.get('dynamic')]
+        if any(e['role'] in ('link', 'button', 'tab', 'menuitem') for e in matches):
+            continue
+        fields = [e for e in matches if e['role'] in ('combobox', 'textbox', 'searchbox', 'spinbutton')]
+        if len(fields) == 1:
+            field = fields[0]
+            return (f"{field['file']}:{field['line']} renders a {field['role']} named {json.dumps(name, ensure_ascii=False)}. "
+                    f"{sid} opens a same-named entry. Verify the actual path as that actor before using the field. "
+                    "Dynamic navigation may already provide it. Preserve the field and its scope.")
+
+
 def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False, review_current=False,
-        record_scopes=None, row_actions=None, reentries=None, review_empty_read=False) -> dict:
+        record_scopes=None, row_actions=None, reentries=None, openings=None, review_empty_read=False) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
     advisories = web_profile.feedback(spec)
@@ -674,6 +688,8 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
         scan = json.loads(text)
         evidence = scan['elements'] if review else scan
         result = evaluate_free(tree, evidence) if spec.get('free') else evaluate(spec, tree, evidence)
+        if advisories and openings and not review_titles and (note := _entry_field(openings, evidence)):
+            result['opening_review'] = [note]
         if review_current:
             result['aria_current'] = lint.current_problems(evidence, current)
         if advisories and review and scan['feedback']:

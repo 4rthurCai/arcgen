@@ -10,8 +10,8 @@ const RECORD_ITEMS = '[role=row][aria-label],[role=listitem][aria-label],[role=a
 const NAMED_SCOPES = RECORD_ITEMS + ',[role=region][aria-label],section[aria-label],[role=dialog][aria-label]';
 const REPEATED_AREAS = '[role=region][aria-label],section[aria-label],[role=status][aria-label]';
 
-async function sharedNames(page, {areas: declaredAreas = [], fragments = [], recordRegions = [], pathGaps} = {}) {
-  const sample = await page.evaluate(({scopes, items, named, repeatedAreas, declaredAreas, recordRegions, inspectPaths}) => {
+async function sharedNames(page, {areas: declaredAreas = [], fragments = [], recordRegions = [], pathGaps, rowLinks} = {}) {
+  const sample = await page.evaluate(({scopes, items, named, repeatedAreas, declaredAreas, recordRegions, inspectPaths, inspectRows}) => {
     const clean = text => (text || '').trim().replace(/\s+/g, ' ');
     function nameHints(element, includeText = false) {
       const labels = (element.getAttribute('aria-labelledby') || '').split(/\s+/)
@@ -26,20 +26,38 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
     const chrome = 'header,[role=banner],nav,[role=navigation]';
     const places = new Map();
     const gaps = [];
+    // Compare only sibling rows on this page. Keep the text and href in the
+    // document, reporting just the positions of the first differing pair.
+    const lists = new Map(), pair = [];
+    function compareRow(element, position) {
+      const row = element.closest('li,tr,[role=listitem],[role=row]');
+      if (!row?.parentElement || row.matches('[aria-label],[aria-labelledby]') ||
+          row.querySelectorAll('a[href]').length !== 1 || element.matches('[aria-label],[aria-labelledby]')) return;
+      const text = clean(row.innerText), title = clean(element.innerText);
+      if (!text || !title || text.length > 320) return;
+      const owner = row.parentElement;
+      if (!lists.has(owner)) lists.set(owner, new Map());
+      const key = JSON.stringify([text, title]);
+      const previous = lists.get(owner).get(key);
+      if (!previous) lists.get(owner).set(key, {href:element.href, position});
+      else if (previous.href !== element.href) pair.push(previous.position, position);
+    }
     let anchor = 0;
     for (const element of document.querySelectorAll('a[href],button,[role=link],[role=button]')) {
       // Browse can observe incomplete destinations during this same scan. Keep
       // only one-based DOM positions and never fetch an observed link.
-      const link = inspectPaths && element.matches('a[href]');
+      const link = (inspectPaths || inspectRows) && element.matches('a[href]');
       if (link) anchor++;
       if (!element.getClientRects().length || getComputedStyle(element).visibility !== 'visible'
           || element.closest('[aria-hidden="true"]')) continue;
       const role = element.getAttribute('role') || (element.tagName === 'BUTTON' ? 'button' : 'link');
       if (!['link', 'button'].includes(role)) continue;
-      if (link && role === 'link' && gaps.length < 3 && element instanceof HTMLAnchorElement &&
+      if (link && role === 'link' && element instanceof HTMLAnchorElement &&
           !element.hasAttribute('download') && /^https?:$/.test(element.protocol) &&
-          element.origin === location.origin && /[^/]\/\/+[^/]/.test(element.pathname) &&
-          !element.closest('[inert]')) gaps.push(anchor);
+          element.origin === location.origin && !element.closest('[inert]')) {
+        if (inspectPaths && gaps.length < 3 && /[^/]\/\/+[^/]/.test(element.pathname)) gaps.push(anchor);
+        if (inspectRows && !pair.length && anchor <= 160) compareRow(element, anchor);
+      }
       // These are lookup hints, not an implementation of accessible-name computation.
       // Retain fallbacks: an IDREF can name an image through alt, for example.
       // Only the public role engine decides which hints are actual names below.
@@ -168,10 +186,11 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
         nested.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`);
       }
     }
-    return {gaps, found, nested, headerCandidates, sameScopeCandidates: [...sameScopeCandidates], areaCandidates:[...areaCandidates.values()]};
+    return {gaps, pair, found, nested, headerCandidates, sameScopeCandidates: [...sameScopeCandidates], areaCandidates:[...areaCandidates.values()]};
   }, {scopes:SCOPES, items:RECORD_ITEMS, named:NAMED_SCOPES, repeatedAreas:REPEATED_AREAS,
-    declaredAreas, recordRegions, inspectPaths:Array.isArray(pathGaps)});
+    declaredAreas, recordRegions, inspectPaths:Array.isArray(pathGaps), inspectRows:Array.isArray(rowLinks)});
   if (Array.isArray(pathGaps)) pathGaps.push(...sample.gaps);
+  if (Array.isArray(rowLinks)) rowLinks.push(...sample.pair);
   const local = await Promise.all(sample.sameScopeCandidates.map(async name => {
     try {
       // Resolve both roles and intersect their nearest owners in one locator

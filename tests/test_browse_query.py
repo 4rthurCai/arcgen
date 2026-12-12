@@ -68,6 +68,64 @@ class QueryJourneyTest(unittest.TestCase):
         self.assertTrue(all(step['ok'] for step in data['results']), report)
         return report, data
 
+    def test_equal_titles_in_different_scopes_and_guest_transition(self):
+        self.server.write_text("""require('node:http').createServer((req,res) => {
+          if (req.url === '/viewer' || req.url === '/updates') return res.end('ok');
+          res.setHeader('content-type','text/html');
+          res.end(`
+            <button id="refresh">Read updates</button><button id="leave">Leave</button>
+            <a id="own" href="/personal">My page</a><output></output>
+            <ul><li><a href="/map/a">Map</a></li><li><a href="/map/a">Map</a></li></ul>
+            <ul><li><a href="/map/b">Map</a></li></ul>
+            <ul><li><a href="/one">One</a></li><li hidden><a href="/two">One</a></li></ul>
+            <ul><li><a href="/list/private-a">Draft</a><span> #3</span></li>
+              <li><a href="/list/private-b">Draft</a><span> #3</span></li></ul>
+            <script>
+              const broken = location.pathname === '/broken';
+              const rows = document.querySelectorAll('ul:last-of-type li');
+              if (!broken) {
+                rows[0].append(' North');
+                rows[1].append(' South');
+              }
+              document.getElementById('refresh').onclick = () => fetch('/updates');
+              document.getElementById('leave').onclick = async () => {
+                const clear = () => {
+                  document.getElementById('own')?.remove();
+                  rows.forEach(r => r.remove());
+                };
+                if (!broken) clear();
+                const r = await fetch('/viewer');
+                if (!r.ok) clear();
+                document.querySelector('output').textContent = r.ok ? 'Ready' : 'Denied';
+              };
+            </script>`);
+        }).listen(process.env.PORT,function(){console.log('Application listening at http://localhost:'+this.address().port)});""")
+        journey = ('\nhold-get /updates\nclick button Read updates\nwait-get\nexpect link My page\nrelease-get'
+                   '\nhold-get /viewer\nclick button Leave\nwait-get\nobserve link My page\nrelease-get 403'
+                   '\nexpect text Denied\nexpect-hidden link My page')
+        for broken in (True, False):
+            report, data = self.journey(('goto /broken' if broken else 'goto /fixed') + journey)
+            self.assertEqual(data['results'][9]['visible'], broken)
+            self.assertNotIn('private-a', report)
+            self.assertNotIn('private-b', json.dumps(data))
+            if broken:
+                self.assertEqual(data['rowObservation'], {'beforeStep':3, 'anchors':[7, 8]})
+                self.assertIn('matching row and link text', report)
+            else:
+                self.assertNotIn('rowObservation', data)
+
+    def test_direct_only_record_is_not_a_missing_home_link(self):
+        self.tree.nodes['R'].text = ('Existing map pages can be opened directly. '
+                                     'The unlisted field map is available at /map. Omit it from the catalog.')
+        self.server.write_text("""require('node:http').createServer((req,res) => {
+          res.setHeader('content-type','text/html');
+          res.end(req.url === '/map' ? '<h1>Field map</h1>' : '<h1>Catalog</h1>');
+        }).listen(process.env.PORT,function(){console.log('Application listening at http://localhost:'+this.address().port)});""")
+        _, data = self.journey('goto /\nexpect heading Catalog\nexpect-hidden link Field map\n'
+                               'goto /map\nexpect heading Field map\nreload\nexpect heading Field map')
+        self.assertNotIn('rowObservation', data)
+        self.assertEqual(data['shared'], [])
+
     def test_bounded_samples_allow_resets_and_do_not_export_intermediate_urls(self):
         self.server.write_text("""require('node:http').createServer((req,res) => {
           res.setHeader('content-type','text/html');
