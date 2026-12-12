@@ -402,6 +402,8 @@ require('node:http').createServer((req,res) => {
                 'expect-text status Reads = GET /api/items?q=1,GET /api/items?q=1'))
             self.assertIn('ok   expect-text status Reads = GET /api/items?q=1,GET /api/items?q=1', held)
             self.assertIn('GET /api/items -> 503', held)
+            self.assertIn('simulated GET status at release [503, 503]', held)
+            self.assertIn('forwarded GET status at release [200, 200]', held)
 
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
     def test_mutation_and_persisted_values_in_a_scoped_table(self):

@@ -2,11 +2,11 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - preserve scope across view changes
+### Current round - verify alternate input paths and remaining Sheet failures
 
 The selected GitHub repair and its single Linux evaluation are complete.
 Preserve both inputs and the graded output. Continue local controls on
-scope transitions before the next fixed-input comparison.
+input paths and failure evidence before the next fixed-input comparison.
 No new model run, full grade, release, upload or caffeinate is selected.
 Keep the 90+ target for each task.
 
@@ -120,6 +120,14 @@ query and empty state. These scope observations are separate from the
 two empty-wording failures. Neither the model nor an independent grade
 has measured the new guidance.
 
+Two different files with the same search term in permitted scopes
+confirmed the switch. Both simulated 403 and 503 showed the same empty
+message as a 200 with no rows. An older empty response did not displace
+the newer result in the sampled reverse-order control. The updated browse
+journey recorded the query subset, prior href match and simulated response.
+The new JSX review found one conditional write and view on the GitHub copy,
+none on Sheet. No data, routes or scoring changed.
+
 The compiler now separates independent opening from rediscovery after
 returning home. The baseline repair scan showed both affected navigation
 guards in one optional note, preserving the earlier feedback and all 51
@@ -148,17 +156,25 @@ the source-triggered check before any edits. A separate browser control
 distinguished an obsolete cut from a new external payload after reload.
 No new measured repair has adopted this feedback yet.
 
+On fresh Sheet workbooks, the toolbar performed undo and redo. The stated
+keyboard equivalents did not produce history requests or expected edits
+while the grid had focus. Invalid numeric paste was rejected atomically
+with the more specific paste message. A valid boundary paste survived
+reload, undo and redo. The original history test timed out on a separate
+home link count after successful undo. The full trace observed 61 links
+and an isolated Linux replay observed 3 against an expected 2. Keep
+legitimate navigation and persistent records. See STAGE_EVALUATION.
+
 Next steps in order
 
-1. Check URL-selected scope across a same-view link and an intervening
-   search. Compare separate permitted scopes, successful empty reads and
-   errors. Use a neutral example. Preserve explicit scope resets and
-   avoid extra scans or new model calls. Keep the original grader and
-   its fixtures outside the compiler.
-2. Before the next Sheet comparison, check the supported undo and redo
-   interactions and atomic rejection of out-of-range input on a fresh copy.
-   Preserve historical bytes and disputed source wording. Retain one
-   external replacement control with a normal same-scope operation.
+1. Check source-declared keyboard equivalents in a separate neutral
+   example. Preserve native editing and explicit platform modifiers.
+   Verify first-request evidence, avoid broad shortcut assumptions,
+   and keep original tests and fixtures outside the compiler.
+2. Group the other Sheet first failures by actual terminal action and
+   public requirement before further changes. Prioritize incorrect saved
+   state, scope and missing interaction paths over wording assumptions.
+   Retain both same-scope and external replacement controls.
 3. Batch verified improvements and both reviews before selecting the next
    fixed-app repair. Record the original and final source hashes, run fresh
    local diagnostics separately from the original own suite, and score the

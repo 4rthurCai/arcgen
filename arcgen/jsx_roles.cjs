@@ -14,6 +14,8 @@ const copy = copyMatch ? JSON.parse(copyMatch[1]) : {};
 const result = [];
 const review = process.argv[3] === '--review', feedbackReview = [];
 const readReview = new Map();
+let emptyRead;
+const reviewEmpty = review && process.argv.includes('--empty-read');
 const reviewReadLinks = review && process.argv.includes('--read-links');
 const reviewGuards = review && process.argv.includes('--guarded-actions');
 const navigation = (reviewReadLinks || reviewGuards) && require('./jsx_navigation.cjs')(ts, root);
@@ -114,7 +116,19 @@ function inspect(filename) {
     if (ts.isJsxExpression(node) || ts.isParenthesizedExpression(node)) return isTextChild(node.expression);
     return ts.isConditionalExpression(node) && isTextChild(node.whenTrue) && isTextChild(node.whenFalse);
   }
+  const checkEmpty = reviewEmpty && !emptyRead && !sf.parseDiagnostics.length &&
+    source.includes('lib/api') && source.includes('useEffect') && source.includes('useState') &&
+    source.includes('.then') && source.includes('.length');
+  const responses = [], emptyViews = [];
   function visit(node) {
+    if (checkEmpty) {
+      if (ts.isIfStatement(node) && node.elseStatement && ts.isPropertyAccessExpression(node.expression) &&
+          node.expression.name.text === 'ok') responses.push(node);
+      if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
+          ts.isNumericLiteral(node.right) && node.right.text === '0' && ts.isPropertyAccessExpression(node.left) &&
+          node.left.name.text === 'length' && ts.isConditionalExpression(node.parent) &&
+          node.parent.condition === node) emptyViews.push(node);
+    }
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer)
       variables.set(node.name.text, node.initializer);
     if (ts.isImportDeclaration(node) && node.importClause && ts.isStringLiteral(node.moduleSpecifier)) {
@@ -142,6 +156,13 @@ function inspect(filename) {
     ts.forEachChild(node, visit);
   }
   visit(sf);
+  if (responses.length && emptyViews.length) {
+    const hint = require('./jsx_empty_read.cjs')(ts, sf, checker(), root, responses, emptyViews);
+    if (hint) emptyRead = path.relative(root, filename) + ':' + hint.write + ' and :' + hint.view +
+      ' writes an empty collection on a non-OK GET and has a zero-length JSX branch on that state. ' +
+      'Compare a successful empty read with a simulated error (hold-get, wait-get, release-get 503). ' +
+      'Check for separate error UI and stale links while pending. Respect disclosure rules.';
+  }
   function widgetRole(node) {
     const widget = widgetBindings.get(tagName(node));
     if (widget && checker().getSymbolAtLocation(tagOf(node).tagName)?.declarations?.includes(widget.binding))
@@ -352,6 +373,6 @@ function walk(directory) {
 }
 walk(path.join(root, 'frontend/src'));
 const rowAction = [...rowCandidates.values()].find(row => row.finding)?.finding;
-process.stdout.write(JSON.stringify(review ? {elements: result, rowAction,
+process.stdout.write(JSON.stringify(review ? {elements: result, rowAction, emptyRead,
   navigation: reviewReadLinks ? navigation.findings() : [],
   feedback: [...feedbackReview, ...readReview.values()].slice(0, 8)} : result));

@@ -110,6 +110,22 @@ function trackRequests(page, origin, currentStep) {
   };
 }
 
+// One observation on either side of an actual click. Compare decoded pairs,
+// without publishing query keys, values or hrefs, or inferring scope policy.
+function querySubset(before, after, origin) {
+  if (before === after || before.length > 4096 || after.length > 4096) return;
+  if (!URL.canParse(before) || !URL.canParse(after)) return;
+  const a = new URL(before), b = new URL(after);
+  if (a.origin !== origin || b.origin !== origin || a.pathname !== b.pathname || a.hash !== b.hash ||
+      a.username || a.password || b.username || b.password) return;
+  const left = new Map(a.searchParams), right = new Map(b.searchParams);
+  if (!right.size || right.size >= left.size || left.size !== a.searchParams.size ||
+      right.size !== b.searchParams.size) return;
+  for (const [key, value] of left) if (!key || !value) return;
+  for (const [key, value] of right) if (left.get(key) !== value) return;
+  return {kept:right.size, omitted:left.size - right.size};
+}
+
 async function controlReads(page, origin, steps, tracker) {
   const urls = new Set(steps.filter(step => step.op === 'hold-get').map(step => {
     const url = new URL(step.path, origin);
@@ -146,6 +162,9 @@ async function controlReads(page, origin, steps, tracker) {
           message:'Waiting for the released GET response.'}).not.toContain('pending');
         if (step.status && requests.some(request => tracker.status(request) !== step.status))
           throw new Error('The browser did not receive the requested HTTP error.');
+        // The status is sampled at release, before UI or body completion is guaranteed.
+        return {count:requests.length, statuses:requests.slice(0, 3).map(tracker.status),
+          simulated:!!step.status};
       }
     },
     cancel: () => held?.decision.resolve('cancel'),
@@ -184,6 +203,7 @@ async function run() {
     page.on('pageerror', error => { if (appPage()) errors.push(String(error)); });
     let stepNumber = 0;
     let pathObservation;
+    const queryObservations = [];
     async function scan(beforeStep) {
       const pathGaps = pathObservation ? undefined : [];
       const names = await sharedNames(page, {recordRegions: input.recordRegions, pathGaps}).catch(() => []);
@@ -223,9 +243,16 @@ async function run() {
           value = await response.release();
           response = undefined;
         } else if (['hold-get', 'wait-get', 'release-get'].includes(step.op)) {
-          await reads.step(step);
+          value = await reads.step(step);
         } else {
+          const before = step.op === 'click' && step.by === 'link' && page.url();
           value = await act(page, step);
+          if (before && !leftApp && appPage()) {
+            const delta = querySubset(before, page.url(), origin);
+            // Retain the first and latest samples. An intentional reset can
+            // precede a different link in the same journey.
+            if (delta) queryObservations[Math.min(1, queryObservations.length)] = {step:stepNumber, ...delta};
+          }
         }
         if (leftApp) throw new Error(boundary);
         if (step.op === 'press' && value) {
@@ -234,6 +261,7 @@ async function run() {
         }
         results.push({line: step.line, ok: true, ...(step.op === 'observe' ? {visible: value} : {}),
           ...(step.op === 'observe-href' ? {href:value} : {}),
+          ...(step.op === 'release-get' ? {reads:value} : {}),
           ...(['wait-response','release-response'].includes(step.op) ? {response:value} : {})});
       } catch (error) {
         const message = leftApp ? boundary : String(error.message).replace(/\x1b\[[0-9;]*m/g, '');
@@ -250,6 +278,7 @@ async function run() {
     fs.writeFileSync(input.result, JSON.stringify({results, url: local ? page.url() : '', ...observed,
       ...(nameObservations.length ? {nameObservations} : {}),
       ...(local && pathObservation ? {pathObservation} : {}),
+      ...(local && queryObservations.length ? {queryObservations} : {}),
       ...(local && keyEvents.length && results.some(step => !step.ok) ? {keyEvents} : {}),
       requests: requests.report(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {

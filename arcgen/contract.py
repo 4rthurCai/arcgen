@@ -641,7 +641,7 @@ def named_record_scopes(tree):
 
 
 def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False, review_current=False,
-        record_scopes=None, row_actions=None, reentries=None) -> dict:
+        record_scopes=None, row_actions=None, reentries=None, review_empty_read=False) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
     advisories = web_profile.feedback(spec)
@@ -651,11 +651,14 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
     if not advisories:
         collections = {}
     guarded = advisories and not review_titles and bool(reentries)
-    review = review_titles or review_feedback or bool(current) or bool(collections) or guarded
+    review_empty_read = advisories and not review_titles and review_empty_read
+    review = review_titles or review_feedback or bool(current) or bool(collections) or guarded or review_empty_read
     if review:
         args.append('--review')
     if guarded:
         args.append('--guarded-actions')
+    if review_empty_read:
+        args.append('--empty-read')
     if review_feedback and not review_titles:
         args.append('--read-links')
         if row_actions:
@@ -685,6 +688,8 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
             del result['feedback_review'][8:]
         if review_feedback and not review_titles and scan.get('navigation'):
             result['navigation_review'] = scan['navigation']
+        if review_empty_read and scan.get('emptyRead'):
+            result['empty_read_review'] = [scan['emptyRead']]
         if guarded:
             for name in dict.fromkeys(reentries.values()):
                 candidates = [e for e in evidence if e.get('guarded') and e['names'] == [name]]

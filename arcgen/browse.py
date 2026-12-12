@@ -310,8 +310,19 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
             line += f" -> {step['href']}"
         elif "response" in step:
             line += f" -> HTTP {step['response']['status']} ({step['response']['transfer']})"
+        elif reads := step.get('reads'):
+            statuses = ', '.join(str(v) for v in reads['statuses'])
+            if reads['count'] > len(reads['statuses']):
+                statuses += ', ...'
+            mode = 'simulated' if reads['simulated'] else 'forwarded'
+            line += f" -> {mode} GET status at release [{statuses}]"
         lines.append(line)
     lines.append(f"Page: {result.get('url', '')}")
+    if changes := result.get('queryObservations'):
+        samples = ', '.join(f"step {c['step']} kept {c['kept']} and omitted {c['omitted']}" for c in changes[:2])
+        lines.append(f"Same-path query samples before and after link clicks ({samples}). "
+                     "Check the selected scope and actual results. A reset can be intentional, "
+                     "and another action may have changed the URL.")
     if gap := result.get('pathObservation'):
         when = f"Before step {gap['beforeStep']}" if gap['beforeStep'] else 'Final page'
         positions = ', '.join(map(str, gap['anchors'][:3]))

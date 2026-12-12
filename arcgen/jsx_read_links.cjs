@@ -2,12 +2,7 @@
 // can make every transition safe. Do not infer current access from the JSX.
 const path = require('node:path');
 
-module.exports = function readLinks(ts, file, checker, root, seen) {
-  if (file.parseDiagnostics.length) return [];
-  const visit = (node, action) => {
-    action(node);
-    ts.forEachChild(node, child => visit(child, action));
-  };
+function readBindings(ts, file, checker, root) {
   const declaration = id => ts.isIdentifier(id) ? checker.getSymbolAtLocation(id)?.valueDeclaration : undefined;
   function imported(id, name, module) {
     if (!ts.isIdentifier(id)) return false;
@@ -63,6 +58,16 @@ module.exports = function readLinks(ts, file, checker, root, seen) {
     });
   }
 
+  return {declaration, imported, member, callback, owner, scope, stateFor, readsApi};
+}
+
+module.exports = function readLinks(ts, file, checker, root, seen) {
+  if (file.parseDiagnostics.length) return [];
+  const {declaration, imported, member, callback, owner, scope, stateFor, readsApi} = readBindings(ts, file, checker, root);
+  const visit = (node, action) => {
+    action(node);
+    ts.forEachChild(node, child => visit(child, action));
+  };
   const reads = new Map(), links = [];
   visit(file, node => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -128,3 +133,5 @@ module.exports = function readLinks(ts, file, checker, root, seen) {
   }
   return [...findings.values()];
 };
+
+module.exports.readBindings = readBindings;

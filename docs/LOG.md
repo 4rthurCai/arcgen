@@ -18106,3 +18106,34 @@ Fixed a control that tested absence of the checker error key instead of
 its null value. All 297 combined offline checks passed in 116.386 s.
 No model request, full grade, zip on disk or submission. Independent
 results remain GitHub 59/100 and Sheet 88/100.
+
+## 2026-12-12 - Compare scoped reads, pending links and actual empty states
+
+Started at c371d6f. Verified two permitted branches with different files
+matching the same term. The selected view lost the nondefault branch.
+Old links remained visible during the held request. A successful empty
+read and simulated 403/503 produced the same empty message. A late empty
+reply did not displace the current result in the reverse-order control.
+
+Added step and parameter counts for strict query subsets across link
+clicks and sampled statuses for held GET releases. The new observations
+add no page scans or waits. A 16-step browser control on a fresh copy
+captured the query change, visible previous href and simulated 503.
+The existing JSX traversal now matches a failed read's empty write to a
+zero-length check on the same state. Corrected a missed parenthesized
+JSX case during verification. GitHub produced one note and Sheet none.
+Both retained their 51 name statuses. Both reviews completed. Restricted
+the static check to returned JSX, separated its allowance from prior
+link feedback and retained both the first and most recent URL samples.
+All 289 combined offline checks passed in 156.517 s.
+
+Also compared keyboard and toolbar history on fresh Sheet workbooks.
+The keyboard paths showed no history request. The toolbar restored values.
+The initial paste control expected the general error. Retried against
+the specific paste clause and verified atomic rejection, a valid paste,
+reload and toolbar undo/redo. One isolated original Linux replay timed
+out on a link count after successful undo, consistent with the archived
+failure step but with different prior data. See STAGE_EVALUATION.
+
+No model run, full grade, on-disk zip or upload. GitHub remains 59/100
+and Sheet 88/100. No change in independent score is established.

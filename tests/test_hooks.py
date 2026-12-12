@@ -179,7 +179,7 @@ class RuleTest(unittest.TestCase):
         current = {'statuses': {}}
         with patch.object(contract, 'check', side_effect=lambda *args, **kwargs: dict(current)), \
                 patch.object(contract, 'named_record_scopes', return_value={'records': {}}):
-            keys = ['feedback_review'] * 4 + ['record_review'] * 2 + ['reentry_review']
+            keys = ['feedback_review'] * 4 + ['record_review'] * 2 + ['reentry_review', 'empty_read_review']
             for index, key in enumerate(keys):
                 finding = f'View{index}.tsx:1 distinct finding'
                 current[key] = [finding]

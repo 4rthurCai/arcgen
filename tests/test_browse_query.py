@@ -1,0 +1,118 @@
+"""A route can keep a search term but switch collections. Test the rendered result separately."""
+
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from arcgen import acceptance, browse
+from arcgen.requirements import Requirement, Tree
+
+
+SERVER = """require('node:http').createServer((req,res) => {
+  const url = new URL(req.url,'http://localhost');
+  if (url.pathname === '/api/health') return res.end('ok');
+  if (url.pathname === '/records') {
+    const code = url.searchParams.get('room') === 'east' ? 'E-1' : 'W-2';
+    return res.end(JSON.stringify(url.searchParams.get('term') === 'Atlas' ? [code] : []));
+  }
+  res.setHeader('content-type','text/html');
+  res.end(`
+    <a id="view">Results</a><a href="/catalog">Clear</a>
+    <button onclick="load('Maps')">Search maps</button><button onclick="load('Atlas')">Search atlas</button>
+    <main></main><output aria-label="Read"></output>
+    <script>
+      const args = new URLSearchParams(location.search), room = args.get('room') || 'west';
+      const output = document.querySelector('output'), list = document.querySelector('main');
+      document.getElementById('view').href = '/catalog?term=Atlas' + (BROKEN ? '' : '&room=' + room);
+      async function load(term) {
+        if (!BROKEN) list.replaceChildren();
+        output.textContent = 'Pending';
+        const r = await fetch('/records?term=' + term + '&room=' + room);
+        if (!r.ok && !BROKEN) { output.textContent = 'Unavailable'; return; }
+        const rows = r.ok ? await r.json() : [];
+        list.replaceChildren();
+        if (rows.length) {
+          const a = document.createElement('a');
+          a.href = '/books/' + rows[0]; a.textContent = rows[0]; list.append(a);
+        }
+        output.textContent = rows.length ? 'Found' : 'Empty';
+      }
+      load(args.get('term'));
+    </script>`);
+}).listen(process.env.PORT, function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});"""
+
+
+@unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1' and os.getenv('ARC_TEST_HARNESS'), 'uses cached Chromium')
+class QueryJourneyTest(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name)
+        self.harness = self.out / '.arcgen/harness'
+        acceptance.setup(self.out)
+        for name in ('node_modules', 'browsers'):
+            (self.harness / name).symlink_to(Path(os.environ['ARC_TEST_HARNESS']).resolve() / name)
+        (self.out / 'package.json').write_text('{"scripts":{"build":"node --version"}}')
+        self.server = self.out / 'backend/dist/server.js'
+        self.server.parent.mkdir(parents=True)
+        self.tree = Tree('R', {'R': Requirement('R', 'Catalog', 'Results stay in the selected room.', None)})
+
+    def journey(self, text):
+        report = browse.run(self.out, self.tree, browse.parse(text))
+        self.assertNotIn('FAIL', report)
+        data = json.loads((self.harness / 'browse-result.json').read_text())
+        self.assertTrue(all(step['ok'] for step in data['results']), report)
+        return report, data
+
+    def test_bounded_samples_allow_resets_and_do_not_export_intermediate_urls(self):
+        self.server.write_text("""require('node:http').createServer((req,res) => {
+          res.setHeader('content-type','text/html');
+          res.end(`<a href="/s?term=ice+blue">Reset page</a>
+            <a href="/s">Clear</a><a href="/s?term=amber">Change</a>
+            <a href="/s?term=ice+blue&term=ice+blue">Repeated</a>
+            <a href="/t?term=ice+blue">Other</a><a href="/s?term=ice+blue#section">Fragment</a>
+            <a href="/s?term=ice+blue" onclick="event.preventDefault()">Stay</a>
+            <a href="/s?term=ice+blue" onclick="event.preventDefault();history.pushState({},'',this.href)">Open</a>
+            <a href="/s?term=ice+blue&room=east&page=3" id="begin">Start</a>
+            <script>if (location.search || location.pathname === '/') begin.href += '&detail=intermediate-only'</script>`);
+        }).listen(process.env.PORT,function(){console.log('Application listening at http://localhost:'+this.address().port)});""")
+        path = 'goto /s?room=east&term=ice%20blue\n'
+        _, control = self.journey(''.join(path + f'click link {name}\n'
+            for name in ['Clear', 'Change', 'Repeated', 'Other', 'Fragment', 'Stay']) +
+            'goto /s?a=1&a=2&term=ice+blue\nclick link Open\n'
+            'goto /s?a=&term=ice+blue\nclick link Open')
+        self.assertNotIn('queryObservations', control)
+
+        report, observed = self.journey('goto /\nclick link Start\nclick link Reset page\n'
+            'click link Start\nclick link Open\n' + path + 'click link Open\nclick link Clear')
+        self.assertEqual(observed['queryObservations'], [
+            {'step':3, 'kept':1, 'omitted':3}, {'step':7, 'kept':1, 'omitted':1}])
+        self.assertNotIn('intermediate-only', report)
+        self.assertIn('another action may have changed', report)
+
+    def test_same_term_different_room_then_pending_empty_and_denied_reads(self):
+        start = 'goto /catalog?term=Atlas&room=east\nexpect link E-1\n'
+        for broken in (True, False):
+            with self.subTest(broken=broken):
+                self.server.write_text(SERVER.replace('BROKEN', json.dumps(broken)))
+                target = 'W-2' if broken else 'E-1'
+                message = 'Empty' if broken else 'Unavailable'
+                report, data = self.journey(start + f'click link Results\nexpect link {target}\n' + start +
+                    'hold-get /records?term=Maps&room=east\nclick button Search maps\nwait-get\n'
+                    'observe-href link E-1 = /books/E-1\nrelease-get\nexpect-text status Read = Empty\n'
+                    'click button Search atlas\nexpect link E-1\n'
+                    'hold-get /records?term=Maps&room=east\nclick button Search maps\nwait-get\n'
+                    f'release-get 503\nexpect-text status Read = {message}\nexpect-hidden link E-1')
+                observation, = [r['href'] for r in data['results'] if 'href' in r]
+                self.assertEqual(observation, 'href matches' if broken else 'hidden or absent')
+                self.assertIn('forwarded GET status at release [200]', report)
+                self.assertIn('simulated GET status at release [503]', report)
+                if broken:
+                    self.assertEqual(data['queryObservations'], [{'step':3, 'kept':1, 'omitted':1}])
+                    self.assertIn('A reset can be intentional', report)
+                else:
+                    self.assertNotIn('queryObservations', data)
