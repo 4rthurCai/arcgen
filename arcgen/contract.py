@@ -18,7 +18,7 @@ EXAMPLES = {
     "dialog": '<div role="dialog" aria-label="NAME">',
     "checkbox": '<input type="checkbox"> with associated label NAME',
     "combobox": 'label the field NAME. Use ChoiceField for an in-page option picker, input[role=combobox] for editable '
-                'suggestions, and a select for native pickers or plain single stored values without other interaction requirements.',
+                'suggestions, and a select for native pickers or plain single values without other interaction requirements.',
     "status": '<div role="status" aria-label="NAME">specified result or value and its offered actions</div>',
     "alert": '<div role="alert" aria-label="NAME">NAME</div>',
     "group": '<div role="group" aria-label="NAME">',

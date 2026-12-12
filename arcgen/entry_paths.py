@@ -30,6 +30,8 @@ _ACTOR = re.compile(r'^(?:the ([\w-]+) )?(?:(signs?|logs?) in(?:, (?:and )?| and
 _OPEN = re.compile(rf'opens? (?:the )?(?P<target>{_QUOTE}|[\w-]+(?: [\w-]+){{0,4}}?)'
                    r'(?: page)?(?= and |[.,;]|$)', re.I)
 _ENTRY = re.compile(rf'\bhas (?:an? |the )(?:valid )?({_QUOTE}) entry\b', re.I)
+_RECORD = re.compile(rf'opens? (?:the )?(?:(?:visible|seeded|existing) )?(?:({_QUOTE}) )?'
+                     r'([\w-]+(?: [\w-]+){0,2}) entry(?= and |[.,;]|$)', re.I)
 _REOPEN = re.compile(
     rf're-?opens? (?:the )?(?:same )?({_QUOTE}|[\w-]+(?: [\w-]+){{0,4}}?)(?= and |[.,;]|$)', re.I)
 _UNCERTAIN = re.compile(r"\b(?:not|never|denied|without access|example|unless|if|might|may|or)\b|n't\b|\?", re.I)
@@ -44,6 +46,13 @@ def _action(text):
     # Preserve literal whitespace when comparing the source's own spellings.
     return re.sub(rf'{_QUOTE}|\s+', lambda m: ' ' if m[0].isspace() else m[0],
                   requirements.ui_passage(text)).strip()
+
+
+def opening_scope(scenario):
+    """Keep paths through different parents even if the final title is shared."""
+    parts = journey(scenario)
+    given, known = seeds.prose_view(parts.get('given', ''))
+    return (given.strip() if known else ''), _action(parts.get('when', ''))
 
 
 def direct_destination(scenario, *, independent_detail=False):
@@ -94,31 +103,63 @@ def _label(target):
     return target[1:-1] if re.fullmatch(_QUOTE, target) else target
 
 
-def named_entries(tree):
-    """The same quoted entry declared in Given and opened first by that scenario."""
-    result = {}
+def _initial_openings(tree):
     for node in tree.nodes.values():
         for scenario in node.scenarios:
             parts = journey(scenario)
             if not parts.get('given') or not scenario.get('id'):
                 continue
             action = _action(parts['when'])
-            opened = _OPEN.match(action, _ACTOR.match(action).end())
-            if not opened or not re.fullmatch(_QUOTE, opened['target']) or _UNCERTAIN.search(action):
+            start = _ACTOR.match(action).end()
+            if not re.match(r'opens? ', action[start:], re.I) or _UNCERTAIN.search(action):
                 continue
             given, known = seeds.prose_view(parts['given'])
             if not known:
                 continue
-            label = _label(opened['target'])
-            if not label or label != label.strip():
-                continue
+            clauses = []
             for clause in re.split(r'(?<=[.;!?])\s+', requirements.ui_passage(given)):
-                if _UNCERTAIN.search(clause) or '{' in clause or '}' in clause:
-                    continue
-                if any(_label(m[1]) == label and not re.search(r'\bno\b', clause[:m.start()], re.I)
-                       for m in _ENTRY.finditer(clause)):
-                    result[scenario['id']] = label
-                    break
+                if not _UNCERTAIN.search(clause) and '{' not in clause and '}' not in clause:
+                    clauses.append(clause)
+            yield scenario['id'], action[start:], clauses, parts['then']
+
+
+def named_entries(tree):
+    """The same quoted entry declared in Given and opened first by that scenario."""
+    result = {}
+    for sid, action, clauses, _ in _initial_openings(tree):
+        opened = _OPEN.match(action)
+        if not opened or not re.fullmatch(_QUOTE, opened['target']):
+            continue
+        label = _label(opened['target'])
+        if label.strip() == label and any(
+                _label(m[1]) == label and not re.search(r'\bno\b', clause[:m.start()], re.I)
+                for clause in clauses for m in _ENTRY.finditer(clause)):
+            result[sid] = label
+    return result
+
+
+def record_entries(tree):
+    """A visible record to open, without inferring a label, route or listing right."""
+    result = []
+    for sid, action, clauses, outcome in _initial_openings(tree):
+        opened = _RECORD.match(action)
+        if (not opened or _NEGATIVE.search(action) or _UNCERTAIN.search(outcome)
+                or _NEGATIVE.search(outcome) or _WRITE.search(opened[2])):
+            continue
+        title, kind = opened.groups()
+        for clause in clauses:
+            if _NEGATIVE.search(clause):
+                continue
+            if title:
+                supported = any(_label(m[0]) == _label(title) and re.search(
+                    r'\b' + re.escape(kind) + r'(?: named| titled)?\s+$', clause[:m.start()], re.I)
+                    for m in re.finditer(_QUOTE, clause))
+            else:
+                supported = re.search(r'\b(?:accessible|visible|existing) ' + re.escape(kind)
+                                      + r' entry\b', re.sub(_QUOTE, ' ', clause), re.I)
+            if supported:
+                result.append(sid)
+                break
     return result
 
 

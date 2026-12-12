@@ -14,7 +14,7 @@ from pathlib import Path
 
 from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, acceptance_units, build_context, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, shortcuts, source_copy, source_locators, vision
 from arcgen.acceptance_prefix import completed_prefix
-from arcgen.entry_paths import named_entries
+from arcgen.entry_paths import named_entries, record_entries
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -460,6 +460,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     independent = entry.independent_details(tree)
     visit_candidates = direct_scenarios | independent
     openings = named_entries(tree)
+    records = set(record_entries(tree))
     return_journeys = entry.return_journeys(tree)
     repeated_entries = {sid for _, first, again in entry.repeated_entries(tree, return_journeys)
                         for sid in (first, again)}
@@ -622,6 +623,14 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             if app_install is not None:
                 app_install.result()  # test bodies need the app's TypeScript installation
             text = acceptance_drafts.normalize_records(output, text, keyboard)
+            if visit_candidates.intersection(ids) and 'withDirectVisit' in text:
+                suspect = (test_parts(text) or {}).get('originalVisitAssertions', [])
+                wrong_page = [sid for sid in suspect if sid in visit_candidates and sid in ids]
+                if wrong_page:
+                    raise acceptance_drafts.InvalidScenarios(
+                        f'{wrong_page[0]}: the only assertion in withDirectVisit reads the original page. '
+                        'Verify the same source-defined record on the new tab using the callback parameter. '
+                        'Keep the original path and its outcome assertions.', wrong_page)
             if 'dispatchEvent' in text:
                 invalid_events = acceptance_drafts.event_payloads(output, text, test_parts(text))
                 if invalid_events:
@@ -896,6 +905,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 note += ('\nNamed entry in ' + ', '.join(targets[:3]) + '. Exercise the stated opening as that actor '
                     'within its parent scope. Verify arrival before further interaction. A same-named field on '
                     'the destination cannot verify the opening. Do not assume a home shortcut.')
+            if items := [sid for sid in selected if sid in records]:
+                note += ('\nRecord entry in ' + ', '.join(items[:3]) + '. Follow the stated path and scope. '
+                    'Identify the record from source data and confirm its distinguishing details after navigation. '
+                    'Do not assume an overview or a route.')
             if detail_ids := [sid for sid in selected if sid in independent]:
                 note += ('\nList-independent detail in ' + ', '.join(detail_ids)
                     + '. Preserve the required journey and full Then. For a read-only check, verify the same '
@@ -907,7 +920,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 note += ('\nFor these candidates, check that both entry paths apply to the final destination and '
                     'the visit is read-only. Follow the required UI path and verify arrival. With the named '
                     'fixture import withDirectVisit, call await withDirectVisit(page, async direct => { ... }) to verify '
-                    'that same record by its actual URL in a new tab of that session. Assert identity and '
+                    'that same record by its actual URL in a new tab of that session. Where names repeat, '
+                    'verify a distinguishing source detail on both tabs. Assert identity and '
                     'required state on direct after asserting the original Then. Do not guess routes, repeat writes or assume a particular '
                     'home layout. Applies to: ' + ', '.join(sid for sid in selected if sid in direct_scenarios))
             if merge_scenarios.intersection(selected):

@@ -114,6 +114,22 @@ def revision_context(tree, *, snapshot_helper=True):
             + helper + history)
 
 
+def _local_moves(tree):
+    """Quote a restriction's owner only for an explicit same-scope transfer."""
+    for node in tree.nodes.values():
+        text = requirements.ui_passage(node.text)
+        for sentence in re.split(r'[.!?\n]', text):
+            if re.search(r"\b(?:example|not|never|unless|unsupported|disabled|cannot|if)\b|n't\b",
+                         sentence, re.I):
+                continue
+            if (re.search(r'\bcut\b', sentence, re.I) and re.search(r'\bpaste\b', sentence, re.I)
+                    and re.search(r'\bonly (?:operations )?within the same [\w-]+\b', sentence, re.I)):
+                return (f' Check local moves ({node.id}) across a change of active scope, including while a '
+                        'save is pending. Keep clipboard text unchanged. Equal text does not authorize a move. '
+                        'Verify copy reads the current selection and neither path clears an unrelated source.')
+    return ''
+
+
 def clipboard_context(tree, *, repair=False):
     for node in tree.nodes.values():
         text = requirements.ui_passage(node.text)
@@ -130,7 +146,7 @@ def clipboard_context(tree, *, repair=False):
                     'with a JSON string before a menu action or press. Test each supported path separately. '
                     'Verify the new external payload '
                     'is applied once to the active target. Check source and destination after any required '
-                    'persistence step. A stale cut must never clear unrelated data.')
+                    'persistence step. A stale cut must never clear unrelated data.' + _local_moves(tree))
             return ('\nOn surfaces accepting OS clipboard data, consume keyboard paste once through the native '
                 'paste handler. ClipboardEvent.clipboardData and its formats determine the current payload; '
                 'cached internal data or equal plain text alone cannot establish ownership after external '
@@ -138,7 +154,7 @@ def clipboard_context(tree, *, repair=False):
                 'internal-only shortcut may commit early and synchronously preventDefault on its handled branch. '
                 'Keep ordinary inputs, contenteditable, composition and already-handled events with their editor. '
                 'Menu paste reads current clipboard data, including required structured formats, before using '
-                'the same business operation; a failed read must not reuse stale data.')
+                'the same business operation; a failed read must not reuse stale data.' + _local_moves(tree))
     return ''
 
 

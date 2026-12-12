@@ -2,33 +2,44 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - measure one fixed Sheet repair and preserve the previous flows
+### Current round - prepare a GitHub repair that preserves working paths
 
-Keep both 90+ goals active. The original GitHub cases and the scoped
-controls now distinguish failure to discover an entry from later errors.
-Keep d16359ede04a as the 60/100 reference and 8905664d1cc1 as an
-ungraded development result. Do not submit or regrade either application.
-See STAGE_EVALUATION for the original procedures and limits.
+Keep both 90+ goals active. Prioritize the larger GitHub gap. Use the
+verified 8905664d1cc1 repair output as a fixed development input.
+Retain d16359ede04a as the independent 60/100 reference. The original
+23-case local subset goes from 0/23 to 15/23 on a disposable design.
+The agent has not produced that design. See STAGE_EVALUATION for the
+procedures and limitations. Keep all manual changes out of the session.
 
-The dry comparison on Sheet 1cacc0f8fed7 (88/100) is complete.
-Select one local repair from this input using ea6e0c4 and the exact
-preflight below. Its purpose is to verify that the agent can repair
-the two independent shortcut paths and both external clipboard paths,
-preserving earlier behavior. These four defects do not explain the
-12 recorded first blockers. Do not predict an independent score gain.
+1. Prepare a compact, source-derived repair suite on the unmodified
+   input. Include the previous comparison-direction regression and a
+   later line in each of two same-title records under different parents.
+   Confirm the specified entry, owner and identifying contents before
+   any action. Verify persistence and the absence of sibling changes.
+2. Include legitimate alternate discovery and permission changes. Check
+   a requested entry separately from the destination field. Observe
+   optional previews separately from required paths. Do not require a
+   particular home layout, initial list size or an arbitrary default.
+   Preserve earlier diagnostics on separate fresh deployments.
+3. Verify a no-model preflight, including positive and negative controls.
+   Pin the input, runtime, diagnostics and raw observations. Use only
+   source-derived findings as repair feedback. The original upstream
+   procedure is a separate check after freezing a changed candidate.
+   Select a paid repair only after confirming this suite distinguishes
+   the relevant failures without rewarding an incorrect scope.
 
-Implement and verify the one-shot launcher before starting it. Within
-the user's standing local testing authorization, allow up to 32 SDK
-admissions, 3000 active seconds and 1.0 estimated CNY for this one
-repair. Use the existing single local model lane and credential loader
-only in the worker. No generation, full grade, release, upload or
-caffeinate is selected. Keep working on GitHub during the repair.
+Sheet ea6e0c4 completed its single repair. Do not restart it. The new
+archive resolves four local checks but leaves cross-scope defects and
+does not address the known independent blockers. Preserve the evidence
+for a later clipboard/selection regression check. No additional paid
+run, full grade, release, upload or caffeinate in this preparation.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
 | Sheet, f49b4ea fixed-app repair | 85 -> 88/100 independent; 3 gains, 0 regressions | Exact repaired archive, one complete Linux evaluation |
 | Sheet, five source-derived gestures | Initial 2/5, internal complete 5/5, later fresh replay 5/5 | Earlier failed final startup remains on record. Replayed against 1cacc0f8fed7 with historical fixtures |
 | Sheet, ea6e0c4 preflight | 12/16, model entries 0 | Separate disposable controls 16/16 then 14/16. All three apps passed the prior five. No independent result for either control |
+| Sheet, ea6e0c4 fixed repair | 12 -> 16/16 fresh diagnostics, prior five 5/5 | Frozen 4c09c9938949. Clipboard replacement now works during a pending switch. Unchanged cut and keyboard copy still cross scopes. No independent grade |
 | GitHub, fd2ff68 repair on retained 8caf00f | 56 -> 59/100 independent, 3 gains, 0 regressions | One complete Linux evaluation on the new frozen archive |
 | GitHub, same repair | 2 -> 8/9 local diagnostics, original own suite 100 -> 100/100 | Fresh checks on both sides. Only the nine supplied feedback |
 | GitHub, 243f9e4 repair of fd2ff68 output | 59 -> 60/100 independent, 4 gains, 3 regressions | Frozen d16359ede04a. New diagnostics 4 -> 8/8. Original own suite 100/100 on both sides |
@@ -37,9 +48,10 @@ caffeinate is selected. Keep working on GitHub during the repair.
 | GitHub, 188162b local repair | 5 -> 11/11 fresh diagnostics, retained 100 -> 100/100 | Frozen 8905664d1cc1. Prior controls 8/8 and 7/9. No new independent grade |
 | Same repair, original local subset | 0/23, all fail at the earlier navigation step | Same 52 upstream files. Scoped parent and separate-tab synthetic journeys each reached 12/12 |
 | Disposable scoped lists | 2/23 recent, 12/23 active | Original 23-case selection, fresh local deployments, no full score. On the active list 4 initial misses and 7 later failures remain |
+| Disposable scoped links and active records | 15/23 on the same local selection | No original discovery error. Three strict text matches, two non-native selection failures and three timeouts. No new independent result |
 | Separate disposable repair control | 8/9, 8/8, 11/11 | Restored original comparison and full lines alongside scoped previews. Old session check still fails |
 | GitHub, combined replay of 188162b | 21 -> 26/28, six gains and one loss | Three separate groups. Both owners on both apps reached the correct file and stopped before line 17. No independent grade |
-| Sheet, same 88 archive | Toolbar history worked, keyboard history failed. After a cut, both external paste paths moved stale data | Fresh findings include eight journeys using browse and four separate held-response checks. No repair yet |
+| Sheet, same 88 archive | Toolbar history worked, keyboard history failed. After a cut, both external paste paths moved stale data | Fresh observations before the ea6e0c4 local repair |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
 Sheet independent evidence is in
@@ -346,28 +358,11 @@ the repair suite. Preserve direction of changes, later lines and owner
 identity. Do not infer an overview requirement or a default repository.
 Keep upstream procedures, code, traces and results outside all sessions.
 
-1. Use scripts/sheet_replay.py before() and scripts/sheet_prepare.py
-   workspace() on the exact preflight in
-   outputs/gesture-preflight-sheet-ea6e0c49d252/preflight.json
-   (ff497ff1dd84944c164e526e1574b7014db880cb641d4258217219fc9ccda701).
-   Keep all bound files unchanged. In a separate directory require an
-   empty start and lock, verify inputs and the first raw probe before
-   model entry, then freeze and verify source and run identity. Never
-   start a second attempt on an existing admission marker. Use only
-   the 16 source-derived diagnostics for test feedback. Keep all old
-   test bodies, upstream results and manual patches out of the session.
-2. On a fresh deployment of the verified terminal archive compare the
-   same 16 observations individually with the preflight and separately
-   replay the prior five using the original fixtures. Record the timing
-   of the pending switch. Check the held-write behavior and ownership
-   across worksheets separately. Record usage, timing, observed gains
-   and losses before deciding if independent grading is warranted.
-3. Prioritize the larger GitHub gap next. Compare legitimate entry
-   paths across scopes and check the original navigation procedure
-   separately. Make the new evidence usable in a general repair, without
-   injecting benchmark actions into prompts or requiring a specific
-   home layout. Preserve prior checks that exposed the direction and
-   last-line failures. Do not regrade a previously scored archive.
+The completed Sheet comparison used preflight ff497ff1dd84 and the
+single-run limits of 32 SDK admissions, 3000 active seconds and 1.0
+estimated CNY. Verify with scripts/sheet_audit.py --verify and the
+original harness. Keep all bound sources unchanged. The archive and
+new replays are under outputs/gesture-session-sheet-ea6e0c49d252.
 
 ### Historical round notes - superseded by the handoff above
 

@@ -228,6 +228,13 @@ def _discovery_note(tree, routes):
         labels = ', '.join(f'{sid} {json.dumps(name, ensure_ascii=False)}' for sid, name in list(entries.items())[:3])
         note += (f'\nNamed entries ({labels}). Follow the opening action in its stated scope as that actor. '
                  'A same-named field at the destination does not provide an entry. Preserve other required paths.')
+        note += (' Where an overview already lists accessible parents and the source permits it, consider '
+                 'contextual shortcuts next to each parent for those entries. Link to the actual record or '
+                 'prepared state. Scope actions by permission. Keep normal discovery and never pick a default parent.')
+    if records := entry_paths.record_entries(tree):
+        note += (f'\nRecord entries ({", ".join(records[:3])}). Use the stated path and verify the owner '
+                 'and content on arrival. Existence grants no listing permission. Where a list is provided, '
+                 'make the actual title or identifying data usable to open the record.')
     journeys = return_journeys(tree)
     if journeys:
         note += (f'\nReturn home and reopen ({", ".join(list(journeys)[:3])}). Repeat the specified path '
@@ -246,11 +253,15 @@ def _discovery_note(tree, routes):
     return note
 
 
-def independent_details(tree):
-    """Sample list independence separately. It need not imply independent URL access."""
-    details = {node.id for node in tree.nodes.values() if any(
+def _detail_rules(tree):
+    return {node.id for node in tree.nodes.values() if any(
         re.fullmatch(_DETAIL_RULE + r'[.!;]?', sentence, re.I)
         for sentence in _navigation_sentences(node.text))}
+
+
+def independent_details(tree):
+    """Sample list independence separately. It need not imply independent URL access."""
+    details = _detail_rules(tree)
     if not details:
         return set()
     routes = direct_routes(tree)
@@ -275,21 +286,36 @@ def independent_details(tree):
 
 def direct_scenarios(tree):
     """Sample distinct destinations and sign-in paths under the closest dual-entry clause."""
-    samples = {rid: set() for rid in direct_routes(tree)}
-    selected = set()
+    samples = {rid: {} for rid in direct_routes(tree)}
+    if not samples:
+        return set()
+    details = _detail_rules(tree)
     for node in tree.nodes.values():
-        if not node.scenarios or not samples:
+        if not node.scenarios:
             continue
-        owner = next((rid for rid in reversed(tree.lineage(node.id)) if rid in samples), None)
+        lineage = tree.lineage(node.id)
+        owner = next((rid for rid in reversed(lineage) if rid in samples), None)
         if not owner:
             continue
         for scenario in node.scenarios:
-            if len(samples[owner]) >= 3:
-                break
             key = entry_paths.direct_destination(scenario)
-            if scenario.get('id') and key and key not in samples[owner]:
-                samples[owner].add(key)
-                selected.add(scenario['id'])
+            # An independent detail can require a heading even when a later
+            # display clause gives a choice. Keep it under the existing cap.
+            if not key and details.intersection(lineage):
+                key = entry_paths.direct_destination(scenario, independent_detail=True)
+            if scenario.get('id') and key:
+                scope = entry_paths.opening_scope(scenario)
+                samples[owner].setdefault((node.id, key, scope), scenario['id'])
+    selected = set()
+    for candidates in samples.values():
+        # Prefer different source owners, then distinct destinations and login
+        # paths. Use remaining slots for alternative paths or preconditions.
+        owners, actions = {}, {}
+        for (node_id, key, _), sid in candidates.items():
+            owners.setdefault(node_id, sid)
+            actions.setdefault((node_id, key), sid)
+        ranked = dict.fromkeys([*owners.values(), *actions.values(), *candidates.values()])
+        selected.update(list(ranked)[:3])
     return selected
 
 

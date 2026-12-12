@@ -18593,3 +18593,66 @@ The broader offline selection passed 162 tests in 65.624 s. The later
 the broader run. No new independent grade, paid run, package or upload.
 Scores remain Sheet 88/100 and GitHub 60/100. PLAN selects one bounded
 local repair next. See STAGE_EVALUATION for the records and limitations.
+
+## 2026-12-12 - Verify Sheet repair and follow the original GitHub navigation
+
+One bounded local Sheet repair from 1cacc0f8fed7 ran with ea6e0c4.
+scripts/sheet_session.py checked the initial observation against the
+sealed preflight before the first model entry. The worker stopped with
+passed after 17 SDK entries and 358.93 s. report.json recorded 790162
+input tokens (739200 cached) and 5441 output tokens, 795603 total.
+The estimate was 0.17502 CNY, below the admission allowance. No failed
+calls or provider wait were reported. The initial checks passed 12/16
+and the final checks passed 16/16. All four last raw observations were
+on the sealed source index d6152fc6a1d6. Archive 4c09c9938949 is in
+outputs/gesture-session-sheet-ea6e0c49d252.
+
+scripts/sheet_audit.py replayed the sixteen on a fresh deployment.
+Keyboard undo, keyboard redo and both external paste routes after cut
+now passed. There were no losses. The five retained checks on another
+deployment passed 5/5 with paste before response release. The saved
+audit verified separately. The retained_losses field lists failures in
+that replay, with the earlier 5/5 documented separately. Matching probe
+IDs attest to the source identity. Fresh results use their own browser
+observations.
+
+Holding the switch write still allowed both replacement pastes to
+finish correctly. Without replacement both paths changed an unrelated
+cell in the destination sheet. Menu copy read the active sheet while
+keyboard copy read the previous one. An initial null expectation for
+the native event stopped one observation. A separate read-only check
+of the unchanged clipboard confirmed dispatch and persistence on a
+new deployment. Added a source-conditional reminder to verify scope
+changes even when text matches. The twelve independent first blockers
+are still unresolved. No further Sheet grading selected.
+
+On a disposable copy of GitHub 8905664d1cc1, checked 52 upstream files
+against the retained grading inputs. Original procedures on four
+additional scoped shortcuts passed 3/4. Combined with visible active
+records, the original 23 selected cases passed 15/23 in 50.797 s versus
+0/23 on the unchanged archive. The first navigation error disappeared.
+Three strict text matches, two native-only selection calls and three
+timeouts remained. Separate traces reproduced the five selection and
+timeout failures. A native rendering control passed 1/2 on the two
+selection cases. These are overlapping development controls on manual
+variants. No test, trace, temporary patch or recorded result entered
+the model session. Details are in STAGE_EVALUATION.
+
+The compiler now distinguishes record descriptions from exact named
+entries, preserves parent paths for same-title direct visits and checks
+the sole original-tab assertion in a direct-visit callback. Scoped
+author retry retained the correct sibling. A real Chromium control
+verified that the original page could still satisfy an assertion while
+the new tab showed different content. The sampler kept the same direct
+and list-independent IDs on both development tasks and six Lite packs.
+Review tightened permission guidance and retained different intermediate
+parents in When. Plain independent choices and count summaries received
+general wording guidance. No fixed destinations or home layout added.
+
+The 279-test offline selection passed in 313.485 s. A supplemental
+95-test selection passed in 83.404 s and the final focused 78 passed
+in 67.813 s. These sets overlap. The first broad test command had an
+argument-order error before discovery and was corrected. Independent
+scores remain GitHub 60/100 and Sheet 88/100. No full evaluation,
+release, submission or caffeinate. Next prepare the GitHub repair
+controls on the unchanged archive.

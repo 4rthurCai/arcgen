@@ -233,6 +233,24 @@ const {chromium, expect} = require(process.argv[2] + '/node_modules/@playwright/
 
 
 class ListenerDeliveryTest(unittest.TestCase):
+    def test_local_moves_require_a_scoped_source_and_external_paste(self):
+        root = Requirement('R', 'Board', 'Paste text from the system clipboard.', None)
+        move = Requirement('M', 'Moves', '', 'R')
+        tree = Tree('R', {'R': root, 'M': move})
+        local = 'Cut and paste only within the same panel.'
+        for move.text in [local, 'Copy or cut a card to paste it; only operations within the same folder are supported.']:
+            for repair in [False, True]:
+                review = build_context.clipboard_context(tree, repair=repair)
+                self.assertIn('local moves (M)', review)
+                self.assertIn('Equal text does not authorize a move', review)
+        for move.text in ['Cut and paste between panels.', 'Example: ' + local, 'Do not ' + local,
+                          'Cut only within the same panel. Paste from outside.',
+                          'The file content in JSON string notation is "' + local + '"']:
+            self.assertNotIn('local moves', build_context.clipboard_context(tree, repair=True))
+        move.text = local
+        root.text = 'Enter a title.'
+        self.assertEqual(build_context.clipboard_context(tree), '')
+
     def test_inherited_listener_review_is_once_and_shares_the_edit_allowance(self):
         with TemporaryDirectory() as directory:
             out = Path(directory)

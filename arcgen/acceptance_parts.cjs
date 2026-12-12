@@ -336,10 +336,11 @@ const eventReview = require('./event_draft.cjs')(ts, file,
     {declaration, fixtureName, browserKind: browserBindings.kind});
 const synchronousAssertion = require('./assertion_draft.cjs')(ts, file,
     {declaration, fixtureName, browserKind: browserBindings.kind});
+const originalVisitAssertion = require('./visit_draft.cjs')(ts, {declaration, fixturePage, fixtureName});
 function evidence(body) {
     const titles = [], visited = new Map();
     let parameters = new Map(), frames = 0;
-    let checked = false, conflict = false, paddedConflict = false, stepId;
+    let checked = false, conflict = false, paddedConflict = false, wrongVisit = false, stepId;
     const unionActions = new Set();
     const pasteActions = new Set();
     const labelFields = new Set(), nativeFields = new Set();
@@ -384,8 +385,10 @@ function evidence(body) {
         }
         if (['withFreshSession', 'withDirectVisit'].includes(fixtureName(fn)) && !node.questionDotToken
                 && node.arguments.length === 2 && !node.arguments.some(ts.isSpreadElement)
-                && browserBindings.kind(node.arguments[0], new Set(), parameters) === 'page')
+                && browserBindings.kind(node.arguments[0], new Set(), parameters) === 'page') {
+            if (fixtureName(fn) === 'withDirectVisit' && originalVisitAssertion(node)) wrongVisit = true;
             followCall(node.arguments[1], [], true);
+        }
         // Reload is an action, not an assertion. Inspect the callback that the
         // trusted fixture actually runs on both sides of that action.
         if (fixtureName(fn) === 'expectAcrossReload' && !node.questionDotToken
@@ -473,7 +476,7 @@ function evidence(body) {
     }
     follow(body);
     const labelSelection = [...labelFields].some(field => !nativeFields.has(field));
-    return {checked, titles, conflict, paddedConflict, labelSelection, unionActions: [...unionActions],
+    return {checked, titles, conflict, paddedConflict, wrongVisit, labelSelection, unionActions: [...unionActions],
         pasteActions: [...pasteActions], eventPayloads: eventReview(body)};
 }
 if (process.argv[2] === '--event-payloads') {
@@ -581,6 +584,7 @@ const paddedConflicts = tests.filter(test => test.paddedConflict).map(test => te
 const unionActions = Object.fromEntries(tests.filter(t => t.unionActions.length).map(t => [t.id, t.unionActions]));
 const labelSelections = tests.filter(t => t.labelSelection).map(t => t.id);
 const eventPayloads = Object.fromEntries(tests.filter(t => t.eventPayloads.length).map(t => [t.id, t.eventPayloads]));
+const originalVisitAssertions = tests.filter(test => test.wrongVisit).map(test => test.id);
 // Scan only trivia after a real declaration. Mark-shaped text inside a test,
 // template or block comment is not proof that its declaration was completed.
 const marked = tests.filter(({id, end}, i) => {
@@ -595,4 +599,4 @@ const marked = tests.filter(({id, end}, i) => {
     }
     return false;
 }).map(t => t.id);
-process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, identifiers: [...identifiers], ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes, labelSelections, eventPayloads, marked}));
+process.stdout.write(JSON.stringify({header, bodies, imports, importsOnly, identifiers: [...identifiers], ranges, checked, steps, conflicts, paddedConflicts, unionActions, externalPastes, labelSelections, eventPayloads, originalVisitAssertions, marked}));

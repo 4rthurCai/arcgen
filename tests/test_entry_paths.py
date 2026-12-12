@@ -29,6 +29,45 @@ def library(*scenarios):
 
 
 class SourcePaths(unittest.TestCase):
+    def test_record_opening_is_scoped_and_does_not_invent_an_accessible_name(self):
+        record = scenario('ITEM', 'The reader opens the visible "North" map entry.',
+                          given='The atlas has a map titled `North`.')
+        seeded = scenario('OLD', 'The reader signs in and opens the seeded route entry.',
+                          given='The guide includes an accessible route entry.')
+        tree = library(record, seeded)
+        tree.nodes['R'].text = ''
+        self.assertEqual(entry_paths.record_entries(tree), ['ITEM', 'OLD'])
+        self.assertEqual(entry_paths.named_entries(tree), {})
+        self.assertIn('Record entries (ITEM, OLD)', entry.route_note(tree))
+        self.assertIn('no listing permission', entry.route_note(tree))
+        self.assertNotIn('contextual shortcuts', entry.route_note(tree))
+        self.assertEqual(entry.actions(tree), [])
+        self.assertEqual(entry.direct_scenarios(tree), set())
+        self.assertEqual(entry.instructions(tree, author=True), '')
+        for given in ['A drawer named "North" contains a map.', 'A map named "north" is present.',
+                      'No map titled "North" exists.', 'Example: a map titled "North".',
+                      'Seed prerequisites:\n{"text": "A map titled `North`."}']:
+            record['steps'][0]['Given'] = given
+            self.assertEqual(entry_paths.record_entries(library(record)), [], given)
+        for action in ['The reader edits and opens the seeded route entry.',
+                       'The reader opens the route entry if accessible.',
+                       'The reader opens the seeded invoice entry.']:
+            seeded['steps'][0]['When'] = action
+            self.assertEqual(entry_paths.record_entries(library(seeded)), [], action)
+
+    def test_only_record_author_gets_the_opening_check(self):
+        tree = library(scenario('A', 'Open the visible index entry.', given='There is a visible index entry.'))
+        tree.nodes['S'] = Requirement('S', 'Reader', '', 'R', scenarios=[scenario('B', 'Close the dialog.')])
+        with TemporaryDirectory() as folder, patch.object(acceptance, 'units', return_value=[('F',['F']), ('S',['S'])]), \
+                patch.object(llm, 'ask_text', return_value=1) as writer:
+            acceptance.generate(tree, Path(folder), None, workers=1)
+        calls = {call.args[2]: call.args[:2] for call in writer.call_args_list}
+        system, assigned = calls['acceptance:F']
+        self.assertIn('Record entry in A', assigned)
+        self.assertIn('Do not assume an overview or a route', assigned)
+        self.assertNotIn('Record entry in', calls['acceptance:S'][1])
+        self.assertEqual(system, calls['acceptance:S'][0])
+
     def test_separate_keyword_steps_and_combined_steps_agree_without_changing_source(self):
         with TemporaryDirectory() as directory:
             path = Path(directory)
@@ -123,6 +162,33 @@ class SourcePaths(unittest.TestCase):
         self.assertIn('a pin or trail', source)
         tree.nodes['R'].text = ROUTES
         self.assertEqual(entry.independent_details(tree), set())
+        self.assertEqual(entry.direct_scenarios(tree), {'MAP'})
+        tree.nodes['F'].text = ''
+        self.assertEqual(entry.direct_scenarios(tree), set())
+
+    def test_shared_titles_do_not_hide_other_parents_or_prerequisites(self):
+        def same(sid, scope):
+            return scenario(sid, 'Open "Atlas".', 'The Atlas heading and place are visible.',
+                            f'The selected collection is {scope}.')
+        tree = library(same('A', 'East'), same('B', 'East'), same('C', 'West'))
+        self.assertEqual(entry.direct_scenarios(tree), {'A', 'C'})
+        tree.nodes['F'].scenarios.extend([scenario('X'), scenario('Y', 'Open "Star".')])
+        tree.nodes['OTHER'] = Requirement('OTHER', 'Photos', '', 'R', scenarios=[same('Z', 'East')])
+        self.assertEqual(entry.direct_scenarios(tree), {'A', 'X', 'Z'})
+        self.assertEqual(entry.actions(tree), [])
+        tree = library(scenario('ONE', 'Open "East" and open "Atlas".'),
+                       scenario('SPACE', 'Open "East"  and open  "Atlas".'),
+                       scenario('TWO', 'Open "West" and open "Atlas".'))
+        self.assertEqual(entry.direct_scenarios(tree), {'ONE', 'TWO'})
+
+    def test_direct_only_record_does_not_imply_a_listing(self):
+        tree = library(scenario('READ', 'Open the "North" map entry.',
+                               given='A map titled "North" exists. The reader has a direct link but no list access.'))
+        tree.nodes['R'].text = ''
+        advice = entry.route_note(tree)
+        self.assertIn('Existence grants no listing permission', advice)
+        self.assertNotIn('contextual shortcuts', advice)
+        self.assertEqual(entry.actions(tree), [])
 
     def test_detail_read_requires_explicit_independence_and_a_positive_identity(self):
         rule = 'Detail pages must work independently of prior list navigation.'

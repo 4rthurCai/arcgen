@@ -51,11 +51,14 @@ action in the real UI and backend. Verify each next action from the state the pr
 including after a rejected submission. Expose workflow entries in their stated scope with their required inputs.
 Keep the source spelling, punctuation and visible formatting. Use the requested role, accessible name, owner and
 state on the actual interactive element. Choose native HTML semantics where the source leaves the markup open.
+Where wording is open, give a summary one stable label with its live totals. Use natural singular and plural
+forms instead of "(s)" placeholders. Name an editor for the property it changes and the item when needed.
 In an ARIA menu, expose commands as menu items. A persistent choice exposes its current state on the
 control itself (checked checkbox, selected option or pressed toggle), including when its picker reopens.
 Label every choice. Honor specified presentation, search and keyboard behavior. Use the ChoiceField popup
 for in-page option lists and related configuration pickers. When markup and interaction are open, prefer
-select or ChoiceField native for a plain single-value record field or relationship. Verify saved and rejected edits.
+select or ChoiceField native for plain single-value fields, including two independent choices from the same list.
+Verify saved and rejected edits.
 Import ChoiceField from src/lib/choice with options (strings or {value,label,disabled?}), value or
 defaultValue, and onValueChange. Keep an unset choice distinct from every selectable value.
 Forms default to noValidate: check required business values in the application and show the source's messages.

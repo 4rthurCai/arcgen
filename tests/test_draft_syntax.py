@@ -74,6 +74,62 @@ class DraftSyntaxTest(unittest.TestCase):
                 parts = self.parts(text)
                 self.assertEqual(acceptance._weak_drafts(text, {'FLOW':'VIEW'}, parts), [] if checked else ['FLOW'])
 
+    def test_direct_visit_wrong_tab_is_lexical_and_requires_one_unambiguous_assertion(self):
+        header = self.header.replace('expect}', 'expect as check, withDirectVisit as visit}')
+        original = "await check(source.getByRole('heading')).toHaveText('Map');"
+        correct = original.replace('source.', 'direct.')
+        def body(sid, assertion, prefix=''):
+            return ("test('" + sid + " display', async ({page: source}) => { " + prefix +
+                    "await test.step('VIEW Then', async () => { await visit(source, async direct => { " +
+                    assertion + " }); }); });\n")
+        cases = [
+            body('ORIGINAL', original), body('OK', correct),
+            body('TITLE', 'return check(source).toHaveTitle("Map");'),
+            body('BOTH', original + correct),
+            body('COMPARE', 'await check(source).toHaveTitle(await direct.title());'),
+            body('SHADOW', original, 'const visit = async () => {};'),
+            body('LOCAL', original, 'const check = () => ({toHaveText: async () => {}});'),
+            body('HELPER', 'await checkTitle(source);'),
+            body('ANOTHER', original.replace('source.', 'other.')),
+        ]
+        draft = header + ''.join(cases)
+        parts = self.parts(draft)
+        self.assertEqual(parts['originalVisitAssertions'], ['ORIGINAL', 'TITLE'])
+        self.assertEqual(parts['header'] + ''.join(parts['bodies'].values()), draft.strip())
+
+    def test_direct_visit_retries_only_the_wrong_tab_scenario(self):
+        harness = os.getenv('ARC_TEST_HARNESS')
+        if not harness:
+            self.skipTest('requires cached harness')
+        acceptance.setup(self.out)
+        (self.out / '.arcgen/harness/node_modules').symlink_to(Path(harness).resolve() / 'node_modules')
+        self.addCleanup(acceptance.SUITES.pop, str(self.out.resolve()), None)
+        self.addCleanup(acceptance.REPORTS.pop, str(self.out.resolve()), None)
+        header = self.header.replace('expect}', 'expect, withDirectVisit}')
+        tree = Tree('R', {'R':Requirement('R', 'Gallery', 'Support direct navigation and navigation from a gallery.',
+            None, scenarios=[{'id':key, 'steps':[{'id':key+'1', 'When':f'Open the {key} map.',
+                'Then':f'The {key} heading is visible.'}]} for key in ['North','South']])})
+        def case(sid, receiver):
+            return (f"test('{sid} map', async ({{page}}) => {{ await test.step('{sid}1 Then', async () => {{ "
+                f"await expect(page.getByRole('heading')).toHaveText('{sid}'); "
+                "await withDirectVisit(page, async direct => { "
+                f"await expect({receiver}.getByRole('heading')).toHaveText('{sid}');"
+                " }); }); });\n")
+        calls = []
+        def author(system, assignment, label, validate, **options):
+            calls.append(label)
+            if label.endswith('.repair'):
+                self.assertIn('reads the original page', assignment)
+                return validate(case('South', 'direct'))
+            return validate(header + case('North', 'direct') + case('South', 'page'))
+        with patch.object(llm, 'ask_text', side_effect=author):
+            report = acceptance.generate(tree, self.out, SimpleNamespace(result=lambda:{'ok':True}), workers=1)
+        self.assertEqual(calls, ['acceptance:R', 'acceptance:R.repair'])
+        self.assertEqual(report['listed'], 2, report)
+        self.assertEqual(report['groups']['R']['reused'], ['North'])
+        emitted, = acceptance.suite(self.out).values()
+        self.assertEqual(emitted.count("expect(direct.getByRole('heading'))"), 2)
+
     def test_normal_writer_lists_the_valid_draft_without_model_retry(self):
         harness = os.getenv('ARC_TEST_HARNESS')
         if not harness:

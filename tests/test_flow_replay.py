@@ -215,6 +215,13 @@ test('VISIT direct destination', async ({page}) => {
   });
   await page.clock.fastForward(60000);
   const now = await page.evaluate(() => Date.now());
+  // A stale assertion against the opener would pass on a different destination.
+  await withDirectVisit(page, async direct => {
+    await expect(page.getByRole('heading')).toHaveText('origin');
+  });
+  await expect(withDirectVisit(page, async direct => {
+    await expect(direct.getByRole('heading')).toHaveText('origin', {timeout:500});
+  })).rejects.toThrow('archive?index=2');
   let tab;
   await withDirectVisit(page, async direct => {
     tab = direct;
