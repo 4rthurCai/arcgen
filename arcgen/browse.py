@@ -29,7 +29,8 @@ treeitem
 LOCATORS = ROLES | {'placeholder', 'label', 'text'}
 SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <name> | fill [role|placeholder] <name> = [value] "
     "(empty clears) | select <label> = <option> | check/uncheck <role> <name> | press <key> | "
-    "drag <role> <name> to <role> <name> | paste [explicit key] <JSON string> | reload | expect-value <field> = <value> | "
+    "drag <role> <name> to <role> <name> | clipboard-text <JSON string> (replace only) | "
+    "paste [explicit key] <JSON string> | reload | expect-value <field> = <value> | "
     "expect-aria-selected <role> <name> = true|false | expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "expect-selected-label combobox <name> = <displayed option label> | "
     "observe-href <role> <name> = /path?query#fragment compares a visible anchor now without clicking | "
@@ -207,10 +208,10 @@ def _parse(lines):
             if op == 'press' and set(value.split('+')[:-1]) & {'Ctrl', 'Cmd', 'Command'}:
                 value = shortcuts.playwright(value) or value
             parsed.append({"line": line, "op": op, "value": value})
-        elif op == 'paste':
+        elif op in ('paste', 'clipboard-text'):
             key = None
             rest = rest.lstrip()
-            if not rest.startswith('"') and ' ' in rest:
+            if op == 'paste' and not rest.startswith('"') and ' ' in rest:
                 token, _, rest = rest.partition(' ')
                 if not (key := shortcuts.paste_key(token)):
                     raise ValueError('Paste accepts an optional Control or Meta key, optional Shift and v before the JSON string.')
@@ -219,8 +220,9 @@ def _parse(lines):
             except ValueError:
                 value = None
             if not isinstance(value, str):
-                raise ValueError('Paste takes one JSON string; encode line breaks and tabs as \\n and \\t.')
-            parsed.append({'line': line, 'op': op, 'value': value, **({'key': key} if key else {})})
+                raise ValueError(f'{op.capitalize()} takes one JSON string; encode line breaks and tabs as \\n and \\t.')
+            parsed.append({'line': op if op == 'clipboard-text' else line, 'op': op,
+                           'value': value, **({'key': key} if key else {})})
         elif op in {"fill", "select"} and " = " in rest:
             left, value = rest.split(" = ", 1)
             by, name = _target(left, "label")

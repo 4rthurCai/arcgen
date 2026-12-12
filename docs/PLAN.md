@@ -2,19 +2,20 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - keep entry and regression checks together
+### Current round - prepare a fixed Sheet repair with separate gesture checks
 
-The single 188162b repair is complete. Keep d16359ede04a as the 60/100
-reference and 8905664d1cc1 as an ungraded development result. The latter
-still fails all 23 selected original entry cases and loses a previously
-working comparison control. Do not submit or regrade either application.
-Two disposable entry designs let 3 and 19 of those 23 move beyond the
-same initial error. Only 2 and 12 completed respectively. Neither design
-was produced by the updated agent. Next, prepare source-derived journeys
-that distinguish early failure from success in the correct scope, keeping
-the earlier checks in the same run. Keep Sheet interaction controls separate.
-No model run, full grade, release, upload or caffeinate is selected.
-Keep each 90+ target active.
+Keep both 90+ goals active. The original GitHub cases and the scoped
+controls now distinguish failure to discover an entry from later errors.
+Keep d16359ede04a as the 60/100 reference and 8905664d1cc1 as an
+ungraded development result. Do not submit or regrade either application.
+See STAGE_EVALUATION for the original procedures and limits.
+
+Next, prepare a dry local comparison on Sheet 1cacc0f8fed7 (88/100).
+The frozen app reproduces distinct keyboard and clipboard failures.
+Use public source and fresh synthetic records. Preserve successful controls
+alongside the failing paths. Test the preflight and failure handling before
+selecting a new repair. No model run, full grade, release, upload or
+caffeinate is selected for this preparation.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -29,6 +30,8 @@ Keep each 90+ target active.
 | Same repair, original local subset | 0/23, all fail at the earlier navigation step | Same 52 upstream files. Scoped parent and separate-tab synthetic journeys each reached 12/12 |
 | Disposable scoped lists | 2/23 recent, 12/23 active | Original 23-case selection, fresh local deployments, no full score. On the active list 4 initial misses and 7 later failures remain |
 | Separate disposable repair control | 8/9, 8/8, 11/11 | Restored original comparison and full lines alongside scoped previews. Old session check still fails |
+| GitHub, combined replay of 188162b | 21 -> 26/28, six gains and one loss | Three separate groups. Both owners on both apps reached the correct file and stopped before line 17. No independent grade |
+| Sheet, same 88 archive | Toolbar history worked, keyboard history failed. After a cut, both external paste paths moved stale data | Fresh findings include eight journeys using browse and four separate held-response checks. No repair yet |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
 Sheet independent evidence is in
@@ -319,31 +322,36 @@ choice guidance postdate the compiler used in this comparison.
    controls, with evidence that the intervention changes the first blocked
    actions. Never repeat a started independent grade.
 
-### Next offline work
+### Completed scoped checks and next dry comparison
 
 The original navigation helper checks the current page, then the root.
 Most of the corresponding self-tests included repository search. Both
 observations are useful, and neither changes the public requirements.
 See STAGE_EVALUATION for the two scoped alternatives and their limits.
 
-1. Prepare a small repeatable local control comparing two owners with
-   the same names and a record older than recent updates. Keep discovery,
-   click, destination identity and follow-up action separate. Include
-   ambiguous scopes and an access change with an in-flight read. Accept
-   any source-supported path when the method is unspecified. Explicit
-   paths still need their own evidence. Do not turn an optional overview
-   into a grading requirement or assume one default parent.
-2. Retain earlier source-derived checks in the same repair suite, including
-   direction of changes and operations on later items. The neutral catalog
-   control detected a lost flow during a net gain (1/3 to 2/3, then 3/3).
-   The comparison cannot span disjoint suites. Preserve the prior measurements
-   and bound scripts. Keep upstream procedures, code and results outside
-   all generation and repair sessions.
-3. Check the existing Sheet history, clipboard and batch families against
-   the frozen 88 input, distinguishing pending reads and committed state.
-   Before selecting another comparison, document what the agent can
-   observe in each family and which failures remain untested. A manual
-   variant cannot establish agent uptake or justify an online submission.
+The completed scripts/scoped_regression.py comparison replays three
+groups on fresh deployments and tracks the first failed action on two
+same-name records. A disposable control reached publication in both
+scopes. A draft-only variant stopped at the saved-state check in both.
+For the next GitHub repair, keep relevant earlier checks together within
+the repair suite. Preserve direction of changes, later lines and owner
+identity. Do not infer an overview requirement or a default repository.
+Keep upstream procedures, code, traces and results outside all sessions.
+
+1. Use scripts/sheet_observations.py to verify the selected archive and
+   runtime. Keep its historical adapter and earlier controllers unchanged.
+   Pin the public input, compiler, environment and new suite separately.
+   Reject mismatches before any attempt. Do not load model credentials.
+2. Prepare a bounded source-derived suite that independently checks each
+   history command from matching states, external replacement after cut,
+   unchanged internal move, ordinary external paste and atomic batch
+   boundaries. Check both ends after refresh. Keep timing observations
+   separate from correctness. A transferred write alone proves neither
+   a correct selection nor committed content.
+3. Prove the new checks can distinguish a failing path, a working path
+   and a regression in a disposable copy. Record preflight results
+   separately from any future repair, prior suite replay or independent
+   grade. Select a single bounded local repair only after this review.
 
 ### Historical round notes - superseded by the handoff above
 

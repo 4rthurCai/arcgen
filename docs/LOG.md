@@ -18520,3 +18520,41 @@ Final offline regression runs passed 322 tests in 156.574 s and five
 navigation tests in 43.380 s. An earlier overlapping run including the
 acceptance author passed 329 tests. No paid generation, new independent
 score, package or upload. GitHub remains 60/100 and Sheet 88/100.
+
+## 2026-12-12 - Check scoped paths across repairs and separate clipboard replacement from paste
+
+Checked the original entry helper and its list and detail callers in
+benchmarks/holdouts/upstream/arc-bench/github. The recorded 23 original
+failures start from the current page or root. The parent-search control
+exercises a different path. No change to upstream files or independent scores.
+
+Replayed three groups on both sides of the completed 188162b repair.
+scripts/scoped_regression.py measured 21 -> 26 of 28 local checks with
+six gains and one lost comparison. The older sign-out check failed on
+both. For each of two owners, the new scoped journey reached the right
+file on both archives. All four stopped before the last of 17 lines.
+While the new home read was held after sign-out a prior private link
+remained visible. It was absent in the sampled settled view and response.
+After tightening the observer, reran the scoped journeys separately.
+Both archives gave the same result. A disposable control published in
+both scopes and a draft-only variant stopped at saved state in both.
+
+Rechecked history, clipboard and batch actions against Sheet 1cacc0f8fed7.
+The toolbar worked while both focused keyboard commands failed. After
+cut and external replacement both paste methods moved stale data.
+Four held responses isolated different interaction windows during
+worksheet changes. With the write held both methods corrupted the new
+sheet. With the following read held the grid was unavailable until release
+and the subsequent paste worked. Both responses reported HTTP 200.
+See STAGE_EVALUATION for what the timing observations can establish.
+
+The browser tool now replaces text without sending a paste gesture.
+Eight fresh workbook journeys reproduced working external paths, stale
+cut data after reload and the undo discrepancy. Held write observations
+include transfer evidence. Test authors receive owner-scoped shortcut
+alternatives from the public source, preserving explicit gestures.
+No measured agent uptake yet.
+
+The final regression selection passed 392 tests in 244.027 s. No model
+calls, new independent grade, package or upload. Independent scores
+remain GitHub 60/100 and Sheet 88/100.

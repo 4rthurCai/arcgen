@@ -126,7 +126,9 @@ def clipboard_context(tree, *, repair=False):
                 and any(re.search(r'\bpast(?:e|es|ing)\b', c, re.I) for c in clauses)):
             if repair:
                 return (f'\nWhere external paste is required ({node.id}), check supported paths. If internal '
-                    'copy or cut is supported, replace the clipboard afterwards. Verify the new external payload '
+                    'copy or cut is supported, replace the clipboard afterwards. In browse, use clipboard-text '
+                    'with a JSON string before a menu action or press. Test each supported path separately. '
+                    'Verify the new external payload '
                     'is applied once to the active target. Check source and destination after any required '
                     'persistence step. A stale cut must never clear unrelated data.')
             return ('\nOn surfaces accepting OS clipboard data, consume keyboard paste once through the native '

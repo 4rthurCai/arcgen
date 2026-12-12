@@ -38,6 +38,14 @@ class ShortcutTest(unittest.TestCase):
             self.node.text = text
             self.assertTrue(shortcuts.context(self.tree))
 
+    def test_distinct_shortcut_declarations_in_one_requirement(self):
+        self.node.text = ('Ctrl+K is equivalent to Rotate. Ctrl+K performs the same action. '
+                          'Alt+P is equivalent to Preview. Ctrl+E is not equivalent to Exit.')
+        self.assertEqual(shortcuts.equivalents(self.tree), {'R': ('Control+k', 'Alt+p')})
+        self.assertIn('R (Control+k, Alt+p)', shortcuts.context(self.tree))
+        self.node.text = ' '.join(f'Alt+{k} is equivalent to Rotate.' for k in 'ABCDEFGHIJK')
+        self.assertEqual(len(shortcuts.equivalents(self.tree)['R']), 8)
+
     def test_abstain_on_inert_or_ambiguous_text(self):
         for text in ('Undo and redo buttons.', 'Click Rotate or use a shortcut.', 'Ctrl+P is a label.',
                      'Ctrl+P and Ctrl+R perform similar actions.', 'Ctrl+P does not perform the same action.',
@@ -59,6 +67,21 @@ class ShortcutTest(unittest.TestCase):
             acceptance.generate(self.tree, Path(directory), SimpleNamespace(result=lambda:{'ok':True}), workers=1)
         self.assertTrue(any('Key (Control+Shift+k)' in msg for msg in seen))
         self.assertNotIn('Turn (Control+Shift+k)', '\n'.join(seen))
+
+    def test_alternatives_do_not_assign_a_key_to_an_explicit_click_or_another_feature(self):
+        self.node.scenarios.append({'id':'Reverse', 'steps':[{'When':'Reverse the rotation.'}]})
+        self.tree.nodes['N'] = Requirement('N', 'Notes', 'Read the note.', 'R',
+            scenarios=[{'id':'Note', 'steps':[{'When':'Read the note.'}]}])
+        self.assertEqual(shortcuts.equivalents(self.tree), {'R': ('Control+Shift+k', 'Meta+l')})
+        with TemporaryDirectory() as folder, patch.object(acceptance, 'units', return_value=[('R',['R']), ('N',['N'])]), \
+                patch.object(llm, 'ask_text', return_value=1) as writer:
+            acceptance.generate(self.tree, Path(folder), None, workers=1)
+        notes = {c.args[2]:c.args[1] for c in writer.call_args_list}
+        self.assertIn('Equivalent shortcuts declared in R (Control+Shift+k, Meta+l)', notes['acceptance:R'])
+        self.assertIn('Preserve specified clicks', notes['acceptance:R'])
+        self.assertNotIn('Explicit press steps', notes['acceptance:R'])
+        self.assertNotIn('Equivalent shortcuts declared', notes['acceptance:N'])
+        self.assertTrue(all('Equivalent shortcuts declared' not in c.args[0] for c in writer.call_args_list))
 
     def test_do_not_collapse_alternatives_or_multi_action_steps(self):
         for steps in [['Press Ctrl+K or Cmd+K.'], ['Press Ctrl+K then Ctrl+L.'],

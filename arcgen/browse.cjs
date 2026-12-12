@@ -39,7 +39,22 @@ function locate(page, step) {
   return owner.getByRole(step.by, {name: step.name, exact: true});
 }
 
+async function replaceClipboard(page, text) {
+  const origin = new URL(input.url).origin;
+  if (new URL(page.url()).origin !== origin) throw new Error('Open an application page before clipboard-text.');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
+  // Leave selection and focus untouched. Return only the comparison, never
+  // a browser clipboard value. Dispatch the actual gesture in another step.
+  const ready = await page.evaluate(async ({origin, text}) => {
+    if (location.origin !== origin) return false;
+    await navigator.clipboard.writeText(text);
+    return location.origin === origin && await navigator.clipboard.readText() === text;
+  }, {origin, text}).catch(() => false);
+  if (!ready) throw new Error('Could not verify the replacement clipboard text.');
+}
+
 async function act(page, step) {
+  if (step.op === 'clipboard-text') return replaceClipboard(page, step.value);
   if (step.op === 'reload') return page.reload({waitUntil: 'domcontentloaded'});
   if (step.op === 'goto') return page.goto(step.value, {waitUntil: 'domcontentloaded'});
   if (step.op === 'press') return pressKey(page, step.value);
@@ -301,7 +316,8 @@ async function run() {
         results.push({line: step.line, ok: true, ...(step.op === 'observe' ? {visible: value} : {}),
           ...(step.op === 'observe-href' ? {href:value} : {}),
           ...(step.op === 'release-get' ? {reads:value} : {}),
-          ...(['wait-response','release-response'].includes(step.op) ? {response:value} : {})});
+          ...(['wait-response','release-response','wait-write','release-write'].includes(step.op)
+              ? {response:value} : {})});
       } catch (error) {
         if (linkClick && !leftApp && appPage()) {
           failedArrival = {click:linkClick.step, check:stepNumber, changedAtClick:linkClick.changedAtClick,

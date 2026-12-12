@@ -465,6 +465,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                         for sid in (first, again)}
     reentries = entry.form_reentries(tree)
     presses = shortcuts.presses(tree)
+    equivalents = shortcuts.equivalents(tree)
     merge_scenarios = build_context.merge_scenarios(tree)
     system += entry.instructions(tree, author=True)
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
@@ -863,6 +864,14 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         def readback(selected):
             note = ''
+            owners = [n.id for n in nodes if n.id in equivalents
+                      and any(s['id'] in selected and s['id'] not in presses for s in n.scenarios)]
+            if owners:
+                bindings = [f"{owner} ({', '.join(equivalents[owner])})" for owner in owners[:3]]
+                note += ('\nEquivalent shortcuts declared in ' + ', '.join(bindings)
+                    + '. Preserve specified clicks and gestures. Where the source leaves the trigger open, '
+                    'cover a declared keyboard path in a matching scenario. Confirm the binding and focus '
+                    'from the source. Verify the resulting data without a fallback click.')
             if keys := [f"{sid} ({presses[sid]})" for sid in selected if sid in presses]:
                 note += ('\nExplicit press steps, Playwright spelling: ' + ', '.join(keys[:5])
                     + '. Preserve the stated focus and modifiers. Use keyboard.press once for this step, '

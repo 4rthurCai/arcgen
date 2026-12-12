@@ -95,6 +95,15 @@ class BrowseValueTest(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 browse.parse(invalid)
 
+    def test_clipboard_replacement_has_no_implicit_key_or_scope(self):
+        for value in ['', ' \t"Green"\n  ', '一\n二']:
+            line = 'clipboard-text ' + json.dumps(value)
+            self.assertEqual(browse.parse(line), [{'op':'clipboard-text', 'line':'clipboard-text', 'value':value}])
+        for invalid in ('clipboard-text null', 'clipboard-text sample', 'clipboard-text Ctrl+V "sample"',
+                        'within region Draft :: clipboard-text "sample"', 'clipboard-text "" "other"'):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                browse.parse(invalid)
+
     def test_drag_locates_each_endpoint_in_the_requested_region(self):
         step, = browse.parse('within region Dispatch :: drag button "Ready to move" to list "To ship"')
         self.assertEqual((step['by'], step['name']), ('button', 'Ready to move'))
@@ -196,6 +205,53 @@ class BrowseValueTest(unittest.TestCase):
         server = out / 'backend/dist/server.js'
         server.parent.mkdir(parents=True)
         return server
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
+    def test_menu_paste_after_replacement_is_independent_of_focused_keyboard_paste(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            server = self.prepare_server(out)
+            html = """<label>Original<input id="srcNote" readonly></label><label>Draft<textarea id="draft"></textarea></label>
+              <button id="cut">Cut note</button><button hidden role="menuitem" id="applyNote">Paste</button>
+              <output>Ready</output><script>
+              const feedback=document.querySelector('output');
+              srcNote.value=sessionStorage.source ?? 'North';
+              draft.value=sessionStorage.draft ?? '';
+              let pending, gestures=0;
+              cut.onclick=async()=>{pending=srcNote.value; await navigator.clipboard.writeText(pending);
+                draft.focus(); feedback.textContent='Selected'};
+              function put(data,mode) {
+                if(data===pending) srcNote.value='';
+                sessionStorage.source=srcNote.value;
+                sessionStorage.draft=draft.value=data;
+                feedback.textContent=mode+' '+(++gestures);
+              }
+              draft.onpaste=e=>{if(e.isTrusted){e.preventDefault();put(e.clipboardData.getData('text/plain'),'Key')}};
+              draft.oncontextmenu=e=>{e.preventDefault();applyNote.hidden=false};
+              applyNote.onclick=async()=>put(pending || await navigator.clipboard.readText(),'Menu');
+              </script>"""
+            server.write_text("""require('node:http').createServer((req,res) => {
+              if (req.url === '/api/health') return res.end('ok');
+              res.setHeader('Content-Type','text/html'); res.end(""" + json.dumps(html) + """);
+            }).listen(process.env.PORT, function () {
+              console.log('Application listening at http://localhost:' + this.address().port);
+            });""")
+            tree = Tree('R', {'R': Requirement('R', 'Notes', 'Use the external clipboard.', None)})
+            before = ('goto /\nclipboard-text ""\nclick button Cut note\nexpect text Selected\n'
+                      'clipboard-text "South"\nexpect-value textbox Draft = ""\n')
+            after = 'reload\nexpect-value textbox Draft = South\nexpect-value textbox Original = North'
+            menu = browse.parse(before + 'right-click textbox Draft\nclick menuitem Paste\nexpect text Menu 1\n' + after)
+            key = browse.parse(before + 'press ControlOrMeta+v\nexpect text Key 1\n' + after)
+            no_page = browse.run(out, tree, browse.parse('clipboard-text "unpublished input"'))
+            self.assertIn('Open an application page', no_page)
+            self.assertNotIn('unpublished input', no_page)
+            self.assertIn('FAIL expect-value textbox Draft = South', browse.run(out, tree, menu))
+            keyboard = browse.run(out, tree, key)
+            self.assertIn('ok   expect-value textbox Original = North', keyboard)
+            self.assertIn('ok   expect text Key 1', keyboard)
+            self.assertNotIn('clipboard-text "South"', keyboard)
+            server.write_text(server.read_text().replace('pending || await', 'await'))
+            self.assertIn('ok   expect-value textbox Original = North', browse.run(out, tree, menu))
 
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
     def test_explicit_paste_uses_one_gesture_and_failed_key_keeps_modifier_evidence(self):
@@ -396,6 +452,8 @@ require('node:http').createServer((req,res) => {
                        'expect-text status Response = Saved 1\nclick button Next\nexpect-text status Store = 1')
             result = browse.run(out, tree, browse.parse(journey))
             self.assertEqual(result.count('ok   expect-text status Store = 1'), 2, result)
+            self.assertIn('wait-write -> HTTP 200 (held)', result)
+            self.assertIn('release-write -> HTTP 200 (finished)', result)
             self.assertIn('ok   expect-text status Response = Saved 1', result)
 
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')

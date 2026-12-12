@@ -35,8 +35,9 @@ def playwright(key):
     return '+'.join([*mods, letter])
 
 
-def context(tree):
-    samples = []
+def equivalents(tree):
+    """Keep the owning requirement. The declaration does not identify a particular step."""
+    bindings = {}
     for node in tree.nodes.values():
         text = _QUOTED.sub(' ', requirements.ui_passage(node.text))
         for sentence in re.split(r'[.!?\n]', text):
@@ -50,10 +51,14 @@ def context(tree):
                 continue
             keys = [playwright(k[0]) for k in _CHORD.finditer(match['keys'])]
             if keys and all(keys):
-                samples.append(f"{node.id} ({', '.join(keys)})")
-                break
-        if len(samples) >= 3:
-            break
+                bindings[node.id] = tuple(dict.fromkeys((*bindings.get(node.id, ()), *keys)))[:8]
+                if len(bindings[node.id]) == 8:
+                    break
+    return bindings
+
+
+def context(tree):
+    samples = [f"{owner} ({', '.join(keys)})" for owner, keys in list(equivalents(tree).items())[:3]]
     if not samples:
         return ''
     return ('\nSource shortcut equivalents, Playwright spelling: ' + ', '.join(samples)
