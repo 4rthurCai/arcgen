@@ -297,6 +297,9 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
         # Retained runtimes may predate today's helper API. Their app files stay unchanged.
         review = entry.route_note(tree) + build_context.revision_context(tree, snapshot_helper=runtime is None)
+        if spec.get('free'):
+            hooks.context.memory['review_inherited_listeners'] = True
+            review += build_context.clipboard_context(tree, repair=True)
         messages = [{'role':'system', 'content':rules + repair_rules(spec)}, {'role':'user', 'content':'Source requirements:\n' + requirements.prompt(tree)
             + ('\n\nImplementation review suggestions (source takes precedence)' + review if review else '')
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))

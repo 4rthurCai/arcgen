@@ -284,6 +284,12 @@ def inherited_runtime_names(ctx):
             return Effect(note=note)
 
 
+def inherited_listeners(ctx):
+    if ctx.memory.pop('review_inherited_listeners', False):
+        if note := ctx.state.inherited_listener_note():
+            return Effect(note=note)
+
+
 def check_runtime_names_at_stop(ctx, kind):
     if note := checks.runtime_names(ctx.state.output):
         return Effect(block=note)
@@ -361,6 +367,7 @@ def default_hooks(spec=None) -> list[Hook]:
         Hook('before_model', 'names_baseline', names_baseline),
         Hook('before_model', 'dialog_feedback', dialog_feedback, limit=sum(REVIEW_LIMITS.values())),
         Hook('before_model', 'inherited_runtime_names', inherited_runtime_names, phases=repair),
+        Hook('before_model', 'inherited_listeners', inherited_listeners, phases=repair),
         Hook('before_tool', 'shell_policy', shell_policy, tools=('shell',), gate=True),
         Hook('before_tool', 'tests_after_build', tests_after_build, tools=REPAIR_ONLY_TOOLS, phases=build),
         Hook('after_tool', 'track_build', track_build, tools=('shell', 'browse')),

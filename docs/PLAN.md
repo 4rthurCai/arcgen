@@ -2,10 +2,10 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - verify editing state across worksheets
+### Current round - verify the remaining GitHub user journeys
 
 The selected GitHub repair and its single Linux evaluation are complete.
-Preserve both inputs and the graded output. Continue local work on Sheet
+Preserve both inputs and the graded output. Continue local work on GitHub
 interaction evidence before the next fixed-input comparison.
 No new model run, full grade, release, upload or caffeinate is selected.
 Keep the 90+ target for each task.
@@ -124,19 +124,28 @@ While a switch was pending, keyboard copy also published the earlier
 display value where menu copy published the current one. The distinction
 is implementation evidence, not a new required clipboard representation.
 
+The fresh repair hook now reports both the captured lookup and the
+paste branch on a disposable Sheet copy. The GitHub archive produced
+neither finding. A synthetic first request received both locations and
+the source-triggered check before any edits. A separate browser control
+distinguished an obsolete cut from a new external payload after reload.
+No new measured repair has adopted this feedback yet.
+
 Next steps in order
 
-1. Close the repair evidence gap for inherited native listeners and stale
-   clipboard data. Keep the author and repair checks tied to public source
-   semantics. Preserve historical bytes and disputed source wording.
+1. For the remaining GitHub failures, compare original traces and public
+   requirements before intervening. Begin with re-entry by the same
+   authenticated user after account changes. Separate access, arrival,
+   scope and actual state. Do not infer a mandatory logout or a default
+   parent. Keep the original grader and its fixtures outside the compiler.
 2. Turn reproduced failures into short, source-derived checks on fresh
    records and a separate general example. Verify that repair receives
    useful evidence before checkpoint selection. Keep diagnostic feedback
    separate from the archived suite and independent grading.
-3. For GitHub, use a fresh account and the documented entry paths for
-   permission-sensitive actions. Check the earliest missing user-visible
-   transition, with the intended actor, before changing downstream features.
-   Do not infer requirements from counts or transfer grading procedures.
+3. Before the next Sheet comparison, check the supported undo and redo
+   interactions and atomic rejection of out-of-range input on a fresh copy.
+   Preserve historical bytes and disputed source wording. Retain one
+   external replacement control with a normal same-scope operation.
 4. Batch verified improvements and both reviews before selecting the next
    fixed-app repair. Record the original and final source hashes, run fresh
    local diagnostics separately from the original own suite, and score the

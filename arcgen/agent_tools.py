@@ -831,8 +831,19 @@ class Tools:
     def _listener_note(self, path, content):
         if not web_profile.feedback(self.spec) or len(self._listener_reviews) >= 3:
             return ''
+        return self._listener_findings(checks.listener_review(self.output, path, content))
+
+    def inherited_listener_note(self):
+        if not self.free or not web_profile.feedback(self.spec) or len(self._listener_reviews) >= 3:
+            return ''
+        paths = sorted(path for path, data in self.best_source.files().items()
+            if path.startswith('frontend/src/') and path.endswith(('.ts', '.tsx'))
+            and b'addEventListener' in data and b'useEffect' in data)
+        return self._listener_findings(checks.listener_reviews(self.output, paths[:24]))
+
+    def _listener_findings(self, findings):
         notes = []
-        for finding in checks.listener_review(self.output, path, content):
+        for finding in findings:
             identity = (finding['path'], finding['key'])
             if identity in self._listener_reviews:
                 continue

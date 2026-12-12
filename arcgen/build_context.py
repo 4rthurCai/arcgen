@@ -79,11 +79,21 @@ def revision_context(tree, *, snapshot_helper=True):
             'destination independently. A success label or a new revision ID alone cannot verify its content.' + helper)
 
 
-def clipboard_context(tree):
+def clipboard_context(tree, *, repair=False):
     for node in tree.nodes.values():
         text = requirements.ui_passage(node.text)
-        if (re.search(r'\b(?:external|system|OS) clipboard\b', text, re.I)
-                and re.search(r'\bpaste\b', text, re.I)):
+        if not re.search(r'\b(?:external|system|OS) clipboard\b', text, re.I):
+            continue
+        clauses = [clause for clause in re.split(r'[.;!?\n]', text)
+                   if not re.search(r"\b(?:not|never|unsupported|disabled|without|cannot|forbidden|example)\b|n't\b",
+                                    clause, re.I)]
+        if (any(re.search(r'\b(?:external|system|OS) clipboard\b', c, re.I) for c in clauses)
+                and any(re.search(r'\bpast(?:e|es|ing)\b', c, re.I) for c in clauses)):
+            if repair:
+                return (f'\nWhere external paste is required ({node.id}), check supported paths. If internal '
+                    'copy or cut is supported, replace the clipboard afterwards. Verify the new external payload '
+                    'is applied once to the active target. Check source and destination after any required '
+                    'persistence step. A stale cut must never clear unrelated data.')
             return ('\nOn surfaces accepting OS clipboard data, consume keyboard paste once through the native '
                 'paste handler. ClipboardEvent.clipboardData and its formats determine the current payload; '
                 'cached internal data or equal plain text alone cannot establish ownership after external '

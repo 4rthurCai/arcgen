@@ -198,6 +198,36 @@ class BrowseValueTest(unittest.TestCase):
         return server
 
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
+    def test_external_replacement_after_internal_cut_checks_both_records(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            server = self.prepare_server(out)
+            server.write_text("""require('node:http').createServer((req,res) => {
+  if (req.url === '/api/health') return res.end('ok');
+  res.setHeader('Content-Type','text/html');
+  res.end('<label>Original<input id="originNote" readonly></label><button id="cutNote">Cut note</button>' +
+    '<label>Draft<textarea id="draft"></textarea></label><script>' +
+    'originNote.value=sessionStorage.getItem("source") ?? "North"; draft.value=sessionStorage.draft ?? "";' +
+    'let pending; cutNote.onclick=()=>{pending=originNote.value};' +
+    'draft.onpaste=e=>{if(!e.isTrusted)return; e.preventDefault();' +
+    'const text=e.clipboardData.getData("text/plain");' +
+    'if(pending){draft.value=pending;originNote.value=""}else{draft.value=text}' +
+    'sessionStorage.source=originNote.value;sessionStorage.draft=draft.value;};</script>');
+}).listen(process.env.PORT, '127.0.0.1', function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});""")
+            tree = Tree('R', {'R': Requirement('R', 'Notes', 'Paste plain text from the external clipboard.', None)})
+            steps = browse.parse('goto /\nclick button Cut note\nclick textbox Draft\npaste "South"\nreload\n'
+                'expect-value textbox Draft = South\nexpect-value textbox Original = North')
+            broken = browse.run(out, tree, steps)
+            self.assertIn('FAIL expect-value textbox Draft = South', broken)
+            server.write_text(server.read_text().replace('if(pending)',
+                'if(pending && !e.clipboardData.types.includes("text/plain"))'))
+            repaired = browse.run(out, tree, steps)
+            self.assertNotIn('FAIL', repaired)
+            self.assertIn('ok   expect-value textbox Original = North', repaired)
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
     def test_parent_navigation_while_content_is_pending_and_after_return_home(self):
         with TemporaryDirectory() as directory:
             out = Path(directory)

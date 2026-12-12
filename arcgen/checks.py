@@ -133,13 +133,19 @@ def runtime_names(output: Path, paths: list[str] | None = None) -> str:
 
 
 def listener_review(output: Path, relative: str, content: str) -> list[dict]:
-    if (not relative.startswith('frontend/src/') or not relative.endswith(('.ts', '.tsx'))
-            or 'addEventListener' not in content or 'useEffect' not in content
-            or not (output / 'frontend/tsconfig.json').is_file()
+    if 'addEventListener' not in content or 'useEffect' not in content:
+        return []
+    return listener_reviews(output, [relative])
+
+
+def listener_reviews(output: Path, paths: list[str]) -> list[dict]:
+    # A single program for all selected files. Never include these findings in runtime_names.
+    paths = [p for p in paths if p.startswith('frontend/src/') and p.endswith(('.ts', '.tsx'))]
+    if (not paths or not (output / 'frontend/tsconfig.json').is_file()
             or not (output / 'node_modules/typescript').is_dir()):
         return []
     code, text = run(['node', str(Path(__file__).with_name('runtime_names.cjs').resolve()),
-        str(output.resolve()), '--listener-review', relative], output, timeout=30)
+        str(output.resolve()), '--listener-review', *paths], output, timeout=30)
     if code:
         return []
     try:

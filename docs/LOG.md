@@ -18053,3 +18053,27 @@ and per-location deduplication. Combined offline checks passed 210 in
 whitespace refinements, 20 focused checks passed in 6.539 s with overlap.
 No paid model run, new full grade, upload or on-disk package. Independent
 results remain GitHub 59/100 and Sheet 88/100.
+
+## 2026-12-12 - Deliver inherited native listener evidence before edits
+
+Started at ddcdaa4. Added a single bounded TypeScript pass before the
+first request of fresh free-mode repair when eligible files exist.
+Edit and inherited findings share the same three-item allowance. Warm
+handoff avoids another scan. Added lexical evidence for captured methods
+with a render-updated mirror and early returns in native paste handlers.
+The separate runtime-name gate and application files were unchanged.
+
+The disposable Sheet copy reported the paste branch and keyboard lookup
+at lines 165 and 219. Rescanning sent neither again. The disposable GitHub
+copy produced no such findings. A synthetic repair intercepted the first
+request before any provider call and verified both messages alongside
+the external paste check. A separate Chromium control caught obsolete
+cut state overwriting a new payload and verified both values after reload
+when the sample handler respected the new text.
+
+Both reviews completed. Covered shorthand payload uses, refs written only
+in events, negative source wording and intentional input guards. The first
+offline group exposed three test setup errors involving a missing scenario,
+statement order and a temporary path alias. Fixed those controls. All 227
+combined offline checks passed in 31.541 s. No model run, independent
+grade, submission or on-disk zip. GitHub remains 59/100 and Sheet 88/100.

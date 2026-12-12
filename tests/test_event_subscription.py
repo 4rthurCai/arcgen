@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from arcgen import checks, config, free_scaffold, hook_rules
+from arcgen import agent, build_context, checks, config, free_scaffold, hook_rules, llm
 from arcgen.agent_tools import Tools
 from arcgen.hooks import Context
 from arcgen.requirements import Requirement, Tree
@@ -29,6 +29,39 @@ export function Panel(props: {onSave: (value: string) => void, note: string}) {
 }
 '''
 
+LOOKUP = '''import {useEffect, useRef} from 'react';
+export function Editor(props: any) {
+  const {labels: catalog, selection} = props;
+  const index = useRef(catalog);
+  index.current = catalog;
+  const latest = useRef(selection);
+  latest.current = selection;
+  useEffect(() => {
+    const copy = () => catalog.get(latest.current);
+    document.addEventListener('copy', copy);
+    return () => document.removeEventListener('copy', copy);
+  }, []);
+  return null;
+}
+'''
+
+PASTE = '''import {useEffect, useRef} from 'react';
+export function Editor() {
+  const cache = useRef<string | null>(null);
+  useEffect(() => {
+    const apply = (value: unknown) => String(value);
+    const paste = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (cache.current) { e.preventDefault(); apply(cache.current); return; }
+      apply({text});
+    };
+    window.addEventListener('paste', paste);
+    return () => window.removeEventListener('paste', paste);
+  }, []);
+  return null;
+}
+'''
+
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'requires cached TypeScript')
 class EventSubscriptionTest(unittest.TestCase):
@@ -43,6 +76,63 @@ class EventSubscriptionTest(unittest.TestCase):
         (self.out / 'frontend/src').mkdir(parents=True)
         shutil.copy(free_scaffold.TEMPLATE / 'frontend/tsconfig.json', self.out / 'frontend/tsconfig.json')
         self.path = 'frontend/src/Panel.tsx'
+
+    def test_captured_method_needs_matching_prop_mirror_and_a_live_read(self):
+        variants = [LOOKUP, LOOKUP.replace('const {labels: catalog, selection} = props;', '')
+                    .replace('Editor(props:', 'Editor({labels: catalog, selection}:')]
+        for old, new in [
+                ('catalog.get(', 'index.current.get('), ('latest.current);', 'selection);'),
+                ('index.current = catalog;', ''), ('useRef(catalog)', 'useRef(selection)'),
+                ('index.current = catalog;', 'index.current = selection;'),
+                ('const copy = ()', 'const copy = (catalog: any)'),
+                ('}, []);', '}, [catalog]);'), (' = props;', ' = other;'),
+                ('document.addEventListener', 'custom.addEventListener')]:
+            self.assertIn(old, LOOKUP)
+            variants.append(LOOKUP.replace(old, new))
+        self._check_variants(variants, 'catalog.get (mirror index)')
+
+    def test_paste_branch_uses_real_event_binding_and_handles_object_shorthand(self):
+        nested = PASTE.replace('  useEffect(()', '  const state = useRef({cache});\n  useEffect(()')
+        nested = nested.replace('const text =', 'const view = state.current; const text =')
+        nested = nested.replace('if (cache.current)', 'if (view.cache.current)')
+        variants = [PASTE, nested]
+        for old, new in [
+                ('apply(cache.current)', 'apply({text})'), ('apply(cache.current)', 'apply(text)'),
+                ('apply(cache.current)', 'apply(e.clipboardData)'), ('apply({text})', 'apply(0)'),
+                ('e.preventDefault();', ''), ('e.preventDefault()', 'other.preventDefault()'),
+                ('if (cache.current)', 'if (cache.current === text)'), ('return; }', '}'),
+                ('useRef<string | null>(null)', '{current: 1}'), ('e.clipboardData', 'other.clipboardData'),
+                ("'paste', paste", "'input', paste"), ('}, []);', '}, [cache]);')]:
+            self.assertIn(old, PASTE)
+            variants.append(PASTE.replace(old, new))
+        self._check_variants(variants, 'clipboard replacement')
+
+    def _check_variants(self, variants, fragment):
+        paths = [f'frontend/src/Variant{i}.tsx' for i in range(len(variants))]
+        for path, text in zip(paths, variants):
+            (self.out / path).write_text(text)
+        findings = checks.listener_reviews(self.out, paths)
+        self.assertCountEqual([f['path'] for f in findings], paths[:2])
+        self.assertTrue(all(fragment in f['message'] for f in findings))
+
+    def test_first_free_repair_request_contains_inherited_evidence_before_any_edit(self):
+        (self.out / self.path).write_text(PASTE)
+        (self.out / 'frontend/src/Lookup.tsx').write_text(LOOKUP)
+        tree = Tree('R', {'R': Requirement('R', 'Notebook', 'Paste text from the external clipboard.', None,
+            scenarios=[{'id':'Open', 'steps':[{'When':'Paste text.', 'Then':'The new note contains the text.'}]}])})
+        initial = {'passed': 0, 'total': 1, 'exit': 1, 'tests': {'Open': {'passed': False}}}
+        with patch.object(config, 'WEB_PROFILE', 'full'), \
+                patch.object(agent, '_agent_choice', side_effect=llm.ToolsUnsupported('offline')) as choose, \
+                patch.object(checks, 'listener_reviews', wraps=checks.listener_reviews) as scan:
+            agent.run(self.out, free_scaffold.spec(tree), tree, initial, {}, lambda: 1000)
+            scan.assert_called_once()
+            self.assertEqual(len(scan.call_args.args[1]), 2)
+            messages = choose.call_args.args[0]
+            prompt = '\n'.join(m['content'] for m in messages)
+            for text in ['external paste is required', 'catalog.get (mirror index)', 'Paste branch cache.current']:
+                self.assertEqual(prompt.count(text), 1, text)
+            self.assertEqual((self.out / self.path).read_text(), PASTE)
+            self.assertEqual(checks.runtime_names(self.out), '')
 
     def test_binding_sensitive_evidence_and_valid_counterexamples(self):
         variants = {
@@ -143,6 +233,38 @@ const {chromium, expect} = require(process.argv[2] + '/node_modules/@playwright/
 
 
 class ListenerDeliveryTest(unittest.TestCase):
+    def test_inherited_listener_review_is_once_and_shares_the_edit_allowance(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            path = 'frontend/src/Editor.tsx'
+            (out / path).parent.mkdir(parents=True)
+            (out / path).write_text(PASTE)
+            tree = Tree('R', {'R': Requirement('R', 'Editor', '', None)})
+            state = Tools(out, {'free': True}, tree, {}, lambda: 100)
+            finding = {'path': path, 'key': 'Editor|paste', 'line': 7, 'message': 'REVIEW'}
+            ctx = Context(state, 'repair')
+            with patch.object(checks, 'listener_reviews', return_value=[finding]) as scan:
+                self.assertIsNone(hook_rules.inherited_listeners(ctx))
+                with patch.object(config, 'WEB_PROFILE', 'core-feedback'):
+                    self.assertEqual(state.inherited_listener_note(), '')
+                    scan.assert_not_called()
+                ctx.memory['review_inherited_listeners'] = True
+                self.assertIn('REVIEW', hook_rules.inherited_listeners(ctx).note)
+                self.assertIsNone(hook_rules.inherited_listeners(ctx))
+                scan.assert_called_once_with(out.resolve(), [path])
+                finding['line'] = 11
+                self.assertEqual(state._listener_note(path, '\n' + PASTE), '')
+
+    def test_negative_or_inert_paste_text_adds_no_repair_check(self):
+        root = Requirement('R', 'Archive', '', None)
+        tree = Tree('R', {'R': root})
+        for text in ['Do not paste from the external clipboard. Only paste internal copies.',
+                     'External clipboard paste is disabled.', 'Paste internal data.',
+                     'Example: paste from the system clipboard.',
+                     'The file content in JSON string notation is "Paste from the system clipboard."']:
+            root.text = text
+            self.assertEqual(build_context.clipboard_context(tree, repair=True), '', text)
+
     def test_write_shell_profile_and_deduplication_do_not_make_advice_a_gate(self):
         with TemporaryDirectory() as directory:
             out = Path(directory)
