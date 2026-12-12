@@ -18656,3 +18656,37 @@ argument-order error before discovery and was corrected. Independent
 scores remain GitHub 60/100 and Sheet 88/100. No full evaluation,
 release, submission or caffeinate. Next prepare the GitHub repair
 controls on the unchanged archive.
+
+## 2026-12-12 - Prepare scoped GitHub repair and pin the original case selection
+
+Rebuilt the original input chain and checked the 8905664d1cc1 archive,
+60-file source index bed99cfd2050, historical runtime and original receipt.
+Prepared a local 615908a dry worker. The final sealed preflight bc4a10542a1a
+contains one probe, 28.98 worker seconds, zero entries, calls, tokens and
+model cost. Verification rematerialized the kit without rerunning a probe.
+No full evaluation, generation, paid repair, release, upload or caffeinate.
+
+The unchanged app passed 5/11 new checks. Both real parent journeys and
+new tabs reached the correct distinct files. The last lines were missing.
+Explicit branch selection worked. A separately named entry was missing.
+Forward, reverse and updated proposals showed the right revisions and
+commits but extra target-side files. Four fresh historical deployments
+reproduced 7/9, 8/8, 11/11 and two paths blocked at the later line.
+The 100 retained self-tests were not repeated. Independent scores remain
+GitHub 60/100 and Sheet 88/100 on their respective earlier archives.
+
+Review separated API permission evidence from UI arrival, added a real
+positive write, checked the whole file after downgrade and verified both
+branch choices. Alternate discovery attempts can proceed independently.
+The preliminary run and controls were superseded after review. Optional
+snapshots are kept outside the required behavior fingerprint. On the
+final adapter a disposable positive control passed 11/11. Two separate
+negative controls scored 9/11 and 8/11. They caught a misdirected entry
+and sibling state change, then a same-name parent collision. Only the
+original app is eligible for the next local session.
+
+Pinned the 23 original cases from the two earlier independent reports.
+Verified the 52 upstream files. Playwright 1.57.0 listed exactly those
+23 cases with no executions. Keep that procedure outside the agent and
+use it on the changed frozen output. See STAGE_EVALUATION for the hashes
+and boundaries. The final 116-test offline selection passed in 8.486 s.

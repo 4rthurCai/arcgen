@@ -46,7 +46,7 @@ async function register(p) {
   return username;
 }
 
-async function seed(p, reviewer, name, title) {
+async function seed(p, reviewer, name, title, depth = 17) {
   const owner = await register(p);
   const base = '/api/repos/' + owner + '/' + name;
   await request(p, '/api/repos', {name, visibility:'public', readme:true});
@@ -56,15 +56,15 @@ async function seed(p, reviewer, name, title) {
   const changes = [];
   for (let n = 0; n < 5; n++) {
     const branch = id(), path = id() + '.txt';
-    const lines = Array.from({length:n ? 2 : 17}, id);
+    const lines = Array.from({length:n ? 2 : depth}, id);
     await request(p, base + '/branches', {base:initial, name:branch});
-    await request(p, base + '/files', {branch, path, message:id(), content:lines.join('\n')});
+    const {sha} = await request(p, base + '/files', {branch, path, message:id(), content:lines.join('\n')});
     const {pull} = await request(p, base + '/pulls', {base:initial, compare:branch, title:n ? id() : title});
-    changes.push({number:pull.number, path, lines});
+    changes.push({number:pull.number, path, lines, sha, branch});
   }
   const first = changes[0];
   const detail = base + '/pulls/' + first.number;
-  return {owner, name, title, detail, ...first};
+  return {owner, name, title, detail, base, initial, ...first};
 }
 
 async function visible(target) {
@@ -73,6 +73,16 @@ async function visible(target) {
     if (error.name !== 'TimeoutError') throw error;
     return false;
   }
+}
+
+async function parent(p, {name, owner}) {
+  const search = role(p, 'searchbox', 'Search');
+  await search.fill(name);
+  await search.press('Enter');
+  const row = item(p, owner + '/' + name);
+  await row.waitFor();
+  await link(row, name).click();
+  await link(p, owner).waitFor();
 }
 
 // If the destination is wrong, never dispatch a follow-up mutation there.
@@ -90,15 +100,7 @@ async function journey(p, record, sibling, reviewer) {
     return facts[name];
   }
   await p.goto('/');
-  if (!await stage('parent', async () => {
-    const search = role(p, 'searchbox', 'Search');
-    await search.fill(name);
-    await search.press('Enter');
-    const row = item(p, owner + '/' + name);
-    await row.waitFor();
-    await link(row, name).click();
-    await link(p, owner).waitFor();
-  })) return facts;
+  if (!await stage('parent', () => parent(p, record))) return facts;
   if (!await stage('list', async () => {
     await link(p, 'Pull requests').click();
     await role(p, 'heading', 'Pull requests').waitFor();
@@ -189,7 +191,10 @@ async function run(browser, p, reader) {
     second:await journey(reader, b, a, reviewer), signOut:await signOut(p)};
 }
 
-(async () => {
+module.exports = {origin, chromium, id, visit, register, seed, request, role, link, button, item, text,
+  parent, landing, signOut};
+
+if (require.main === module) (async () => {
   const browser = await chromium.launch();
   try {
     const result = await visit(browser, reader => visit(browser, p => run(browser, p, reader)));

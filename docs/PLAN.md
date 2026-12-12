@@ -2,37 +2,37 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - prepare a GitHub repair that preserves working paths
+### Current round - one local GitHub repair on the verified input
 
-Keep both 90+ goals active. Prioritize the larger GitHub gap. Use the
-verified 8905664d1cc1 repair output as a fixed development input.
-Retain d16359ede04a as the independent 60/100 reference. The original
-23-case local subset goes from 0/23 to 15/23 on a disposable design.
-The agent has not produced that design. See STAGE_EVALUATION for the
-procedures and limitations. Keep all manual changes out of the session.
+Keep both 90+ goals active. Prioritize GitHub. The preparation is complete.
+The fixed app 8905664d1cc1 has no full independent grade. Keep d16359ede04a
+as the 60/100 independent reference. The disposable 15/23 design and the
+11/11 positive control are separate manual experiments. Neither is a
+candidate produced by the agent.
 
-1. Prepare a compact, source-derived repair suite on the unmodified
-   input. Include the previous comparison-direction regression and a
-   later line in each of two same-title records under different parents.
-   Confirm the specified entry, owner and identifying contents before
-   any action. Verify persistence and the absence of sibling changes.
-2. Include legitimate alternate discovery and permission changes. Check
-   a requested entry separately from the destination field. Observe
-   optional previews separately from required paths. Do not require a
-   particular home layout, initial list size or an arbitrary default.
-   Preserve earlier diagnostics on separate fresh deployments.
-3. Verify a no-model preflight, including positive and negative controls.
-   Pin the input, runtime, diagnostics and raw observations. Use only
-   source-derived findings as repair feedback. The original upstream
-   procedure is a separate check after freezing a changed candidate.
-   Select a paid repair only after confirming this suite distinguishes
-   the relevant failures without rewarding an incorrect scope.
+1. Verify `outputs/path-preflight-github-615908ab6bc9/preflight.json`
+   against SHA-256 `bc4a10542a1a26a43ccde58e3afeb69ca4255e986bf598a67c2f5964a983a4ed`.
+   Recheck the prior receipt and fixed runtime, the selected compiler 615908a,
+   both browser helper files, host controls and the original 23-case listing.
+   Keep the historical records and the pinned controller files unchanged.
+2. Use a new locked local session for one bounded repair on this exact input.
+   Reconfirm all required initial observations and feedback before any model
+   request. Leave optional preview and timing samples out of that comparison.
+   Use the existing repair lane and limits of 72 entries, 4800 seconds and
+   1.65 estimated CNY. No automatic restart. Only public requirements, the
+   verified app and bounded local diagnostic feedback enter the repair.
+   No upstream cases, scores, manual patches or historical test bodies.
+3. Freeze the outcome with its receipt. On a changed verified archive, replay
+   the 11 checks fresh, compare all 28 prior outcomes and the two separate
+   parent journeys, and check the retained self-tests. Use the host-only
+   `scripts/path_replay.py` procedure on a separate deployment to compare the
+   same 23 original cases. Record actual pass counts, first failures and
+   regressions. A different failure alone does not establish progress.
+   Decide on a full independent grade from that evidence in a later round.
 
-Sheet ea6e0c4 completed its single repair. Do not restart it. The new
-archive resolves four local checks but leaves cross-scope defects and
-does not address the known independent blockers. Preserve the evidence
-for a later clipboard/selection regression check. No additional paid
-run, full grade, release, upload or caffeinate in this preparation.
+Keep Sheet's ea6e0c4 result and the remaining clipboard/selection issues
+for a later round. No new generation, full grade, release, website submission
+or caffeinate in this round.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -51,6 +51,7 @@ run, full grade, release, upload or caffeinate in this preparation.
 | Disposable scoped links and active records | 15/23 on the same local selection | No original discovery error. Three strict text matches, two non-native selection failures and three timeouts. No new independent result |
 | Separate disposable repair control | 8/9, 8/8, 11/11 | Restored original comparison and full lines alongside scoped previews. Old session check still fails |
 | GitHub, combined replay of 188162b | 21 -> 26/28, six gains and one loss | Three separate groups. Both owners on both apps reached the correct file and stopped before line 17. No independent grade |
+| GitHub, 615908a preflight on 8905664d1cc1 | 5/11, earlier checks 26/28 | Zero model entries. Separate positive and negative controls scored 11, 9 and 8 of 11. Prior 23-case selection verified with the original CLI, listing only |
 | Sheet, same 88 archive | Toolbar history worked, keyboard history failed. After a cut, both external paste paths moved stale data | Fresh observations before the ea6e0c4 local repair |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
