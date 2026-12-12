@@ -19,6 +19,28 @@ from arcgen.requirements import Requirement, Tree
 
 
 class CoverageTest(unittest.TestCase):
+    def test_only_the_returning_group_receives_rediscovery_evidence(self):
+        source = {'id': 'Root', 'children': [
+            {'id': 'Archive', 'scenarios': [{'id': 'RETURN', 'steps': [
+                {'When': 'Save the edit, return home and reopen the album.', 'Then': 'The new caption is visible.'}]}]},
+            {'id': 'Import', 'scenarios': [{'id': 'IMPORT', 'steps': [
+                {'When': 'Reload the import page.', 'Then': 'The queue is visible.'}]}]}]}
+        received = {}
+        def author(system, assignment, label, *args, **kwargs):
+            received[label] = (system, assignment)
+            raise ValueError('Stop after capturing the assignment')
+        with TemporaryDirectory() as folder, patch.object(llm, 'ask_text', side_effect=author):
+            out = Path(folder)
+            (out / 'requirements.yaml').write_text(json.dumps(source))
+            acceptance.generate(requirements.load(out), out, SimpleNamespace(result=lambda: {'ok': True}), workers=1)
+        marker = 'rediscover the destination'
+        self.assertEqual(set(received), {'acceptance:Archive', 'acceptance:Import'})
+        for system, _ in received.values():
+            self.assertNotIn(marker, system)
+        self.assertIn(marker, received['acceptance:Archive'][1])
+        self.assertIn('without repeating earlier writes', received['acceptance:Archive'][1])
+        self.assertNotIn(marker, received['acceptance:Import'][1])
+
     def test_copy_guidance_uses_the_scenario_permission_and_action(self):
         node = Requirement('R', 'Share', '', None)
         node.scenarios = [

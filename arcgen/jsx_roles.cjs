@@ -15,6 +15,7 @@ const result = [];
 const review = process.argv[3] === '--review', feedbackReview = [];
 const readReview = new Map();
 const reviewReadLinks = review && process.argv.includes('--read-links');
+const navigation = reviewReadLinks && require('./jsx_navigation.cjs')(ts, root);
 const rowArg = process.argv.indexOf('--row-actions');
 const rowActions = review && rowArg >= 0 ? JSON.parse(process.argv[rowArg + 1]) : [];
 const rowCandidates = new Map();
@@ -304,6 +305,8 @@ function inspect(filename) {
       import_path:imports.get(tagName(node)) || null});
   }
   // Review messages are separate from role/name evidence consumed by the binding checks.
+  if (navigation && /<nav\b|<(?:Loading|Spinner|Skeleton|LoadingIndicator)\b/.test(source))
+    navigation.inspect(sf, checker);
   if (rowActions.length && source.includes('.map') && !sf.parseDiagnostics.length) {
     require('./jsx_row_actions.cjs')(ts, sf, elements, checker, routerLinks, rowActions, rowCandidates,
       path.relative(root, filename));
@@ -335,6 +338,7 @@ function inspect(filename) {
 function walk(directory) {
   for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
     const filename = path.join(directory, entry.name);
+    if (navigation && !entry.isDirectory()) navigation.paths.add(filename);
     if (entry.isDirectory()) walk(filename);
     else if (/\.[jt]sx$/.test(entry.name)) inspect(filename);
   }
@@ -342,4 +346,5 @@ function walk(directory) {
 walk(path.join(root, 'frontend/src'));
 const rowAction = [...rowCandidates.values()].find(row => row.finding)?.finding;
 process.stdout.write(JSON.stringify(review ? {elements: result, rowAction,
+  navigation: navigation ? navigation.findings() : [],
   feedback: [...feedbackReview, ...readReview.values()].slice(0, 8)} : result));

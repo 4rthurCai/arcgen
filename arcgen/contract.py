@@ -680,6 +680,8 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
                     "A shared handler can already cover both.")
             result.setdefault('feedback_review', []).append(note)
             del result['feedback_review'][8:]
+        if review_feedback and not review_titles and scan.get('navigation'):
+            result['navigation_review'] = scan['navigation']
         if collections:
             findings = []
             for element in evidence:

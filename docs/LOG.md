@@ -18022,3 +18022,34 @@ and kept the initial-setting restriction local to shared setup. Combined
 offline checks passed 158 in 104.429 s. Final focused checks passed two
 in 7.380 s with overlap. No new model run, grade, upload or on-disk zip.
 Independent results remain GitHub 59/100 and Sheet 88/100.
+
+## 2026-12-12 - Reproduce original navigation and check early loading returns
+
+Started at 2c5ffee. Verified the 60-file GitHub archive and all 52 upstream
+runner and test files against the retained kit. On fresh deployments in
+Linux Chromium 1.57.0, the 27 selected first navigation errors and four
+additional timeouts all reproduced. In a separate observation, four child
+links appeared 12-24 ms after the first miss when the browser stayed on the
+parent. All 23 home searches still missed within 1.6 s. The four additional
+timeouts followed an ordinary heading click. One other original failure
+has a missing helper import in the evaluator. All remain in the denominator.
+
+Added separate source hints for independent opening and returning home to
+find a destination again. Explicit URL and bookmark paths stay intact.
+Only affected assignments get rediscovery guidance. The repair scan
+reported both relevant loading branches in one optional note. Source
+checks on both retained applications preserved all 51 name states each.
+The six Lite inputs received zero additional entry text. GitHub and Sheet
+route suggestions grew by 718 and 243 characters respectively. Shared
+author entry text, fresh-home actions and direct samples were unchanged.
+
+The Sheet cross-scope controls also confirmed obsolete cut data replacing
+a new external rectangle by keyboard and menu. The native event control
+used the platform's paste shortcut. See STAGE_EVALUATION for details.
+
+Both reviews completed. Fixed explicit path exclusions, ambiguous imports
+and per-location deduplication. Combined offline checks passed 210 in
+446.664 s, including the Chromium navigation contrast. After wording and
+whitespace refinements, 20 focused checks passed in 6.539 s with overlap.
+No paid model run, new full grade, upload or on-disk package. Independent
+results remain GitHub 59/100 and Sheet 88/100.

@@ -184,6 +184,12 @@ cross-key constraints and persistence. Historical cold repair omits the helper
 hint because the archived runtime can predate the library.
 
 For navigation, direct access alone never establishes listing permission.
+Independent opening and returning home to rediscover a target are separate
+source hints. Only the assigned author receives a return reminder. Neither
+hint creates a locator or changes the fresh-home probe. The optional edit
+scan in `jsx_navigation.cjs` can group up to two early loading returns above
+navigation into one existing feedback slot. Check actual reads and access
+before moving navigation. The advisory never changes a stop decision.
 Alternate activation guidance quotes a source ID without creating locators.
 Only browse requests empty interior path observations in its existing name
 scans. It retains up to three same-origin anchor positions from the first

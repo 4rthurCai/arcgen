@@ -101,6 +101,71 @@ def direct_routes(tree):
     return routes
 
 
+_INDEPENDENT = re.compile(
+    r'\bdirectly openable (?:[\w, -]{1,80} )?pages?\b'
+    r'|\bdetail pages? (?:and reloads? )?must work independently of (?:earlier|prior) list navigation\b'
+    r'|\bexisting [\w -]{1,48} pages? (?:can be |are )?opened directly\b', re.I)
+_RETURN_OPEN = re.compile(
+    r'\breturns? (?:to (?:the )?(?:application )?)?(?:home(?: page)?|landing page)'
+    r'(?:, (?:and )?| and |\. (?:then )?)(?:re-?opens? (?!(?:(?:a|the) )?(?:closed|archived)\b)\w'
+    r'|opens? [^.,;!?]{1,76} again\b)', re.I)
+_OTHER_PATH = re.compile(
+    r"\b(?:urls?|uri|bookmarks?|address bar|history|deep link|directly|new tab|new window|"
+    r"(?:saved|copied|shared) link|signs? out|logs? out|switch(?:es)? accounts?)\b"
+    r"|https?://|[`\"]/", re.I)
+
+
+def return_journeys(tree):
+    """A home transition and a subsequent reopening must share an explicit When."""
+    found = {}
+    for node in tree.nodes.values():
+        for scenario in node.scenarios:
+            sid = scenario.get('id')
+            if not sid:
+                continue
+            for step in scenario.get('steps') or []:
+                action = requirements.unambiguous_step(step).get('when')
+                if not isinstance(action, str):
+                    continue
+                text = ' '.join(requirements.ui_passage(action).split())
+                if _OTHER_PATH.search(text):
+                    continue
+                text = re.sub(r'`[^`]*`|"[^"]*"|“[^”]*”', 'value', text)
+                if re.search(r"\b(?:if|unless|example|not|never)\b|n't\b|\?", text, re.I):
+                    continue
+                if _RETURN_OPEN.search(text):
+                    found[sid] = node.id
+                    break
+    return found
+
+
+def _discovery_note(tree, routes):
+    # These are design options. Neither a valid URL nor a return journey
+    # establishes a listing permission, a root locator or a fresh session.
+    independent = {}
+    for node in tree.nodes.values():
+        for sentence in _navigation_sentences(node.text):
+            if match := _INDEPENDENT.search(sentence):
+                independent.setdefault(match[0].casefold(), node.id)
+    note = ''
+    extra = [rid for rid in dict.fromkeys(independent.values()) if rid not in routes]
+    if extra:
+        note += (f'\nIndependent opening ({", ".join(extra[:3])}). Resolve the record from its real URL '
+                 'without prior list state. Verify access for the current viewer. This does not imply listing.')
+    journeys = return_journeys(tree)
+    if journeys:
+        note += (f'\nReturn home and reopen ({", ".join(list(journeys)[:3])}). Repeat the specified path '
+                 'as that actor. Preserve the intended collection or record and any saved change. '
+                 'For a navigable summary, link its heading to the full list in the same scope. Verify arrival.')
+        overlap = next((owner for rid in journeys.values() for owner in tree.lineage(rid) if owner in routes), None)
+        if overlap:
+            note += (f' In {overlap}, where permitted by the source, consider a compact landing overview '
+                     'linking collections and records from live data. '
+                     'Keep exact titles with scope alongside. Respect listing permissions on each surface. '
+                     'Never publish unlisted records or assume a default collection.')
+    return note
+
+
 def direct_scenarios(tree):
     """At most one navigation ending in a visible destination per dual-entry declaration."""
     pending, selected = set(direct_routes(tree)), set()
@@ -139,7 +204,7 @@ def route_note(tree):
                 'Wait for access checks before showing restricted controls or records. '
                 'Check named links in their specified scopes, even beside same-named headings. '
                 'Never guess a default owner or hardcode example links.')
-    return note + _activation_note(tree)
+    return note + _discovery_note(tree, routes) + _activation_note(tree)
 
 
 _ACTIVATION = re.compile(

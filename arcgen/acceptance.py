@@ -455,6 +455,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             "Check download.suggestedFilename() when specified. For content, import readDownloadBytes from the "
             "fixture and assert the required content against the Buffer from await readDownloadBytes(download).")
     direct_scenarios = entry.direct_scenarios(tree)
+    return_journeys = entry.return_journeys(tree)
     merge_scenarios = build_context.merge_scenarios(tree)
     system += entry.instructions(tree, author=True)
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
@@ -854,6 +855,11 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         def readback(selected):
             note = ''
+            if returning := [sid for sid in selected if sid in return_journeys]:
+                note += ('\nFor the specified return home in ' + ', '.join(returning)
+                    + ', follow the stated path. Where UI discovery is required, rediscover the destination '
+                    'as that actor without a URL shortcut. Verify the stated record or list after '
+                    'reopening without repeating earlier writes. Require a home link only if specified.')
             if direct_scenarios.intersection(selected):
                 note += ('\nWhere both entry paths apply and the group has a suitable read-only destination, '
                     'choose one representative. Follow the required UI path and verify arrival. With the named '

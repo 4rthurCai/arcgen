@@ -18,6 +18,66 @@ def source_tree(directory, steps):
 
 
 class EntryTest(unittest.TestCase):
+    def test_independent_opening_does_not_imply_a_public_listing(self):
+        root = Requirement('R', 'Maps', '', None)
+        tree = Tree('R', {'R': root})
+        text = 'Members use directly openable shelf, atlas, and map pages.'
+        for source in [text, 'Detail pages and reloads must work independently of earlier list navigation.',
+                       'Existing atlas pages can be opened directly.']:
+            root.text = source
+            self.assertIn('Independent opening (R)', entry.route_note(tree))
+            self.assertIn('current viewer', entry.route_note(tree))
+            self.assertNotIn('landing overview', entry.route_note(tree))
+            self.assertEqual(entry.direct_routes(tree), {})
+            self.assertEqual(entry.instructions(tree, author=True), '')
+            self.assertEqual(entry.actions(tree), [])
+        for source in ['Example: ' + text, 'If supported, ' + text, 'Never use directly openable map pages.',
+                       'The file content in JSON string notation is ' + json.dumps(text),
+                       'Existing accounts are opened directly at the counter.', 'The map survives reload.']:
+            root.text = source
+            self.assertEqual(entry.route_note(tree), '', source)
+
+    def test_return_journeys_preserve_actor_and_target_without_inventing_home_actions(self):
+        dual = 'Support direct navigation as well as navigation from a collection.'
+        root = Requirement('R', 'Library', '', None)
+        folder = Requirement('F', 'Shelves', dual, 'R')
+        item = Requirement('I', 'Atlas', '', 'R')
+        tree = Tree('R', {n.id:n for n in (root, folder, item)})
+        for key, action in (
+            ('RENAMED', 'Save a new name, return home, reopen the renamed link.'),
+            ('SAME', 'The member returns to the application home page, and opens the same atlas again.'),
+            ('LIST', 'The reader returns home, reopens `Maps`, and filters the list.')):
+            item.scenarios.append({'id': key, 'steps': [{'wHen': action}]})
+        self.assertEqual(entry.return_journeys(tree), {'RENAMED': 'I', 'SAME': 'I', 'LIST': 'I'})
+        self.assertNotIn('landing overview', entry.route_note(tree))
+        item.parent = 'F'
+        self.assertIn('landing overview', entry.route_note(tree))
+        self.assertIn('Never publish unlisted', entry.route_note(tree))
+        self.assertIn('RENAMED, SAME, LIST', build_context.render_free(tree, {}))
+        self.assertEqual(entry.direct_scenarios(tree), set())
+        self.assertEqual(entry.actions(tree), [])
+        self.assertEqual(entry.instructions(tree, author=True), '')
+
+    def test_return_journey_ignores_instructions_in_data_and_other_transitions(self):
+        root = Requirement('R', 'Atlas', '', None)
+        tree = Tree('R', {'R': root})
+        action = 'Return home, reopen the collection.'
+        for steps in [
+            [{'Given': action}], [{'Then': action}], [{'When': action, 'WHEN': 'Close the map.'}],
+            [{'When': 'Return home.'}, {'When': 'Reopen the collection.'}],
+            [{'When': 'Return home and sign out if needed. Reopen the form.'}],
+            [{'When': 'Return home and reopen the closed ticket.'}],
+            [{'When': 'Return home and reopen the atlas using its saved URL.'}],
+            [{'When': 'Return home, reopen `/library/star`.'}],
+            [{'When': 'Return home and reopen the map from a bookmark.'}],
+            [{'When': 'Return home and reopen the map from browser\nhistory.'}],
+            [{'When': 'Enter "' + action + '" in the text area.'}],
+            [{'When': 'Unless offline, ' + action}], [{'When': 'Reload the collection.'}],
+            [{'When': 'Return home and click Reopen.'}]]:
+            root.scenarios = [{'id': 'X', 'steps': steps}]
+            self.assertEqual(entry.return_journeys(tree), {}, steps)
+            self.assertEqual(entry.route_note(tree), '')
+
     def test_repeated_home_journeys_do_not_create_new_home_actions(self):
         tree = Tree('R', {'R': Requirement('R', 'Guides', 'The same title can appear in separate collections.', None)})
         cases = tree.nodes['R'].scenarios

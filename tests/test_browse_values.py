@@ -198,6 +198,37 @@ class BrowseValueTest(unittest.TestCase):
         return server
 
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
+    def test_parent_navigation_while_content_is_pending_and_after_return_home(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            server = self.prepare_server(out)
+            server.write_text("""require('node:http').createServer((req,res) => {
+  if (req.url === '/api/health') return res.end('ok');
+  if (req.url === '/api/photo') return res.end('Photo ready');
+  res.setHeader('Content-Type','text/html');
+  if (req.url === '/') return res.end('<a href="/atlas">Atlas</a>');
+  if (req.url === '/atlas/index') return res.end('<h1>Index</h1><a href="/">Home</a>');
+  res.end('<nav hidden><a href="/atlas/index">Index</a></nav><output></output>' +
+    '<script>fetch("/api/photo").then(r => r.text()).then(text => {' +
+    'document.querySelector("output").textContent=text; document.querySelector("nav").hidden=false;})</script>');
+}).listen(process.env.PORT, '127.0.0.1', function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});""")
+            tree = Tree('R', {'R': Requirement('R', 'Atlas', 'The public index stays available while photos load.', None)})
+            check = 'observe-href link Index = /atlas/index'
+            steps = browse.parse('goto /\nhold-get /api/photo\nclick link Atlas\nwait-get\n' + check
+                + '\nrelease-get\nexpect text Photo ready\n' + check + '\nclick link Index\nexpect heading Index\n'
+                'click link Home\nclick link Atlas\nclick link Index\nexpect heading Index')
+            for early in (False, True):
+                if early:
+                    server.write_text(server.read_text().replace('<nav hidden>', '<nav>'))
+                report = browse.run(out, tree, steps)
+                self.assertNotIn('FAIL', report)
+                self.assertEqual(report.count(check + ' -> href matches'), 2 if early else 1, report)
+                self.assertEqual(report.count(check + ' -> hidden or absent'), 0 if early else 1, report)
+                self.assertEqual(report.count('expect heading Index'), 2, report)
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
     def test_observe_href_samples_the_current_scoped_destination_without_following_it(self):
         with TemporaryDirectory() as directory:
             out = Path(directory)

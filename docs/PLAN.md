@@ -1,6 +1,6 @@
 # PLAN
 
-## 0. Current instruction (2026-12-11)
+## 0. Current instruction (2026-12-12)
 
 ### Current round - verify editing state across worksheets
 
@@ -92,16 +92,43 @@ home or login. Four briefly reached a loading parent. On disposable copies,
 a guest and a newly registered account each reached all 14 records in the
 app's public open lists through parent navigation, reload and a second tab.
 The 14 failure occurrences and 14 public records are different populations.
-The first missing transition remains unresolved. Keep these observations
-separate from the independent grade. Do not add home links or expose
-restricted records to match a presumed grading path.
+The original navigation procedure has now been checked against the retained
+traces and replayed on a disposable deployment. All 27 selected tests had
+the same first error. In 23, the procedure searched the current page and
+home without traversing a parent. In four, it reached a loading parent and
+then navigated away. In a separate observation, staying on that parent
+revealed the four targets after 12-24 ms. Waiting up to 1.6 s on home
+revealed none of the other 23. See STAGE_EVALUATION for limits.
+Four additional timeouts reproduced after a click resolved to a plain
+heading and left the visitor on home. An unrelated evaluator reference
+error remains in the denominator. The other nine need separate analysis.
+
+The compiler now separates independent opening from rediscovery after
+returning home. The baseline repair scan showed both affected navigation
+guards in one optional note, preserving the earlier feedback and all 51
+name states. No new grade or model adoption evidence. Honor the stated
+discovery path and per-surface permissions. Do not copy grader navigation
+into the agent or add links just to reproduce a grading procedure.
+
+Initial Sheet controls on f49b4ea found an old cut clearing the same
+coordinate on the destination sheet during a pending switch. Waiting for
+the switch to finish did not reproduce it. No edited draft was saved to
+the wrong sheet in the sampled transitions. An untouched editor with
+identical values could remain open and send a same-value write.
+
+With no prior cut, both native paste and the menu correctly persisted an
+external 2x2 rectangle. After cutting then replacing the clipboard with
+that rectangle, both used the old cut on the same sheet and during a
+pending switch. All four cleared the active sheet's source coordinate.
+While a switch was pending, keyboard copy also published the earlier
+display value where menu copy published the current one. The distinction
+is implementation evidence, not a new required clipboard representation.
 
 Next steps in order
 
-1. Reproduce or retire Sheet's cross-worksheet clipboard/draft and stale
-   display risks on disposable copies with public requirements and local
-   interaction controls. Distinguish stale display, focus and persisted
-   values. Preserve historical bytes and source wording on disputed cases.
+1. Close the repair evidence gap for inherited native listeners and stale
+   clipboard data. Keep the author and repair checks tied to public source
+   semantics. Preserve historical bytes and disputed source wording.
 2. Turn reproduced failures into short, source-derived checks on fresh
    records and a separate general example. Verify that repair receives
    useful evidence before checkpoint selection. Keep diagnostic feedback

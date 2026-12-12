@@ -221,7 +221,7 @@ def _names_state(ctx) -> dict | None:
         review_feedback=review and _review_remaining(ctx, 'feedback_review'),
         row_actions=ctx.memory.get('row_actions'),
         record_scopes=ctx.memory['record_scopes'] if review and _review_remaining(ctx, 'record_review') else {})
-    ctx.memory['feedback_findings'] = {key: report.get(key) for key in ('feedback_review', 'record_review')}
+    ctx.memory['feedback_findings'] = {key: report.get(key) for key in (*REVIEW_LIMITS, 'navigation_review')}
     statuses = report.get('statuses')
     if statuses is None:
         return None
@@ -255,6 +255,17 @@ def _feedback_note(ctx, report):
             if identity not in sent:
                 sent.add(identity)
                 notes.append(finding)
+        if key == 'feedback_review' and len(sent) < limit and report.get('navigation_review'):
+            seen = ctx.memory.setdefault('navigation_sent', set())
+            fresh = [row for row in report['navigation_review'] if row['id'] not in seen][:2]
+            if fresh:
+                ids = tuple(row['id'] for row in fresh)
+                seen.update(ids)
+                sent.add(ids)
+                notes.append(' | '.join(row['note'] for row in fresh)
+                    + '. If waiting for a GET, check the next link while holding it. Keep already permitted '
+                    'navigation usable while unrelated content loads. Wait for access and identity before '
+                    'exposing restricted destinations.')
     return '\n'.join(notes)
 
 

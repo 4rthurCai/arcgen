@@ -29,6 +29,86 @@ class FeedbackReviewTest(unittest.TestCase):
         return json.loads(subprocess.check_output(
             ['node', str(scanner), str(self.app), '--review', *options], text=True, timeout=30))['feedback']
 
+    def test_navigation_loading_returns_share_one_optional_repair_note(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from arcgen import config, contract, hook_rules
+        from arcgen.hooks import Context
+        from arcgen.requirements import Requirement, Tree
+
+        tree = Tree('R', {'R': Requirement('R', 'Travel', '', None)})
+        spec = free_scaffold.spec(tree)
+        overview = self.pages / 'Atlas.tsx'
+        detail = self.pages / 'Detail.tsx'
+        overview.write_text("""import {Shelf as Sections} from './Regions';
+function Atlas({details}) {
+  if (!details) return <Spinner />;
+  return <main><Sections details={details}/></main>;
+}""")
+        (self.pages / 'Regions.tsx').write_text("""export function Shelf({details}) {
+  return (<section><nav><a href={details.url}>Guide</a></nav></section>);
+}""")
+        detail.write_text("""function Actions() { return <nav><a href="/help">Help</a></nav>; }
+function Detail({busy}) {
+  if (busy) return <Loading/>;
+  return <Actions/>;
+}""")
+        with patch.object(config, 'WEB_PROFILE', 'full'):
+            before = contract.check(self.app, spec, tree)
+            review = contract.check(self.app, spec, tree, review_feedback=True)
+            self.assertEqual(len(review.pop('navigation_review')), 2)
+            self.assertEqual(before, review)
+            ctx = Context(SimpleNamespace(free=True, tree=tree, spec=spec, output=self.app, revision=1), 'repair')
+            hook_rules.names_baseline(ctx)
+            note = hook_rules.dialog_feedback(ctx).note
+            self.assertIn('Atlas.tsx:3 and :4', note)
+            self.assertIn('Detail.tsx:3 and :4', note)
+            self.assertIn('Wait for access', note)
+            self.assertNotIn('navigation_review', contract.check(self.app, spec, tree, review_titles=True))
+            self.assertEqual(len(ctx.memory['feedback_review_sent']), 1)
+            for page in (overview, detail):
+                page.write_text('\n' + page.read_text())
+            ctx.state.revision += 1
+            hook_rules._names_state(ctx)
+            self.assertIsNone(hook_rules.dialog_feedback(ctx))
+            overview.unlink()
+            (self.pages / 'Next.tsx').write_text('function Next({busy}) { if (busy) return <Skeleton/>; return <nav/> }')
+            ctx.state.revision += 1
+            hook_rules._names_state(ctx)
+            followup = hook_rules.dialog_feedback(ctx).note
+            self.assertIn('Next.tsx', followup)
+            self.assertNotIn('Detail.tsx', followup)
+        with patch.object(config, 'WEB_PROFILE', 'core-feedback'):
+            self.assertNotIn('navigation_review', contract.check(self.app, spec, tree, review_feedback=True))
+
+    def test_navigation_review_does_not_guess_ownership_from_names(self):
+        from arcgen import contract
+        from arcgen.requirements import Requirement, Tree
+
+        tree = Tree('R', {'R': Requirement('R', 'Travel', '', None)})
+        spec = free_scaffold.spec(tree)
+        (self.pages / 'Regions.tsx').write_text('export function Trail() {return <nav/>}')
+        page = self.pages / 'Details.tsx'
+        source = """import {Trail} from './Regions';
+function Info({busy}) {
+  if (busy) return <Spinner/>;
+  return <Trail/>;
+}"""
+        for index, (old, new) in enumerate([
+                ('{busy}', '{busy, Trail}'), ('./Regions', './Missing'), ('import {', 'import type {'),
+                ('<Spinner/>', '<Notice/>'), ('<Trail/>', '<main>{items.map(() => <Trail/>)}</main>'),
+                ('<Trail/>', '<Layout render={() => <Trail/>}/>'), ('<Trail/>', '<main>Trail</main>'),
+                ('if (busy) return <Spinner/>;', ''), ('<Trail/>', '<Trail>')]):
+            (self.pages / f'Negative{index}.tsx').write_text(source.replace(old, new))
+        page.write_text(source)
+        for ext in ('.ts', '.jsx'):
+            sibling = self.pages / ('Regions' + ext)
+            sibling.write_text('export function Trail() {return null}')
+            self.assertNotIn('navigation_review', contract.check(self.app, spec, tree, review_feedback=True))
+            sibling.unlink()
+        finding, = contract.check(self.app, spec, tree, review_feedback=True)['navigation_review']
+        self.assertIn('Details.tsx', finding['note'])
+
     def test_scoped_link_review_is_bounded_and_independent_of_rendered_names(self):
         page = self.pages / 'Folders.tsx'
         rows = """import {useEffect as watch, useState as state} from 'react';
