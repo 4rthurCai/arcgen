@@ -18077,3 +18077,32 @@ offline group exposed three test setup errors involving a missing scenario,
 statement order and a temporary path alias. Fixed those controls. All 227
 combined offline checks passed in 31.541 s. No model run, independent
 grade, submission or on-disk zip. GitHub remains 59/100 and Sheet 88/100.
+
+## 2026-12-12 - Reproduce the remaining GitHub failures and preserve form re-entry
+
+Started at 24ff678. Matched all 52 upstream files to the pinned kit.
+Replayed the remaining nine cases with the original Linux tests on a
+disposable deployment of the verified fd2ff68 archive. All nine repeated
+the recorded terminal status, path, operation and selector. This completes
+selected replays for 40 of 41 failures. The other has an undefined
+reference in the evaluator and remains in the denominator.
+
+Three original journeys return to the root and cannot find the sign-in
+link. Each retained own test explicitly signed out before trying again.
+Verified the difference with two new accounts, checking both successful
+and refused updates and separately following the previously observed
+link. Recorded the other six blockers, a fresh editor opening and search
+scope controls in STAGE_EVALUATION. No grader input went into the agent.
+
+Added source-local form re-entry guidance and a single conditional JSX
+candidate in the existing scan. The retained application produced one
+location for three scenarios, preserving all 51 name statuses and prior
+navigation observations. The separate catalog browser example went
+from 1/2 to 2/2 after enabling the second entry. A mock intercepted the
+repair request before the provider and confirmed delivery. Both reviews
+led to narrower actor, feedback, callback and ambiguity handling.
+
+Fixed a control that tested absence of the checker error key instead of
+its null value. All 297 combined offline checks passed in 116.386 s.
+No model request, full grade, zip on disk or submission. Independent
+results remain GitHub 59/100 and Sheet 88/100.

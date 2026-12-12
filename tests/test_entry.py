@@ -18,6 +18,44 @@ def source_tree(directory, steps):
 
 
 class EntryTest(unittest.TestCase):
+    def test_form_reentry_preserves_the_stated_browser_without_inventing_a_route(self):
+        action = ('The editor clicks "Save". The editor then opens the catalog page, clicks "Edit", '
+                  'enters `value? or example` in "Caption", and clicks "Edit".')
+        alternate = ('Tap "Reserve", then open the ticket dialog, activate "Confirm", '
+                     'fill in the seat number, tap "Confirm".')
+        root = Requirement('R', 'Catalog', '', None, scenarios=[
+            {'id': 'EDIT', 'steps': [{'Given': 'A fresh browser session.', 'wHen': action}]},
+            {'id': 'SEAT', 'steps': [{'when': alternate}]}])
+        tree = Tree('R', {'R': root})
+        self.assertEqual(entry.form_reentries(tree), {'EDIT': 'Edit', 'SEAT': 'Confirm'})
+        note = entry.route_note(tree)
+        self.assertIn('Form re-entry (EDIT, SEAT)', note)
+        self.assertNotIn('value?', note)
+        self.assertNotIn('home', note)
+        self.assertIn(note, build_context.render_free(tree, {}))
+        self.assertEqual(entry.instructions(tree, author=True), '')
+        self.assertEqual(entry.return_journeys(tree), {})
+        self.assertEqual(entry.actions(tree), [])
+        for other in ['If allowed, ', 'Switch accounts. ', 'Sign out. ', 'In a new browser session, ',
+                      'A different user takes over. ', 'Click "Log out". ', 'Example: ']:
+            self.assertIsNone(entry._repeated_control(other + action), other)
+        for steps in [
+                [{'When': action.replace('The editor then', 'The reviewer then')}],
+                [{'When': action.replace('The editor clicks', 'The reviewer clicks')}],
+                [{'When': action.replace('and clicks "Edit"', 'and clicks "edit"')}],
+                [{'When': action.replace('enters', 'views')}],
+                [{'When': action.replace('clicks "Save"', 'clicks "Sign-out"')}],
+                [{'When': action.replace('clicks "Save"', 'clicks "Edit"')}],
+                [{'When': action.replace('then opens', 'never opens')}],
+                [{'When': action.split(', enters')[0]}, {'When': 'Enter text and click "Edit".'}],
+                [{'When': 'The file content in JSON string notation is ' + json.dumps(action)}],
+                [{'When': '`' + alternate + '`'}],
+                [{'When': action, 'when': alternate}], [{'Then': action}], [{'When': [action]}],
+                [{'When': 'Open the form and view the saved title.'}]]:
+            root.scenarios = [{'id': 'NO', 'steps': steps}]
+            self.assertEqual(entry.form_reentries(tree), {}, steps)
+            self.assertEqual(entry.route_note(tree), '')
+
     def test_independent_opening_does_not_imply_a_public_listing(self):
         root = Requirement('R', 'Maps', '', None)
         tree = Tree('R', {'R': root})

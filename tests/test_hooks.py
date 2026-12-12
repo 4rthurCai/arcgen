@@ -174,19 +174,19 @@ class RuleTest(unittest.TestCase):
             fresh = self.hooks('build')
             self.assertEqual(fresh.before_model(), ['\n'.join([moved, *others[:3]])])
 
-    def test_separate_small_batches_use_all_six_review_slots(self):
+    def test_separate_small_batches_use_all_review_slots(self):
         hooks = self.hooks('repair')
         current = {'statuses': {}}
         with patch.object(contract, 'check', side_effect=lambda *args, **kwargs: dict(current)), \
                 patch.object(contract, 'named_record_scopes', return_value={'records': {}}):
-            for index in range(6):
-                key = 'feedback_review' if index < 4 else 'record_review'
+            keys = ['feedback_review'] * 4 + ['record_review'] * 2 + ['reentry_review']
+            for index, key in enumerate(keys):
                 finding = f'View{index}.tsx:1 distinct finding'
                 current[key] = [finding]
                 self.state.revision += 1
                 hooks.turn_end()
                 self.assertEqual(hooks.before_model(), [finding])
-            self.assertEqual(hooks.counts['dialog_feedback'], 6)
+            self.assertEqual(hooks.counts['dialog_feedback'], len(keys))
             self.state.revision += 1
             current['record_review'] = ['Extra.tsx:1 beyond the phase limit']
             hooks.turn_end()

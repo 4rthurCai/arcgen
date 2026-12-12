@@ -2,11 +2,11 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - verify the remaining GitHub user journeys
+### Current round - preserve scope across view changes
 
 The selected GitHub repair and its single Linux evaluation are complete.
-Preserve both inputs and the graded output. Continue local work on GitHub
-interaction evidence before the next fixed-input comparison.
+Preserve both inputs and the graded output. Continue local controls on
+scope transitions before the next fixed-input comparison.
 No new model run, full grade, release, upload or caffeinate is selected.
 Keep the 90+ target for each task.
 
@@ -101,7 +101,24 @@ revealed the four targets after 12-24 ms. Waiting up to 1.6 s on home
 revealed none of the other 23. See STAGE_EVALUATION for limits.
 Four additional timeouts reproduced after a click resolved to a plain
 heading and left the visitor on home. An unrelated evaluator reference
-error remains in the denominator. The other nine need separate analysis.
+error remains in the denominator.
+
+The remaining nine reproduced the original status, path, operation and
+selector. Three could not reach a form again. All three retained own tests
+inserted a sign-out between actions. In two fresh controls the entry was
+absent after returning home, but the form at the earlier link still worked.
+The compiler now preserves the action order and identifies a conditional
+same-name link on a disposable copy without assuming a URL or logout.
+The other six first blockers involve repeated text (3), empty wording (2)
+and a command role (1). Do not hide valid data or prescribe unrequired
+copy or markup to satisfy them. See STAGE_EVALUATION for limits.
+
+In a fresh control selecting the results view dropped a nondefault
+scope while retaining the query. With a new query pending, the previous
+file link stayed visible. Two settled absent searches retained their
+query and empty state. These scope observations are separate from the
+two empty-wording failures. Neither the model nor an independent grade
+has measured the new guidance.
 
 The compiler now separates independent opening from rediscovery after
 returning home. The baseline repair scan showed both affected navigation
@@ -133,20 +150,16 @@ No new measured repair has adopted this feedback yet.
 
 Next steps in order
 
-1. For the remaining GitHub failures, compare original traces and public
-   requirements before intervening. Begin with re-entry by the same
-   authenticated user after account changes. Separate access, arrival,
-   scope and actual state. Do not infer a mandatory logout or a default
-   parent. Keep the original grader and its fixtures outside the compiler.
-2. Turn reproduced failures into short, source-derived checks on fresh
-   records and a separate general example. Verify that repair receives
-   useful evidence before checkpoint selection. Keep diagnostic feedback
-   separate from the archived suite and independent grading.
-3. Before the next Sheet comparison, check the supported undo and redo
+1. Check URL-selected scope across a same-view link and an intervening
+   search. Compare separate permitted scopes, successful empty reads and
+   errors. Use a neutral example. Preserve explicit scope resets and
+   avoid extra scans or new model calls. Keep the original grader and
+   its fixtures outside the compiler.
+2. Before the next Sheet comparison, check the supported undo and redo
    interactions and atomic rejection of out-of-range input on a fresh copy.
    Preserve historical bytes and disputed source wording. Retain one
    external replacement control with a normal same-scope operation.
-4. Batch verified improvements and both reviews before selecting the next
+3. Batch verified improvements and both reviews before selecting the next
    fixed-app repair. Record the original and final source hashes, run fresh
    local diagnostics separately from the original own suite, and score the
    frozen output only once when selected. Keep all 100 in each denominator.

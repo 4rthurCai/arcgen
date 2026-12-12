@@ -29,6 +29,58 @@ class FeedbackReviewTest(unittest.TestCase):
         return json.loads(subprocess.check_output(
             ['node', str(scanner), str(self.app), '--review', *options], text=True, timeout=30))['feedback']
 
+    def test_conditional_form_entry_is_evidence_in_the_first_repair_request_only(self):
+        from unittest.mock import patch
+        from arcgen import agent, config, contract, entry, llm
+        from arcgen.requirements import Requirement, Tree
+
+        tree = Tree('R', {'R': Requirement('R', 'Catalog', '', None, scenarios=[
+            {'id': 'EDIT', 'steps': [{'When': 'Click "Save", then open the catalog page, click "Edit", '
+                'enter the title, and click "Edit".', 'Then': 'The title changes.'}]}])})
+        initial = {'passed': 0, 'total': 1, 'exit': 1, 'tests': {'EDIT': {'passed': False}}}
+        spec = free_scaffold.spec(tree)
+        src = self.pages / 'List.tsx'
+        source = """import {Link as Go} from '../lib/router';
+function Catalog({active}) {
+  if (!active) { return (<Go to="/draft">Edit</Go>); }
+  return <span>Active</span>;
+}"""
+        src.write_text(source)
+        with patch.object(config, 'WEB_PROFILE', 'full'), \
+                patch.object(agent, '_agent_choice', side_effect=llm.ToolsUnsupported('offline')) as choose:
+            agent.run(self.app, spec, tree, initial, {}, lambda: 1000)
+            prompt = '\n'.join(m['content'] for m in choose.call_args.args[0])
+            self.assertEqual(prompt.count('Form re-entry (EDIT)'), 1)
+            self.assertEqual(prompt.count('List.tsx:3 conditionally returns a link'), 1)
+            self.assertEqual(src.read_text(), source)
+
+        def review(profile='full'):
+            with patch.object(config, 'WEB_PROFILE', profile):
+                return contract.check(self.app, spec, tree, reentries=entry.form_reentries(tree))
+
+        plain = contract.check(self.app, spec, tree)
+        result = review()
+        self.assertIn('two actions in EDIT', result.pop('reentry_review')[0])
+        self.assertEqual(result, plain)
+        self.assertEqual(review('core-feedback'), plain)
+        src.write_text(source.replace('<Go to="/draft">Edit</Go>', '<button>Edit</button>'))
+        self.assertIn('returns a button', review()['reentry_review'][0])
+        for variant in [
+                source.replace('Catalog({active})', 'Catalog({active, Go})'),
+                source.replace('to="/draft"', 'to="/draft" {...attrs}'),
+                source.replace('>Edit<', '>edit<'),
+                source.replace('>Edit<', '>{active ? "Edit" : "Create"}<'),
+                source + '\nfunction Other() { if (active) return <button>Edit</button>; return null; }',
+                'rows.map(row => { if (row.open) return <button>Edit</button>; return null; });',
+                'function List() { function Nested() { if (open) return <button>Edit</button>; return null; }}',
+                source.replace('if (!active)', ''),
+                source.replace('return <span>Active</span>;', ''),
+                source.replace('return (<Go', 'return () => (<Go')]:
+            src.write_text(variant)
+            result = review()
+            self.assertIsNone(result.get('checker_error'))
+            self.assertNotIn('reentry_review', result)
+
     def test_navigation_loading_returns_share_one_optional_repair_note(self):
         from types import SimpleNamespace
         from unittest.mock import patch

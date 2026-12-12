@@ -63,6 +63,42 @@ class NavigationTargetsTest(unittest.TestCase):
     def app(self, code='<a href="/cedar">C-24</a>', panel=''):
         self.server.write_text(SERVER.replace('CODE_ENTRY', code).replace('PANEL_ENTRY', json.dumps(panel)))
 
+    def test_second_entry_in_the_changed_state_can_fail_with_a_working_form(self):
+        edit = """const edit = page.getByRole('link',{name:'Edit',exact:true});
+          await expect(edit).toBeVisible({timeout:1200});
+          await edit.click();
+          await page.getByLabel('Caption').fill('June');
+          await page.getByRole('button',{name:'Edit',exact:true}).click();
+          await expect(page.getByRole('heading')).toHaveText('June');"""
+        save = """await page.goto('/');
+          await page.getByRole('button',{name:'Save',exact:true}).click();
+          await expect(page.getByRole('status')).toHaveText('Saved');
+          await page.getByRole('link',{name:'Catalog',exact:true}).click();"""
+        tree = self.generate('Saving the selection keeps editing available on the catalog page.', [
+            ('FRESH', 'Open the catalog page and edit the caption to June.', 'June is displayed.',
+             "await page.goto('/catalog');" + edit),
+            ('SAVED', 'Click "Save", then open the catalog page, click "Edit", enter June, and click "Edit".',
+             'Saved appears after saving. June is displayed after editing.', save + edit)])
+        server = """require('node:http').createServer((req,res) => {
+          if (req.url === '/api/health') return res.end('OK');
+          res.setHeader('Content-Type','text/html');
+          if (req.url === '/catalog') return res.end(`<h1>Catalog</h1><a href="/entry">Edit</a>
+            <script>if (BROKEN && sessionStorage.saved) document.links[0].remove()</script>`);
+          if (req.url === '/entry') return res.end(`<label>Caption<input id="caption"></label><h1></h1>
+            <button onclick="document.querySelector('h1').textContent=caption.value">Edit</button>`);
+          res.end(`<button onclick="sessionStorage.saved=1;document.querySelector('output').textContent='Saved'">Save</button>
+            <output></output><a href="/catalog">Catalog</a>`);
+        }).listen(process.env.PORT, function(){console.log('Application listening at http://localhost:'+this.address().port)});"""
+        for broken in (True, False):
+            self.server.write_text(server.replace('BROKEN', json.dumps(broken)))
+            result = acceptance.run(self.out, tree, 'guard-' + str(broken), rebuild=False)
+            self.assertEqual((result['passed'], result['total']), (1 if broken else 2, 2), result)
+            self.assertTrue(result['tests']['FRESH navigation']['passed'])
+            if broken:
+                digest = Tools(self.out, free_scaffold.spec(tree), tree, result, lambda: 1000).digest(result)
+                self.assertIn('/catalog', digest)
+                self.assertIn('Edit', digest)
+
     def test_each_target_opens_the_same_record_instead_of_accepting_one_working_target(self):
         text = ('The Catalog list has named listitems Record Cedar and Record Maple. Each record displays its code and title. '
             'Clicking either the code or title opens that record. Cedar has code C-24 and saved cedar details; '

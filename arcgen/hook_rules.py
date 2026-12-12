@@ -14,7 +14,7 @@ BUILD_EVERY_WRITES = 8
 BUDGET_NOTICE = .75
 PAIR_LINES = 30
 SEED_LINES = 40
-REVIEW_LIMITS = {'feedback_review': 4, 'record_review': 2}
+REVIEW_LIMITS = {'feedback_review': 4, 'record_review': 2, 'reentry_review': 1}
 
 
 def budget_notice(ctx):
@@ -217,9 +217,12 @@ def _names_state(ctx) -> dict | None:
         ctx.memory['record_scopes'] = contract.named_record_scopes(ctx.state.tree)
     if review and 'row_actions' not in ctx.memory:
         ctx.memory['row_actions'] = entry.row_actions(ctx.state.tree) if ctx.state.tree else {}
+    if review and 'reentries' not in ctx.memory:
+        ctx.memory['reentries'] = entry.form_reentries(ctx.state.tree) if ctx.state.tree else {}
     report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree,
         review_feedback=review and _review_remaining(ctx, 'feedback_review'),
         row_actions=ctx.memory.get('row_actions'),
+        reentries=ctx.memory.get('reentries') if review and _review_remaining(ctx, 'reentry_review') else None,
         record_scopes=ctx.memory['record_scopes'] if review and _review_remaining(ctx, 'record_review') else {})
     ctx.memory['feedback_findings'] = {key: report.get(key) for key in (*REVIEW_LIMITS, 'navigation_review')}
     statuses = report.get('statuses')

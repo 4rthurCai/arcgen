@@ -15,7 +15,8 @@ const result = [];
 const review = process.argv[3] === '--review', feedbackReview = [];
 const readReview = new Map();
 const reviewReadLinks = review && process.argv.includes('--read-links');
-const navigation = reviewReadLinks && require('./jsx_navigation.cjs')(ts, root);
+const reviewGuards = review && process.argv.includes('--guarded-actions');
+const navigation = (reviewReadLinks || reviewGuards) && require('./jsx_navigation.cjs')(ts, root);
 const rowArg = process.argv.indexOf('--row-actions');
 const rowActions = review && rowArg >= 0 ? JSON.parse(process.argv[rowArg + 1]) : [];
 const rowCandidates = new Map();
@@ -287,6 +288,11 @@ function inspect(filename) {
     }
     // A later spread may supply the actual state. Ignore arbitrary custom-component props.
     const domProps = /^[a-z][\w-]*$/.test(tagName(node)) || routerLinks.has(tagName(node));
+    const guarded = reviewGuards && !sf.parseDiagnostics.length && candidates.length === 1 &&
+      !candidates[0].includes(UNKNOWN) && ['button', 'link'].includes(actualRole) &&
+      !tagOf(node).attributes.properties.some(ts.isJsxSpreadAttribute) && navigation.conditionalAction(node) &&
+      (['a', 'button'].includes(tagName(node)) || (routerLinks.has(tagName(node)) &&
+        checker().getSymbolAtLocation(tagOf(node).tagName)?.declarations?.includes(routerLinks.get(tagName(node)))));
     const state = reviewCurrent && domProps && tagOf(node).attributes.properties.findLast(p =>
       ts.isJsxSpreadAttribute(p) || (ts.isJsxAttribute(p) && p.name.text === 'aria-current'));
     const templates = [...new Set(candidates)].filter(s => s !== UNKNOWN && s.includes(UNKNOWN))
@@ -300,12 +306,13 @@ function inspect(filename) {
       ...(templates.length ? {name_templates:templates} : {}),
       ...(state && ts.isJsxAttribute(state) ? {aria_current:currentValues(state.initializer)} : {}),
       ...(readout ? {readout} : {}),
+      ...(guarded ? {guarded:true} : {}),
       ...(bareRecords ? {bare_records:bareRecords} : {}),
       ...(regionNames.length ? {region_names:regionNames} : {}),
       import_path:imports.get(tagName(node)) || null});
   }
   // Review messages are separate from role/name evidence consumed by the binding checks.
-  if (navigation && /<nav\b|<(?:Loading|Spinner|Skeleton|LoadingIndicator)\b/.test(source))
+  if (reviewReadLinks && /<nav\b|<(?:Loading|Spinner|Skeleton|LoadingIndicator)\b/.test(source))
     navigation.inspect(sf, checker);
   if (rowActions.length && source.includes('.map') && !sf.parseDiagnostics.length) {
     require('./jsx_row_actions.cjs')(ts, sf, elements, checker, routerLinks, rowActions, rowCandidates,
@@ -338,7 +345,7 @@ function inspect(filename) {
 function walk(directory) {
   for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
     const filename = path.join(directory, entry.name);
-    if (navigation && !entry.isDirectory()) navigation.paths.add(filename);
+    if (reviewReadLinks && !entry.isDirectory()) navigation.paths.add(filename);
     if (entry.isDirectory()) walk(filename);
     else if (/\.[jt]sx$/.test(entry.name)) inspect(filename);
   }
@@ -346,5 +353,5 @@ function walk(directory) {
 walk(path.join(root, 'frontend/src'));
 const rowAction = [...rowCandidates.values()].find(row => row.finding)?.finding;
 process.stdout.write(JSON.stringify(review ? {elements: result, rowAction,
-  navigation: navigation ? navigation.findings() : [],
+  navigation: reviewReadLinks ? navigation.findings() : [],
   feedback: [...feedbackReview, ...readReview.values()].slice(0, 8)} : result));

@@ -456,8 +456,11 @@ A stream retry or known provider/RPM wait that reaches the phase reserve ends th
 request admission retains any received response prefix for normal partial-draft handling. Agent turns may
 output 12K tokens. Page/dialog feedback review includes a shared guarded plain-text value as well as alerts;
 it is advisory and does not infer that repeated record values are errors. Existing JSX scans may send
-up to four distinct feedback patterns and two record messages per phase, before the next model turn
-or at finish. Later edits can use unused slots; line-number shifts do not repeat a sent pattern.
+up to four distinct feedback patterns, two record messages and one conditional form-entry observation
+per phase, before the next model turn or at finish. The form hint requires a source action followed by
+an explicit opening and repeated named action around data entry. A single matching early-return
+candidate is a review location only. It does not assign a page or imply a session reset.
+Later edits can use unused slots. Line-number shifts do not repeat a sent pattern.
 
 Run log (stdout, what the platform shows; `log.info` removes `sk-` keys and the API key): one line per model call
 (seconds, time to the first token, prompt/cached/output tokens, tok/s; a failed stream says whether any token

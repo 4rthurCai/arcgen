@@ -1,5 +1,5 @@
-// A loading return can unmount a later navigation region. Static evidence
-// cannot decide which destinations (if any) are safe before the read finishes.
+// An early return can select a different set of actions. Static evidence
+// cannot decide which destinations are available to a particular visitor.
 const path = require('node:path');
 
 module.exports = function navigationReview(ts, root) {
@@ -9,6 +9,21 @@ module.exports = function navigationReview(ts, root) {
     while (expression && ts.isParenthesizedExpression(expression)) expression = expression.expression;
     return expression;
   };
+  // A direct control returned by one guard, with a different return below it.
+  // Do not interpret the condition or follow nested callbacks and JSX wrappers.
+  function conditionalAction(node) {
+    let value = node;
+    while (ts.isParenthesizedExpression(value.parent)) value = value.parent;
+    const ret = value.parent;
+    if (!ts.isReturnStatement(ret)) return false;
+    const branch = ts.isBlock(ret.parent) && ret.parent.statements.length === 1 ? ret.parent : ret;
+    const guard = branch.parent;
+    if (!ts.isIfStatement(guard) || guard.thenStatement !== branch || guard.elseStatement) return false;
+    const block = guard.parent;
+    return ts.isBlock(block) && ts.isFunctionDeclaration(block.parent) &&
+      ts.isSourceFile(block.parent.parent) && /^[A-Z]/.test(block.parent.name?.text || '') &&
+      block.statements.some(s => s.pos > guard.pos && ts.isReturnStatement(s) && s.expression);
+  }
   // Only follow direct JSX children. A nested callback, conditional branch,
   // JSX prop or deferred render function can have a different owner.
   function tags(expression, visit) {
@@ -83,5 +98,5 @@ module.exports = function navigationReview(ts, root) {
     }
     return notes;
   }
-  return {inspect, findings, paths};
+  return {inspect, findings, paths, conditionalAction};
 };

@@ -23,6 +23,9 @@ class CoverageTest(unittest.TestCase):
         source = {'id': 'Root', 'children': [
             {'id': 'Archive', 'scenarios': [{'id': 'RETURN', 'steps': [
                 {'When': 'Save the edit, return home and reopen the album.', 'Then': 'The new caption is visible.'}]}]},
+            {'id': 'Records', 'scenarios': [{'id': 'EDIT', 'steps': [
+                {'When': 'Click "Save", then open the catalog page, click "Edit", enter the title, and click "Edit".',
+                 'Then': 'The title is visible.'}]}]},
             {'id': 'Import', 'scenarios': [{'id': 'IMPORT', 'steps': [
                 {'When': 'Reload the import page.', 'Then': 'The queue is visible.'}]}]}]}
         received = {}
@@ -34,12 +37,17 @@ class CoverageTest(unittest.TestCase):
             (out / 'requirements.yaml').write_text(json.dumps(source))
             acceptance.generate(requirements.load(out), out, SimpleNamespace(result=lambda: {'ok': True}), workers=1)
         marker = 'rediscover the destination'
-        self.assertEqual(set(received), {'acceptance:Archive', 'acceptance:Import'})
+        self.assertEqual(set(received), {'acceptance:Archive', 'acceptance:Records', 'acceptance:Import'})
         for system, _ in received.values():
             self.assertNotIn(marker, system)
         self.assertIn(marker, received['acceptance:Archive'][1])
         self.assertIn('without repeating earlier writes', received['acceptance:Archive'][1])
         self.assertNotIn(marker, received['acceptance:Import'][1])
+        for group, (system, assignment) in received.items():
+            self.assertNotIn('For form re-entry', system)
+            self.assertEqual('For form re-entry in EDIT' in assignment, group == 'acceptance:Records')
+        self.assertIn('helper add sign-out', received['acceptance:Records'][1])
+        self.assertNotIn(marker, received['acceptance:Records'][1])
 
     def test_copy_guidance_uses_the_scenario_permission_and_action(self):
         node = Requirement('R', 'Share', '', None)

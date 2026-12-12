@@ -641,7 +641,7 @@ def named_record_scopes(tree):
 
 
 def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False, review_current=False,
-        record_scopes=None, row_actions=None) -> dict:
+        record_scopes=None, row_actions=None, reentries=None) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
     advisories = web_profile.feedback(spec)
@@ -650,9 +650,12 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
     collections = named_record_scopes(tree) if review_titles and record_scopes is None else record_scopes or {}
     if not advisories:
         collections = {}
-    review = review_titles or review_feedback or bool(current) or bool(collections)
+    guarded = advisories and not review_titles and bool(reentries)
+    review = review_titles or review_feedback or bool(current) or bool(collections) or guarded
     if review:
         args.append('--review')
+    if guarded:
+        args.append('--guarded-actions')
     if review_feedback and not review_titles:
         args.append('--read-links')
         if row_actions:
@@ -682,6 +685,18 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
             del result['feedback_review'][8:]
         if review_feedback and not review_titles and scan.get('navigation'):
             result['navigation_review'] = scan['navigation']
+        if guarded:
+            for name in dict.fromkeys(reentries.values()):
+                candidates = [e for e in evidence if e.get('guarded') and e['names'] == [name]]
+                if len(candidates) != 1:
+                    continue
+                element = candidates[0]
+                matches = [sid for sid, label in reentries.items() if label == name]
+                result['reentry_review'] = [
+                    f"{element['file']}:{element['line']} conditionally returns a {element['role']} "
+                    f"sharing a name with two actions in {', '.join(matches[:3])}. Check whether it is "
+                    "involved and reachable after the earlier action. Other paths may work. Preserve access rules."]
+                break
         if collections:
             findings = []
             for element in evidence:

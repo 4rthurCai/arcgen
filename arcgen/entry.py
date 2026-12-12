@@ -139,6 +139,62 @@ def return_journeys(tree):
     return found
 
 
+_LITERAL = re.compile(r'`[^`]*`|"[^"]*"|“[^”]*”')
+_CHANGE_CONTEXT = re.compile(
+    r"\b(?:signs?[- ]?out|logs?[- ]?out|(?:fresh|new|another|different|second) (?:browser|session|context|"
+    r"user|account|visitor|tab|window)|switch(?:es)? (?:accounts?|users?)|if|unless|example|not|never|or)\b"
+    r"|n't\b|\?", re.I)
+_FORM_RETURN = re.compile(
+    r'\b(?:clicks?|activates?|taps?) (\x00\d+\x00)[.,;] (?:the (\w+) )?(?:and )?then (?:re-?)?opens? '
+    r'(?:the )?[\w -]{1,60} (?:page|form|dialog|screen), (?:clicks?|activates?|taps?) (\x00\d+\x00), '
+    r'(?:enters?|fills?|types?) [^.;!?]{1,320}?, (?:and )?(?:clicks?|activates?|taps?) (\x00\d+\x00)(?=[.,;]|$)', re.I)
+
+
+def _repeated_control(action):
+    """Separate literal values from verbs. Require a repeated action around data entry."""
+    if not isinstance(action, str) or '\x00' in action:
+        return
+    text = ' '.join(requirements.ui_passage(action).split())
+    if _OTHER_PATH.search(text):
+        return
+    literals = {}
+
+    def mask(match):
+        key = f'\x00{len(literals)}\x00'
+        literals[key] = match[0][1:-1]
+        return key
+
+    masked = _LITERAL.sub(mask, text)
+    if _CHANGE_CONTEXT.search(masked) or any(mark in masked for mark in '"“”`'):
+        return
+    if match := _FORM_RETURN.search(masked):
+        if actor := match[2]:
+            # A different actor can require a separate browser. Abstain on an
+            # ambiguous subject rather than carrying the first state forward.
+            previous = masked[:match.start()].rsplit('. ', 1)[-1]
+            if not previous.casefold().startswith(f'the {actor} '.casefold()) or re.search(
+                    r'\bthe\b', previous[4:], re.I):
+                return
+        first, opener, later = (literals[match[i]] for i in (1, 3, 4))
+        if (first != opener == later and 0 < len(opener) <= 80
+                and not any(_CHANGE_CONTEXT.search(label) for label in (first, opener))):
+            return opener
+
+
+def form_reentries(tree):
+    """Same-step re-entry suggestions only. No inferred role, URL, logout or state change."""
+    found = {}
+    for node in tree.nodes.values():
+        for scenario in node.scenarios:
+            if not (sid := scenario.get('id')):
+                continue
+            for step in scenario.get('steps') or []:
+                if name := _repeated_control(requirements.unambiguous_step(step).get('when')):
+                    found[sid] = name
+                    break
+    return found
+
+
 def _discovery_note(tree, routes):
     # These are design options. Neither a valid URL nor a return journey
     # establishes a listing permission, a root locator or a fresh session.
@@ -152,6 +208,10 @@ def _discovery_note(tree, routes):
     if extra:
         note += (f'\nIndependent opening ({", ".join(extra[:3])}). Resolve the record from its real URL '
                  'without prior list state. Verify access for the current viewer. This does not imply listing.')
+    if repeated := form_reentries(tree):
+        note += (f'\nForm re-entry ({", ".join(list(repeated)[:3])}). Check any required feedback before '
+                 'leaving. Verify the entry and later same-named action separately in the resulting state. '
+                 'Follow the stated actor and access rules. Avoid adding a logout or reset.')
     journeys = return_journeys(tree)
     if journeys:
         note += (f'\nReturn home and reopen ({", ".join(list(journeys)[:3])}). Repeat the specified path '

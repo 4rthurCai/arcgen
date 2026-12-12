@@ -83,7 +83,8 @@ including after any required refresh.
 For other controls use exact source names as plain strings with {exact:true}, never a regular expression. An element the source writes
 as "Name"(role=x) is located with getByRole(x, {name, exact:true}). Preserve an explicit role. For a menu
 command with a visible caption and unspecified role, click its exact text in the opened surface.
-If only its accessible name is specified, locate the exact-name menuitem.or(button). A named
+If only its accessible name is specified, use exact-name menuitem.or(button) within that surface.
+Include an exact-name link alternative for a command that navigates. Keep the union strict. A named
 navigation destination is a link, an ordinary action is a button, and a field is getByLabel.
 For ordinary combobox selection, including Given setup, import chooseOptionByLabel and call
 await chooseOptionByLabel(field, displayedLabel) directly on the source-named field. It operates a native
@@ -456,6 +457,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             "fixture and assert the required content against the Buffer from await readDownloadBytes(download).")
     direct_scenarios = entry.direct_scenarios(tree)
     return_journeys = entry.return_journeys(tree)
+    reentries = entry.form_reentries(tree)
     merge_scenarios = build_context.merge_scenarios(tree)
     system += entry.instructions(tree, author=True)
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
@@ -855,6 +857,11 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         def readback(selected):
             note = ''
+            if forms := [sid for sid in selected if sid in reentries]:
+                note += ('\nFor form re-entry in ' + ', '.join(forms)
+                    + ', check any required first feedback before leaving. Follow the stated actor and session '
+                    'through the entry, data input and later same-named action. Verify the specified outcome. '
+                    'Do not let a helper add sign-out, reset state or skip the second form.')
             if returning := [sid for sid in selected if sid in return_journeys]:
                 note += ('\nFor the specified return home in ' + ', '.join(returning)
                     + ', follow the stated path. Where UI discovery is required, rediscover the destination '
