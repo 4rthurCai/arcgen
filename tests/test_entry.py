@@ -37,12 +37,36 @@ class EntryTest(unittest.TestCase):
         tree = Tree('R', {n.id:n for n in (root, area, detail, other)})
         self.assertEqual(entry.direct_scenarios(tree), {'OPEN'})
         self.assertIn('no previous page state', entry.instructions(tree))
+        self.assertIn('Follow the stated discovery path', entry.instructions(tree))
+        self.assertIn('does not grant listing permission', entry.instructions(tree))
+        self.assertIn('while unrelated content loads', entry.instructions(tree))
+        self.assertIn('Wait for access checks', entry.instructions(tree))
         self.assertEqual(entry.instructions(tree, author=True), '')
         self.assertEqual(entry.actions(tree), [])
         for excluded in [rule.replace('apply', 'do not apply'), 'Example: ' + rule, rule[:-1] + '?',
                          'The file content in JSON string notation is ' + json.dumps(rule)]:
             area.text = excluded
             self.assertEqual(entry.direct_scenarios(tree), set(), excluded)
+            self.assertEqual(entry.route_note(tree), '')
+
+    def test_alternative_activation_is_scoped_advice_only(self):
+        root = Requirement('ROOT', 'Library', '', None)
+        item = Requirement('BOOKS', 'Catalog', '', 'ROOT')
+        tree = Tree('ROOT', {'ROOT': root, 'BOOKS': item})
+        rule = 'Activating the thumbnail or caption opens the preview dialog.'
+        for text in [rule, 'Tapping the author or portrait navigates to the profile page.',
+                     'Each row has a code and a date, and clicking the code or date opens the receipt details.']:
+            item.text = text
+            self.assertIn('alternate activation in BOOKS', entry.instructions(tree))
+            self.assertEqual(entry.instructions(tree, author=True), '')
+            self.assertEqual(entry.actions(tree), [])
+            self.assertEqual(entry.direct_routes(tree), {})
+        for text in ['Example: ' + rule, 'If allowed, ' + rule, rule[:-1] + '?',
+                     'The file content in JSON string notation is ' + json.dumps(rule),
+                     'Clicking the icon opens a dialog. Select a date or day.',
+                     'Selecting yes or no opens the next page.', rule.replace(' or ', '\n\nor ')]:
+            item.text = text
+            self.assertEqual(entry.instructions(tree), '')
 
     def test_revision_readback_requires_related_terms_in_one_source_passage(self):
         root = Requirement('R', 'Drafts', 'Merge changes between versions and report conflicts.', None)

@@ -169,6 +169,13 @@ async function run() {
     });
     page.on('pageerror', error => { if (appPage()) errors.push(String(error)); });
     let stepNumber = 0;
+    let pathObservation;
+    async function scan(beforeStep) {
+      const pathGaps = pathObservation ? undefined : [];
+      const names = await sharedNames(page, {recordRegions: input.recordRegions, pathGaps}).catch(() => []);
+      if (pathGaps?.length && !leftApp && appPage()) pathObservation = {beforeStep, anchors:pathGaps};
+      return names;
+    }
     const requests = trackRequests(page, origin, () => stepNumber);
     reads = await controlReads(page, origin, input.steps, requests);
     const keyEvents = [];
@@ -182,7 +189,7 @@ async function run() {
         if (appPage() && nameObservations.length < 3 && seenNames.size < 8 &&
             ['goto', 'reload', 'click', 'dblclick', 'right-click', 'fill', 'select',
              'check', 'uncheck', 'drag', 'upload', 'paste', 'press'].includes(step.op)) {
-          const names = await sharedNames(page, {recordRegions: input.recordRegions}).catch(() => []);
+          const names = await scan(stepNumber);
           // Scanning awaits browser work; navigation may have crossed the
           // boundary meanwhile. Never dispatch the pending action there.
           if (leftApp || !appPage()) throw new Error(boundary);
@@ -221,11 +228,12 @@ async function run() {
     const snapshot = !leftApp && appPage()
       ? await page.locator('body').ariaSnapshot({timeout: STEP_MS}).catch(e => `(no snapshot: ${e.message})`)
       : '';
-    const shared = !leftApp && appPage() ? await sharedNames(page, {recordRegions: input.recordRegions}).catch(() => []) : [];
+    const shared = !leftApp && appPage() ? await scan(null) : [];
     const local = !leftApp && appPage();
     const observed = local ? {snapshot, shared} : {snapshot:'(outside the generated app; no page observation)', shared:[]};
     fs.writeFileSync(input.result, JSON.stringify({results, url: local ? page.url() : '', ...observed,
       ...(nameObservations.length ? {nameObservations} : {}),
+      ...(local && pathObservation ? {pathObservation} : {}),
       ...(local && keyEvents.length && results.some(step => !step.ok) ? {keyEvents} : {}),
       requests: requests.report(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {

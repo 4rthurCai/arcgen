@@ -167,10 +167,28 @@ layout, add a route or replace the original scenario assertions. Revision guidan
 asks for destination content readback when the source describes integrating
 changes between versions with conflict handling.
 
+The optional backend `lib/snapshot.ts` merges three complete Maps by key.
+`mergeSnapshots(base, destination, incoming, equal)` distinguishes a missing
+key from a present undefined value. Equality defaults to Object.is. Conflict
+returns only conflicting keys. The app still owns history, permissions,
+cross-key constraints and persistence. Historical cold repair omits the helper
+hint because the archived runtime can predate the library.
+
+For navigation, direct access alone never establishes listing permission.
+Alternate activation guidance quotes a source ID without creating locators.
+Only browse requests empty interior path observations in its existing name
+scans. It retains up to three same-origin anchor positions from the first
+affected scan, without fetching destinations or changing acceptance verdicts.
+
 Where source prose explicitly limits logout to the current session, route review
 can flag a literal SQL invalidation in a POST sign-out handler with no predicate
 or only an account predicate. This advisory asks to check other sessions and
 called helpers. It does not establish reachability or rewrite session policy.
+Edit and check feedback can compare literal INSERT columns against simple
+unquoted schema declarations and point out GET query values only echoed
+beside result lists. These advisories do not execute SQL or gate stopping.
+Permission feedback keys ignore line shifts during edits. Full check still
+reports the current source lines.
 
 Declared-name review is static JSX evidence, not a browser observation. Its free-mode findings
 quote requirement context and ask for verification on the source-declared page, dialog or popover;
@@ -530,6 +548,10 @@ ordinary unique-marker recovery and all existing validation gates remain in plac
   The retained suite and vision hashes apply from selection onward. See
   `docs/STAGE_EVALUATION.md` for the local UI/API development control. This input
   has no historical build-phase identity and the controller stays outside the release.
+  The completed `scripts/final_repair.py` experiment pins a single repair
+  session. Its local diagnostics, separately replayed own suite and frozen
+  Linux grade are distinct. Neither the old tests nor grader feedback goes
+  into that repair session. Do not reuse its run directory for a new attempt.
 
 ## Rules
 

@@ -1,5 +1,5 @@
 // A source-triggered advisory, not a permission oracle or an automatic rewrite.
-module.exports = (ts, source, constraints) => {
+module.exports = (ts, source, constraints, editKeys = false) => {
   if (!constraints.length || source.parseDiagnostics.length) return [];
   const findings = [];
   let tableComparison;
@@ -73,6 +73,25 @@ module.exports = (ts, source, constraints) => {
     }
     return false;
   }
+  // Anchor repeated edit advice to the actual policy sites. Unrelated lines
+  // inserted before a guard move its citation but leave its evidence intact.
+  function site(node) {
+    if (!editKeys) return;
+    const where = [];
+    let property = false;
+    for (let p = node.parent; p && p !== source; p = p.parent) {
+      if (ts.isPropertyAssignment(p)) {
+        where.push(property ? p.name.getText(source) : p.getText(source));
+        property = true;
+      }
+      if (ts.isFunctionDeclaration(p) || ts.isMethodDeclaration(p) || ts.isVariableDeclaration(p))
+        where.push(p.name?.getText(source));
+      if (ts.isIfStatement(p)) where.push(p.expression.getText(source));
+      if (ts.isCallExpression(p) && p.arguments.length && ts.isStringLiteralLike(p.arguments[0]))
+        where.push(p.expression.getText(source), p.arguments[0].text);
+    }
+    return where;
+  }
   function visit(node) {
     if (ts.isBinaryExpression(node) && [ts.SyntaxKind.LessThanToken, ts.SyntaxKind.LessThanEqualsToken,
         ts.SyntaxKind.GreaterThanToken, ts.SyntaxKind.GreaterThanEqualsToken].includes(node.operatorToken.kind)) {
@@ -84,12 +103,12 @@ module.exports = (ts, source, constraints) => {
            (roleInput(right.arguments[0]) && ts.isStringLiteralLike(left.arguments[0]))) && permissionUse(node)) {
         const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
         const threshold = ts.isStringLiteralLike(left.arguments[0]) ? left.arguments[0] : right.arguments[0];
-        findings.push({line, expression: node.getText(source), key: left.expression.text + ':' + threshold.text});
+        findings.push({line, site: site(node), expression: node.getText(source), key: left.expression.text + ':' + threshold.text});
       } else if (permissionUse(node, true)) {
-        tableComparison ||= require('./role_table.cjs')(ts, source);
+        tableComparison ||= require('./role_table.cjs')(ts, source, editKeys);
         const match = tableComparison(node);
         if (match) findings.push({...match, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
-          expression: node.getText(source), returned: permissionUse(node, true) === 'returned'});
+          site: site(node), expression: node.getText(source), returned: permissionUse(node, true) === 'returned'});
       }
     }
     ts.forEachChild(node, visit);
@@ -109,7 +128,14 @@ module.exports = (ts, source, constraints) => {
     : distinct.some(f => f.returned)
       ? 'This file includes permission decisions and returned role-threshold flags (returned-flag use sites are unverified): '
       : 'This file uses ordered role comparisons for permission decisions: ';
-  return [{line: distinct[0].line, message: `Source ${rule.requirement} says "${rule.text}". ` +
+  // The table key uses a source position for within-file grouping. Preserve its
+  // equivalence classes and declaration bytes across edits, without the offset.
+  let identity;
+  if (editKeys) {
+    const groups = new Map(distinct.map((f, index) => [f.key, index]));
+    identity = [rule, findings.map(f => [groups.get(f.key), f.table, f.expression, f.returned, f.site])];
+  }
+  return [{line: distinct[0].line, identity, message: `Source ${rule.requirement} says "${rule.text}". ` +
     description +
     distinct.slice(0, 3).map(f => `line ${f.line}: ${f.expression}` + (f.returned ? ' (returned flag)' : '')).join('; ') +
     (distinct.length > 3 ? `; ${distinct.length - 3} other role thresholds omitted` : '') +

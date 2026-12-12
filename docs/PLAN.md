@@ -2,19 +2,19 @@
 
 ## 0. Current instruction (2026-12-11)
 
-### Active round - repair fidelity and independent evidence
+### Current round - follow the first observable blocker
 
-Optimization resumed from d478bed. Prioritize GitHub's large self-test gap,
-source fidelity and reusable repair controls. Complete the production changes
-and both static reviews before consolidated offline validation. Reproduce
-behavior on a fresh copy of the retained app using public source contracts.
-No paid generation, release, upload or caffeinate is selected in this round.
+The selected GitHub repair and its single Linux evaluation are complete.
+Preserve both inputs and the graded output. The next work is local diagnosis
+of navigation and record identity. No new model run, full grade, release,
+upload or caffeinate is selected. Keep the 90+ target for each task.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
 | Sheet, f49b4ea fixed-app repair | 85 -> 88/100 independent; 3 gains, 0 regressions | Exact repaired archive, one complete Linux evaluation |
 | Sheet, five source-derived gestures | Initial 2/5; internal complete 5/5 | Separate final fresh check failed startup; final measurement remains unverified |
-| GitHub, retained 8caf00f app | 56/100 independent; own suite 100/100 | Best retained GitHub result, not a new run |
+| GitHub, fd2ff68 repair on retained 8caf00f | 56 -> 59/100 independent, 3 gains, 0 regressions | One complete Linux evaluation on the new frozen archive |
+| GitHub, same repair | 2 -> 8/9 local diagnostics, original own suite 100 -> 100/100 | Fresh checks on both sides. Only the nine supplied feedback |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
 Sheet independent evidence is in
@@ -48,21 +48,38 @@ those two records. A guest found a public repository when a private one had
 the same name. The guest and the other owner both saw HTTP 403 for the private
 one. Missing home-page links alone do not violate the dual-entry requirement.
 
+GitHub evidence is in `outputs/final-repair-github-fd2ff68f7c6d`. The approved
+48 SDK admissions were used, with zero failed model calls. The next local
+admission was refused and the agent recorded `model_error`. The retained
+checkpoint was verified again. The gains concern team creation and access,
+while the six changed files are backend files. Do not assume a causal link
+or extrapolate gains from the successful diagnostic checks.
+
+All 27 missing navigation targets among 41 remaining failures have final
+snapshots showing Home. Of these traces, 23 show only home or login in
+recorded frames. Four include a parent page with a loading state shortly
+before returning home. On a fresh copy of the 59/100 archive, holding the
+organization or repository content GET hid all five sampled links. They
+appeared when released. This identifies a timing risk, without establishing
+which content is safe to show while access is pending.
+The expanded two-owner search check passed when both records were visible.
+A published personal-record link dropped its owner, and its list number was
+inert even though the title worked. The source explicitly requires both list
+actions. The same observations do not require a particular homepage layout.
+
 Next steps in order
 
-1. Use the verified 56/100 input to evaluate a bounded repair on these real
-   outcomes. Before admitting a model request, bind the diagnostic controller,
-   verify initial behavior and isolate its code from the app session. Keep
-   the retained own suite separate and assess regressions. An unchanged 100/100
-   self-test alone supplies no actionable failures. No paid run selected yet.
-2. Revisit discovery when several owners have visible same-named records.
-   The public/private control only ever exposed one to the visitor.
-   Distinguish reaching a destination from discovering it.
-   Require source evidence for a particular entry surface or control. Do not
-   add example links, implicit owners or menu names based on grader procedures.
-3. Freeze the candidate before the full 100-case grader. Report gains and
-   regressions against this same app. Keep diagnostic changes, own-suite
-   evidence and full independent scores separate.
+1. Extend the anonymous pending-read controls to account transitions and
+   permission changes. Only keep navigation whose current scope and access
+   are already known. Test denied and stale responses with different owners.
+2. Test generated navigation using the published destinations, including
+   alternative entry fields, personal and shared ownership, and denied access.
+   Never add example-specific links, implicit owners or menu names based on
+   grader procedures. Keep all failures in the denominator.
+3. Evaluate the new general guidance, browser observations, schema/query
+   checks and snapshot helper only in a later selected candidate. None was
+   in the measured compiler. Batch fixes and both reviews before spending
+   another model or independent grading run.
 4. Sheet's cross-worksheet clipboard/draft ownership and stale display capture
    remain static risks, not reproduced failures. Investigate through public
    requirements and general interaction controls; do not modify the frozen

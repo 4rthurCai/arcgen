@@ -40,7 +40,7 @@ def run(argv: list[str], cwd: Path, timeout: float = COMMAND_TIMEOUT, env: dict 
     return code, output
 
 
-def route_review(output: Path, tree=None) -> list[str]:
+def route_review(output: Path, tree=None, *, edit_keys=None) -> list[str]:
     if not (output / 'backend/src').is_dir() or not (output / 'node_modules/typescript').is_dir():
         return []
     scanner = Path(__file__).with_name('route_review.cjs').resolve()
@@ -50,15 +50,19 @@ def route_review(output: Path, tree=None) -> list[str]:
         examples = {'excerpts': requirements.excerpt_examples(tree),
                     'records': requirements.existing_record_values(tree),
                     'permissions': permission_rules.constraints(tree),
-                    'localSignOut': permission_rules.local_sign_out(tree)}
-        if any(examples.values()):
-            args.append('--source-examples')
-            payload = json.dumps(examples)
+                    'localSignOut': permission_rules.local_sign_out(tree),
+                    'queryScope': True, 'editKeys': edit_keys is not None}
+        args.append('--source-examples')
+        payload = json.dumps(examples)
     code, text = run(args, output, timeout=20, input_text=payload)
     if code:
         log.info('Route review unavailable: ' + log.one_line(text[-350:]))
         return []
-    return json.loads(text)
+    result = json.loads(text)
+    if edit_keys is not None and isinstance(result, dict):
+        edit_keys.update(result['keys'])
+        return result['messages']
+    return result
 
 
 # A registry mirror can list a version whose tarball it does not serve yet (full 12306 ed75dfe601e0: rollup 4.68.5

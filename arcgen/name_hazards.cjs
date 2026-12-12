@@ -10,8 +10,8 @@ const RECORD_ITEMS = '[role=row][aria-label],[role=listitem][aria-label],[role=a
 const NAMED_SCOPES = RECORD_ITEMS + ',[role=region][aria-label],section[aria-label],[role=dialog][aria-label]';
 const REPEATED_AREAS = '[role=region][aria-label],section[aria-label],[role=status][aria-label]';
 
-async function sharedNames(page, {areas: declaredAreas = [], fragments = [], recordRegions = []} = {}) {
-  const sample = await page.evaluate(({scopes, items, named, repeatedAreas, declaredAreas, recordRegions}) => {
+async function sharedNames(page, {areas: declaredAreas = [], fragments = [], recordRegions = [], pathGaps} = {}) {
+  const sample = await page.evaluate(({scopes, items, named, repeatedAreas, declaredAreas, recordRegions, inspectPaths}) => {
     const clean = text => (text || '').trim().replace(/\s+/g, ' ');
     function nameHints(element, includeText = false) {
       const labels = (element.getAttribute('aria-labelledby') || '').split(/\s+/)
@@ -25,11 +25,21 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
     // finding until the public role engine confirms the actual roles and names.
     const chrome = 'header,[role=banner],nav,[role=navigation]';
     const places = new Map();
+    const gaps = [];
+    let anchor = 0;
     for (const element of document.querySelectorAll('a[href],button,[role=link],[role=button]')) {
+      // Browse can observe incomplete destinations during this same scan. Keep
+      // only one-based DOM positions and never fetch an observed link.
+      const link = inspectPaths && element.matches('a[href]');
+      if (link) anchor++;
       if (!element.getClientRects().length || getComputedStyle(element).visibility !== 'visible'
           || element.closest('[aria-hidden="true"]')) continue;
       const role = element.getAttribute('role') || (element.tagName === 'BUTTON' ? 'button' : 'link');
       if (!['link', 'button'].includes(role)) continue;
+      if (link && role === 'link' && gaps.length < 3 && element instanceof HTMLAnchorElement &&
+          !element.hasAttribute('download') && /^https?:$/.test(element.protocol) &&
+          element.origin === location.origin && /[^/]\/\/+[^/]/.test(element.pathname) &&
+          !element.closest('[inert]')) gaps.push(anchor);
       // These are lookup hints, not an implementation of accessible-name computation.
       // Retain fallbacks: an IDREF can name an image through alt, for example.
       // Only the public role engine decides which hints are actual names below.
@@ -158,8 +168,10 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
         nested.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`);
       }
     }
-    return {found, nested, headerCandidates, sameScopeCandidates: [...sameScopeCandidates], areaCandidates:[...areaCandidates.values()]};
-  }, {scopes:SCOPES, items:RECORD_ITEMS, named:NAMED_SCOPES, repeatedAreas:REPEATED_AREAS, declaredAreas, recordRegions});
+    return {gaps, found, nested, headerCandidates, sameScopeCandidates: [...sameScopeCandidates], areaCandidates:[...areaCandidates.values()]};
+  }, {scopes:SCOPES, items:RECORD_ITEMS, named:NAMED_SCOPES, repeatedAreas:REPEATED_AREAS,
+    declaredAreas, recordRegions, inspectPaths:Array.isArray(pathGaps)});
+  if (Array.isArray(pathGaps)) pathGaps.push(...sample.gaps);
   const local = await Promise.all(sample.sameScopeCandidates.map(async name => {
     try {
       // Resolve both roles and intersect their nearest owners in one locator

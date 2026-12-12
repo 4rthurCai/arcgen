@@ -5,7 +5,11 @@ const root = path.resolve(process.argv[2]);
 const ts = require(path.join(root, 'node_modules/typescript'));
 const routes = [];
 const issues = new Set();
+const queryNotes = new Set();
+const identities = new Map();
 const input = process.argv.includes('--source-examples') ? JSON.parse(fs.readFileSync(0, 'utf8')) : {};
+const insertColumns = input.queryScope && require('./insert_columns.cjs')(root);
+const insertNotes = new Set();
 const examples = input.excerpts || [];
 const sourceRecords = new Map(Object.entries(input.records || {}));
 const fixedChildren = new Map();
@@ -83,24 +87,42 @@ function alwaysConflicts(branch) {
 
 function inspect(file) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-    for (const issue of require('./reentrant_state.cjs')(ts, source))
-      issues.add(path.relative(root, file) + ':' + issue.line + ': ' + issue.message);
-  for (const issue of require('./permission_review.cjs')(ts, source, input.permissions || []))
+  for (const issue of require('./reentrant_state.cjs')(ts, source))
     issues.add(path.relative(root, file) + ':' + issue.line + ': ' + issue.message);
+  for (const issue of require('./permission_review.cjs')(ts, source, input.permissions || [], input.editKeys)) {
+    const name = path.relative(root, file);
+    const note = name + ':' + issue.line + ': ' + issue.message;
+    issues.add(note);
+    if (input.editKeys) identities.set(note, require('node:crypto').createHash('sha256')
+      .update(JSON.stringify([name, issue.identity])).digest('hex'));
+  }
+  // Include helper functions outside route bodies. Many writes are delegated.
+  function reviewWrite(node, method) {
+    if (!insertColumns || method !== 'prepare' || insertNotes.size >= 3 || source.parseDiagnostics.length ||
+        node.arguments.length !== 1 || !ts.isStringLiteralLike(node.arguments[0])) return;
+    const message = insertColumns(node.arguments[0].text);
+    if (message) {
+      const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+      insertNotes.add(path.relative(root, file) + ':' + line + ': ' + message);
+    }
+  }
   function visit(node) {
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const method = node.expression.name.text;
+      reviewWrite(node, method);
       const [url, ...args] = node.arguments;
       const handler = args.at(-1);
       if (['get', 'post', 'put', 'patch'].includes(method) && url && ts.isStringLiteralLike(url)
           && url.text.startsWith('/') && handler && (ts.isArrowFunction(handler) || ts.isFunctionExpression(handler))) {
         const route = {method, url: url.text, queries: [], rejected: new Set()};
+        const lists = new Set();
         function collect(child) {
           if (examples.length && method === 'get') reviewExcerpt(child, source, file);
           if (ts.isIfStatement(child) && ts.isIdentifier(child.expression) && alwaysConflicts(child.thenStatement))
             route.rejected.add(child.expression.text);
           if (ts.isCallExpression(child) && ts.isPropertyAccessExpression(child.expression)) {
             const call = child.expression.name.text;
+            reviewWrite(child, call);
             const arg = child.arguments[0];
             if (arg && call === 'prepare' && ts.isStringLiteralLike(arg)) {
               const line = source.getLineAndCharacterOfPosition(child.getStart(source)).line + 1;
@@ -110,6 +132,15 @@ function inspect(file) {
                 const where = path.relative(root, file) + ':' + line;
                 const sql = arg.text.toLowerCase().trim().replace(/\s+/g, ' ');
                 const declaration = execution.parent;
+                if (input.queryScope && method === 'get' && child.parent.name.text === 'all' && /^select\s/.test(sql)) {
+                  let value = execution;
+                  while (ts.isAsExpression(value.parent) || ts.isParenthesizedExpression(value.parent))
+                    value = value.parent;
+                  if (ts.isVariableDeclaration(value.parent) && value.parent.initializer === value
+                      && ts.isVariableStatement(value.parent.parent.parent)
+                      && value.parent.parent.parent.parent === handler.body && ts.isIdentifier(value.parent.name))
+                    lists.add(value.parent.name.text);
+                }
                 const newParent = ts.isVariableDeclaration(declaration) && ts.isIdentifier(declaration.name) &&
                   declaration.initializer === execution && (declaration.parent.flags & ts.NodeFlags.Const) &&
                   declaration.parent.parent.parent === handler.body && /^insert\s+into\b/.test(sql) &&
@@ -124,6 +155,15 @@ function inspect(file) {
           ts.forEachChild(child, collect);
         }
         collect(handler.body);
+        if (lists.size && queryNotes.size < 3 && !source.parseDiagnostics.length) {
+          for (const {key, name, declaration} of require('./query_scope.cjs')(ts, handler, lists)) {
+            const line = source.getLineAndCharacterOfPosition(declaration.getStart(source)).line + 1;
+            queryNotes.add(path.relative(root, file) + ':' + line + ': GET ' + route.url.slice(0, 100) +
+              ' reads query.' + key.slice(0, 50) + ' but the local ' + name.slice(0, 50) +
+              ' is only echoed in JSON. If it selects a subset, check helper filtering and compare the returned ' +
+              'records across two scopes. Preserve intentional client-side filtering.');
+          }
+        }
         routes.push(route);
         return;
       }
@@ -208,4 +248,5 @@ for (const route of routes.filter(r => r.method === 'post' && r.rejected.size)) 
     }
   }
 }
-process.stdout.write(JSON.stringify([...issues]));
+const messages = [...issues, ...insertNotes, ...queryNotes];
+process.stdout.write(JSON.stringify(input.editKeys ? {messages, keys:Object.fromEntries(identities)} : messages));

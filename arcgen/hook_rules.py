@@ -197,12 +197,16 @@ def route_semantics(ctx, kind):
 
 def edited_routes(ctx, name, args, result):
     path = str(args.get('path', ''))
-    if 'backend/src/' not in path or not path.endswith(('.ts', '.js')) or 'lines written' not in str(result):
+    backend = 'backend/src/' in path and path.endswith(('.ts', '.js'))
+    schema = path.removeprefix('./') == 'backend/src/db/tables/schema.sql'
+    if not (backend or schema) or 'lines written' not in str(result):
         return None
     seen = ctx.memory.setdefault('route_findings', set())
-    new = [issue for issue in checks.route_review(ctx.state.output, ctx.state.tree) if issue not in seen]
+    keys = {}
+    findings = checks.route_review(ctx.state.output, ctx.state.tree, edit_keys=keys)
+    new = [issue for issue in findings if keys.get(issue, issue) not in seen]
     if new:
-        seen.update(new[:4])
+        seen.update(keys.get(issue, issue) for issue in new[:4])
         return Effect(note='Review the affected flow while implementing its UI:\n' + '\n'.join(new[:4]))
 
 

@@ -61,15 +61,22 @@ def merge_scenarios(tree):
                    for step in scenario.get('steps') or [] for key, value in requirements.step_items(step))}
 
 
-def revision_context(tree):
+def revision_context(tree, *, snapshot_helper=True):
     owners = [node.id for node in merge_contracts(tree)]
     if not owners:
         return ''
+    helper = (' For independent atomic values, backend src/lib/snapshot.ts provides '
+              'mergeSnapshots(base, destination, incoming, equal=Object.is) on three complete Maps. '
+              'It returns {ok:true, merged:Map} or {ok:false, conflicts:keys[]}. '
+              'Missing means deleted. For reconstructed objects supply value equality since Object.is '
+              'compares references. Handle finer merges and cross-key constraints separately.'
+              if snapshot_helper else '')
     return (f'\nReview revision semantics in {", ".join(owners[:4])}. Where a merge must integrate changes, '
-            'retain the common starting snapshot. Compare each side to it, including additions and deletions. '
+            'retain the common starting snapshot. For branching histories, trace each version through its parents. '
+            'Compare each side to the common base, including additions and deletions. '
             'Keep destination-only edits and handle incompatible changes per the source. Recheck eligibility '
             'against current versions before committing content and metadata atomically. Read the resulting '
-            'destination independently. A success label or a new revision ID alone cannot verify its content.')
+            'destination independently. A success label or a new revision ID alone cannot verify its content.' + helper)
 
 
 def clipboard_context(tree):

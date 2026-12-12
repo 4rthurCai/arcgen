@@ -218,6 +218,35 @@ class PermissionReviewTest(unittest.TestCase):
                 self.assertIsNone(hook_rules.edited_routes(context, 'write_file', args, '1 lines written'))
                 self.assertEqual(self.file.read_text(), code)
 
+    def test_line_shifts_do_not_repeat_edit_advice_but_real_changes_still_do(self):
+        state = Tools(self.out, {'free': True}, source(), {}, lambda: 10000)
+        context = Context(state, 'repair')
+        args = {'path': str(self.file.relative_to(self.out))}
+
+        def edit(code):
+            self.file.write_text(code)
+            return hook_rules.edited_routes(context, 'edit_file', args, '8 lines written')
+
+        code = "api.post('/collections', (req,res) => { if (level(req.role) < level('Editor')) return res.status(403).json({}); });"
+        self.assertIn('line 1', edit(code).note)
+        self.assertIsNone(edit('// unrelated\n\n' + code))
+        self.assertIn('line 3', checks.route_review(self.out, state.tree)[0])
+        self.assertIn('Source ACCESS', edit(code.replace('/collections', '/members')).note)
+        self.assertIn('Moderator', edit(code.replace('Editor', 'Moderator')).note)
+        table = "const LEVEL={Viewer:1, Editor:2};\nfunction flags(role) {return {canEdit: LEVEL[role] >= LEVEL.Editor};}"
+        self.assertIn('line 2', edit(table).note)
+        self.assertIsNone(edit('\n' + table))
+        self.assertIn('line 3', edit('\n' + table.replace('Editor:2', 'Editor:4')).note)
+        self.assertIn('line 2', edit(table.replace('canEdit', 'canInvite')).note)
+        guarded = table.replace('canEdit: ', 'canEdit: owner && ')
+        self.assertIsNotNone(edit(guarded))
+        self.assertIsNotNone(edit(guarded.replace('&&', '||')))
+        alias = ("const LEVEL={Viewer:1, Editor:2}; function flags(user,other) {"
+                 "const n=LEVEL[user.role] ?? 0; return {canEdit: n >= LEVEL.Editor};}")
+        self.assertIsNotNone(edit(alias))
+        self.assertIsNone(edit('\n' + alias))
+        self.assertIsNotNone(edit(alias.replace('user.role', 'other.role')))
+
     def test_unrelated_comparisons_explicit_sets_and_non_denials_are_not_flagged(self):
         variants = [
             "const canShow = score > 4;",

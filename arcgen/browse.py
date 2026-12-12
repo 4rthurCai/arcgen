@@ -302,6 +302,11 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
             line += " -> visible" if step["visible"] else " -> hidden or absent"
         lines.append(line)
     lines.append(f"Page: {result.get('url', '')}")
+    if gap := result.get('pathObservation'):
+        when = f"Before step {gap['beforeStep']}" if gap['beforeStep'] else 'Final page'
+        positions = ', '.join(map(str, gap['anchors'][:3]))
+        lines.append(f'{when}, a[href] positions {positions} (1-based) had empty interior path segments. '
+                     'Verify record identity and the destination after navigation. Repeated slashes can be intentional.')
     if observations := result.get('nameObservations'):
         lines.append('Earlier name observations (not a failed action or proof of a source violation):')
         for observation in observations[:3]:

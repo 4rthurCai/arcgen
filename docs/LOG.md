@@ -17843,3 +17843,76 @@ the added controls. Logs are under `/private/tmp/arcgen-1211-{repair,scope,free}
 The frozen application was left unchanged. The local controls still reproduce
 the baseline defects. A subsequent controlled repair must measure changes on
 the same input before attributing a score improvement.
+
+## 2026-12-11 - Repair a retained application and measure navigation separately
+
+The single selected run used compiler fd2ff68 and the retained GitHub 8caf00f
+final application. Evidence is in `outputs/final-repair-github-fd2ff68f7c6d`.
+The 18 retained own-suite files were bound at selection. Their separate fresh
+replay passed 100/100 before and after. An independent local controller drove
+synthetic UI and HTTP journeys. Only its bounded observations could reach
+the repair worker. The application and historical runtime were checked at
+handoff, each observation and freeze. The original archive stayed unchanged.
+The paid lane opened only after two reviews, offline controls, a zero-model
+rehearsal and a matching initial measurement. No new application generation,
+Sheet run, online upload or release package was selected.
+
+The new repair feedback started at 2/9. Subsequent measurements were 2, 3,
+6, 8 and 8 of 9. The final verified revision was 19 with no restore or revert.
+Fresh post-freeze diagnostics in `audit.json` confirmed 8/9. History isolation,
+change comparison, current revision, integration, conflict refusal and session
+isolation recovered. The unresolved issue journey still reached the destination
+by list title but not by list number or an existing dashboard link. A left
+join resolved only one owner type and substituted an empty segment for the
+other. Discovery with multiple visible same-named records passed.
+
+`report.json` records 706.54 s including initial observation, 673.2 s repair,
+48 model calls, 0 failed calls, 3,599,929 prompt tokens (3,446,272 cached,
+153,657 uncached, 0 unreported), 21,910 completion tokens including 11,113
+reasoning tokens and 0.6204 estimated CNY for repair. The local limits were
+48 SDK admissions, 1.25 estimated CNY and 4,200 active seconds. The agent's
+`model_error` at step 49 corresponds to a refusal by the local admission
+wrapper in the trace. No provider failure was recorded. An already admitted
+request could finish after a time or cost limit. This excludes the original
+generation cost. No token or latency savings are inferred from one run.
+
+After freezing, the 100-case Linux evaluation took 216.2 s. The verified
+comparison was 56 -> 59/100 with 3 gains, 0 regressions and 41 still failing.
+All three gains concerned team creation or access. The changed files were six
+backend sources including the schema. Timing variation remains plausible.
+All 41 persistent failures retained the same first error line. The first
+blockers were 27 navigation targets, 10 timeouts, 3 visibility assertions
+and one grader ReferenceError. Keep all 100 in the denominator. The original
+own suite, diagnostic feedback and independent results answer different
+questions. The independent gain cannot be inferred from the six diagnostics.
+
+All 27 missing-target page snapshots showed Home. Recorded application frames
+in 23 traces showed only home or sign-in. Four showed a loading parent before
+returning home. From the first parent frame to the return navigation these
+four intervals were 7.8-10.2 ms. A disposable deployment of the verified
+repaired archive exercised a visitor clicking an organization and repository
+from the home page. With the corresponding read held using browse, two
+organization and three repository links were absent. All appeared after
+release and both destinations matched. This confirms a timing dependency.
+It cannot establish the intended placement of every link or the cause of
+all 27 failures. Preserve access and listing rules while data loads.
+
+Production work in this commit was outside the pinned compiler. It adds
+bounded collection-query and literal INSERT checks, line-shift deduplication
+for permission reminders, an optional atomic-value three-way snapshot helper
+for new apps, and guidance for discoverability and alternate activation.
+Browse reports up to three same-origin link positions with empty interior path
+segments in the first affected name scan. It makes no extra browser calls.
+The ordinary fixture verdict and stop checks are unchanged. A temporary copy
+pairing the repaired routes with the original schema identified the omitted
+column at merge.ts line 54. The warning disappeared with the repaired schema
+and was absent from stop feedback. No server stack was retained to prove the
+cause of the intermediate HTTP 500.
+
+Both reviewers checked the controller boundary and general changes. Follow-up
+fixes cover edited role aliases and conditions, schema-only writes, bounded
+file reads, quoted fields, separate paragraphs, non-listable records and inert
+anchors. The combined offline regression passed 315 tests in 136.283 s.
+The navigation and browser group passed 93 in 194.761 s. Focused checks
+after final refinements passed 3 in 13.954 s and 9 in 0.021 s. Groups overlap.
+The 59/100 GitHub and 88/100 Sheet results remain development-set evidence.

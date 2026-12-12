@@ -81,15 +81,21 @@ _DUAL_ROUTE = re.compile(
     r'direct navigation (?:as well as|and) navigation (?:from|through|via) [^.!?;\n]{1,100}(?=[.!?;]|$)', re.I)
 
 
+def _navigation_sentences(text):
+    for paragraph in re.split(r'\n[ \t]*\n', requirements.ui_passage(text)):
+        for sentence in re.split(r'(?<=[.!?;]) ', ' '.join(paragraph.split())):
+            if not re.search(r"\?|\b(?:not|never|no|if|unless|except|may|might|optional|example|unsupported)\b|n't\b",
+                             sentence, re.I):
+                yield sentence
+
+
 def direct_routes(tree):
     """Explicit dual entry contracts, inherited only by the declaring subtree."""
     routes = {}
     for node in tree.nodes.values():
-        text = ' '.join(requirements.ui_passage(node.text).split())
-        for sentence in re.split(r'(?<=[.!?;])\s+', text):
+        for sentence in _navigation_sentences(node.text):
             match = _DUAL_ROUTE.search(sentence)
-            if match and not re.search(r"\?|\b(?:not|never|no|if|unless|except|may|might|optional|example|unsupported)\b|n't\b",
-                                       sentence, re.I):
+            if match:
                 routes[node.id] = match[0]
                 break
     return routes
@@ -122,14 +128,35 @@ def direct_scenarios(tree):
 
 def route_note(tree):
     routes = direct_routes(tree)
-    if not routes:
-        return ''
-    examples = ' / '.join(f'{rid}: {text}' for rid, text in list(routes.items())[:3])
-    return (f'\nTwo entry paths are specified ({examples}). Keep parent navigation and support opening '
-            'the same destination by URL with no previous page state. Resolve ownership and permissions '
-            'on every load. Check that named navigation links in the specified scope lead to the actual '
-            'destination and that same-named headings cannot be mistaken for controls. Never guess '
-            'a default owner, expose restricted data, or hardcode example links.')
+    note = ''
+    if routes:
+        examples = ' / '.join(f'{rid}: {text}' for rid, text in list(routes.items())[:3])
+        note = (f'\nTwo entry paths are specified ({examples}). Keep parent navigation and support opening '
+                'the same destination by URL with no previous page state. Follow the stated discovery path. '
+                'For required listings verify each link opens the intended record. Direct access alone '
+                'does not grant listing permission. Share URL construction across views, including every '
+                'owner type. Keep known, permitted navigation usable while unrelated content loads. '
+                'Wait for access checks before showing restricted controls or records. '
+                'Check named links in their specified scopes, even beside same-named headings. '
+                'Never guess a default owner or hardcode example links.')
+    return note + _activation_note(tree)
+
+
+_ACTIVATION = re.compile(
+    r'\b(?:clicking|selecting|activating|tapping)\s+[^.,;?!]{1,56}?\s+or\s+[^.,;?!]{1,56}?\s+'
+    r'(?:opens|displays|navigates to|takes (?:the )?user to)\s+[^.,;?!]{0,60}\b(?:page|view|details?|dialog)\b', re.I)
+
+
+def _activation_note(tree):
+    """Point to an alternative activation clause without turning prose into locators."""
+    for node in tree.nodes.values():
+        for sentence in _navigation_sentences(node.text):
+            if not _ACTIVATION.search(sentence):
+                continue
+            return (f'\nReview alternate activation in {node.id}. Where distinct fields each open the same view, '
+                    'make both operable and verify the same record through each. Preserve individual accessible '
+                    'names. Do not duplicate controls for alternate wording or mutually exclusive states.')
+    return ''
 
 
 def instructions(tree, *, author=False):

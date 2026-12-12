@@ -30,6 +30,14 @@ class BrowseTest(unittest.TestCase):
             server.write_text('''require('node:http').createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html');
   if (req.url === '/done') return res.end('<h1>Complete</h1>');
+  if (req.url === '/catalog') return res.end(
+    '<a href="/items?next=a//b">Query</a><a href="/items#part//two">Fragment</a>' +
+    '<a href="/items/x%2F%2Fy">Encoded</a><a hidden href="/items//1">Hidden</a>' +
+    '<a href="https://example.invalid/a//b">External</a><a download href="/items//2">Export</a>' +
+    '<a href="/items//">Slash</a><a role="button" href="/items//3">Action</a>' +
+    '<section inert><a href="/items//4">Inactive</a></section>' +
+    [1,2,3,4].map(n => '<a href="/items//private/' + n + '">Open ' + n + '</a>').join('') +
+    '<a href="/done">Continue</a>');
   res.end(`<header><a href="/help">Help</a></header><main>
     <a href="/help">Help</a><label>Memo<input></label>
     <a href="/done">Continue</a></main>`);
@@ -48,6 +56,17 @@ class BrowseTest(unittest.TestCase):
             self.assertEqual(observed, [{'step': 3, 'names': ['Help (header and page)']}])
             self.assertIn('Before step 3', text)
             self.assertIn('not a failed action', text)
+            self.assertNotIn('pathObservation', result)
+
+            for suffix, before in [('', None), ('\nclick link Continue\nexpect heading Complete', 3)]:
+                text = browse.run(output, tree, browse.parse('goto /catalog\nexpect link Continue' + suffix))
+                result = json.loads((output / '.arcgen/harness/browse-result.json').read_text())
+                self.assertTrue(all(step['ok'] for step in result['results']), text)
+                self.assertEqual(result['shared'], [])
+                self.assertNotIn('nameObservations', result)
+                self.assertEqual(result['pathObservation'], {'beforeStep': before, 'anchors':[10, 11, 12]})
+                self.assertIn('empty interior path segments', text)
+                self.assertIn('Before step 3' if before else 'Final page', text)
 
             server.write_text('''require('node:http').createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html');

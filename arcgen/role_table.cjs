@@ -1,6 +1,6 @@
 // File-local evidence for a role lookup compared with a threshold in the same table.
 // No eligibility is inferred, and no generated source is executed.
-module.exports = (ts, source) => {
+module.exports = (ts, source, editKeys = false) => {
   const options = {noLib: true, noResolve: true};
   const host = ts.createCompilerHost(options);
   host.getSourceFile = name => name === source.fileName ? source : undefined;
@@ -88,7 +88,7 @@ module.exports = (ts, source) => {
   function lookup(n, scope, seen = new Set()) {
     n = unwrap(n);
     const row = access(n);
-    if (row && !row.literal && role(unwrap(row.key))) return {...row, input: row.key};
+    if (row && !row.literal && role(unwrap(row.key))) return {...row, input: row.key, aliases:seen};
     if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken && zero(n.right))
       return lookup(n.left, scope, seen);
     if (ts.isConditionalExpression(n) && zero(n.whenFalse)) {
@@ -104,7 +104,8 @@ module.exports = (ts, source) => {
     for (const [value, threshold] of [[node.left, node.right], [node.right, node.left]]) {
       const current = lookup(value, owner(node)), target = access(threshold);
       if (current && target?.literal && current.table === target.table && target.table.keys.has(name(target.key)))
-        return {key: 'table:' + target.table.declaration.pos + ':' + name(target.key)};
+        return {key: 'table:' + target.table.declaration.pos + ':' + name(target.key),
+          table: editKeys ? [target.table.declaration, ...current.aliases].map(d => d.getText(source)) : undefined};
     }
     return null;
   };
