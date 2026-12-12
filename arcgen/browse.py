@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import shutil
 
-from arcgen import checks, clock, contract, requirements, shortcuts
+from arcgen import checks, clock, contract, entry_paths, requirements, shortcuts
 
 # Keep setup and its dependent checks together; the entire browser still has a 180s timeout.
 MAX_STEPS = 60
@@ -252,14 +252,19 @@ def run(output: Path, tree, steps: list[dict], save_snapshot=None) -> str:
     code, text = checks.build(output, timeout=300)
     if code:
         return "npm run build failed, so there is nothing to browse:\n" + text[-2500:]
-    for name in ("browse.cjs", "browse_keys.cjs", "browse_write.cjs", "browse_errors.cjs", "acceptance_fixture.cjs", "name_hazards.cjs", "scenario_fixture.cjs"):
+    for name in ("browse.cjs", "browse_keys.cjs", "browse_write.cjs", "browse_errors.cjs", "acceptance_fixture.cjs",
+                 "entry_trace.cjs", "name_hazards.cjs", "scenario_fixture.cjs"):
         shutil.copyfile(Path(__file__).with_name(name), harness / name)
     incoming, outgoing = harness / "browse-input.json", harness / "browse-result.json"
     stated = clock.extract(tree)
     with checks.Server(output, "browse") as server:
         if not server.start():
             return "The built server did not start:\n" + server.log_tail(2500)
+        clicked = {s.get('name') for s in steps if s['op'] == 'click' and s.get('by') == 'link'}
+        samples = list(dict.fromkeys(title for title in entry_paths.arrival_titles(tree).values()
+                                    if title in clicked)) if clicked else []
         incoming.write_text(json.dumps({"url": server.url, "steps": steps, "result": str(outgoing), "files": payloads,
+            "arrivals": samples,
             "clock": stated["start"] if stated else None, "recordRegions": contract.record_region_actions(tree)}), encoding="utf-8")
         outgoing.unlink(missing_ok=True)
         code, text = checks.run(["node", str(harness / "browse.cjs"), str(incoming)], output, timeout=TIMEOUT,
@@ -336,6 +341,8 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
             line += f" -> {mode} GET status at release [{statuses}]"
         lines.append(line)
     lines.append(f"Page: {result.get('url', '')}")
+    if observation := entry_paths.arrival_note(result.get('arrival')):
+        lines.append(observation)
     if sample := result.get('failedArrival'):
         at_click = 'different' if sample['changedAtClick'] else 'the same'
         at_failure = 'different' if sample['changedAtFailure'] else 'the same'

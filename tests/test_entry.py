@@ -192,6 +192,21 @@ class EntryTest(unittest.TestCase):
         tree.nodes['F'] = Requirement('F', 'Time', 'Report scheduling conflicts.', 'R')
         self.assertEqual(build_context.revision_context(tree), '')
 
+    def test_incoming_changes_and_line_totals_keep_distinct_source_conditions(self):
+        rule = 'Merge changes between versions and report conflicts.'
+        root = Requirement('R', 'Drafts', rule, None)
+        tree = Tree('R', {'R': root})
+        note = build_context.revision_context(tree)
+        self.assertIn('empty incoming set', note)
+        self.assertNotIn('blank lines', note)
+        totals = 'Show an aggregate diff with additions/deletions.'
+        root.text = rule + ' ' + totals
+        self.assertIn('blank lines', build_context.revision_context(tree, snapshot_helper=False))
+        for text in [totals, rule + ' Show additions and deletions. Files open separately.',
+                     rule + ' Do not show diff additions and deletions.']:
+            root.text = text
+            self.assertNotIn('blank lines', build_context.revision_context(tree))
+
     def test_version_dependent_decisions_check_the_final_write_without_a_refresh(self):
         basic = 'A new snapshot marks notes stale and keeps the original location'
         rule = basic + ' while rechecking publication eligibility.'

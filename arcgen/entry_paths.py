@@ -103,6 +103,87 @@ def _label(target):
     return target[1:-1] if re.fullmatch(_QUOTE, target) else target
 
 
+_FIRST_TITLE = re.compile(
+    rf'opens? (?:the )?(?:(?P<kind>visible|existing|seeded) )?(?P<title>{_QUOTE})'
+    r'(?: [\w-]+){0,3}?(?= and | then |[,.!;]|$)', re.I)
+_HEADING = re.compile(rf'({_QUOTE}) heading\b|\bheading (?:is |reads )(?:exactly )?({_QUOTE})', re.I)
+
+
+def arrival_titles(tree, *, visible_in=None):
+    """Sample explicit first openings with a matching title assertion, without inventing a link."""
+    result = {}
+    for node in tree.nodes.values():
+        if visible_in is not None and node.id not in visible_in:
+            continue
+        for scenario in node.scenarios:
+            sid = scenario.get('id')
+            parts = journey(scenario)
+            if not sid or not parts:
+                continue
+            refs = [requirements.unambiguous_step(s).get('references', []) for s in scenario['steps']]
+            if any(not isinstance(r, list) or not all(isinstance(v, str) and v.strip() for v in r) for r in refs):
+                continue
+            when = _action(parts['when'])
+            action = when[_ACTOR.match(when).end():]
+            opened = _FIRST_TITLE.match(action)
+            if not opened or (visible_in is not None and (opened['kind'] or '').lower() != 'visible'):
+                continue
+            title = _label(opened['title'])
+            if not title or title != ' '.join(title.split()):
+                continue
+            # Only a positive heading in the first outcome clause. No label
+            # extraction from setup data, later edits, or optional alternatives.
+            outcome = _action(parts['then'])
+            masked = re.sub(_QUOTE, lambda m: 'x' * len(m[0]), outcome)
+            stop = re.search(r'[,;.!?](?:\s|$)', masked)
+            end = stop.start() if stop else len(masked)
+            match = _HEADING.search(outcome[:end])
+            if not match or _label(match[1] or match[2]) != title:
+                continue
+            # A choice of secondary content after ", and" need not make
+            # the preceding heading optional. Retain all other qualifiers.
+            mandatory = re.split(r',\s+and\s+', masked, maxsplit=1, flags=re.I)[0]
+            if (_UNCERTAIN.search(mandatory)
+                    or any(m[0].lower() != 'or' for m in _UNCERTAIN.finditer(masked))
+                    or re.search(r'\b(?:instead|otherwise|except|when|optional)\b', masked, re.I)):
+                continue
+            action = re.sub(_QUOTE, 'title', action)
+            if _UNCERTAIN.search(action) or any(_NEGATIVE.search(t) or re.search(r'[`"“”]', t)
+                                               for t in (masked, action)):
+                continue
+            result[sid] = title
+            if len(result) == 12:
+                return result
+    return result
+
+
+def arrival_note(sample):
+    """UI observations are independent of source coverage, permission and scoring."""
+    if not isinstance(sample, dict):
+        return ''
+    first, links = sample.get('first'), sample.get('priorLinks')
+    if (first not in ('target', 'link', 'search', 'other') or type(links) is not int or not 0 <= links <= 4
+            or not all(type(sample.get(k)) is bool for k in ('startRoot', 'clickRoot', 'search'))):
+        return ''
+    start = '/' if sample['startRoot'] else 'another URL'
+    click = '/' if sample['clickRoot'] else 'another URL'
+    kind = {'target': 'the title link', 'link': 'another link', 'search': 'a searchbox fill', 'other': 'another action'}[first]
+    path = f"First observed control action on {start} was {kind}. "
+    hints = sample.get('hints')
+    if sample['startRoot'] and type(hints) is int and 0 <= hints <= 2:
+        path += f"The sample on / had {hints}{'+' if hints == 2 else ''} matching link name hints. "
+    if sample['search'] and first != 'search':
+        path += 'A searchbox was filled. '
+    if links:
+        path += f"Observed {links}{'+' if links == 4 else ''} earlier link click{'s' if links > 1 else ''}. "
+    path += (f"Title link clicked on {click}, then URL changed and the matching heading was visible. "
+             "Check owner separately for duplicate titles.")
+    if not sample['clickRoot']:
+        path += (" A sample cannot prove absence. Preserve required search and parent paths. "
+                 "Check a shorter entry only where listing is allowed.")
+    return path
+
+
 def _initial_openings(tree):
     for node in tree.nodes.values():
         for scenario in node.scenarios:

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, acceptance_units, build_context, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, shortcuts, source_copy, source_locators, vision
 from arcgen.acceptance_prefix import completed_prefix
-from arcgen.entry_paths import named_entries, record_entries
+from arcgen.entry_paths import arrival_note, arrival_titles, named_entries, record_entries
 from arcgen.parallel import parallel_map
 
 PROMPT = '''Write executable Playwright acceptance tests from the source scenarios, not app implementation.
@@ -169,7 +169,8 @@ def setup(output):
     harness, e2e = output / '.arcgen/harness', output / '.arcgen/e2e'
     harness.mkdir(parents=True, exist_ok=True)
     e2e.mkdir(parents=True, exist_ok=True)
-    for name in ('acceptance_fixture.cjs', 'name_hazards.cjs', 'scenario_fixture.cjs', 'failure_reporter.cjs', 'browser_types.d.ts'):
+    for name in ('acceptance_fixture.cjs', 'entry_trace.cjs', 'name_hazards.cjs', 'scenario_fixture.cjs',
+                 'failure_reporter.cjs', 'browser_types.d.ts'):
         shutil.copyfile(Path(__file__).with_name(name), harness / name)
     # 3 s action/expect timeouts: a missing element fails fast and names its locator; the local app answers in ms.
     (harness / 'acceptance.config.cjs').write_text("module.exports = {testDir:'../e2e', timeout:10000, "
@@ -1308,9 +1309,11 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None, continue
     catalog = source_copy.catalog(tree)
     scenarios = {s['id']:s for node in tree.nodes.values() for s in node.scenarios if s.get('id')}
     clicks = contract.clicked_roles(scenarios.values())
+    arrivals = arrival_titles(tree)
     areas = sorted({(p['role'], p['name']) for p in catalog.values() if p.get('role') in source_copy.CONTAINERS})
     binding_file = output / '.arcgen/harness/source-bindings.json'
     binding_file.write_text(json.dumps({'scopes': source_copy.browser_bindings(catalog), 'areas': areas,
+                                        'arrivals': arrivals,
                                         'states': contract.state_values(tree), 'fragments': contract.repeated_text_fragments(tree),
                                         'recordRegions': contract.record_region_actions(tree), 'scenarios': scenario_checks.from_tree(tree)}))
     with checks.Server(output, f'acceptance-{serial}') as server:
@@ -1330,7 +1333,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None, continue
                 # Playwright file filters are regexes. Constrain the location and title independently.
                 select = [r'(^|/)' + re.escape(file) + '$:' + str(line), '--grep', re.escape(title)]
                 label = f'{serial}-{index}'
-                result = _report(output, label, select, server, env, deadline, clicks, scenarios)
+                result = _report(output, label, select, server, env, deadline, clicks, scenarios, arrivals)
                 if not result.get('runner_error') and list(result['tests']) != [title]:
                     result['runner_error'] = f'Replay expected exactly {title!r}, found {list(result["tests"])}'
                 runs.append(result)
@@ -1340,7 +1343,7 @@ def _execute(output, tree, serial, grep, rebuild, deadline, order=None, continue
             return {'runs': runs}
         if serial == 'build-probe' and time.monotonic() >= deadline:
             return {'passed': 0, 'total': 0, 'tests': {}, 'runner_error': 'Probe deadline reached after server startup'}
-        result = _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline, clicks, scenarios)
+        result = _report(output, serial, ['--grep', grep] if grep else [], server, env, deadline, clicks, scenarios, arrivals)
         if serial == 'build-probe':
             result['_app_origin'] = server.url
         if notice:
@@ -1357,7 +1360,7 @@ def replay(output, tree, serial, order, rebuild, timeout, *, continue_after_fail
                         continue_after_failure=continue_after_failure)
 
 
-def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios=None):
+def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios=None, arrivals=None):
     target = output / '.arcgen' / f'acceptance-{serial}.json'
     started = time.monotonic()
     code, text = command(output, extra, target, env, max(1, deadline - started))
@@ -1375,6 +1378,16 @@ def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios
             incomplete.append(spec['title'])
         entry = {'passed': last.get('status') == 'passed'}
         notes = [a['description'] for a in test.get('annotations', []) if a.get('type') == 'source-path' and a.get('description')]
+        for note in test.get('annotations', []):
+            if note.get('type') != 'entry-observation' or spec['title'].partition(' ')[0] not in (arrivals or {}):
+                continue
+            try:
+                data = json.loads(note['description'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if observation := arrival_note(data):
+                notes.append(observation)
+                break
         if notes:
             entry['path_notes'] = notes
         if spec.get('file') and spec.get('line'):

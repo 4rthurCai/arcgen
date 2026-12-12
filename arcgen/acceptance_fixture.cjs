@@ -27,6 +27,7 @@ const MUTATIONS = Symbol('recentMutations');
 const testPages = new WeakMap();
 const clockContexts = new WeakSet();
 const BEFORE_ACTION = Symbol.for('arcgen.beforeAction');
+const ENTRY_TRACE = Symbol('entryTrace');
 const ENTER = Symbol('enterApplication');
 const READS = ['count', 'all', 'allTextContents', 'allInnerTexts', 'isVisible', 'isHidden', 'isEnabled',
   'isDisabled', 'isChecked', 'isEditable', 'innerText', 'textContent', 'inputValue', 'getAttribute', 'waitFor'];
@@ -71,7 +72,9 @@ function watchActions(page) {
         if (!ACTIONS.includes(name)) return await original.apply(this, args);
         const check = page[BEFORE_ACTION];
         const after = check && await check(this, name, args[0]);
+        const record = !args[0]?.trial && page[ENTRY_TRACE]?.begin(this, name);
         const result = await original.apply(this, args);
+        if (record) record();
         if (after) after();
         recordLocator(this);
         return result;
@@ -143,7 +146,10 @@ function locatorAssertions(assertion, locator, positive = true, soft = false) {
           throw error;
         }
         if (soft && base.info().errors.length > errors) await rememberFailedPage(page, base.info().errors[errors]);
-        else if (positive && property === 'toBeVisible' && options[0]?.visible !== false) recordLocator(locator);
+        else if (positive && property === 'toBeVisible' && options[0]?.visible !== false) {
+          recordLocator(locator);
+          page[ENTRY_TRACE]?.visible(locator);
+        }
         return result;
       };
     },
@@ -406,6 +412,13 @@ async function monitorTestPage(page, use, info, pages) {
   page.chooseOptionByLabel ??= chooseOptionByLabel;
   page.expectSelectedLabel ??= expectSelectedLabel;
   const {origin, verified} = pages;
+  const sid = info.title.split(/\s+/)[0];
+  const title = Object.hasOwn(bindings.arrivals || {}, sid) && bindings.arrivals[sid];
+  if (page === pages.primary && title) {
+    page[ENTRY_TRACE] = require('./entry_trace.cjs').traceEntry(page, origin, [title], sample => {
+      info.annotations.push({type:'entry-observation', description:JSON.stringify(sample)});
+    });
+  }
   const mutations = trackMutations(page, origin);
   page[MUTATIONS] = mutations.snapshot;
   try {
@@ -416,7 +429,7 @@ async function monitorTestPage(page, use, info, pages) {
     watchActions(page);
     page[BEFORE_ACTION] = async () => {
       await observeScopes(page, verified);
-      const names = await sharedNames(page, bindings).catch(() => []);
+      const names = await sharedNames(page, bindings, page[ENTRY_TRACE]?.opening()).catch(() => []);
       const path = (() => { try { return new URL(page.url()).pathname; } catch { return page.url(); } })();
       for (const name of names) if (!earlier.has(name)) earlier.set(name, path);
       if (names.length && !firstConflict) {
@@ -492,7 +505,12 @@ async function monitorTestPage(page, use, info, pages) {
         ...(observed ? {} : {consoleErrors:[...new Set(consoleErrors)], pageErrors, documentErrors, apiErrors})})});
     }
     if (fixtureError) throw new Error(fixtureError);
-  } finally { mutations.stop(); delete page[MUTATIONS]; }
+  } finally {
+    page[ENTRY_TRACE]?.stop();
+    delete page[ENTRY_TRACE];
+    mutations.stop();
+    delete page[MUTATIONS];
+  }
 }
 
 const test = base.extend({

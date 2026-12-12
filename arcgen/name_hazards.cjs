@@ -10,8 +10,8 @@ const RECORD_ITEMS = '[role=row][aria-label],[role=listitem][aria-label],[role=a
 const NAMED_SCOPES = RECORD_ITEMS + ',[role=region][aria-label],section[aria-label],[role=dialog][aria-label]';
 const REPEATED_AREAS = '[role=region][aria-label],section[aria-label],[role=status][aria-label]';
 
-async function sharedNames(page, {areas: declaredAreas = [], fragments = [], recordRegions = [], pathGaps, rowLinks} = {}) {
-  const sample = await page.evaluate(({scopes, items, named, repeatedAreas, declaredAreas, recordRegions, inspectPaths, inspectRows}) => {
+async function sharedNames(page, {areas: declaredAreas = [], fragments = [], recordRegions = [], pathGaps, rowLinks} = {}, opening) {
+  const sample = await page.evaluate(({scopes, items, named, repeatedAreas, declaredAreas, recordRegions, inspectPaths, inspectRows, titles}) => {
     const clean = text => (text || '').trim().replace(/\s+/g, ' ');
     function nameHints(element, includeText = false) {
       const labels = (element.getAttribute('aria-labelledby') || '').split(/\s+/)
@@ -186,9 +186,13 @@ async function sharedNames(page, {areas: declaredAreas = [], fragments = [], rec
         nested.push(`${name} (in ${clean(area.getAttribute('aria-label'))} and a named part of it)`);
       }
     }
-    return {gaps, pair, found, nested, headerCandidates, sameScopeCandidates: [...sameScopeCandidates], areaCandidates:[...areaCandidates.values()]};
+    // Reuse this instant's visible control hints. No extra wait or DOM scan.
+    const hints = titles?.map(title => Math.min(2, places.get(JSON.stringify(['link', title]))?.length || 0));
+    return {gaps, pair, hints, found, nested, headerCandidates, sameScopeCandidates: [...sameScopeCandidates], areaCandidates:[...areaCandidates.values()]};
   }, {scopes:SCOPES, items:RECORD_ITEMS, named:NAMED_SCOPES, repeatedAreas:REPEATED_AREAS,
-    declaredAreas, recordRegions, inspectPaths:Array.isArray(pathGaps), inspectRows:Array.isArray(rowLinks)});
+    declaredAreas, recordRegions, inspectPaths:Array.isArray(pathGaps), inspectRows:Array.isArray(rowLinks),
+    titles:opening?.titles});
+  if (opening && sample.hints) opening.record(sample.hints);
   if (Array.isArray(pathGaps)) pathGaps.push(...sample.gaps);
   if (Array.isArray(rowLinks)) rowLinks.push(...sample.pair);
   const local = await Promise.all(sample.sameScopeCandidates.map(async name => {

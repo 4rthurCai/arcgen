@@ -2,42 +2,41 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - make the initial discovery path observable
+### Current round - prepare a repair that can reach and verify the intended record
 
-Prioritize GitHub and keep both 90+ goals active. The last bounded repair is
-closed. On 5d0b8b36b4ba the original same 23 cases still stop at navigation.
-Do not spend a full grade on this archive yet. Preserve d16359ede04a as the
-60/100 independent reference. Keep the disposable 15/23 design separate.
+Prioritize GitHub. The first-path observer is integrated. On application
+68b2d237b408 the original 23 still fail at entry, despite both search
+journeys working. The disposable overview 1ae4fe4b05ce twice passed 15/23.
+No model session has reproduced those gains. Keep d16359ede04a as the
+60/100 independent reference and Sheet 1cacc0f8fed7 as 88/100.
 
 1. Verify `scripts/path_audit.py --verify --harness "$ARC_TEST_HARNESS"` and
    the saved `outputs/path-session-github-615908ab6bc9/audit.json` digest
    `d31e0c72439d0a35a24ccf148a96bea0fdd8436a41cf98b7bd3c91d8040e74b3`.
-   Keep the pinned sources unchanged. Check the public DSL for the promised
-   start, actor, ownership, entry type and listing rights. Distinguish a
-   specified visible opening from a destination reachable by search, a
-   parent, or a direct URL. A successful parent route alone cannot establish
-   the presence of an earlier entry. No universal home-page requirement.
-2. Add source-backed, bounded feedback about the actual first navigation
-   and verified arrival to the normal build or repair path. Prefer a
-   reusable observation over another unconditional prompt. For optional
-   shortcuts, keep absence advisory. Test a second domain, duplicate titles,
-   older active entries, forbidden or unlisted records, and an account change
-   while loading. Preserve explicitly required search and parent journeys.
-   Check that a missing shortcut cannot grant listing rights, change test
-   counts, or trigger an unbounded repair. Keep the original grader, case
-   selection, and historical app data out of the agent.
-3. Validate on temporary copies before another model session. Keep exact
-   historical controls for comparison. Separately scope a line with both
-   number and content to distinguish a quoted comment, and check a genuinely
-   writable wrong-role control. Keep the additional one-sided change and
-   blank-line observations separate from navigation. Verify the distinction
-   between an empty incoming change and unavailable history. Check retained
-   behavior and both original and scoped entry paths. Use actual passes on the fixed host-only 23
-   for any candidate comparison. Surface later blockers separately.
+   Keep the sealed app, receipts, pinned controller files and historical
+   test sets unchanged. The temporary variants were discarded. Their
+   observations are recorded in STAGE_EVALUATION, not a new baseline.
+2. Prepare a separate source-derived repair preflight from 5d0b8b36b4ba.
+   Verify that actual worker feedback distinguishes an opening from
+   a successful detour. Include an authorized visible opening, older
+   active records, two owners, the intended prepared state, a line with a
+   matching quotation and a real wrong-role write control. Keep required
+   search, parent and direct visits. Do not require a home list, grant
+   visibility, or credit an arrival without checking identity. Use
+   separate observations for attempted writes and their persisted effects.
+   Keep original tests, historical outcomes and manual patches on the host.
+3. Before spending on another repair, investigate the remaining failures
+   at actual actions. Separate duplicated visible text from legitimate
+   repetition, native choices from custom widgets required by the source,
+   and unknown timeouts from verified path misses. Prefer transferable
+   feedback or a reusable control. Use the same upstream 23 unmodified
+   on any changed app and retain the previous checks, including self-tests.
+   Verify a dry worker and both positive and negative controls. Document
+   what is still unverified and the criteria for one bounded model run.
 
-Keep Sheet's ea6e0c4 result and the remaining clipboard/selection issues
-for a later round. This round is local and offline. No paid repair, new
-generation, full grade, release, submission or caffeinate.
+Keep Sheet's ea6e0c4 result and its clipboard/selection issues for a later
+round. This preparation is local and offline. No paid repair, generation,
+full grade, release, submission or caffeinate.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -59,6 +58,7 @@ generation, full grade, release, submission or caffeinate.
 | GitHub, 615908a preflight on 8905664d1cc1 | 5/11, earlier checks 26/28 | Zero model entries. Separate positive and negative controls scored 11, 9 and 8 of 11. Prior 23-case selection verified with the original CLI, listing only |
 | GitHub, 615908a repair on 8905664d1cc1 | 5 -> 10/11, 26 -> 27/28, retained 100/100 | Frozen 5d0b8b36b4ba. Six gains and one blocked observation on the 11. Both earlier parent journeys completed |
 | GitHub, same repair, original 23 | 0 -> 0/23 | Both deployments failed all 23 at original navigation. Same targets and call sites as both earlier reports. No new independent grade |
+| GitHub, disposable overview on 5d0b8b36b4ba | 15/23 twice, 0 navigation errors | 27/28 historical, 10/11 fixed controls, 100/100 retained. Additional line scoping gave 11/11, a wrong-role variant 9/11. No model or full grade |
 | Sheet, same 88 archive | Toolbar history worked, keyboard history failed. After a cut, both external paste paths moved stale data | Fresh observations before the ea6e0c4 local repair |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 

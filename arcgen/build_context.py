@@ -99,6 +99,17 @@ def revision_context(tree, *, snapshot_helper=True):
     owners = [node.id for node in merge_contracts(tree)]
     if not owners:
         return history
+    totals = ''
+    for node in tree.nodes.values():
+        for clause in re.split(r'[.!?;]|\n\s*\n', requirements.ui_passage(node.text)):
+            if (re.search(r'\b(?:diff|lines?|files?|commit)\b', clause, re.I)
+                    and re.search(r'\badditions?\s*(?:/|and)\s*deletions?\b', clause, re.I)
+                    and not re.search(r"\b(?:never|not|without|example)\b|n't\b", clause, re.I)):
+                totals = (' For line totals, compare the requested snapshots. Count blank lines and '
+                          'check the summary against the actual diff, including a final newline.')
+                break
+        if totals:
+            break
     helper = (' For independent atomic values, backend src/lib/snapshot.ts provides '
               'mergeSnapshots(base, destination, incoming, equal=Object.is) on three complete Maps. '
               'It returns {ok:true, merged:Map} or {ok:false, conflicts:keys[]}. '
@@ -108,10 +119,12 @@ def revision_context(tree, *, snapshot_helper=True):
     return (f'\nReview revision semantics in {", ".join(owners[:4])}. Where a merge must integrate changes, '
             'retain the common starting snapshot. For branching histories, trace each version through its parents. '
             'Compare each side to the common base, including additions and deletions. '
-            'Keep destination-only edits and handle incompatible changes per the source. Recheck eligibility '
+            'Keep destination-only edits and handle incompatible changes per the source. '
+            'For incoming-only comparisons, test a destination-only edit. A known empty incoming set '
+            'differs from missing history. Check the write outcome as well as the preview. Recheck eligibility '
             'against current versions before committing content and metadata atomically. Read the resulting '
             'destination independently. A success label or a new revision ID alone cannot verify its content.'
-            + helper + history)
+            + totals + helper + history)
 
 
 def _local_moves(tree):

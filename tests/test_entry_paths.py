@@ -245,6 +245,29 @@ class SourcePaths(unittest.TestCase):
             second['steps'][0]['When'] = action
             self.assertNotIn('landing overview', entry.route_note(tree), action)
 
+    def test_visible_first_opening_advice_needs_a_matching_heading_and_return_scope(self):
+        back = scenario('BACK', 'The reader returns home, reopens "Gallery", and selects a shelf.')
+        sample = scenario('MAP', 'The reader opens the visible "North" map entry.', 'The heading is "North".')
+        tree = library(scenario('A', 'The reader opens Gallery.'),
+                       scenario('B', 'The reader opens Gallery and selects a shelf.'), back, sample)
+        note = entry.instructions(tree)
+        self.assertIn('visible openings (MAP)', note)
+        self.assertIn('Keep required intermediate steps', note)
+        self.assertIn('permits previews', note)
+        self.assertEqual(entry.actions(tree), [])
+        self.assertNotIn('visible openings', entry.instructions(tree, author=True))
+        with patch.dict(sample['steps'][0], Then='The heading is "South".'):
+            self.assertNotIn('visible openings', entry.instructions(tree))
+        with patch.dict(sample['steps'][0], When='The reader opens the "North" map entry.'):
+            self.assertNotIn('visible openings', entry.instructions(tree))
+        tree.nodes['F'].scenarios.remove(sample)
+        tree.nodes['S'] = Requirement('S', 'Separate gallery', '', 'R', scenarios=[sample])
+        self.assertNotIn('visible openings', entry.instructions(tree))
+        del tree.nodes['S']
+        tree.nodes['F'].scenarios.append(sample)
+        tree.nodes['R'].text = ''
+        self.assertNotIn('visible openings', entry.instructions(tree))
+
     def test_author_checks_the_same_opening_and_return_without_requiring_a_home_list(self):
         tree = library(scenario('FIRST', 'The reader opens Preview.'),
                        scenario('SECOND', 'The reader opens Preview and reads an article.'),

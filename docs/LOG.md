@@ -18742,3 +18742,57 @@ The selections overlap. No new generation, full grade, release, website
 submission or caffeinate. GitHub 60/100 and Sheet 88/100 remain the
 independent references. Next examine actual discovery at the stated
 starting point before further paid work.
+
+## 2026-12-12 - Observe discovery and arrival on the same page
+
+Rechecked the five saved path measurements and the d31e0c72439d audit
+digest. Inspected the original upstream navigation helper and the public
+requirements. A title can be reachable through a parent even when the
+starting view offers no such link. Direct access, discovery and listing
+permission must be checked separately.
+
+Added bounded observations to normal acceptance and browse for a source
+opening with a matching positive heading. Reuse existing name samples
+at the first action and require a same-page click, changed URL and visible
+heading. Explicit visits reset the pending path. Preserve subsequent
+identity failures and give no source credit or score for this feedback.
+Keep the permitted overview optional and preserve required filters. Six
+Lite trees and Sheet picked up no new feedback or guidance. On the GitHub
+source three scenarios qualified and one had matching re-entry scope.
+Entry and revision guidance grew by 314 and 308 characters respectively.
+No new mandatory home actions on any of the eight sources.
+
+On the sealed application 68b2d237b408 both synthetic visitor journeys
+through search reached the correct owner and file, while both earlier
+entry checks failed. On disposable overview 1ae4fe4b05ce all four passed.
+The observer sampled zero matching link hints on the original overview
+and multiple on the variant. The unchanged original 23 passed 15 twice
+on the variant versus zero on the archive. Three strict text collisions,
+two native selections on buttons and three unclassified timeouts repeated
+at the same case positions. Earlier diagnostics stayed 27/28 and 10/11.
+Retained self-tests stayed 100/100. The human-authored variant was
+discarded. It is neither a model result nor a new independent grade.
+
+Separate number-plus-text line checks saw 11/11, then 9/11 with an
+intentionally writable wrong-role control. Both the exposed action and
+persisted write were detected. Additional temporary history controls
+distinguished an empty incoming set from unavailable heads and preserved
+the internal blank line. STAGE_EVALUATION records the comparisons and
+their limits. Logic and evidence review prompted navigation reset,
+scenario filtering, a delayed account-switch control and tighter guidance.
+
+The current fixture also replayed the three nominated historical self-tests
+on the sealed app. All three passed with a recorded arrival after two earlier
+link clicks. The initial samples had one matching hint in two cases and zero
+in the third. This separate sample used the working compiler and did not
+replace the retained suite. No model calls, generation, new independent
+grade, release, upload or caffeinate. The independent references remain
+GitHub 60/100 and Sheet 88/100.
+
+Reduced AGENTS.md from 632 to 75 lines of standing rules. Verified the four
+documentation links and the 100-line limit. The architecture, stage evidence
+and round history stay in docs. Full offline discovery ran 1,372 tests in
+107.582 s with 1,013 passes and 359 skips. A separate Node 24 and Chromium
+selection passed all 335 tests in 735.859 s. The selections overlap.
+Next prepare a dry repair preflight with independent checks for the
+earliest observation, owner, permission and effect of each write.

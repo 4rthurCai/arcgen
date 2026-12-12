@@ -230,7 +230,9 @@ async function run() {
       if (appPage() && belongsToApp(message.location().url) && message.type() === 'error') errors.push(message.text());
     });
     page.on('pageerror', error => { if (appPage()) errors.push(String(error)); });
-    let stepNumber = 0;
+    let stepNumber = 0, arrival;
+    const trace = input.arrivals?.length && require('./entry_trace.cjs')
+      .traceEntry(page, origin, input.arrivals, observation => { arrival = observation; });
     let pathObservation, rowObservation;
     const queryObservations = [];
     const visibilityChanges = [];
@@ -238,7 +240,8 @@ async function run() {
     async function scan(beforeStep) {
       const pathGaps = pathObservation ? undefined : [];
       const rowLinks = rowObservation ? undefined : [];
-      const names = await sharedNames(page, {recordRegions: input.recordRegions, pathGaps, rowLinks}).catch(() => []);
+      const names = await sharedNames(page, {recordRegions: input.recordRegions, pathGaps, rowLinks},
+        trace && beforeStep ? trace.opening() : undefined).catch(() => []);
       if (pathGaps?.length && !leftApp && appPage()) pathObservation = {beforeStep, anchors:pathGaps};
       if (rowLinks?.length && !leftApp && appPage()) rowObservation = {beforeStep, anchors:rowLinks};
       return names;
@@ -289,7 +292,16 @@ async function run() {
             if (count > 1) throw new Error(`Ambiguous item: ${count} visible containers have that child text.`);
           }
           const before = step.op === 'click' && step.by === 'link' && page.url();
+          let record;
+          if (trace && !step.op.startsWith('expect') && !step.op.startsWith('observe')) {
+            if (step.by && appPage()) record = trace.begin(locate(page, step), step.op);
+            else trace.interrupt();
+          }
           value = await act(page, step);
+          if (trace && !leftApp && appPage()) {
+            record?.();
+            if (step.op === 'expect' && step.by === 'heading') trace.visible(locate(page, step));
+          }
           if (before && !leftApp && appPage()) {
             linkClick = {step:stepNumber, before, changedAtClick:page.url() !== before};
             const delta = querySubset(before, page.url(), origin);
@@ -336,6 +348,7 @@ async function run() {
     const observed = local ? {snapshot, shared} : {snapshot:'(outside the generated app; no page observation)', shared:[]};
     fs.writeFileSync(input.result, JSON.stringify({results, url: local ? page.url() : '', ...observed,
       ...(nameObservations.length ? {nameObservations} : {}),
+      ...(local && arrival ? {arrival} : {}),
       ...(local && pathObservation ? {pathObservation} : {}),
       ...(local && rowObservation ? {rowObservation} : {}),
       ...(local && queryObservations.length ? {queryObservations} : {}),

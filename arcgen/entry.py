@@ -259,6 +259,12 @@ def _discovery_note(tree, routes):
                      'listing rights for the current viewer on every account change. Never publish unlisted '
                      'records or assume a default collection. After sign-in where required, verify discovery, '
                      'click and check identity at the destination.')
+            scopes = {journeys[end] for _, _, end in samples}
+            if titles := entry_paths.arrival_titles(tree, visible_in=scopes):
+                note += (f' For visible openings ({", ".join(list(titles)[:3])}), use browse from the stated '
+                         'start as the authorized viewer. Keep required intermediate steps and filters. '
+                         'Check where the record first appears. Where a title link is offered, expect it '
+                         'within its owner, click it and expect the matching heading. Verify the owner separately.')
     return note
 
 
