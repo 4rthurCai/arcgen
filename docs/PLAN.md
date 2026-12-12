@@ -2,13 +2,13 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - prepare the next fixed GitHub repair comparison
+### Current round - one fixed GitHub repair after the verified preflight
 
-The selected GitHub repair and its single Linux evaluation are complete.
-Preserve both inputs and the graded output. Prepare source-derived controls
-on a copy of the 59/100 application before the next fixed-input comparison.
-No new model run, full grade, release, upload or caffeinate is selected.
-Keep the 90+ target for each task.
+The fd2ff68 result and its original input are preserved. The follow-up
+preflight succeeded. Select one bounded local repair on the frozen 59/100
+application with compiler 243f9e4, then one independent Linux grade only
+for a changed, verified archive. No generation, release, upload or caffeinate.
+Keep the 90+ target for each task. See the binding and limits below.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -16,6 +16,7 @@ Keep the 90+ target for each task.
 | Sheet, five source-derived gestures | Initial 2/5; internal complete 5/5 | Separate final fresh check failed startup; final measurement remains unverified |
 | GitHub, fd2ff68 repair on retained 8caf00f | 56 -> 59/100 independent, 3 gains, 0 regressions | One complete Linux evaluation on the new frozen archive |
 | GitHub, same repair | 2 -> 8/9 local diagnostics, original own suite 100 -> 100/100 | Fresh checks on both sides. Only the nine supplied feedback |
+| GitHub, 243f9e4 follow-up preflight | 4/8 new diagnostics, retained replay 100/100 | Same 59/100 input. No model calls or new score in preflight |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
 Sheet independent evidence is in
@@ -182,33 +183,35 @@ covered a neutral drawing command and native undo in three editable
 surfaces. A literal external paste gesture can now retain its modifiers
 through authoring, validation, execution and browser diagnostics.
 
-An in-memory check linked the 59/100 application to the original 8caf00f
-runtime and retained suite. Both runs have the same 80 source and grader
-file digests. The 60-file archive index begins with 2ed76b504ff3. The
-preflight, report and audit bindings matched. A separate manifest and
-reusable follow-up admission check are still needed.
+The follow-up selection binds the 59/100 application to the original
+8caf00f runtime and retained suite. Both runs have the same 80 source and
+grader file digests. The archive begins with 65964b808dfb and the 60-file
+index begins with 2ed76b504ff3. See STAGE_EVALUATION for the two synthetic
+browser controls. The positive variant was discarded. The preflight on
+the unchanged archive is 9b27306b86cb in
+`outputs/followup-repair-github-243f9e401e6f`. Both independent reviews
+completed. The original 15 controller hashes and all 19 new ones matched.
 
 Next steps in order
 
-1. Pin a distinct follow-up input from the verified GitHub fd2ff68 output
-   (archive prefix 65964b808dfb). Bind the historical runtime, public source,
-   retained suite and prior independent report. Reject mismatches. Keep
-   the previous 56 -> 59 controller and all original results reproducible.
-2. Prepare local controls on disposable copies for title and number activation,
-   account form re-entry without adding a logout, and result identity after
-   changing view or scope. Include successful parent navigation, direct
-   opening and denied access as controls. Use synthetic records and public
-   requirements. Do not require a global index of every record, assume
-   one default parent or copy an evaluator helper. Check that a known
-   fault is detected and that a correct behavior is accepted.
-3. After both reviews and a no-model preflight, select one bounded local
-   repair on that fixed input. Record input and output hashes. Keep diagnostics
-   separate from the original own suite, with the independent scorer outside
-   the model process. Grade a changed frozen output once when selected.
-   Keep all 100 in each denominator. Measure new generation separately.
-   Then reuse the Sheet history, replacement clipboard and atomic persistence
-   controls on the 88/100 input. Do not force changes to satisfy conflicting
-   wording or incidental markup.
+1. Inspect the follow-up directory before launching anything. Recheck the
+   preflight, local image ID and model lane. Only if unstarted, run
+   `scripts/followup_repair.py repair --harness "$ARC_TEST_HARNESS"` with
+   the same project Python and harness. At most 72 SDK admissions, 4800
+   active seconds and a 1.65 CNY estimated admission target. These checks
+   occur before requests. One request can overshoot. Do not start another
+   model process after repair.started. Leave the bound files unchanged.
+2. The command freezes the output, rechecks the diagnostics and retained
+   suite separately, then runs the scorer outside the model process. If
+   interrupted after freeze, inspect evidence before using finish. Never
+   rerun a started independent grade. Record input and output hashes,
+   usage, time, gains and regressions with all 100 cases retained.
+   Check the optional published shortcut separately, including disappearance.
+   Do not require a global index of every record, assume a default parent
+   or copy an evaluator helper. Measure new generation separately.
+3. While waiting, work on source-derived Sheet history, replacement clipboard
+   and atomic persistence controls on the 88/100 input. Do not force changes
+   to satisfy conflicting wording or incidental markup.
 
 ### Historical round notes - superseded by the handoff above
 

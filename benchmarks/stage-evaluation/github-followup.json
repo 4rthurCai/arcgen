@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "origin": "retained-repair",
+  "task": "github",
+  "predecessor": "github-final.json",
+  "predecessor_sha256": "58a2e9942808232a5f510a7183a04fcab4b28ad9fa33ec13b4908e0729902953",
+  "source_run": "outputs/final-repair-github-fd2ff68f7c6d",
+  "source_compiler": "fd2ff68f7c6db625c3d28c82a0aeb4e9e9be2b96",
+  "app_sha256": "65964b808dfb04fa3154e5ca97f931f3c2a25689e7246d2ee4417d132e77494a",
+  "independent_baseline": {
+    "passed": 59,
+    "total": 100
+  },
+  "reports": {
+    "grading.started": "c772f601af8858b0ef570fac6b0f64fa8790b39d7c4cf39eb0adc9cf821ed078",
+    "frozen.json": "f53e1371430d6c8c9588139d82579f3167bb365d85b7977fde4973516c58ceb7",
+    "result.json": "56210bc3789b0af58280c7eef2b8b94e6f61408f5a7d7ea72a862ec67319f507",
+    "evaluation-3h3_qyf0/independent.json": "194633e4f2426ff6436e985d112d6c9a64264c38616ab5c404f75e2b12dbd63a",
+    "audit.json": "e97df64b8ae499ff05271ec60dcbb45754b5a23bc026ee3ab757d3af93fc71e7",
+    "audit-binding.json": "c2729429a2a33ac10bdfb01e47aa7c9f7665bde181257a0e13c10db7e34c0190"
+  }
+}

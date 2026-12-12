@@ -18172,3 +18172,30 @@ and the final review changes, 21 overlapping focused checks passed in
 22.778 s and again in 23.986 s with the native delivery control.
 No model requests, new full grade, on-disk package or platform submission.
 Independent results remain GitHub 59/100 and Sheet 88/100.
+
+## 2026-12-12 - Prepare a second fixed GitHub comparison
+
+Started at 243f9e4. Bound the fd2ff68 output 65964b808dfb to the original
+8caf00f runtime, original suite, prior audit and independent evidence.
+All 80 source and grader digests matched. Preserved all 15 old controller
+hashes. The separate runner binds 19 files, checks the actual grader image
+and archive marker, and publishes its preflight after an exact own replay.
+Interrupted dry runs do not contaminate later attempts.
+
+Fresh probe on the original archive, 4/8 in 26.14 s. The title worked and
+the number did not. A separately observed home link lost its personal
+owner. Both password forms gave the correct feedback and the expected
+credentials worked directly, but neither journey found the entry again.
+Reselecting Code replaced the selected branch's matching file with the
+default branch's. None of the sampled matches crossed repositories.
+A disposable positive variant passed 8/8. No variant was retained or graded.
+
+Initial reviews identified own-test membership, interrupted preflight,
+login completion and scoring-marker risks. Tightened these checks. Public
+search and owner identity lead to the parent. An optional shortcut is
+recorded separately. The revised controls and same-app replay completed,
+100/100 retained test IDs and outcomes unchanged. Verified preflight
+9b27306b86cb and both controller sets again. Zero model requests, no new
+independent score. The sandbox initially denied the receipt test's local
+listen socket. All 111 offline tests passed with local sockets enabled.
+Next round selects one bounded repair on this preflight.

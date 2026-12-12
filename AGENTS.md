@@ -576,6 +576,11 @@ ordinary unique-marker recovery and all existing validation gates remain in plac
   session. Its local diagnostics, separately replayed own suite and frozen
   Linux grade are distinct. Neither the old tests nor grader feedback goes
   into that repair session. Do not reuse its run directory for a new attempt.
+- The separate `scripts/followup_repair.py` comparison starts from the
+  frozen result of that repair. Its prepare mode checks the retained
+  replay item by item and publishes only a complete preflight. See PLAN
+  section 0 before repair or finish. Keep both controllers' pinned files
+  unchanged during the comparison.
 
 ## Rules
 
