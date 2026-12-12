@@ -261,6 +261,8 @@ def route_note(tree):
                 'For required listings verify each link opens the intended record. Direct access alone '
                 'does not grant listing permission. Share URL construction across views, including every '
                 'owner type. Keep known, permitted navigation usable while unrelated content loads. '
+                'For sibling views, share the authorized parent shell for the same viewer and scope. '
+                'Invalidate it on access changes. '
                 'Where browse is available, open the parent and use observe then expect on the same link. '
                 'Wait for access checks before showing restricted controls or records. On viewer or parent '
                 'change hide prior links immediately, including while the replacement read is pending. '

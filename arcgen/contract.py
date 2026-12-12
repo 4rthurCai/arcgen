@@ -18,7 +18,7 @@ EXAMPLES = {
     "dialog": '<div role="dialog" aria-label="NAME">',
     "checkbox": '<input type="checkbox"> with associated label NAME',
     "combobox": 'label the field NAME. Use ChoiceField for an in-page option picker, input[role=combobox] for editable '
-                'suggestions, and a select for a specified native picker.',
+                'suggestions, and a select for native pickers or plain single stored values without other interaction requirements.',
     "status": '<div role="status" aria-label="NAME">specified result or value and its offered actions</div>',
     "alert": '<div role="alert" aria-label="NAME">NAME</div>',
     "group": '<div role="group" aria-label="NAME">',
@@ -655,7 +655,8 @@ def _entry_field(openings, evidence):
 
 
 def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False, review_current=False,
-        record_scopes=None, row_actions=None, reentries=None, openings=None, review_empty_read=False) -> dict:
+        record_scopes=None, row_actions=None, reentries=None, openings=None, review_empty_read=False,
+        review_choice=False) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
     advisories = web_profile.feedback(spec)
@@ -666,13 +667,16 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
         collections = {}
     guarded = advisories and not review_titles and bool(reentries)
     review_empty_read = advisories and not review_titles and review_empty_read
-    review = review_titles or review_feedback or bool(current) or bool(collections) or guarded or review_empty_read
+    review_choice = advisories and not review_titles and review_choice
+    review = any((review_titles, review_feedback, current, collections, guarded, review_empty_read, review_choice))
     if review:
         args.append('--review')
     if guarded:
         args.append('--guarded-actions')
     if review_empty_read:
         args.append('--empty-read')
+    if review_choice:
+        args.append('--choice-reset')
     if review_feedback and not review_titles:
         args.append('--read-links')
         if row_actions:
@@ -706,6 +710,8 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
             result['navigation_review'] = scan['navigation']
         if review_empty_read and scan.get('emptyRead'):
             result['empty_read_review'] = [scan['emptyRead']]
+        if review_choice and scan.get('choiceReset'):
+            result['choice_review'] = [scan['choiceReset']]
         if guarded:
             for name in dict.fromkeys(reentries.values()):
                 candidates = [e for e in evidence if e.get('guarded') and e['names'] == [name]]

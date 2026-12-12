@@ -14,8 +14,9 @@ const copy = copyMatch ? JSON.parse(copyMatch[1]) : {};
 const result = [];
 const review = process.argv[3] === '--review', feedbackReview = [];
 const readReview = new Map();
-let emptyRead;
+let emptyRead, choiceReset;
 const reviewEmpty = review && process.argv.includes('--empty-read');
+const reviewChoice = review && process.argv.includes('--choice-reset');
 const reviewReadLinks = review && process.argv.includes('--read-links');
 const reviewGuards = review && process.argv.includes('--guarded-actions');
 const navigation = (reviewReadLinks || reviewGuards) && require('./jsx_navigation.cjs')(ts, root);
@@ -116,11 +117,16 @@ function inspect(filename) {
     if (ts.isJsxExpression(node) || ts.isParenthesizedExpression(node)) return isTextChild(node.expression);
     return ts.isConditionalExpression(node) && isTextChild(node.whenTrue) && isTextChild(node.whenFalse);
   }
-  const checkEmpty = reviewEmpty && !emptyRead && !sf.parseDiagnostics.length &&
-    source.includes('lib/api') && source.includes('useEffect') && source.includes('useState') &&
-    source.includes('.then') && source.includes('.length');
-  const responses = [], emptyViews = [];
+  const checkRead = ((reviewEmpty && !emptyRead) || (reviewChoice && !choiceReset)) &&
+    !sf.parseDiagnostics.length && source.includes('lib/api') && source.includes('useEffect') &&
+    source.includes('useState') && source.includes('.then');
+  const checkEmpty = checkRead && reviewEmpty && !emptyRead && source.includes('.length');
+  const checkChoice = checkRead && reviewChoice && !choiceReset && source.includes('===');
+  const responses = [], emptyViews = [], updates = [];
   function visit(node) {
+    if (checkChoice && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && !node.questionDotToken &&
+        node.arguments.length === 1 && ts.isArrowFunction(node.arguments[0]) &&
+        !ts.isBlock(node.arguments[0].body)) updates.push(node);
     if (checkEmpty) {
       if (ts.isIfStatement(node) && node.elseStatement && ts.isPropertyAccessExpression(node.expression) &&
           node.expression.name.text === 'ok') responses.push(node);
@@ -167,6 +173,14 @@ function inspect(filename) {
     const widget = widgetBindings.get(tagName(node));
     if (widget && checker().getSymbolAtLocation(tagOf(node).tagName)?.declarations?.includes(widget.binding))
       return widget.role;
+  }
+  if (updates.length) {
+    const hint = require('./jsx_choice_reset.cjs')(ts, sf, checker(), root, elements, widgetRole, updates);
+    if (hint) choiceReset = path.relative(root, filename) + ':' + hint.write + ' and :' + hint.field +
+      ' may reset an explicit choice to a GET result. If the initial value is selectable, choose it ' +
+      'with a different server default. Check the selection after the response. Keep valid initialization ' +
+      'separate. For save flows verify the saved choice after reload. For previews verify a pending change ' +
+      'cannot submit the previous result.';
   }
   const isModalDialog = node => widgetRole(node) === 'dialog';
   function role(node) {
@@ -373,6 +387,6 @@ function walk(directory) {
 }
 walk(path.join(root, 'frontend/src'));
 const rowAction = [...rowCandidates.values()].find(row => row.finding)?.finding;
-process.stdout.write(JSON.stringify(review ? {elements: result, rowAction, emptyRead,
+process.stdout.write(JSON.stringify(review ? {elements: result, rowAction, emptyRead, choiceReset,
   navigation: reviewReadLinks ? navigation.findings() : [],
   feedback: [...feedbackReview, ...readReview.values()].slice(0, 8)} : result));

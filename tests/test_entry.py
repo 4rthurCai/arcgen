@@ -192,6 +192,26 @@ class EntryTest(unittest.TestCase):
         tree.nodes['F'] = Requirement('F', 'Time', 'Report scheduling conflicts.', 'R')
         self.assertEqual(build_context.revision_context(tree), '')
 
+    def test_retained_history_is_independent_of_merge_and_does_not_invent_a_helper(self):
+        rule = ('On a new version, older annotations become outdated while the archive '
+                'retains their original paragraph positions.')
+        root = Requirement('D', 'Documents', rule, None)
+        tree = Tree('D', {'D':root})
+        note = build_context.revision_context(tree)
+        self.assertIn('retained history in D', note)
+        self.assertNotIn('mergeSnapshots', note)
+        self.assertEqual(build_context.merge_scenarios(tree), set())
+        self.assertEqual(build_context.render_free(tree, {}).count(note), 1)
+        root.text += '\n\nMerge changes between versions and report conflicts.'
+        self.assertIn(note, build_context.revision_context(tree, snapshot_helper=False))
+        self.assertIn('mergeSnapshots', build_context.revision_context(tree))
+        for text in ['Example: ' + rule, 'Never ' + rule, rule.replace('outdated', 'current'),
+                     rule.replace('while', '. Meanwhile'), rule.replace('older', '\n\nolder'),
+                     rule.replace('version', 'month'), rule.replace('retains', 'discards'),
+                     rule.replace('original', 'new'), rule[:-1] + '?', json.dumps(rule)]:
+            root.text = text
+            self.assertEqual(build_context.revision_context(tree), '', text)
+
     def test_unavailable_browser_is_distinct_from_clean_and_inapplicable(self):
         tree = requirements.load(Path(__file__).parent / 'fixtures/ctrip-home-entry')
         with TemporaryDirectory() as directory:

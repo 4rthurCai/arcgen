@@ -2,7 +2,7 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - separate discovery from behavior after arrival
+### Current round - make the verified failure modes reproducible for repair
 
 The 243f9e4 GitHub repair and its one independent grade are complete.
 Keep both archive chains. Work locally on the navigation gap with public
@@ -223,7 +223,7 @@ After the home read and visible parent, the target remained absent in
 23/23 separate observations. Explicit parent journeys with the same
 actors reached 14 detail, 5 collection and 1 commit headings. In three
 others a field shared the requested name and the route had a different
-entry. No downstream pass counts follow from this. See STAGE_EVALUATION.
+entry. This heading check alone did not exercise downstream behavior.
 
 The compiler now distinguishes a declared opening from a same-named
 field and can sample repeated first opens with explicit rediscovery.
@@ -232,18 +232,42 @@ row text with distinct destinations, a stale private summary during viewer
 change and premature navigation while access was unresolved. Separate
 variants covered those observations. The 60/100 app stays frozen.
 
+The local arrival comparison is complete. Original upstream navigation
+failed on all six sampled parent transitions. The previous Linux traces
+showed a loading view on all six. Waiting for visibility before navigation
+in a separate diagnostic let four journeys finish. Combining that wait
+with native choices in a temporary copy let all six finish. Use authorized
+parent data only for the same viewer and scope. A public summary alone
+cannot authorize a restricted action. Do not impose one picker renderer
+across applications.
+
+In a separate 20-case diagnostic with explicit parent navigation,
+12 finished the subsequent assertions, two hit native-only operations,
+three hit broad text matches and three timed out. The alternative
+creation path also worked in three other cases on a disposable variant.
+These controls change the path. They do not increase the independent score.
+See STAGE_EVALUATION for the exact interventions and remaining blockers.
+
+Synthetic users and unrelated same-titled records demonstrated a saved
+selection reverting to the server default and an actionable old preview.
+The temporary counterexample distinguished explicit input from the
+initial value and bound the preview to all inputs. The compiler now
+advises on a narrowly bound reset pattern, parent navigation, stored
+single values and versioned history. There is no new candidate score.
+
 Next steps in order
 
-1. Check what happens after reaching the parent by a supported route.
-   Use public requirements and fresh synthetic data to isolate read,
-   creation and review outcomes. Include a second owner and an unrelated
-   same-titled record. Separate access denial, absent entry, incorrect
-   target and failure after arrival. Do not count diagnostic detours as
-   independent successes or invent a root listing or default owner.
-2. Compare the six parent transitions with the pending access and
-   unrelated-load controls. Check which decisions can be made from
-   already authorized parent data for the same viewer. Never skip
-   permission checks, force actions or add timing sleeps.
+1. Turn the synthetic arrival and explicit-selection comparisons into
+   repeatable source-only local controls on the sealed 60/100 input.
+   Keep original upstream replays and synthetic controls separate. Verify
+   viewer and parent scope, rejection, saved state and the unrelated
+   record. Require an authorized path, never a guessed default parent,
+   new root listing, fixed delay or change to the scorer.
+2. Verify the remaining revision and eligibility observations with
+   positive and negative product variants. Include two changed items,
+   a later position, retained history and a new revision. Check eligible
+   options and separate request removal from submitted decisions.
+   Preserve the prior controller files and all original evidence.
 3. Select the next fixed-input repair only when the source-only controls
    distinguish a real failure from a working alternative. Keep Sheet
    history, clipboard and batch controls separate. Never repeat a started

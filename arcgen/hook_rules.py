@@ -16,7 +16,7 @@ BUDGET_NOTICE = .75
 PAIR_LINES = 30
 SEED_LINES = 40
 REVIEW_LIMITS = {'feedback_review': 4, 'record_review': 2, 'reentry_review': 1, 'empty_read_review': 1,
-                 'opening_review': 1}
+                 'opening_review': 1, 'choice_review': 1}
 
 
 def budget_notice(ctx):
@@ -226,6 +226,7 @@ def _names_state(ctx) -> dict | None:
     report = contract.check(ctx.state.output, ctx.state.spec, ctx.state.tree,
         review_feedback=review and _review_remaining(ctx, 'feedback_review'),
         review_empty_read=review and _review_remaining(ctx, 'empty_read_review'),
+        review_choice=review and _review_remaining(ctx, 'choice_review'),
         row_actions=ctx.memory.get('row_actions'),
         openings=ctx.memory.get('openings') if review and _review_remaining(ctx, 'opening_review') else None,
         reentries=ctx.memory.get('reentries') if review and _review_remaining(ctx, 'reentry_review') else None,

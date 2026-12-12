@@ -61,10 +61,30 @@ def merge_scenarios(tree):
                    for step in scenario.get('steps') or [] for key, value in requirements.step_items(step))}
 
 
+def _history_context(tree):
+    """One affirmative source sentence must both retain history and change its validity."""
+    for node in tree.nodes.values():
+        text = requirements.ui_passage(node.text)
+        for clause in re.split(r'[.!;]|\n\s*\n', text):
+            if len(clause) > 600 or re.search(
+                    r"""\b(?:not|never|without|cannot|example|might|unless|optional)\b|n't\b|[?"“”`{}]""", clause, re.I):
+                continue
+            if (re.search(r'\b(?:new|next|later) (?:commit|version|revision|snapshot)\b', clause, re.I)
+                    and re.search(r'\b(?:stale|outdated|obsolete|superseded|invalidated)\b', clause, re.I)
+                    and re.search(r'\b(?:preserv(?:e[ds]?|ing)|(?:retain|keep)(?:s|ing)?|retained|kept)\b', clause, re.I)
+                    and re.search(r'\b(?:original|timeline|history)\b', clause, re.I)):
+                return (f'\nCheck retained history in {node.id}. Follow one item across a revision. '
+                        'Where positions matter, try a later item and keep its original version and location. '
+                        'Check required historical labels and current eligibility separately. '
+                        'Reload when persistence is specified.')
+    return ''
+
+
 def revision_context(tree, *, snapshot_helper=True):
+    history = _history_context(tree)
     owners = [node.id for node in merge_contracts(tree)]
     if not owners:
-        return ''
+        return history
     helper = (' For independent atomic values, backend src/lib/snapshot.ts provides '
               'mergeSnapshots(base, destination, incoming, equal=Object.is) on three complete Maps. '
               'It returns {ok:true, merged:Map} or {ok:false, conflicts:keys[]}. '
@@ -76,7 +96,8 @@ def revision_context(tree, *, snapshot_helper=True):
             'Compare each side to the common base, including additions and deletions. '
             'Keep destination-only edits and handle incompatible changes per the source. Recheck eligibility '
             'against current versions before committing content and metadata atomically. Read the resulting '
-            'destination independently. A success label or a new revision ID alone cannot verify its content.' + helper)
+            'destination independently. A success label or a new revision ID alone cannot verify its content.'
+            + helper + history)
 
 
 def clipboard_context(tree, *, repair=False):

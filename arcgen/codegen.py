@@ -53,13 +53,14 @@ Keep the source spelling, punctuation and visible formatting. Use the requested 
 state on the actual interactive element. Choose native HTML semantics where the source leaves the markup open.
 In an ARIA menu, expose commands as menu items. A persistent choice exposes its current state on the
 control itself (checked checkbox, selected option or pressed toggle), including when its picker reopens.
-Use a labeled ChoiceField for related select-only fields with named options or for a field that opens an in-page option list.
-Use it consistently for fixed and data-driven options in the same workflow. Import it from src/lib/choice
-with options (strings or {value,label,disabled?}), value or defaultValue, and onValueChange.
+Label every choice. Honor specified presentation, search and keyboard behavior. Use the ChoiceField popup
+for in-page option lists and related configuration pickers. When markup and interaction are open, prefer
+select or ChoiceField native for a plain single-value record field or relationship. Verify saved and rejected edits.
+Import ChoiceField from src/lib/choice with options (strings or {value,label,disabled?}), value or
+defaultValue, and onValueChange. Keep an unset choice distinct from every selectable value.
 Forms default to noValidate: check required business values in the application and show the source's messages.
 ChoiceField's required prop marks a required popup field; the application's submit handler validates its value.
-For an explicitly native picker use a select or ChoiceField native. For native browser validation also set
-required and noValidate={false} on its form. An editable combobox needs a text input.
+For native browser validation also set required and noValidate={false} on its form. An editable combobox needs a text input.
 For a modal, mount ModalDialog from src/lib/dialog.tsx while open, name it with aria-label or aria-labelledby,
 and clear its open state in onClose. Prevent onCancel for a required close confirmation. Keep modeless surfaces modeless.
 When a transient menu opens a destination, dismiss that menu after navigation succeeds.

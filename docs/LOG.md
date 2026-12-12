@@ -18279,3 +18279,49 @@ all eight sources. These are prompt comparisons, not score estimates.
 direct-only destination and browser counterexamples passed in 63.256
 seconds. The old 15 and 19 controller hashes still match. No paid model
 requests, full grade, release, upload or new independent result.
+
+## 2026-12-12 - Separate early navigation from choices and saved outcomes
+
+Verified both historical archive chains, the retained 60/100 GitHub
+application and the 52 upstream GitHub test and runner files. All six
+sampled parent transitions had loading snapshots. A fresh local replay
+with the original tests failed on navigation in all six (7.803 s).
+Separate visibility waits in disposable copies let four finish (6.388 s).
+With the same waits and native choices on the page copies all six
+finished (6.098 s). The original suite and historical app are unchanged.
+
+For the other 23, 20 supported parent journeys exercised the original
+entry function and subsequent actions (48.900 s). Twelve finished.
+The initial preparation stopped on a duplicate repository name and was
+corrected to respect the public parent. A follow-up diagnostic covered
+the other eight and three different creation paths (51.890 s). An
+initial guard found a third picker in the same file before launch.
+Only the two comparison fields used native mode. See STAGE_EVALUATION
+for the individual outcomes, scope and selection differences.
+
+New synthetic records under two owners exposed an explicit choice
+overwritten by the default, a usable previous preview during a pending
+read, first-position-only actions, overly broad candidate lists and
+missing historical status. Recording explicit selection separately and
+keying the preview to all inputs corrected the first two observations
+on a temporary variant. Approval invalidation and owner isolation worked
+in the sampled journeys. Neither variant is a new model output.
+
+Added one optional JSX review of the direct controlled choice and GET
+updater pattern. The retained app triggered one finding and the corrected
+copy triggered none, with all 51 name states unchanged. Initial offline
+test assertions expected the absence of a checker error key even on
+success. Corrected them to check its value. Reviewer feedback prompted
+guard, disabled placeholder and temporary disablement controls, and
+conditioned save and preview advice on the applicable workflow.
+
+The full shared guidance grew by 126 characters. The new scoped parent
+and history suggestions applied to the retained GitHub source only
+among the six Lite sources, GitHub and Sheet. This does not measure
+model usage or independent score improvement. The first offline set
+passed 108 tests in 110.812 s. A second overlapping set including the
+history and entry changes passed 91 in 31.636 s. After the final review
+added pre-request guard controls and limited reload advice to required
+persistence, the same 91 passed in 31.261 s. Rechecked all 15 and
+19 pinned controller files. No model requests, full scoring, package
+or platform submission this round. GitHub remains 60/100 and Sheet 88/100.
