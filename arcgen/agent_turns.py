@@ -5,6 +5,7 @@ import re
 
 from arcgen import hook_rules, llm, log, tool_envelope
 from arcgen.agent_context import prune
+from arcgen.agent_tools import test_request_error
 from arcgen.hooks import Context, Hooks
 
 MAX_TRUNCATED_TURNS = 3
@@ -153,6 +154,9 @@ class TurnRunner:
                 malformed += 1
                 args, result = None, f'Tool not executed: {error}. Send complete JSON arguments in a smaller call.'
                 log.info(f'{self.phase} {step}: {name} not executed: {log.one_line(error, 120)}')
+            if args is not None and name == 'run_tests' and (problem := test_request_error(args)):
+                # A rejected run must not update full-suite or automatic test scheduling.
+                result, args = problem, None
             if args is not None:  # only argument errors are reported as such; anything else is a real failure
                 args, blocked, notes = self.hooks.before_tool(name, args)
                 notices += notes

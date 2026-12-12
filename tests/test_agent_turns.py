@@ -61,6 +61,30 @@ class TurnRunnerTest(unittest.TestCase):
                 self.assertFalse(full)
             execute.assert_not_called()
 
+    def test_only_a_real_fresh_flag_can_repeat_a_completed_suite(self):
+        completed = dict(self.state.initial, exit=1)
+        with patch.object(acceptance, 'run', return_value=completed) as execute:
+            self.assertTrue(self.apply([('run_tests', {})])[1])
+            serial, stalled = self.state.serial, self.state.stalled
+            self.runner.hooks.context.memory.pop('last_full', None)
+            for request in ({'fresh': 'false'}, {'fresh': 1}, {'fresh': None}, {'automatic': True},
+                            {'automatic': False}, {'grep': False}, {'grep': []}, {'other': 'private'}):
+                with self.subTest(request=request):
+                    self.assertFalse(self.apply([('run_tests', request)])[1])
+                    self.assertNotIn('last_full', self.runner.hooks.context.memory)
+                    self.assertEqual((self.state.serial, self.state.stalled), (serial, stalled))
+                    self.assertEqual(self.messages[-1]['role'], 'tool')
+                    self.assertIn('Invalid', self.messages[-1]['content'])
+                    self.assertNotIn('private', self.messages[-1]['content'])
+            self.assertFalse(self.apply([('run_tests', {'fresh': False})])[1])
+            execute.assert_called_once()
+            self.assertTrue(self.apply([('run_tests', {'fresh': True})])[1])
+            self.assertEqual(execute.call_count, 2)
+            self.assertEqual(self.state.stalled, stalled + 1)
+            self.state.dispatch('run_tests', {'automatic': True, 'fresh': True})
+            self.assertEqual(execute.call_count, 3)
+            self.assertEqual(self.state.stalled, stalled + 1)
+
     def test_truncation_retry_limit_and_successful_turn_resets_consecutive_count(self):
         for _ in range(3):
             self.assertEqual(self.apply(finish='length')[0], 'truncated')

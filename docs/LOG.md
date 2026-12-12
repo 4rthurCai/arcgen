@@ -18690,3 +18690,55 @@ Verified the 52 upstream files. Playwright 1.57.0 listed exactly those
 23 cases with no executions. Keep that procedure outside the agent and
 use it on the changed frozen output. See STAGE_EVALUATION for the hashes
 and boundaries. The final 116-test offline selection passed in 8.486 s.
+
+## 2026-12-12 - Replay the original GitHub start and audit one bounded repair
+
+Verified preflight bc4a10542a1a and the 52 upstream files. The 615908a
+worker repaired 8905664d1cc1 once using only public source and local
+diagnostic feedback. The new archive is 5d0b8b36b4ba. The report records
+1070.44 s, 72 requests, 6,058,557 input tokens (5,877,504 cached) and
+43,479 output tokens. Total 6,102,036 tokens, estimated 0.94503816 CNY.
+At step 73 the report says model_error. All 72 permitted requests had
+been used and zero sent requests were recorded as failed. The admission
+guard refuses any further request. No automatic restart or second attempt.
+
+Replayed the exact original Playwright selection on separate deployments
+after sealing. Both inputs passed 0/23. All failed in the original
+navigation helper. An additional in-memory comparison confirmed matching
+targets and call sites against each historical report for all 23.
+Fourteen tried titles, five lists, three comparison entries and one a
+commit. In a separate synthetic control both the visitor and the member
+still missed all three sampled entry types after the parent was visible.
+The same helper reached the correct file through the parent, and the
+comparison entry led to a login prompt or branch controls as appropriate.
+The worker changed only files for the downstream pull and comparison views.
+
+Fresh local diagnostics improved from 5 to 10 of 11 with six gains and
+one loss. The missed observation encountered two copies of line text,
+one in a comment. A separate line-number and text check confirmed the
+read-only behavior. Kept the original 10/11. Prior checks went from
+26 to 27 of 28. Both parent journeys passed the previous line boundary,
+published and confirmed persistence. Retained self-tests stayed 100/100.
+The audit verified all five measurements and both versions' failure counts.
+Additional disposable checks found a target-only change could create a
+proposal with no incoming commits and an internal blank line was missing
+from the addition count. See STAGE_EVALUATION for the evidence limits.
+
+In the working compiler, preserve valid step references when identifying
+explicit first actions and restore the entry guidance for cold repair.
+No new mandatory home checks across six Lite trees and two development
+trees. Only the GitHub cold message grew, by 287 characters. Reject
+malformed model test flags before scheduling. Preserve multiline values
+and each separate assertion when grouping failures and matching disputes.
+These compiler changes were outside the fixed repair. Logic and evidence
+reviews also led to paired original replay and both parent-path histories.
+
+Updated outdated test fixtures for timing, cache reports, phase messages,
+checkpoint restoration and mixed-case clauses. Split three deliberate
+timeouts into isolated browser cases after one intermittent combined
+failure. Final discovery ran 1,366 tests in 88.513 s, 1,009 passed and
+357 skipped. A separate Node-enabled selection passed 318 in 62.622 s.
+The selections overlap. No new generation, full grade, release, website
+submission or caffeinate. GitHub 60/100 and Sheet 88/100 remain the
+independent references. Next examine actual discovery at the stated
+starting point before further paid work.

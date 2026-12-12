@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from arcgen import acceptance, browser_check, build_context, entry, requirements
+from arcgen import acceptance, agent, browser_check, build_context, entry, free_scaffold, llm, requirements
 from arcgen.requirements import Requirement, Tree
 
 
@@ -272,12 +272,18 @@ class EntryTest(unittest.TestCase):
             [{'id': 'OPEN', 'Given': given, 'When': action}],
             [{'id': 'START', 'Given': given}, {'id': 'OPEN', 'When': action}],
             [{'id': 'START', 'keyword': 'Given', 'content': given},
-             {'id': 'OPEN', 'keyword': 'When', 'content': action}]]
+             {'id': 'OPEN', 'keyword': 'When', 'content': action}],
+            [{'Given': given, 'When': action, 'references': ['Queue']}],
+            [{'Given': given, 'references': [r'\ref[image](HOME)']}, {'When': action}],
+            [{'Given': given}, {'When': action, 'references': ['Queue']}],
+            [{'keyword': 'Given', 'content': given, 'references': []},
+             {'keyword': 'When', 'content': action, 'references': [r'\ref[requirement](A)']}]]
         with TemporaryDirectory() as directory:
             expected = None
             for steps in forms:
                 with self.subTest(steps=steps):
                     tree = source_tree(Path(directory), steps)
+                    source = requirements.prompt(tree)
                     targets = entry.actions(tree)
                     self.assertEqual(targets, [{'scope': ['navigation', 'Main navigation'],
                         'name': 'Help', 'roles': ['link'], 'source': 'OPEN'}])
@@ -285,6 +291,35 @@ class EntryTest(unittest.TestCase):
                     if expected is None:
                         expected = instruction
                     self.assertEqual(instruction, expected)
+                    self.assertEqual(requirements.prompt(tree), source)
+
+    def test_opaque_or_conflicting_references_do_not_authorize_home_inference(self):
+        given = {'Given': 'Start on the home page.'}
+        action = {'When': 'Activate Help within Main navigation.'}
+        with TemporaryDirectory() as folder:
+            for extra in [{'references': r} for r in [None, 'Queue', [False], [' '], [{'condition':'active'}]]] + [
+                    {'references': ['Queue'], 'condition': 'only if signed in'},
+                    {'references': ['Queue'], 'REFERENCES': ['Other']}]:
+                for steps in [[given | action | extra], [given | extra, action], [given, action | extra]]:
+                    with self.subTest(steps=steps):
+                        self.assertEqual(entry.actions(source_tree(Path(folder), steps)), [])
+
+    def test_initial_repair_retains_landmark_and_name_once(self):
+        steps = [{'Given': 'Start on the homepage.', 'references': ['Queue']},
+                 {'When': 'Click "Help"(role=link) within Main navigation.'}]
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            tree = source_tree(root, steps)
+            note = entry.instructions(tree)
+            self.assertIn("navigation 'Main navigation', 'Help' (link)", note)
+            build = build_context.render_free(tree, {})
+            initial = {'passed':0, 'total':1, 'exit':1, 'tests':{'OPEN':{'passed':False}}}
+            for session in (None, {'messages':[{'role':'system','content':'Build'}, {'role':'user','content':build}]}):
+                with self.subTest(fresh=session is None), patch.object(
+                        agent, '_agent_choice', side_effect=llm.ToolsUnsupported('offline')) as choose:
+                    agent.run(root, free_scaffold.spec(tree), tree, initial, {}, lambda:1000, session)
+                    self.assertEqual(choose.call_count, 1)
+                    self.assertEqual(sum(m['content'].count(note) for m in choose.call_args.args[0]), 1)
 
     def test_split_entry_does_not_skip_changed_state_or_conditions(self):
         given = 'Start on the home page.'
@@ -370,7 +405,8 @@ class EntryBrowserTest(unittest.TestCase):
         given = 'The visitor starts at the application home page in a fresh unauthenticated browser session.'
         action = 'Activate "Help"(role=link) within Main navigation.'
         page = self.output / 'entry.html'
-        for steps in [[{'Given': given, 'When': action}], [{'Given': given}, {'When': action}]]:
+        for steps in [[{'Given': given, 'When': action}], [{'Given': given}, {'When': action}],
+                      [{'Given': given}, {'When': action, 'references': ['Queue']}]]:
             tree = source_tree(self.output, steps)
             for controls, count in [('<a href="/help">Help</a>', 1),
                                     ('<button>Help</button>', 0),

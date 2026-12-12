@@ -365,6 +365,9 @@ app root (builds, a server on a free port, curl) and browse (flows in Chromium a
 At the repair step limit, pending edits receive a full-suite run. A new best pass count in the preceding
 25 steps can extend repair by 25 steps, at most twice, within its phase budget and deadline.
 Full-suite runs establish best snapshots; selected tests provide diagnostics only.
+Model calls to `run_tests` accept an optional string grep and boolean fresh.
+Invalid requests are rejected before updating test scheduling. The automatic
+flag remains private to internal calls.
 Rollback restores the matching historical report link with the best snapshot, while retaining the
 reverted run as separate diagnostic evidence. Current files remain unverified until a completed
 recheck. A failed report write leaves its link absent instead of pointing to an older result.
@@ -372,6 +375,9 @@ Disputes are logged, capped at 10%, and never counted as passed tests. A dispute
 verified source contradiction. If only disputed failures remain, repair may stop with disputes_remaining;
 passed requires every measured test to pass. Invalid final evidence revokes either completion label.
 Disputes bind the current full-run failure's error, source step and operation, not its title alone.
+Group multiple Playwright errors by their individually normalized messages.
+The report keeps representative text and the lengths of its parts so a later
+assertion cannot disappear behind a previous stack or a multiline literal.
 Changed or missing failure evidence needs renewed source review; no evidence cannot register a dispute.
 After an initial infrastructure failure, a completed current full run supplies the names and 10% cap.
 Re-reviewing the same title keeps its slot and trace history. Reports separate historical claims from
@@ -395,6 +401,10 @@ empty-seed decision without another test run; it cannot update a different revis
 Repair completion checks these existing delivery requirements separately from real test pass counts;
 missing/unreadable files remain reported even if all tests pass. `entry.py` and `entry_probe.cjs` check exact source-defined first
 actions in named home-page landmarks with a fresh browser context at smoke time and after a full suite.
+Step reference lists of nonempty strings preserve the initial action across
+combined and adjacent Given/When clauses. Unknown extensions and conflicting
+fields still block this inference. Fresh repair includes the entry guidance
+already present in an inherited build session.
 Snapshots preserve the exact bytes and modes of owned regular app files and assets, plus literal owned
 symlink entries. File/directory replacements are preflighted and changed entries staged; restore never
 follows link targets. Unknown, external or compiler-owned link destinations and protected blockers refuse
@@ -600,6 +610,11 @@ ordinary unique-marker recovery and all existing validation gates remain in plac
   `scripts/arrival_audit.py --verify --harness "$ARC_TEST_HARNESS"` checks the
   saved preflight, receipt and replays. See STAGE_EVALUATION for the selected
   inputs, measurements and path controls. Keep the bound sources unchanged.
+- The subsequent `scripts/path_session.py` repair is closed. Recheck it with
+  `scripts/path_audit.py --verify --harness "$ARC_TEST_HARNESS"`. Its host-only
+  original subset uses separate deployments of both frozen apps. The 11 local
+  diagnostics, historical checks and retained suite measure different paths.
+  Keep the pinned controller files and records unchanged.
 
 ## Rules
 

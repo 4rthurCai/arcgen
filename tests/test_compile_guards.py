@@ -155,10 +155,12 @@ class LocalCacheBudgetTest(unittest.TestCase):
     def test_unreported_prefix_cache_counts_only_when_enabled(self):
         import threading
         from types import SimpleNamespace
+        from arcgen.requirements import Requirement, Tree
 
         def complete(messages, *args, **kwargs):
             llm.USAGE.add(SimpleNamespace(prompt_tokens=50_000, completion_tokens=0,
                 prompt_cache_hit_tokens=reported), 1, label='agent:fixture')
+            kwargs['completed_usage'].update(prompt_tokens=50_000, cached_prompt_tokens=reported)
             arguments = json.dumps({'path': 'frontend/src/page.tsx', 'offset': llm.thread_usage()['calls']})
             return type('Choice', (), {'message': type('M', (), {'model_dump': lambda self, **kw: {
                 'role': 'assistant', 'content': '', 'tool_calls': [{'id': 'c', 'type': 'function',
@@ -173,7 +175,8 @@ class LocalCacheBudgetTest(unittest.TestCase):
                 page = Path(directory) / 'frontend/src/page.tsx'
                 page.parent.mkdir(parents=True)
                 page.write_text('export default function Page() { return null; }')
-                tree = type('T', (), {'nodes': {'A': type('N', (), {'scenarios': [1, 2, 3, 4, 5]})()}})()
+                tree = Tree('A', {'A': Requirement('A', 'Workspace', '', None,
+                    scenarios=[{'id': f'S-{i}', 'steps': []} for i in range(5)])})
                 report = agent.run(Path(directory), scaffold.EMPTY_SPEC, tree, {'passed': 0, 'total': 1}, {}, lambda: 10_000)
             # A 5-scenario repair allows 0.135 CNY. A 50K prompt costs 0.10 uncached and 0.002 cached.
             self.assertEqual(report['steps'], steps)

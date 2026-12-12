@@ -65,6 +65,17 @@ def _binding_error(name, args, accepted):
         + ' No tool action was performed.')
 
 
+def test_request_error(args):
+    """Model-originated requests cannot opt into the automatic hook's bookkeeping."""
+    fields = PARAMS['run_tests'][1]
+    if args.keys() - fields.keys():
+        return _binding_error('run_tests', args, fields)
+    if ('grep' in args and not isinstance(args['grep'], str)
+            or 'fresh' in args and type(args['fresh']) is not bool):
+        return 'Invalid run_tests arguments. Use a string for grep and a JSON boolean for fresh. No tests started.'
+    return ''
+
+
 def _braces(glob):
     """fnmatch has no {a,b}; expand it (`frontend/**/*.{ts,tsx}`)."""
     match = re.search(r'\{([^{}]*)\}', glob)
@@ -1024,6 +1035,8 @@ class Tools:
     def run_tests(self, grep=None, automatic=False, fresh=False):
         """automatic: a run the auto_test hook started. It can set a new best, but its result says nothing about
         whether the session's own fixes work, so it never counts toward a stall."""
+        if type(fresh) is not bool or type(automatic) is not bool or grep is not None and not isinstance(grep, str):
+            raise ValueError('Expected boolean test flags and an optional string filter')
         if not grep and not fresh and not self.dirty and not self.partial and self.full_revision == self.revision:
             # A same-byte empty-seed declaration needs no new business test,
             # but its session evidence must travel with the already tested best.
@@ -1374,7 +1387,7 @@ class Tools:
         # Group IDs and stack locations are run-local, not the failed assertion.
         # Keep its full normalized error (including expected/received values),
         # source step and operation. Do not bind unrelated page snapshots/timing.
-        error = acceptance.error_key(report.get('errors', {}).get(row.get('error'), ''))
+        error = acceptance.assertion_key(report, row.get('error'))
         if not error and not (point.get('operation') and point.get('target')):
             return None  # Missing observations cannot establish that a dispute still applies.
         return json.dumps({'operation': {key: point.get(key) for key in ('group', 'operation', 'target')},

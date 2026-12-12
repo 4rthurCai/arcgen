@@ -134,7 +134,13 @@ class RejectedWriteTest(unittest.TestCase):
                     with patch.object(shell, 'run', return_value='exit 0\n'):
                         self.state.shell('true')
                 elif action == 'restore':
+                    # Unchanged checkpoints skip restoration. Change a sibling
+                    # on disk without first invalidating the draft via a tool.
+                    peer = self.live.with_name('Peer.ts')
+                    previous = peer.read_bytes() if peer.exists() else None
+                    peer.write_text('export const changed = true;')
                     self.assertTrue(self.state.restore())
+                    self.assertEqual(peer.read_bytes() if peer.exists() else None, previous)
                 elif action == 'finish':
                     self.state.finish('done')
                 else:

@@ -19,11 +19,22 @@ CLOCK_TAIL = re.compile(r'\s*(?:the )?(?:benchmark |requirement )?clock is \d{4}
     r'(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?(?:Z|[+-]\d{2}:\d{2}| [\w/+:-]+)?\.?', re.I)
 
 
+def _home_step(raw):
+    """String reference lists annotate a clause without changing the entry state."""
+    step = requirements.unambiguous_step(raw)
+    if step.keys() - {'id', 'references', 'given', 'when', 'then'}:
+        return {}
+    refs = step.pop('references', [])
+    if not isinstance(refs, list) or any(not isinstance(ref, str) or not ref.strip() for ref in refs):
+        return {}
+    return {k: str(v).strip() for k, v in step.items()}
+
+
 def _initial_when(steps):
     """Read one initial action, never search past a transition or unknown clause."""
     if not steps:
         return ''
-    step = {k: str(v).strip() for k, v in requirements.unambiguous_step(steps[0]).items()}
+    step = _home_step(steps[0])
     given, metadata_known = seeds.prose_view(step.get('given', ''))
     if not metadata_known:
         return ''
@@ -31,16 +42,14 @@ def _initial_when(steps):
     start, _, tail = given.partition(';')
     if not HOME.fullmatch(start.strip()) or (tail and not CLOCK_TAIL.fullmatch(tail)):
         return ''
-    if step.keys() - {'id', 'given', 'when', 'then'}:
-        return ''
     if step.get('when'):
         return step['when']
     # IDs can keep adjacent keyword clauses separate during DSL normalization.
     # Only a pure Given followed immediately by a When has the same entry state.
     if len(steps) < 2 or step.get('then'):
         return ''
-    following = {k: str(v).strip() for k, v in requirements.unambiguous_step(steps[1]).items()}
-    if following.get('given') or following.keys() - {'id', 'given', 'when', 'then'}:
+    following = _home_step(steps[1])
+    if following.get('given'):
         return ''
     return following.get('when', '')
 

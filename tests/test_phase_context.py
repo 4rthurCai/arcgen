@@ -128,13 +128,17 @@ class PhaseContextTest(unittest.TestCase):
         self.assertFalse(getattr(state, 'phase_context', None))
 
     def test_compaction_does_not_expand_a_small_history_or_claim_build_success(self):
-        spec, state, _, _, messages = self.run_repair(turns=0, build_turns=0)
-        owner = messages[-1]
+        spec, state, requests, _, messages = self.run_repair(turns=0, build_turns=0)
+        # A resource note can follow the handoff. Check the actual request and
+        # the tracked message, independent of how many notes follow it.
+        _, owner = state.phase_context
+        self.assertEqual(requests[0].count(owner), 1)
         for number in range(7):
             messages.extend(exchange(number, 0))
         before = copy.deepcopy(messages)
         self.assertFalse(agent_context.prune(messages, state))
         self.assertEqual(messages, before)
+        self.assertEqual(sum(row is owner for row in messages), 1)
         self.assertIn('BUILD_STOP_SENTINEL', owner['content'])
         self.assertEqual(state.latest, self.initial)
         # A separate build session cannot inherit phase instructions from the prior instance.

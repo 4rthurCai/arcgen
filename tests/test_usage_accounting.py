@@ -65,6 +65,7 @@ class StreamUsageTest(unittest.TestCase):
         self.addCleanup(client.close)
         self.gate = Mock()
         self.gate.recovered.return_value = False
+        self.gate.seconds.return_value = 0.0
         self.record = Mock()
         for target in (patch.object(llm, 'client', return_value=client),
                 patch.object(llm, 'USAGE', llm.Usage()), patch.object(llm, '_THREAD', threading.local()),

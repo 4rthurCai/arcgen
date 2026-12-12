@@ -2,37 +2,42 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - one local GitHub repair on the verified input
+### Current round - make the initial discovery path observable
 
-Keep both 90+ goals active. Prioritize GitHub. The preparation is complete.
-The fixed app 8905664d1cc1 has no full independent grade. Keep d16359ede04a
-as the 60/100 independent reference. The disposable 15/23 design and the
-11/11 positive control are separate manual experiments. Neither is a
-candidate produced by the agent.
+Prioritize GitHub and keep both 90+ goals active. The last bounded repair is
+closed. On 5d0b8b36b4ba the original same 23 cases still stop at navigation.
+Do not spend a full grade on this archive yet. Preserve d16359ede04a as the
+60/100 independent reference. Keep the disposable 15/23 design separate.
 
-1. Verify `outputs/path-preflight-github-615908ab6bc9/preflight.json`
-   against SHA-256 `bc4a10542a1a26a43ccde58e3afeb69ca4255e986bf598a67c2f5964a983a4ed`.
-   Recheck the prior receipt and fixed runtime, the selected compiler 615908a,
-   both browser helper files, host controls and the original 23-case listing.
-   Keep the historical records and the pinned controller files unchanged.
-2. Use a new locked local session for one bounded repair on this exact input.
-   Reconfirm all required initial observations and feedback before any model
-   request. Leave optional preview and timing samples out of that comparison.
-   Use the existing repair lane and limits of 72 entries, 4800 seconds and
-   1.65 estimated CNY. No automatic restart. Only public requirements, the
-   verified app and bounded local diagnostic feedback enter the repair.
-   No upstream cases, scores, manual patches or historical test bodies.
-3. Freeze the outcome with its receipt. On a changed verified archive, replay
-   the 11 checks fresh, compare all 28 prior outcomes and the two separate
-   parent journeys, and check the retained self-tests. Use the host-only
-   `scripts/path_replay.py` procedure on a separate deployment to compare the
-   same 23 original cases. Record actual pass counts, first failures and
-   regressions. A different failure alone does not establish progress.
-   Decide on a full independent grade from that evidence in a later round.
+1. Verify `scripts/path_audit.py --verify --harness "$ARC_TEST_HARNESS"` and
+   the saved `outputs/path-session-github-615908ab6bc9/audit.json` digest
+   `d31e0c72439d0a35a24ccf148a96bea0fdd8436a41cf98b7bd3c91d8040e74b3`.
+   Keep the pinned sources unchanged. Check the public DSL for the promised
+   start, actor, ownership, entry type and listing rights. Distinguish a
+   specified visible opening from a destination reachable by search, a
+   parent, or a direct URL. A successful parent route alone cannot establish
+   the presence of an earlier entry. No universal home-page requirement.
+2. Add source-backed, bounded feedback about the actual first navigation
+   and verified arrival to the normal build or repair path. Prefer a
+   reusable observation over another unconditional prompt. For optional
+   shortcuts, keep absence advisory. Test a second domain, duplicate titles,
+   older active entries, forbidden or unlisted records, and an account change
+   while loading. Preserve explicitly required search and parent journeys.
+   Check that a missing shortcut cannot grant listing rights, change test
+   counts, or trigger an unbounded repair. Keep the original grader, case
+   selection, and historical app data out of the agent.
+3. Validate on temporary copies before another model session. Keep exact
+   historical controls for comparison. Separately scope a line with both
+   number and content to distinguish a quoted comment, and check a genuinely
+   writable wrong-role control. Keep the additional one-sided change and
+   blank-line observations separate from navigation. Verify the distinction
+   between an empty incoming change and unavailable history. Check retained
+   behavior and both original and scoped entry paths. Use actual passes on the fixed host-only 23
+   for any candidate comparison. Surface later blockers separately.
 
 Keep Sheet's ea6e0c4 result and the remaining clipboard/selection issues
-for a later round. No new generation, full grade, release, website submission
-or caffeinate in this round.
+for a later round. This round is local and offline. No paid repair, new
+generation, full grade, release, submission or caffeinate.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -52,6 +57,8 @@ or caffeinate in this round.
 | Separate disposable repair control | 8/9, 8/8, 11/11 | Restored original comparison and full lines alongside scoped previews. Old session check still fails |
 | GitHub, combined replay of 188162b | 21 -> 26/28, six gains and one loss | Three separate groups. Both owners on both apps reached the correct file and stopped before line 17. No independent grade |
 | GitHub, 615908a preflight on 8905664d1cc1 | 5/11, earlier checks 26/28 | Zero model entries. Separate positive and negative controls scored 11, 9 and 8 of 11. Prior 23-case selection verified with the original CLI, listing only |
+| GitHub, 615908a repair on 8905664d1cc1 | 5 -> 10/11, 26 -> 27/28, retained 100/100 | Frozen 5d0b8b36b4ba. Six gains and one blocked observation on the 11. Both earlier parent journeys completed |
+| GitHub, same repair, original 23 | 0 -> 0/23 | Both deployments failed all 23 at original navigation. Same targets and call sites as both earlier reports. No new independent grade |
 | Sheet, same 88 archive | Toolbar history worked, keyboard history failed. After a cut, both external paste paths moved stale data | Fresh observations before the ea6e0c4 local repair |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 

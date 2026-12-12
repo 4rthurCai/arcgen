@@ -165,7 +165,12 @@ class SeedsTest(unittest.TestCase):
         a, b = [s['steps'][0] for s in t.nodes['ROOT'].scenarios]
         data = 'Seed prerequisites:\n- directory: ' + json.dumps(['record' * 110])
         a.update({'id': 'one', 'Given': '', 'given': data})
-        b.update({'Given': data})  # No step ID on its actual occurrence.
+        b.update({'Given': data})
+        # A blank clause no longer masks the following lowercase Given.
+        first = requirements.render(t).split('  Step one\n', 1)[1].split('Scenario S2:', 1)[0]
+        self.assertIn('  Given: ' + data, first)
+        self.assertIn('- "directory": Given in one', seeds.render(t, seed_refs={}))
+        del a['given']  # Now only the step without an ID has the dataset.
         self.assertEqual(seeds.render(t, seed_refs={}), seeds.render(t))
         a.update({'id': 2, 'Given': data})
         b['id'] = '2'  # Both step headers print the same ID.

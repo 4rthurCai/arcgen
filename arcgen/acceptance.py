@@ -192,9 +192,46 @@ def specs(report):
         yield from specs(suite)
 
 
+_STACK_LINE = re.compile(r'[ \t]*at (?:.*\.[cm]?[jt]sx?|(?:.+\()?node:[^():\s]+):(\d+)(?::\d+)?\)?[ \t]*')
+_FRAME_LINE = re.compile(r'[ \t]*(?:>[ \t]*)?(?:(\d+)[ \t]*)?\|.*')
+
+
 def error_key(message):
-    clean = re.sub(r'\x1b\[[0-9;]*m', '', message)
-    return re.split(r'\n\s*(?:>?\s*\d+\s*\||at )', clean, maxsplit=1)[0].strip()
+    """Only discard a trailing source stack and its adjacent, separated code frame."""
+    lines = re.sub(r'\x1b\[[0-9;]*m', '', message).rstrip().split('\n')
+    end = len(lines)
+    positions = set()
+    while end and (row := _STACK_LINE.fullmatch(lines[end - 1].rstrip('\r'))):
+        positions.add(row[1])
+        end -= 1
+    if end < len(lines):
+        start = end
+        while start and not lines[start - 1].strip():
+            start -= 1
+        frame = start
+        matches_location = False
+        while frame and (row := _FRAME_LINE.fullmatch(lines[frame - 1])):
+            matches_location |= row[1] in positions
+            frame -= 1
+        if matches_location and frame and not lines[frame - 1].strip():
+            end = frame
+    return '\n'.join(lines[:end]).strip()
+
+
+def assertion_key(report, group):
+    """Reconstruct each error in the representative message before ignoring its stack."""
+    message = report.get('errors', {}).get(group, '')
+    lengths = report.get('error_lengths', {}).get(group)
+    if not lengths:
+        return error_key(message)
+    start, parts = 0, []
+    for size in lengths:
+        parts.append(message[start:start + size])
+        start += size + 1
+    if '\n'.join(parts) != message:
+        return error_key(message)
+    keys = [error_key(part) for part in parts]
+    return keys if any(keys) else ''
 
 
 def completed_report(result):
@@ -1329,7 +1366,7 @@ def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios
         raw = json.loads(report) if report else {}
     except json.JSONDecodeError as error:
         raw = {'errors': [f'Incomplete Playwright JSON report at character {error.pos}: {error.msg}']}
-    result, errors, groups = {}, {}, {}
+    result, errors, groups, error_lengths = {}, {}, {}, {}
     incomplete = []
     for spec in specs(raw):
         test = spec['tests'][0]
@@ -1347,7 +1384,8 @@ def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios
             if attachment['name'] == 'verified-source':
                 entry['verified_source'] = json.loads(base64.b64decode(attachment['body']))
         if not entry['passed']:
-            message = '\n'.join(e.get('message', '') for e in last.get('errors', []))
+            parts = [e.get('message', '') for e in last.get('errors', [])]
+            message = '\n'.join(parts)
             for attachment in last.get('attachments', []):
                 if attachment['name'] in ('failure-evidence', 'failure-point'):
                     entry.update(json.loads(base64.b64decode(attachment['body'])))
@@ -1357,12 +1395,16 @@ def _report(output, serial, extra, server, env, deadline, clicks=None, scenarios
                 entry.setdefault('path_notes', []).insert(0, note)
             if scenarios and (note := native_selection_note(scenarios.get(spec['title'].partition(' ')[0]), entry, message)):
                 entry.setdefault('path_notes', []).insert(0, note)
-            key = groups.setdefault((error_key(message), operation(entry)), str(len(groups) + 1))
+            key = groups.setdefault((tuple(map(error_key, parts)), operation(entry)), str(len(groups) + 1))
+            if key not in errors and len(parts) > 1:
+                error_lengths[key] = list(map(len, parts))
             errors.setdefault(key, message)
             entry.update(error=key, steps=last.get('steps', []))
         result[spec['title']] = entry
     summary = {'passed': sum(t['passed'] for t in result.values()), 'total': len(result),
         'tests': result, 'errors': errors, 'exit': code, 'seconds': round(time.monotonic() - started, 2), 'server_log': server.log_tail() if code else ''}
+    if error_lengths:
+        summary['error_lengths'] = error_lengths
     generation = output / '.arcgen/acceptance-generation.json'
     authored = json.loads(generation.read_text()) if not extra and generation.exists() else {}
     expected = authored.get('listed')

@@ -296,7 +296,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
         rules = ((free_system(runtime) if runtime is not None else free_system()) + '\n\n' if spec.get('free') else
             codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
         # Retained runtimes may predate today's helper API. Their app files stay unchanged.
-        review = entry.route_note(tree) + build_context.revision_context(tree, snapshot_helper=runtime is None)
+        review = entry.instructions(tree) + build_context.revision_context(tree, snapshot_helper=runtime is None)
         review += shortcuts.context(tree)
         if spec.get('free'):
             hooks.context.memory['review_inherited_listeners'] = True

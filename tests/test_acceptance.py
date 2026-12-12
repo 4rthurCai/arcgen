@@ -520,6 +520,33 @@ test('B open', async ({page}) => {
         self.assertEqual(acceptance.error_key(first),acceptance.error_key(second))
         self.assertNotEqual(acceptance.error_key(first),acceptance.error_key(second.replace('Save','Delete')))
 
+    def test_line_like_user_text_is_not_a_stack_or_context_frame(self):
+        for literal in ['at noon', '7 | status', '> 42 | pending', 'at example.ts:30:4']:
+            text = f'Expected: "Daily\n{literal}"\nReceived: "Updated\n{literal}"'
+            stack = '\n\n  21 | const t = "saved";\n> 22 | expect(t)\n     | ^\n\n    at work (a.ts:22:5)'
+            self.assertEqual(acceptance.error_key(text + stack), text)
+            self.assertEqual(acceptance.error_key(text + '\n    at runner (node:internal/tasks:12:9)'), text)
+            self.assertEqual(acceptance.error_key(text + '\n  12 | still data'), text + '\n  12 | still data')
+            table = text + '\n\n  12 | still data'
+            self.assertEqual(acceptance.error_key(table + '\n    at run.ts:90:2'), table)
+
+    def test_each_error_contributes_to_group_and_dispute_identity(self):
+        def case(name, other, line):
+            messages = [f'Error: old\n at earlier.ts:{line}:2', f'{other}\n at later.ts:{line}:3']
+            return dict(title=name, tests=[dict(results=[dict(status='failed',
+                        errors=[dict(message=m) for m in messages])])])
+        raw = dict(suites=[dict(specs=[case('one', 'next', 3), case('two', 'next', 400),
+                                      case('three', 'new', 400)])])
+        with TemporaryDirectory() as folder, patch.object(acceptance, 'command', return_value=(1, '')), \
+                patch.object(acceptance, '_take', return_value=json.dumps(raw)):
+            report = acceptance._report(Path(folder), 'full', [], SimpleNamespace(log_tail=lambda: ''), {}, 60)
+        one, two, three = (report['tests'][name]['error'] for name in ('one', 'two', 'three'))
+        self.assertEqual(one, two)
+        self.assertNotEqual(one, three)
+        self.assertIn('earlier.ts:3:2', report['errors'][one])
+        self.assertEqual(acceptance.assertion_key(report, two), ['Error: old', 'next'])
+        self.assertEqual(acceptance.assertion_key(report, three), ['Error: old', 'new'])
+
     def test_group_validation_repairs_then_drops_without_hiding_coverage(self):
         tree=Tree('ROOT',{'ROOT':Requirement('ROOT','Fixture','',None,children=['A','B']),
             'A':Requirement('A','A','', 'ROOT',scenarios=[{'id':'A-1'}]),
@@ -1680,8 +1707,11 @@ for (const target of ['banner', 'main', 'setup', 'unique']) {
             self.assertEqual([key for key, row in result['tests'].items() if row.get('path_notes')], ['banner'])
 
     def test_choose_option_uses_the_active_field(self):
+        # Three intentional 3s failures in a single 10s case left almost no
+        # room to drive Chromium. Keep the actual fixture timeouts and check
+        # each missing option independently, after the same successful setup.
         spec = """import {test,expect,chooseOptionByLabel,expectSelectedLabel} from '../harness/acceptance_fixture.cjs';
-test('select and associated popup', async ({page}) => {
+for (const variant of ['selection', 'unrelated', 'wrong role']) test(variant, async ({page}) => {
   await page.setContent(`<select aria-label="Warehouse"><option>South</option><option value="2">North</option></select>
     <button role="combobox" aria-label="Destination" aria-expanded="false" aria-controls="choices:1"
       onclick="this.setAttribute('aria-expanded','true');document.querySelector('ul').hidden=false">Pick</button>
@@ -1693,12 +1723,18 @@ test('select and associated popup', async ({page}) => {
   await page.expectSelectedLabel(native,'North');
   await chooseOptionByLabel(field,'North');
   await expectSelectedLabel(field,'North');
-  await expect(page.expectSelectedLabel(field,'South')).rejects.toThrow();
+  if (variant === 'selection') {
+    await expect(page.expectSelectedLabel(field,'South')).rejects.toThrow();
+  }
   await page.locator('ul').evaluate(el => el.append(el.firstElementChild.cloneNode(true)));
   await expect(chooseOptionByLabel(field,'North')).rejects.toThrow(/strict mode violation/);
-  await expect(chooseOptionByLabel(field,'Unrelated')).rejects.toThrow(/timeout/i);
-  await page.locator('ul').evaluate(el => el.setAttribute('role','group'));
-  await expect(chooseOptionByLabel(field,'North')).rejects.toThrow(/timeout/i);
+  if (variant === 'unrelated') {
+    await expect(chooseOptionByLabel(field,'Unrelated')).rejects.toThrow(/timeout/i);
+  }
+  if (variant === 'wrong role') {
+    await page.locator('ul').evaluate(el => el.setAttribute('role','group'));
+    await expect(chooseOptionByLabel(field,'North')).rejects.toThrow(/timeout/i);
+  }
 });"""
         with TemporaryDirectory() as directory:
             out = Path(directory)
@@ -1711,7 +1747,7 @@ test('select and associated popup', async ({page}) => {
             with acceptance.on_disk(out, {'selection.spec.ts': spec}):
                 result = acceptance._report(out, 'selection', [], SimpleNamespace(log_tail=lambda: ''),
                     {}, time.monotonic() + 50)
-            self.assertEqual((result['passed'], result['total']), (1, 1), result)
+            self.assertEqual((result['passed'], result['total']), (3, 3), result)
 
     def test_header_command_observes_only_the_rendered_collection(self):
         spec = """import {test, expect} from '../harness/acceptance_fixture.cjs';

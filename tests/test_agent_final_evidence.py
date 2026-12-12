@@ -271,12 +271,12 @@ class FinalEvidenceTest(unittest.TestCase):
         self.assertEqual(report['self_test']['best_checkpoint']['passed'], 10)
         self.assertEqual(self.page.read_bytes(), b'original\r\n')
 
-    def disputed_state(self):
+    def disputed_state(self, message='Error: missing link Close\n    at old.ts:10:2'):
         self.initial = completed(8, 10)
         self.tree.nodes['ROOT'].scenarios = [{'id': f'S{i}', 'steps': []} for i in range(10)]
         self.initial['tests']['S9 record'].update(error='old-group', failed_operation={
             'group': 'LABEL Then close', 'operation': 'click', 'target': 'link Close'})
-        self.initial['errors'] = {'old-group': 'Error: missing link Close\n    at old.ts:10:2'}
+        self.initial['errors'] = {'old-group': message}
         self.state = Tools(self.out, self.spec, self.tree, self.initial, lambda: self.time_left)
         self.state.dispute_test('S9 record', 'The source specifies a button Close; this assertion requires a link.')
         return copy.deepcopy(self.initial)
@@ -313,6 +313,14 @@ class FinalEvidenceTest(unittest.TestCase):
         self.apply_disputed_result(current)
         report, _ = self.run_exit(AssertionError('Same disputed failure needs no model'))
         self.assertEqual((report['reason'], report['steps'], report['after']), ('disputes_remaining', 0, 9))
+
+    def test_dispute_does_not_hide_changed_multiline_received_value(self):
+        message = 'Expected: "Board\nat noon"\nReceived: "Board\nat dusk"\n    at old.ts:10:2'
+        current = self.disputed_state(message)
+        current['errors']['old-group'] = message.replace('at dusk', 'at dawn')
+        self.assertIn('Earlier disputes do not cover', self.apply_disputed_result(current))
+        self.assertFalse(self.state.is_disputed('S9 record'))
+        self.assertEqual(self.state.completion_reason(), '')
 
     def test_changed_assertion_evidence_needs_new_dispute_without_expanding_cap(self):
         current = self.disputed_state()
