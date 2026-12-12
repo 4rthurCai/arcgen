@@ -30,6 +30,7 @@ class ApiResourceContractTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Read-only'):
                     tools.path(HELPER, write=True)
                 self.assertEqual(prompt.count('src/lib/resource.ts:'), 1)
+                self.assertIn('"clear" for', prompt)
                 if spec.get('free'):
                     self.assertIn('Restored compiler-owned files', tools.shell('rm ' + HELPER))
                     self.assertEqual(tools.path(HELPER).read_bytes(), original)
@@ -68,6 +69,9 @@ class ApiResourceBrowserTest(unittest.TestCase):
     def test_refresh_and_peer_mutations_preserve_the_current_scope_and_local_draft(self):
         self.assertEqual(self.probe('refresh'), {'mode':'refresh'})
 
+    def test_clear_refresh_hides_old_authorization_on_first_render_and_preserves_draft(self):
+        self.assertEqual(self.probe('access'), {'mode':'access'})
+
     def test_http_and_transport_failures_clear_data_and_allow_explicit_recovery(self):
         self.assertEqual(self.probe('failures'), {'mode':'failures'})
 
@@ -104,6 +108,10 @@ import {useApiResource, type ApiResource} from './lib/resource';
 export function ResourceExample({url, account}: {url:string|null; account:string|number}) {
   const text: ApiResource<string> = useApiResource<string>(url, account);
   const count = useApiResource<number>(null);
+  const gated = useApiResource<boolean>(url, account, "clear");
+  const visible: boolean | null = gated.data;
+  // @ts-expect-error unknown refresh policy
+  useApiResource<boolean>(url, account, 'unknown');
   const value: string | null = text.data;
   return <><button disabled={text.loading} onClick={text.reload}>Refresh</button>
     <span>{value === null ? text.error : value.toUpperCase()}</span>

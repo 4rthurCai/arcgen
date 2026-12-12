@@ -17916,3 +17916,42 @@ anchors. The combined offline regression passed 315 tests in 136.283 s.
 The navigation and browser group passed 93 in 194.761 s. Focused checks
 after final refinements passed 3 in 13.954 s and 9 in 0.021 s. Groups overlap.
 The 59/100 GitHub and 88/100 Sheet results remain development-set evidence.
+
+## 2026-12-11 - Check destination identity while reads are in flight
+
+Started at a460f95. Verified the fd2ff68 final result and frozen application
+digest before deploying disposable copies with the historical runtime.
+Used fresh synthetic records through public app operations. No new model
+requests, independent scoring, upload or changes to retained inputs.
+GitHub remains 59/100 and Sheet 88/100. No token or score savings measured.
+
+Personal and shared records with the same name had distinct working search
+destinations. List titles opened 2/2 details, numbers 0/2. A second account
+lost access when a public record became private. On a fresh page it saw no
+sampled navigation during that held read or after denial. In a separate
+sign-out check the app showed a guest session and returned 401 for the
+session query while the previous private link was still visible. A successful
+home refresh cleared it. A simulated 403 for that refresh left it visible.
+A held older response released after logout did not restore the link.
+These checks distinguish already displayed data from a late publication.
+
+A 17-step browser replay with a real held HTTP 200 reproduced the stale
+destination. The branch had changed in the URL, but only the previous branch
+matched the create action's resolved href. After release and visible selector
+update, only the current branch matched. No file was created. See
+STAGE_EVALUATION for the controls and limits. The JSX advisory on all 26
+verified frontend files found the two relevant state-to-link paths. Neither
+observation identifies the causes of all 27 earlier missing navigation targets.
+
+New apps may clear access-sensitive read results on same-scope refresh.
+The default retains the previous value. Local Chromium checks covered the
+first pending render, a denied refresh, manual recovery and draft retention.
+Browse can pause a single real GET response and compare a visible anchor
+before and after release. The static advisory shares the existing optional
+JSX scan and message limits. It does not change acceptance or stop gates.
+
+Two read-only reviews led to checks for alternate anchor roles, href
+overrides, unknown spreads, both API signatures, non-target cancellations
+and source comments. The final combined offline run passed 179 tests in
+148.228 s, including Chromium, repair runtime, hooks and package boundaries.
+Earlier focused groups overlap. All disposable deployments were removed.

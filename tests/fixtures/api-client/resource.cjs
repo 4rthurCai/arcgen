@@ -36,7 +36,8 @@ window.fetch = (url, options) => {
   return nativeFetch(url, ${['races', 'nav-relative'].includes(mode) ? '{...options, signal:undefined, cache:"no-store"}' : 'options'});
 };
 function Reader({url, identity}) {
-  const state = ${baseline ? 'useRetainedLoad(url)' : 'useApiResource(url, identity)'};
+  const state = ${baseline ? 'useRetainedLoad(url)' : mode === 'access'
+    ? 'useApiResource(url, identity, "clear")' : 'useApiResource(url, identity)'};
   const [draft, setDraft] = useState('');
   useLayoutEffect(() => { window.observations.push({url, identity, pathname:window.location.pathname, data:state.data,
     loading:state.loading, error:state.error, status:state.status}); });
@@ -291,6 +292,27 @@ createRoot(document.getElementById('app')).render(${mode === 'strict' ? '<React.
         assert.equal(firstIdentity.data, null, 'numeric and string identities must not collide');
         await reply(3, {label:'Other identity'});
         await expect(data).toHaveText('Other identity');
+      } else if (mode === 'access') {
+        const draft = page.getByLabel('Local draft');
+        await draft.fill('unfinished');
+        await page.evaluate(() => { window.observations.length = 0; });
+        await click('Save peer');
+        await expectReads(2);
+        await expectEmptyPending();
+        await expect(field('Read status')).toHaveText('0');
+        const renders = await page.evaluate(() => window.observations.filter(row => row.loading));
+        assert.ok(renders.length > 0 && renders.every(r => r.data === null && !r.status && !r.error));
+        await reply(1, {error:'Access changed'}, 403);
+        await expect(error).toHaveText('Access changed');
+        await expect(field('Read status')).toHaveText('403');
+        const index = await refresh();
+        await expectEmptyPending();
+        await expect(field('Read status')).toHaveText('0');
+        await reply(index, {label:'Public'});
+        await expect(data).toHaveText('Public');
+        await expect(draft).toHaveValue('unfinished');
+        assert.equal(reads.length, 3);
+        assert.equal(writes, 1);
       } else if (mode === 'refresh') {
         await page.getByLabel('Local draft', {exact:true}).fill('Unsaved edit');
         await click('Unrelated change');

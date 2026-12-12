@@ -42,6 +42,20 @@ async function act(page, step) {
     return owner.waitFor({state:'attached', timeout:STEP_MS});
   }
   const target = locate(page, step);
+  if (step.op === 'observe-href') {
+    // Take one sample even during a held read. Never follow or echo an unknown
+    // destination. Compare the browser's resolved href, including query and hash.
+    const origin = new URL(input.url).origin;
+    const expected = new URL(step.value, origin);
+    if (expected.origin !== origin) throw new Error('Expected an application path.');
+    return target.filter({visible:true}).evaluateAll((links, href) => {
+      if (!links.length) return 'hidden or absent';
+      if (links.length > 1) throw new Error('Multiple visible links match. Scope the observation to one link.');
+      const link = links[0];
+      if (!(link instanceof HTMLAnchorElement) || !link.hasAttribute('href')) return 'no native anchor href';
+      return link.href === href ? 'href matches' : 'href differs';
+    }, expected.href);
+  }
   if (step.op === 'upload') {
     const {scenario, name, type, text} = step.file;
     return target.setInputFiles({name, mimeType:type, buffer:Buffer.from(text ?? input.files[scenario], 'utf8')});
@@ -148,7 +162,7 @@ async function run() {
   const refusal = http.createServer((req, res) => { res.writeHead(403); res.end(); });
   refusal.on('connect', (req, socket) => socket.destroy());
   await new Promise((ready, reject) => refusal.once('error', reject).listen(0, '127.0.0.1', ready));
-  let browser, reads, write;
+  let browser, reads, response;
   const results = [], errors = [], nameObservations = [], seenNames = new Set();
   try {
     browser = await chromium.launch({headless:true, args:[
@@ -201,13 +215,13 @@ async function run() {
           }
         }
         let value;
-        if (step.op === 'hold-write') {
-          write = await require('./browse_write.cjs').holdWrite(page, origin, step, STEP_MS);
-        } else if (step.op === 'wait-write') {
-          await write.wait();
-        } else if (step.op === 'release-write') {
-          await write.release();
-          write = undefined;
+        if (step.op === 'hold-write' || step.op === 'hold-response') {
+          response = await require('./browse_write.cjs').holdResponse(page, origin, step, STEP_MS);
+        } else if (step.op === 'wait-write' || step.op === 'wait-response') {
+          value = await response.wait();
+        } else if (step.op === 'release-write' || step.op === 'release-response') {
+          value = await response.release();
+          response = undefined;
         } else if (['hold-get', 'wait-get', 'release-get'].includes(step.op)) {
           await reads.step(step);
         } else {
@@ -218,7 +232,9 @@ async function run() {
           keyEvents.push({step:stepNumber, ...value});
           if (keyEvents.length > 3) keyEvents.shift();
         }
-        results.push({line: step.line, ok: true, ...(step.op === 'observe' ? {visible: value} : {})});
+        results.push({line: step.line, ok: true, ...(step.op === 'observe' ? {visible: value} : {}),
+          ...(step.op === 'observe-href' ? {href:value} : {}),
+          ...(['wait-response','release-response'].includes(step.op) ? {response:value} : {})});
       } catch (error) {
         const message = leftApp ? boundary : String(error.message).replace(/\x1b\[[0-9;]*m/g, '');
         results.push({line: step.line, ok: false, error: excerpt(message)});

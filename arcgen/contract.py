@@ -653,6 +653,8 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
     review = review_titles or review_feedback or bool(current) or bool(collections)
     if review:
         args.append('--review')
+    if review_feedback and not review_titles:
+        args.append('--read-links')
     if current:
         args.append('--current')
     if collections:

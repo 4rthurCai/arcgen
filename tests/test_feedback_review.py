@@ -24,10 +24,119 @@ class FeedbackReviewTest(unittest.TestCase):
         self.pages = self.app / 'frontend/src/pages'
         self.pages.mkdir(parents=True)
 
-    def review(self):
+    def review(self, *options):
         scanner = Path(__file__).resolve().parents[1] / 'arcgen/jsx_roles.cjs'
         return json.loads(subprocess.check_output(
-            ['node', str(scanner), str(self.app), '--review'], text=True, timeout=30))['feedback']
+            ['node', str(scanner), str(self.app), '--review', *options], text=True, timeout=30))['feedback']
+
+    def test_scoped_link_review_is_bounded_and_independent_of_rendered_names(self):
+        page = self.pages / 'Folders.tsx'
+        rows = """import {useEffect as watch, useState as state} from 'react';
+import {api as load} from '../lib/api';
+import {Link as Open} from '../lib/router';
+function Folders({member}) {
+  const [folders, setFolders] = state([]), controller = new AbortController();
+  watch(() => {
+    let active = true;
+    load('/folders', {signal: controller.signal}).then(reply => {
+      if (active && reply.ok) setFolders(reply.data);
+    });
+    return () => { active = false; };
+  }, [member /* comment excluded */ ?.id]);
+  return <aside>{folders.map(f => <Open to="/" {...extra} href={'/view/' + f.slug}>Browse</Open>)}</aside>;
+}"""
+        page.write_text(rows)
+        (self.pages / 'Archive.tsx').write_text(rows)
+        (self.pages / 'Records.tsx').write_text("""import {useEffect, useState} from 'react';
+import {api} from '../lib/api';
+import {useSearchParams as locationQuery} from '../lib/router';
+function Details() {
+  const params = locationQuery();
+  const selected = params.get('chapter') ?? '';
+  const [item, store] = useState(null);
+  useEffect(() => { api('/section/' + selected).then(response => store(response.data)); }, [selected]);
+  if (!item) return null;
+  return <a href={'/notes/' + item.code}>New note</a>;
+}""")
+        self.assertEqual(self.review(), [])
+        notes = self.review('--read-links')
+        self.assertEqual(len(notes), 2, notes)
+        self.assertTrue(any(':12 and :13 GET effect depends on member?.id and updates folders' in s for s in notes))
+        self.assertTrue(any(':8 and :10 GET effect depends on selected and updates item' in s for s in notes))
+        scanner = Path(__file__).resolve().parents[1] / 'arcgen/jsx_roles.cjs'
+        def scan(*args):
+            return json.loads(subprocess.check_output(['node', str(scanner), str(self.app), *args], text=True))
+        self.assertEqual(scan(), scan('--review', '--read-links')['elements'])
+        self.assertEqual(page.read_text(), rows)
+        (self.pages / 'Archive.tsx').unlink()
+        records = self.pages / 'Records.tsx'
+        page.write_text(rows + '\n' + records.read_text())
+        records.unlink()
+        self.assertEqual(len(self.review('--read-links')), 2)
+
+    def test_link_review_declines_shadowed_unknown_and_explicitly_reset_sources(self):
+        source = """import {useEffect,useState} from 'react';
+import {api} from '../lib/api';
+import {Link} from '../lib/router';
+function Catalog({account}) {
+  const [records, update] = useState([]);
+  useEffect(() => {
+    api('GET', '/items').then(result => update(result.data));
+  }, [account.key]);
+  return records.map(row => <Link to={row.href}>View</Link>);
+}"""
+        changes = [
+            ('../lib/api', '../clients/api'), ('../lib/router', '../mock/router'),
+            ("'react'", "'other'"), ("'GET'", "'POST'"), ('account.key', 'counter'),
+            ("'GET', '/items'", "'/items', {method:'PATCH'}"),
+            ("'GET', '/items'", "'/items', {method}"), ("'GET', '/items'", "'/items', {...options}"),
+            ("'GET', '/items'", "'/items', {[key]:'get'}"), ("'GET', '/items'", "...args"),
+            ("api('GET', '/items')", "const opts = {method:'POST'} as const; api('GET', opts)"),
+            ("api('GET'", "update([]); api('GET'"), ('row.href', "'/fixed'"),
+            ('{account}', '{account, api}'), ('{account}', '{account, Link}'),
+            ('result =>', '(result, update) =>'), ('return records.map', 'return other.map'),
+            ('to={row.href}', 'to={((row) => row.href)(other)}'),
+            ('to={row.href}', 'to={row.href} href="/"'),
+            ('to={row.href}', '{...unknown} to={row.href}'),
+            ('to={row.href}', 'href={row.href} {...unknown}'),
+            ('useState([])', 'customState([])'), ('useEffect(()', 'customEffect(()'),
+        ]
+        for i, (old, new) in enumerate(changes):
+            self.assertIn(old, source)
+            (self.pages / f'Case{i}.tsx').write_text(source.replace(old, new))
+        self.assertEqual(self.review('--read-links'), [])
+
+    def test_read_advice_only_uses_the_existing_optional_edit_channel(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from arcgen import config, contract, hook_rules
+        from arcgen.hooks import Context
+        from arcgen.requirements import Requirement, Tree
+
+        tree = Tree('R', {'R': Requirement('R', 'Catalog', '', None)})
+        spec = free_scaffold.spec(tree)
+        page = self.pages / 'Catalog.tsx'
+        source = """import {useEffect,useState} from 'react';
+import {api} from '../lib/api';
+function Catalog({session}) {
+  const [entry, setEntry] = useState(null);
+  useEffect(() => {
+    api('GET', '/entry/' + session.id).then(result => setEntry(result.data));
+  }, [session.id]);
+  return entry && <a href={entry.target}>Read</a>;
+}"""
+        page.write_text(source)
+        with patch.object(config, 'WEB_PROFILE', 'full'):
+            ctx = Context(SimpleNamespace(free=True, tree=tree, spec=spec, output=self.app, revision=1), 'repair')
+            hook_rules.names_baseline(ctx)
+            self.assertIn('GET effect depends on session.id', hook_rules.dialog_feedback(ctx).note)
+            page.write_text('\n' + source)
+            ctx.state.revision += 1
+            hook_rules._names_state(ctx)
+            self.assertIsNone(hook_rules.dialog_feedback(ctx))
+            self.assertNotIn('feedback_review', contract.check(self.app, spec, tree, review_titles=True))
+        with patch.object(config, 'WEB_PROFILE', 'core-feedback'):
+            self.assertNotIn('feedback_review', contract.check(self.app, spec, tree, review_feedback=True))
 
     def test_plain_text_alerts_and_exclusions(self):
         outside = '{notice && <p>{notice}</p>}'

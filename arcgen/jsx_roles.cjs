@@ -13,6 +13,8 @@ const copyMatch = /^export const uiText = (\{[\s\S]*\}) as const;\s*$/.exec(copy
 const copy = copyMatch ? JSON.parse(copyMatch[1]) : {};
 const result = [];
 const review = process.argv[3] === '--review', feedbackReview = [];
+const readReview = new Map();
+const reviewReadLinks = review && process.argv.includes('--read-links');
 const reviewCurrent = process.argv.includes('--current');
 const collectionsArg = process.argv.indexOf('--record-collections');
 const collections = new Set(collectionsArg < 0 ? [] : JSON.parse(process.argv[collectionsArg + 1]));
@@ -299,6 +301,14 @@ function inspect(filename) {
       import_path:imports.get(tagName(node)) || null});
   }
   // Review messages are separate from role/name evidence consumed by the binding checks.
+  if (reviewReadLinks && readReview.size < 2 && source.includes('useEffect') && source.includes('useState')
+      && source.includes('lib/api') && source.includes('.then')) {
+    const reads = require('./jsx_read_links.cjs')(ts, sf, checker(), root, readReview);
+    for (const read of reads) readReview.set(read.kind, path.relative(root, filename) + ':' + read.line + ' and :' + read.link +
+      ' GET effect depends on ' + read.key + ' and updates ' + read.state + ' used in link destinations. ' +
+      'If scope changes, use observe-href during a held GET and check after denial. Hide results from prior identities ' +
+      'or selections immediately. Canceling late replies alone does not clear displayed state.');
+  }
   if (review && source.includes('useSearchParams') && source.includes('useEffect')) {
     const view = queryView(ts, sf, checker());
     if (view) feedbackReview.push(path.relative(root, filename) + ':' + view.line +
@@ -323,4 +333,4 @@ function walk(directory) {
   }
 }
 walk(path.join(root, 'frontend/src'));
-process.stdout.write(JSON.stringify(review ? {elements: result, feedback: feedbackReview.slice(0, 8)} : result));
+process.stdout.write(JSON.stringify(review ? {elements: result, feedback: [...feedbackReview, ...readReview.values()].slice(0, 8)} : result));

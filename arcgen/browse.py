@@ -32,7 +32,9 @@ SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <na
     "drag <role> <name> to <role> <name> | paste <JSON string> | reload | expect-value <field> = <value> | "
     "expect-aria-selected <role> <name> = true|false | expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "expect-selected-label combobox <name> = <displayed option label> | "
-    "hold-get /exact/path?query | wait-get | release-get [HTTP error status] to inspect a pending app read | "
+    "observe-href <role> <name> = /path?query#fragment compares a visible anchor now without clicking | "
+    "hold-get /exact/path?query | wait-get | release-get [HTTP error status] pauses before sending reads | "
+    "hold-response /exact/path?query | wait-response | release-response delays one real non-3xx GET reply | "
     "hold-write METHOD [exact /path?query] | wait-write | release-write to delay delivery of one real save response | "
     "expect-contains <role|text> <case-sensitive fragment> when the source specifies partial text or a partial name | "
     "observe/expect/expect-hidden <role|text|label> <name>. Prefix a locator step with "
@@ -40,7 +42,7 @@ SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <na
 SCOPE_PREFIX = re.compile(r"""([a-z]+)(?:\s+("[^"]*"|'[^']*'|[^"'\s].*?))?\s+::\s+(.+)""")
 _DRAG_TARGET = '(' + '|'.join(sorted(LOCATORS)) + r')\s+("[^"]+"|[^"]+?)'
 _DRAG = re.compile(_DRAG_TARGET + r'\s+to\s+' + _DRAG_TARGET)
-COMPARISON_DEFAULTS = {'expect-text': 'text', 'expect-value': 'label',
+COMPARISON_DEFAULTS = {'expect-text': 'text', 'expect-value': 'label', 'observe-href': 'link',
     'expect-aria-selected': 'text', 'expect-selected-label': 'text', 'upload': 'label'}
 
 
@@ -84,7 +86,7 @@ def _step_action(line):
         op, _, rest = action.strip().partition(' ')
         op = op.lower()
         if role not in ROLES or op not in {'click', 'check', 'uncheck', 'expect', 'observe', 'fill', 'select',
-                                           'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value',
+                                           'dblclick', 'right-click', 'drag', 'expect-text', 'expect-value', 'observe-href',
                                            'expect-aria-selected', 'expect-contains', 'expect-selected-label', 'expect-hidden', 'upload'}:
             raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
         scope = {'role': role}
@@ -135,11 +137,11 @@ def _parse(lines):
             rest += " "  # A trimmed empty assignment still has the same delimiter as a nonempty one.
         if op == 'reload' and not rest:
             parsed.append({'line': line, 'op': op})
-        elif op == 'hold-get' and re.fullmatch(r'/(?!/)[^\s\\#]*', rest):
+        elif op in {'hold-get', 'hold-response'} and re.fullmatch(r'/(?!/)[^\s\\#]*', rest):
             if holding:
                 raise ValueError('Release the previous request before holding another.')
-            holding = 'get'
-            parsed.append({'line': line, 'op': op, 'path': rest})
+            holding = op.removeprefix('hold-')
+            parsed.append({'line': line, 'op': op, 'path': rest, **({'method': 'GET'} if holding == 'response' else {})})
         elif op == 'wait-get' and not rest:
             if holding != 'get':
                 raise ValueError('wait-get needs an active hold-get.')
@@ -154,10 +156,11 @@ def _parse(lines):
                 raise ValueError('Release the previous request before holding another.')
             holding = 'write'
             parsed.append({'line': line, 'op': op, 'method': target[1], 'path': target[2]})
-        elif op in {'wait-write', 'release-write'} and not rest:
-            if holding != 'write':
-                raise ValueError(f'{op} needs an active hold-write.')
-            if op == 'release-write':
+        elif op in {'wait-write', 'release-write', 'wait-response', 'release-response'} and not rest:
+            action, kind = op.split('-')
+            if holding != kind:
+                raise ValueError(f'{op} needs an active hold-{kind}.')
+            if action == 'release':
                 holding = False
             parsed.append({'line': line, 'op': op})
         elif op == 'drag':
@@ -184,6 +187,9 @@ def _parse(lines):
         elif op in COMPARISON_DEFAULTS:
             # A quoted field name can itself include the delimiter. Keep the whole expected value.
             by, name, value = _comparison(rest, COMPARISON_DEFAULTS[op])
+            if op == 'observe-href' and (by not in ROLES or not name.strip() or
+                                         not re.fullmatch(r'/(?!/)[^\s\\\x00-\x1f\x7f]*', value)):
+                raise ValueError('observe-href needs an anchor role and name and a local /path including any query and fragment.')
             if op == 'expect-selected-label' and (by != 'combobox' or not name):
                 raise ValueError('expect-selected-label needs combobox and its exact name, followed by = and the displayed label.')
             if op == 'expect-aria-selected' and (by not in ROLES or not name or value not in {'true', 'false'}):
@@ -300,6 +306,10 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
             line += "\n" + ANSI.sub("", step["error"])
         elif "visible" in step:
             line += " -> visible" if step["visible"] else " -> hidden or absent"
+        elif "href" in step:
+            line += f" -> {step['href']}"
+        elif "response" in step:
+            line += f" -> HTTP {step['response']['status']} ({step['response']['transfer']})"
         lines.append(line)
     lines.append(f"Page: {result.get('url', '')}")
     if gap := result.get('pathObservation'):

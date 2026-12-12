@@ -6,7 +6,7 @@ import { useLocation } from "./router";
 export interface ApiResource<T> {
   data: T | null;
   error: string | null;
-  /** Last completed HTTP status in this scope; 0 for idle, initial loading or network failure. */
+  /** Visible result's HTTP status. Zero during idle, cleared reads and network failure. */
   status: number;
   /** A current read is pending. Same-scope data may be the previous confirmed value. */
   loading: boolean;
@@ -22,11 +22,15 @@ interface Snapshot<T> { request: Request; data: T | null; error: string | null; 
  * Relative URLs follow the browser's document base across router navigation.
  * Pass a stable non-secret identity for account/tenant/access changes not in the URL.
  * Use null URL while that identity is unknown or reading is disabled. No auth is inferred.
- * A new scope immediately hides old state. Same-scope refresh retains confirmed data
- * until it succeeds or fails; failure clears data. Keep editable drafts separately.
+ * A new scope immediately hides old state. For a refresh within a scope, "retain"
+ * keeps the last result until completion. Use "clear" for access-sensitive reads
+ * to hide previous data, status and errors on the first render of each refresh.
+ * Neither mode observes remote changes by itself. Keep editable drafts separately.
  * This is per-mount state, not a cache, retry policy, payload validator or mutation API.
  */
-export function useApiResource<T = unknown>(url: string | null, identity: string | number = ""): ApiResource<T> {
+export function useApiResource<T = unknown>(
+  url: string | null, identity: string | number = "", refresh: "retain" | "clear" = "retain",
+): ApiResource<T> {
   useLocation(); // A persistent reader must observe navigation even if its URL prop stays relative.
   const version = useDataVersion();
   const [revision, setRevision] = useState(0);
@@ -63,7 +67,8 @@ export function useApiResource<T = unknown>(url: string | null, identity: string
   }, [request]);
 
   // Project before effects run: a render for a new scope must never expose the old result.
-  const current = url !== null && snapshot?.request.scope === scope ? snapshot : null;
+  const current = url !== null && snapshot?.request.scope === scope &&
+    (refresh === "retain" || snapshot.request === request) ? snapshot : null;
   return {
     data: current?.data ?? null,
     error: current?.error ?? null,

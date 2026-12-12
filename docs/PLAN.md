@@ -2,12 +2,13 @@
 
 ## 0. Current instruction (2026-12-11)
 
-### Current round - follow the first observable blocker
+### Current round - verify record identity across navigation
 
 The selected GitHub repair and its single Linux evaluation are complete.
-Preserve both inputs and the graded output. The next work is local diagnosis
-of navigation and record identity. No new model run, full grade, release,
-upload or caffeinate is selected. Keep the 90+ target for each task.
+Preserve both inputs and the graded output. Continue local work on source
+coverage and shared navigation before the next fixed-input comparison.
+No new model run, full grade, release, upload or caffeinate is selected.
+Keep the 90+ target for each task.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -62,28 +63,40 @@ before returning home. On a fresh copy of the 59/100 archive, holding the
 organization or repository content GET hid all five sampled links. They
 appeared when released. This identifies a timing risk, without establishing
 which content is safe to show while access is pending.
-The expanded two-owner search check passed when both records were visible.
-A published personal-record link dropped its owner, and its list number was
-inert even though the title worked. The source explicitly requires both list
-actions. The same observations do not require a particular homepage layout.
+On disposable deployments the two-owner search check passed when both
+records were visible. List titles reached both details. List numbers reached
+neither. The source requires both actions. One published personal-record
+link dropped its owner. A published organization link worked. No specific
+homepage layout follows from those observations.
+
+The retained GitHub app also kept an old branch destination during a real
+held read. After sign-out, a previously visible private link remained until
+the next successful read and persisted on a simulated denial. Releasing an
+older response after sign-out did not reproduce redisplay. Fresh access
+denial after a visibility change correctly hid the sampled navigation.
+See STAGE_EVALUATION for measurement boundaries. New browse controls,
+optional edit feedback and the resource refresh policy have local coverage
+only. A historical runtime does not acquire new template functions.
 
 Next steps in order
 
-1. Extend the anonymous pending-read controls to account transitions and
-   permission changes. Only keep navigation whose current scope and access
-   are already known. Test denied and stale responses with different owners.
-2. Test generated navigation using the published destinations, including
-   alternative entry fields, personal and shared ownership, and denied access.
-   Never add example-specific links, implicit owners or menu names based on
-   grader procedures. Keep all failures in the denominator.
-3. Evaluate the new general guidance, browser observations, schema/query
-   checks and snapshot helper only in a later selected candidate. None was
-   in the measured compiler. Batch fixes and both reviews before spending
-   another model or independent grading run.
-4. Sheet's cross-worksheet clipboard/draft ownership and stale display capture
-   remain static risks, not reproduced failures. Investigate through public
-   requirements and general interaction controls; do not modify the frozen
-   scored app or override exact requirement wording to satisfy grader conflicts.
+1. Trace the explicit alternate-activation requirement through source rendering,
+   test authoring and repair. Determine why an inert field can coexist with
+   a passing own suite. Check independent activation of distinct fields,
+   a shared clickable container and mutually exclusive alternatives on
+   unrelated local examples. Preserve the original source clause and scope.
+2. Check the shared entry path before the downstream flows. Separate
+   discoverability from direct access and test actual clicks as well as hrefs.
+   Use both owner types and current permissions. Never add example-specific
+   links, implicit owners or menu names based on grader procedures.
+3. Reproduce or retire Sheet's cross-worksheet clipboard/draft and stale
+   display risks with public requirements and local interaction controls.
+   Preserve historical app bytes and exact source wording on disputed cases.
+4. Batch verified improvements and both reviews before selecting the next
+   fixed-app repair. Record the original and final source hashes, run fresh
+   local diagnostics separately from the original own suite, and score the
+   frozen output only once when selected. Keep all 100 in each denominator.
+   Measure generation with new template features separately from cold repair.
 
 ### Historical round notes - superseded by the handoff above
 

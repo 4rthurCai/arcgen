@@ -49,7 +49,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `requirements.py` / `requirement_ids.py` | requirement tree loading and prompt rendering. Reserve explicit requirement/scenario IDs before anonymous ones; reject duplicate identities and malformed/cyclic containers with source locations. Integer dependency IDs normalize like their declarations; malformed dependency containers/items get source-path errors, while string bytes, order and unresolved IDs stay in the source view. Step IDs normalize before grouping, with duplicate IDs rejected within each scenario. Render original step references and uninterpreted step fields; metadata-bearing keyword clauses retain both boundaries. Nodes deeper than Markdown heading levels explicitly retain their source parent ID. Shared seed values and long repeated prose have one verbatim definition, keeping each occurrence's position and scenario clause |
 | `requirement_yaml.py` | local SafeLoader checks duplicate explicit YAML fields before overwriting them, preserving legal anchors, merges and explicit overrides. Ordinary key diagnostics show both locations; alias diagnostics can point to the anchor |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached. Inline source image destinations preserve balanced/escaped parentheses and local owner metadata; the collector consumes the whole link before considering another image so literal title examples are not extra screenshots. Bare destinations allow 32 nested parenthesis pairs; angle and escaped parentheses are literal. Existing directory boundaries and per-reference cache remain |
-| `contract.py` / `jsx_roles.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks |
+| `contract.py` / `jsx_roles.cjs` / `jsx_read_links.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks. Optional edit feedback traces direct GET effects through state into anchor destinations. At most one direct and one mapped example share existing feedback limits. No access decision or stop gate. |
 | `navigation.py` | source navigation placement, shared Layout ownership and bindings on every page |
 | `page_contract.py` | coalesce shared Layout/feature actions under the feature owner; validate URL state writers/readers |
 | `module_budget.py` / `split_generation.py` | module size limits, components-before-entry generation, smaller requests after 502/timeout |
@@ -128,15 +128,23 @@ existing spread order. The original payload remains in `data`, including its own
 declared `error` type and null values. Types without a declared error retain the
 optional string-error convenience; default `any`, unions and array behavior remain.
 
-The optional compiler-owned `lib/resource.ts` exports `useApiResource<T>(url|null, identity?)`.
+In browse, `hold-get` pauses matching reads before sending and can simulate an error.
+`hold-response /path?query`, `wait-response`, `release-response` pause one real matching
+same-origin Fetch/XHR GET at response headers, excluding 3xx. A finished or canceled
+transfer does not prove which state the app rendered. `observe-href <role> <name> = /path`
+compares one visible native anchor's resolved destination immediately, including query and
+fragment. A mismatch is an observation. It neither follows the link nor verifies a click.
+
+The optional compiler-owned `lib/resource.ts` exports `useApiResource<T>(url|null, identity?, refresh?)`.
 It binds GET results to the resolved HTTP URL and a caller-supplied scalar identity.
 Relative URLs follow document.baseURI when the shared router navigates; scope and request
 use the same resolved target, excluding fragments. Fixed-base and absolute targets that
 stay the same do not refetch for unrelated navigation. Arbitrary base-element mutations
 without a render and unnotified history writes are not observed. A scope change
 or disabled URL hides prior state before effects run; cancelled or superseded reads cannot
-publish. Same-scope refresh retains the last completed state with loading=true, then clears
-data on HTTP or transport failure. It refetches on useDataVersion and explicit reload, without
+publish. Same-scope refresh defaults to "retain" with loading=true. Use "clear" for
+access-sensitive reads to hide previous data, status and errors immediately on refresh.
+Both clear data on HTTP or transport failure. It refetches on useDataVersion and explicit reload, without
 polling, retries or mutation behavior. Null URL is idle; null/false/0 payloads can still be
 completed results. Callers own authentication/access transitions, payload validation and
 editable drafts; neither retained data nor a successful read proves current authorization.

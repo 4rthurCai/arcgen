@@ -10,6 +10,26 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseValueTest(unittest.TestCase):
+    def test_destination_comparison_requires_an_app_path(self):
+        step, = browse.parse('within region Orders :: observe-href link "Line = 1" = /note/2?q=x#item')
+        self.assertEqual((step['by'], step['name'], step['value'], step['scope']['name']),
+                         ('link', 'Line = 1', '/note/2?q=x#item', 'Orders'))
+        for bad in ('link Read', 'text Read = /', 'link "" = /', 'Read = ../next', 'Read = //host/path',
+                    'Read = /\\host', 'Read = https://example.test', 'Read = /a b', 'Read = /\x01/host'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                browse.parse('observe-href ' + bad)
+
+    def test_response_pause_has_distinct_local_read_semantics(self):
+        steps = browse.parse('hold-response /reports?person=2\nwait-response\nrelease-response')
+        self.assertEqual((steps[0]['path'], steps[0]['method']), ('/reports?person=2', 'GET'))
+        for bad in ('hold-response /items', 'wait-response', 'release-response',
+                    'hold-response //example.test/x\nrelease-response', 'hold-response /x#fragment\nrelease-response',
+                    'hold-response /x\nrelease-response 401', 'hold-response /x\nwait-get\nrelease-response',
+                    'hold-response /x\nrelease-write', 'hold-write PUT\nrelease-response',
+                    'hold-get /x\nwait-response\nrelease-get', 'hold-response /x\nhold-get /y\nrelease-get'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                browse.parse(bad)
+
     def test_held_write_requires_one_local_response(self):
         for command, path in [('hold-write POST', None), ('hold-write PATCH /notes/2?q=x', '/notes/2?q=x')]:
             steps = browse.parse(command + '\nwait-write\nrelease-write')
@@ -176,6 +196,96 @@ class BrowseValueTest(unittest.TestCase):
         server = out / 'backend/dist/server.js'
         server.parent.mkdir(parents=True)
         return server
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
+    def test_observe_href_samples_the_current_scoped_destination_without_following_it(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            server = self.prepare_server(out)
+            server.write_text("""require('node:http').createServer((req,res) => {
+  if (req.url === '/api/health') return res.end('ok');
+  if (req.url === '/read') return res.end('next?q=1#here');
+  if (req.url.startsWith('/items/')) require('node:fs').writeFileSync('followed', 'yes');
+  res.setHeader('Content-Type','text/html');
+  res.end('<base href="/items/"><aside><a href="/">View</a></aside>' +
+    '<main><a id="item" href="prior">View</a><a hidden href="/">View</a></main>' +
+    '<a href="previous" role="menuitem">Back</a><span role="link">Preview</span><button onclick="load()">Refresh</button>' +
+    '<script>async function load(){item.href = await (await fetch("/read")).text(); ready.textContent="Ready"}</script>' +
+    '<output id="ready"></output>');
+}).listen(process.env.PORT, '127.0.0.1', function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});""")
+            tree = Tree('R', {'R': Requirement('R', 'Library', '', None)})
+            check = 'within main :: observe-href link View = /items/next?q=1#here\n'
+            result = browse.run(out, tree, browse.parse(
+                'goto /\nhold-response /read\nclick button Refresh\nwait-response\n' + check +
+                'release-response\nexpect text Ready\n' + check +
+                'within main :: observe-href link View = /items/next?q=1\n'
+                'within main :: observe-href link View = /items/next?q=2#here\n'
+                'observe-href menuitem Back = /items/previous\nobserve-href link Missing = /\n'
+                'observe-href link Preview = /\nobserve-href link View = /'))
+            self.assertIn(check.strip() + ' -> href differs', result)
+            self.assertIn(check.strip() + ' -> href matches', result)
+            self.assertEqual(result.count(' -> href differs'), 3)
+            self.assertIn('menuitem Back = /items/previous -> href matches', result)
+            self.assertIn('Missing = / -> hidden or absent', result)
+            self.assertIn('Preview = / -> no native anchor href', result)
+            self.assertIn('FAIL observe-href link View = /', result)
+            self.assertIn('Multiple visible links match', result)
+            self.assertFalse((out / 'followed').exists())
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
+    def test_real_old_read_can_arrive_after_denial_or_be_canceled(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            server = self.prepare_server(out)
+            server.write_text("""let count = 0, allowed = true;
+require('node:http').createServer((req,res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.url === '/api/health') return res.end('ok');
+  if (req.url === '/read?view=1') {
+    if (req.method === 'POST') { allowed = false; return res.end('Revoked'); }
+    res.statusCode = allowed ? 200 : 403;
+    return res.end((allowed ? 'Allowed ' : 'Denied ') + ++count);
+  }
+  if (req.url === '/read?view=2') return res.end('Other');
+  res.setHeader('Content-Type','text/html');
+  res.end(`<script>
+    let controller;
+    async function read() {
+      controller = new AbortController();
+      try {
+        const result = await fetch('/read?view=1',{signal:controller.signal, cache:'no-store'});
+        past.textContent = await result.text();
+      } catch(e) { past.textContent=e.name; }
+    }
+    async function revoke() {
+      await fetch('/read?view=1',{method:'POST'});
+      now.textContent = await (await fetch('/read?view=1',{cache:'no-store'})).text();
+    }
+  </script>
+  <button onclick="read()">Start</button><button onclick="controller.abort()">Cancel</button>
+  <button onclick="revoke()">Revoke</button>
+  <button onclick="fetch('/read?view=2').then(r=>r.text()).then(t=>now.textContent=t)">Other</button>
+  <output id="past" aria-label="Prior">Pending</output><output id="now" aria-label="Current"></output>`);
+}).listen(process.env.PORT, '127.0.0.1', function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});""")
+            tree = Tree('R', {'R': Requirement('R', 'Library', '', None)})
+            journey = ('goto /\nhold-response /read?view=1\nclick button Other\nexpect-text status Current = Other\n'
+                       'click button Start\nwait-response\nclick button Revoke\nexpect-text status Current = Denied 2\n'
+                       'expect-text status Prior = Pending\nrelease-response\nexpect-text status Prior = Allowed 1\n'
+                       'hold-response /read?view=1\nclick button Start\nwait-response\nclick button Cancel\n'
+                       'expect-text status Prior = AbortError\nrelease-response\n'
+                       'hold-response /read?view=2\nclick button Other\nwait-response\n'
+                       'expect-text status Current = Denied 2\nrelease-response\nexpect-text status Current = Other')
+            result = browse.run(out, tree, browse.parse(journey))
+            self.assertIn('wait-response -> HTTP 200 (held)', result)
+            self.assertIn('release-response -> HTTP 200 (finished)', result)
+            self.assertIn('ok   expect-text status Prior = Allowed 1', result)
+            self.assertIn('release-response -> HTTP 403 (canceled)', result)
+            self.assertEqual(result.count('release-response -> HTTP 200 (finished)'), 2)
+            self.assertNotIn('FAIL ', result)
 
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
     def test_real_write_can_finish_before_its_editor_receives_the_response(self):
