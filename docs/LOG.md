@@ -18325,3 +18325,53 @@ added pre-request guard controls and limited reload advice to required
 persistence, the same 91 passed in 31.261 s. Rechecked all 15 and
 19 pinned controller files. No model requests, full scoring, package
 or platform submission this round. GitHub remains 60/100 and Sheet 88/100.
+
+## 2026-12-12 - Verify arrival, stored choices and decisions across revisions
+
+Rechecked all 47 GitHub specs and the five support and runner files in
+the local upstream checkout against the retained grader and manifest.
+The original entry function checks the current page and then the root
+immediately. The previous 23 upstream navigation failures and the 20
+parent-path comparisons stand. The new local adapter deliberately uses
+search and a scoped parent list. It cannot measure direct discovery.
+
+Added a separate selection and replay on the sealed 60/100 application
+(archive d16359ede04a, source index 98f1a886962e). Rechecked the chain
+back to the selected original app and all 15 and 19 controller pins.
+An initial check compared all 28 public files to the compiler's 25-file
+reference index. Three images were unreferenced. Now each input is
+checked against the kit, and the compiler subset against its original
+index. The parent verifies the historical records. The browser receives
+only a local address and the installed harness path.
+
+The retained application passed 5 of 11 new diagnostic groups. The six
+misses involved a pending preview, a saved choice, candidate eligibility,
+two comment locations and a confirmation after a concurrent change.
+The read path refreshed decision state. The write path accepted the
+old approval and integrated both files including the later addition.
+The resulting head matched the recorded merge and both branch parents.
+The earlier successful invalidation observation included a detail read.
+See STAGE_EVALUATION for the separate UI, API and unknown evidence.
+
+The positive disposable variant reached 11/11. A storage counterexample
+kept the expected text and labels while changing the selected destination,
+original revision and later line. It reached 8/11. Another variant omitted
+the second parent in returned history and gave an unrelated refusal message.
+It reached 9/11. These controls used the same final adapter af2d6694b438
+and fresh deployments. No variant changed the retained source or grade.
+
+During preparation, a replacement matched two handlers and stopped before
+deployment. Scoped that replacement. Drained the held route before removing
+it and corrected the relative comment locator after the first positive
+copy missed both labels. Review led to checking the actual comparison
+request, the sibling during assignment, the approval-specific response
+and visible reason, and the new head and parents. A retained preview alone
+does not fail the pending check. Unknown original revision stays unverified.
+
+The compiler gives one retained-history suggestion, preferring a source
+clause that explicitly recalculates eligibility. The final-write comparison
+triggered only for GitHub among the six Lite sources, GitHub and Sheet.
+No change to the shared system prefix. Fixed an initial synthetic fixture
+that used pretty JSON in a one-record JSONL file. The offline regression
+set passed 89 tests in 27.962 s. No model request, full grade, release or
+upload. GitHub remains 60/100 and Sheet 88/100.

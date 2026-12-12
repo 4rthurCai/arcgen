@@ -61,8 +61,14 @@ def merge_scenarios(tree):
                    for step in scenario.get('steps') or [] for key, value in requirements.step_items(step))}
 
 
+_RECHECK_ELIGIBILITY = re.compile(
+    r'\b(?:re-?(?:calculat|comput|evaluat)(?:e[ds]?|ing)|re-?check(?:s|ed|ing)?) '
+    r'(?:[\w-]+ ){0,3}eligibility\b', re.I)
+
+
 def _history_context(tree):
     """One affirmative source sentence must both retain history and change its validity."""
+    history = ''
     for node in tree.nodes.values():
         text = requirements.ui_passage(node.text)
         for clause in re.split(r'[.!;]|\n\s*\n', text):
@@ -73,11 +79,19 @@ def _history_context(tree):
                     and re.search(r'\b(?:stale|outdated|obsolete|superseded|invalidated)\b', clause, re.I)
                     and re.search(r'\b(?:preserv(?:e[ds]?|ing)|(?:retain|keep)(?:s|ing)?|retained|kept)\b', clause, re.I)
                     and re.search(r'\b(?:original|timeline|history)\b', clause, re.I)):
-                return (f'\nCheck retained history in {node.id}. Follow one item across a revision. '
-                        'Where positions matter, try a later item and keep its original version and location. '
+                note = (f'\nCheck retained history in {node.id}. Follow one item across a revision. '
+                        'Where positions matter, exercise the action on both the first and a later item. '
+                        'Verify each original version and location. '
                         'Check required historical labels and current eligibility separately. '
                         'Reload when persistence is specified.')
-    return ''
+                # Prefer the more specific contract even if a simpler history rule came first.
+                if _RECHECK_ELIGIBILITY.search(' '.join(clause.split())):
+                    return (note + ' Where eligibility gates a write, recheck the current revision on the '
+                            'server atomically with that write. Test unchanged input and a revision arriving '
+                            'before final confirmation. Try the latter without an intervening manual refresh '
+                            'or detail read. Verify the stored outcome in both cases.')
+                history = history or note
+    return history
 
 
 def revision_context(tree, *, snapshot_helper=True):

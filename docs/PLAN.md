@@ -2,12 +2,13 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - make the verified failure modes reproducible for repair
+### Current round - prepare the next fixed-input GitHub comparison
 
 The 243f9e4 GitHub repair and its one independent grade are complete.
-Keep both archive chains. Work locally on the navigation gap with public
-requirements and synthetic data. No new paid run, full grade, release,
-upload or caffeinate is selected. Keep the 90+ target for each task.
+The source-derived controls have been checked on the retained app and
+three disposable variants. Keep both archive chains. Prepare the local
+comparison only. No new paid run, full grade, release, upload or
+caffeinate is selected. Keep the 90+ target for each task.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -16,6 +17,7 @@ upload or caffeinate is selected. Keep the 90+ target for each task.
 | GitHub, fd2ff68 repair on retained 8caf00f | 56 -> 59/100 independent, 3 gains, 0 regressions | One complete Linux evaluation on the new frozen archive |
 | GitHub, same repair | 2 -> 8/9 local diagnostics, original own suite 100 -> 100/100 | Fresh checks on both sides. Only the nine supplied feedback |
 | GitHub, 243f9e4 repair of fd2ff68 output | 59 -> 60/100 independent, 4 gains, 3 regressions | Frozen d16359ede04a. New diagnostics 4 -> 8/8. Original own suite 100/100 on both sides |
+| GitHub, later observations on d16359ede04a | 5/11 source-derived diagnostics | Separate disposable variants reached 11, 8 and 9 of 11. No new model repair or score |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
 Sheet independent evidence is in
@@ -255,23 +257,32 @@ initial value and bound the preview to all inputs. The compiler now
 advises on a narrowly bound reset pattern, parent navigation, stored
 single values and versioned history. There is no new candidate score.
 
+The repeatable source-only comparison is in scripts/github_observations.py.
+It checks choices, saved data, two owners, candidate eligibility, separate
+request and decision state, two line positions and two confirmation paths.
+With an intervening detail read the app invalidated a prior approval. Without
+one, confirmation integrated the second writer's unreviewed change. Both the
+new head and its parents were checked. The compiler now calls out that
+sequence when the same source clause explicitly recalculates eligibility.
+The synthetic controls enter via search and the authorized parent. They
+do not measure the earlier direct-opening failures. See STAGE_EVALUATION.
+
 Next steps in order
 
-1. Turn the synthetic arrival and explicit-selection comparisons into
-   repeatable source-only local controls on the sealed 60/100 input.
-   Keep original upstream replays and synthetic controls separate. Verify
-   viewer and parent scope, rejection, saved state and the unrelated
-   record. Require an authorized path, never a guessed default parent,
-   new root listing, fixed delay or change to the scorer.
-2. Verify the remaining revision and eligibility observations with
-   positive and negative product variants. Include two changed items,
-   a later position, retained history and a new revision. Check eligible
-   options and separate request removal from submitted decisions.
-   Preserve the prior controller files and all original evidence.
-3. Select the next fixed-input repair only when the source-only controls
-   distinguish a real failure from a working alternative. Keep Sheet
-   history, clipboard and batch controls separate. Never repeat a started
-   grade. Retain all 100 in both denominators.
+1. Prepare a separate fixed-input repair comparison for the sealed 60/100
+   application. Bind source, runtime, adapter, harness and fresh diagnostics
+   to the exact input. Replay the original own suite separately and require
+   the same membership and outcomes as the prior audit before admission.
+   Keep the old controllers, test sources and all original evidence intact.
+   Send only bounded source-derived observations to a future repair session.
+2. Keep direct discovery and downstream behavior separate. The 11 controls
+   alone cannot justify a new independent grade. Check where the public
+   source actually permits discovery from the stated starting view and
+   compare that path with authorized parent navigation. Avoid guessing an
+   owner, publishing new root listings, fixed delays or scorer changes.
+3. Review the preflight and select any paid attempt in a later round.
+   Keep Sheet history, clipboard and batch controls separate. Never repeat
+   a started grade. Retain all 100 in both denominators.
 
 ### Historical round notes - superseded by the handoff above
 

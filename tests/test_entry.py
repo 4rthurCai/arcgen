@@ -192,6 +192,29 @@ class EntryTest(unittest.TestCase):
         tree.nodes['F'] = Requirement('F', 'Time', 'Report scheduling conflicts.', 'R')
         self.assertEqual(build_context.revision_context(tree), '')
 
+    def test_version_dependent_decisions_check_the_final_write_without_a_refresh(self):
+        basic = 'A new snapshot marks notes stale and keeps the original location'
+        rule = basic + ' while rechecking publication eligibility.'
+        folder = Requirement('F', 'Folder', basic + '.', None)
+        draft = Requirement('D', 'Draft', rule, 'F')
+        tree = Tree('F', {'F': folder, 'D': draft})
+        for verb in ['rechecking', 'rechecks', 'recalculates', 're-evaluates', 'recomputed']:
+            draft.text = rule.replace('rechecking', verb).replace('publication ', 'publication\n')
+            note = build_context.revision_context(tree, snapshot_helper=False)
+            self.assertIn('retained history in D', note)
+            self.assertIn('both the first and a later item', note)
+            self.assertIn('atomically with that write', note)
+            self.assertIn('without an intervening', note)
+            self.assertEqual(build_context.render_free(tree, {}).count(note), 1)
+            self.assertNotIn('mergeSnapshots', note)
+        for text in [rule.replace('while', '. The editor is'), rule.replace('while', 'without'),
+                     rule.replace('rechecking', 'displaying'), rule.replace('new', 'saved'),
+                     'Example: ' + rule, json.dumps(rule), rule[:-1] + '?']:
+            draft.text = text
+            note = build_context.revision_context(tree)
+            self.assertIn('retained history in F', note)
+            self.assertNotIn('atomically with that write', note, text)
+
     def test_retained_history_is_independent_of_merge_and_does_not_invent_a_helper(self):
         rule = ('On a new version, older annotations become outdated while the archive '
                 'retains their original paragraph positions.')

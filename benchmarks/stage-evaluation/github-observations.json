@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "origin": "retained-followup-repair",
+  "directory": "outputs/followup-repair-github-243f9e401e6f",
+  "predecessor_sha256": "e448942192a3187b4f67b0822c1ff6a30fa2bc5466ab85ffbe6d6869919d1098",
+  "app_sha256": "d16359ede04adfaa3f0442cecbc3efc553e0e9378bbaad603190fbe3adff16b9",
+  "reports": {
+    "frozen.json": "a2d1b9e45aae8e18271ec7bcddac5d63a0f587016d4df20f0fd4e5d4f3257178",
+    "result.json": "25a4b46d47d2c008d70b14f316840bd9fe1deb3ca406165ce7860fd90398d16e",
+    "evaluation-5isdfqis/independent.json": "45627584ac790bc14e397cc0a13a055951d700e838332a8a07a0d961559d6d3b",
+    "grading.started": "aed4e1880c4a058a60126288e7e74e343c4ea1e9dff49ba5c2171a2b744603b0",
+    "audit.json": "61f0e44769cfefd3e3ec539d4129d6de0e73b4e3db69f9e59ea8075a958da670",
+    "audit-binding.json": "cdd872b34193f579f9f82bfc4a020f21b9cbdeb88997ab566672e4b4564e1f6a"
+  }
+}
