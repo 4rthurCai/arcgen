@@ -18,6 +18,19 @@ def source_tree(directory, steps):
 
 
 class EntryTest(unittest.TestCase):
+    def test_repeated_home_journeys_do_not_create_new_home_actions(self):
+        tree = Tree('R', {'R': Requirement('R', 'Guides', 'The same title can appear in separate collections.', None)})
+        cases = tree.nodes['R'].scenarios
+        for key in ('CATALOG', 'GUIDE'):
+            cases.append({'id': key, 'steps': [{'Given': 'The visitor starts at the home page.',
+                                                'When': 'Open the collection.', 'Then': 'A heading is visible.'}]})
+        for author in (True, False):
+            self.assertIn('promised visible on arrival', entry.instructions(tree, author=author))
+        self.assertEqual(entry.actions(tree), [])
+        self.assertEqual(entry.direct_scenarios(tree), set())
+        cases.pop()
+        self.assertEqual(entry.instructions(tree), '')
+
     def test_ambiguous_first_step_never_certifies_a_fresh_home_action(self):
         action = 'Activate Help within Main navigation.'
         with TemporaryDirectory() as directory:

@@ -25,12 +25,13 @@ One test per assigned scenario, title starting with its ID and a space. Execute 
 test.step with its source step ID and text. Use goto for initial '/' or a source-specified direct URL.
 Follow the specified Given paths and return links. Await required clicks directly, including results that
 load asynchronously. For optional steps or alternate paths, check the stated ready state before branching.
-Verify arrival using something this scenario's user should see. Shared helpers may wait only for controls
-or records available to every caller that uses them. Do not make opening a record assert a mutable
-setting's initial value unless that caller's Given requires it. If setup guarantees records that the destination
-must display, check a visible record or its required populated summary inside that view.
-Require a setup link there only when the source places it there. When a Given states that a record
-can be opened, follow its documented discovery path. Require a direct home-page link only if specified.
+Verify arrival with visible source evidence. If titles repeat across collections or owners, check any
+distinguishing context or field promised visible there. A matching heading can be ambiguous.
+Shared helpers may wait only for controls or records available to every caller. When opening a record
+in shared setup, assert a mutable setting's initial value only if that caller's Given requires it.
+If setup guarantees records the destination must display, check a visible record or its required summary
+there. Follow the documented discovery path. Require setup links, including direct home-page links,
+only where specified.
 Use the gesture specified by the scenario or its prerequisite, including hover and pointer drag (start.dragTo(end)).
 Use any allowed gesture for unspecified setup. Exercise each method the assigned scenario explicitly checks.
 After setup submissions, proceed directly unless this scenario requires intermediate feedback.

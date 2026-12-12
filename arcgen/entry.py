@@ -203,9 +203,10 @@ def instructions(tree, *, author=False):
                      r'(?:application )?(?:home ?page|landing page)\b', value, re.I) for value in seeds.givens(step))
         for node in tree.nodes.values() for scenario in node.scenarios
         for step in (scenario.get('steps') or [])[:1])
-    journey = (f'\n{home_starts} scenarios start at the home page. Exercise a shared path from / into the requested '
-               'feature as the specified visitor. Follow documented navigation or search to find existing records. A direct URL only verifies '
-               'the destination. Verify signed-in entry separately when required.' if home_starts > 1 else '')
+    journey = (f'\n{home_starts} scenarios start at the home page. From / follow documented navigation or search '
+               'as the specified visitor. Verify signed-in entry separately when required. For same-titled records, '
+               'check any distinguishing field promised visible on arrival. A direct URL only verifies the destination.'
+               if home_starts > 1 else '')
     if not author:
         journey += route_note(tree)
     if not targets:

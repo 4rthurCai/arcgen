@@ -2,11 +2,11 @@
 
 ## 0. Current instruction (2026-12-11)
 
-### Current round - validate shared entry before downstream repair
+### Current round - verify editing state across worksheets
 
 The selected GitHub repair and its single Linux evaluation are complete.
-Preserve both inputs and the graded output. Continue local work on source
-coverage and shared navigation before the next fixed-input comparison.
+Preserve both inputs and the graded output. Continue local work on Sheet
+interaction evidence before the next fixed-input comparison.
 No new model run, full grade, release, upload or caffeinate is selected.
 Keep the 90+ target for each task.
 
@@ -85,21 +85,31 @@ number and linked title on the actual list. On the verified copy all 51
 name statuses and stop findings were unchanged. The model has not yet
 received the new feedback in a measured repair.
 
+The 27 GitHub navigation failures include 14 attempts to reach existing
+record titles where the terminal home page had a unique parent repository
+link and the recorded frames did not show the parent. Nine more stopped at
+home or login. Four briefly reached a loading parent. On disposable copies,
+a guest and a newly registered account each reached all 14 records in the
+app's public open lists through parent navigation, reload and a second tab.
+The 14 failure occurrences and 14 public records are different populations.
+The first missing transition remains unresolved. Keep these observations
+separate from the independent grade. Do not add home links or expose
+restricted records to match a presumed grading path.
+
 Next steps in order
 
-1. Prioritize the 27 first navigation blockers over adding more row hints.
-   Compare the first missing transition against the public discovery contract
-   and the retained app's visible paths. Distinguish a missing route from
-   conditional placement, access restrictions and timing. Capture real clicks
-   as well as hrefs. Never require example-specific links, implicit owners or
-   menu names based on grader procedures.
+1. Reproduce or retire Sheet's cross-worksheet clipboard/draft and stale
+   display risks on disposable copies with public requirements and local
+   interaction controls. Distinguish stale display, focus and persisted
+   values. Preserve historical bytes and source wording on disputed cases.
 2. Turn reproduced failures into short, source-derived checks on fresh
-   records and a separate general example. Check that the repair can see
-   the relevant evidence before it chooses a checkpoint. Keep diagnostic
-   feedback separate from both the archived suite and independent grading.
-3. Reproduce or retire Sheet's cross-worksheet clipboard/draft and stale
-   display risks with public requirements and local interaction controls.
-   Preserve historical app bytes and exact source wording on disputed cases.
+   records and a separate general example. Verify that repair receives
+   useful evidence before checkpoint selection. Keep diagnostic feedback
+   separate from the archived suite and independent grading.
+3. For GitHub, use a fresh account and the documented entry paths for
+   permission-sensitive actions. Check the earliest missing user-visible
+   transition, with the intended actor, before changing downstream features.
+   Do not infer requirements from counts or transfer grading procedures.
 4. Batch verified improvements and both reviews before selecting the next
    fixed-app repair. Record the original and final source hashes, run fresh
    local diagnostics separately from the original own suite, and score the

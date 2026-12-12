@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from arcgen import acceptance, llm
+from arcgen import acceptance, free_scaffold, llm
+from arcgen.agent_tools import Tools
 from arcgen.requirements import Requirement, Tree
 
 
@@ -100,6 +101,43 @@ class NavigationTargetsTest(unittest.TestCase):
                     self.assertIn("getByRole('heading')", failure['target'])
                     wrong_heading = 'Catalog' if mode == 'inert' else 'Maple'
                     self.assertIn(f'heading "{wrong_heading}"', row['aria'])
+
+    def test_shared_title_is_insufficient_and_the_repair_sees_the_actual_destination(self):
+        text = ('Home lists a Cedar field guide and a Catalog link. The Catalog lists Cedar and Maple. '
+                'The guide and catalog detail have the same Cedar heading. Only the catalog detail '
+                'displays its stock code C-24 in the status named Kind.')
+        journey = """await page.goto('/');
+          await page.getByRole('link', {name:'Catalog',exact:true}).click();
+          await page.getByRole('link', {name:'Cedar',exact:true}).click();
+          await expect(page.getByRole('heading')).toHaveText('Cedar');"""
+        identify = journey + """
+          await expect(page.getByRole('status',{name:'Kind',exact:true})).toHaveText('C-24');"""
+        tree = self.generate(text, [
+            ('HEADING', 'Open Catalog and click Cedar.', 'The heading says Cedar.', journey),
+            ('RECORD', 'Open Catalog and click Cedar.', 'The heading says Cedar and Kind displays C-24.', identify)])
+        for mode, target, passed in [('same-title', 'guide', 1), ('right-record', 'detail', 2)]:
+            self.server.write_text("""const {createServer} = require('node:http');
+createServer((req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  if (req.url === '/api/health') return res.end('ok');
+  if (req.url === '/') return res.end('<a href="/guide">Cedar</a> <a href="/list">Catalog</a>');
+  if (req.url === '/list') return res.end('<a href="/TARGET">Cedar</a> <a href="/maple">Maple</a>');
+  if (req.url === '/maple') return res.end('<h1>Maple</h1>');
+  res.end('<h1>Cedar</h1><output aria-label="Kind">' + (req.url === '/detail' ? 'C-24' : 'Field guide') + '</output>');
+}).listen(process.env.PORT, function () { console.log('Application listening at http://localhost:' + this.address().port); });
+""".replace('TARGET', target))
+            result = acceptance.run(self.out, tree, mode, rebuild=False)
+            self.assertEqual((result['passed'], result['total']), (passed, 2), result)
+            self.assertTrue(result['tests']['HEADING navigation']['passed'])
+            if mode == 'same-title':
+                tools = Tools(self.out, free_scaffold.spec(tree), tree, result, lambda: 1000)
+                digest = tools.digest(result)
+                self.assertIn('/guide', digest)
+                self.assertIn('Field guide', digest)
+                self.assertIn('C-24', digest)
+                last = next(line for line in digest.splitlines() if line.startswith('Last completed actions'))
+                self.assertIn('Catalog', last)
+                self.assertIn('Cedar', last)
 
     def test_single_interchangeable_representation_keeps_strict_or(self):
         tree = self.generate('One control named Open panel may be a link or a button and opens the Panel heading.', [

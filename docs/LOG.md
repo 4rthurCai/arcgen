@@ -17989,3 +17989,36 @@ eight-pair cap. The combined offline group passed 162 in 76.039 s. The
 focused five passed in 4.510 s after the final edge cases. Groups overlap.
 No paid runs, independent grades, packaging to disk or uploads. The last
 independent results remain GitHub 59/100 and Sheet 88/100.
+
+## 2026-12-11 - Separate navigation reachability from destination identity
+
+Started at 4680692. Compared all 27 existing first navigation failures
+against the public source and recorded application pages. Fourteen target
+titles matched existing pull requests. Each corresponding terminal snapshot
+showed a unique parent repository link and no target title. Nine more
+failures had only home or login frames. Four showed a loading parent.
+These observations do not establish the cause of the failed transitions.
+
+Deployed two disposable copies of the verified fd2ff68 repaired archive.
+Selected records via the app's own public home and open-list endpoints.
+Two of six public repositories contained 14 records. A visitor and a fresh
+registered account each opened all 14 through the UI, verified the heading
+after reload and direct navigation in a separate tab, and returned to the
+list. The signed-in control also matched the published href to the arrival
+URL for both parent links and all detail links. One same-titled home link
+had a different destination. That collision did not occur in the 14 failed
+title attempts. No grader output entered a model request.
+
+An unrelated catalog and guide share a title in the new Chromium control.
+Both pages satisfied the heading check. A source-defined stock code exposed
+the wrong destination. The repair digest retained the two preceding clicks,
+actual URL, expected code and observed guide text. Correcting the synthetic
+link passed both checks. The test supplies its drafts. Model adoption of
+the new guidance has not been measured. The acceptance prefix grew by
+13 characters. Repeated home entry guidance still creates no locator.
+
+Both reviews completed. Narrowed the advice to visible source promises
+and kept the initial-setting restriction local to shared setup. Combined
+offline checks passed 158 in 104.429 s. Final focused checks passed two
+in 7.380 s with overlap. No new model run, grade, upload or on-disk zip.
+Independent results remain GitHub 59/100 and Sheet 88/100.
