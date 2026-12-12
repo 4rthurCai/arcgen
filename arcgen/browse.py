@@ -38,7 +38,7 @@ SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <na
     "hold-write METHOD [exact /path?query] | wait-write | release-write to delay delivery of one real save response | "
     "expect-contains <role|text> <case-sensitive fragment> when the source specifies partial text or a partial name | "
     "observe/expect/expect-hidden <role|text|label> <name>. Prefix a locator step with "
-    "within <role> [exact name] :: to use its source-defined container, e.g. within banner :: click link Home")
+    'within <role> [exact name] :: or within-item <role> "exact text of a visible leaf" :: for one unique row')
 SCOPE_PREFIX = re.compile(r"""([a-z]+)(?:\s+("[^"]*"|'[^']*'|[^"'\s].*?))?\s+::\s+(.+)""")
 _DRAG_TARGET = '(' + '|'.join(sorted(LOCATORS)) + r')\s+("[^"]+"|[^"]+?)'
 _DRAG = re.compile(_DRAG_TARGET + r'\s+to\s+' + _DRAG_TARGET)
@@ -78,7 +78,8 @@ def _step_action(line):
     op, _, rest = line.partition(' ')
     op = op.lower()
     scope = None
-    if op == 'within':
+    if op in ('within', 'within-item'):
+        item = op == 'within-item'
         match = SCOPE_PREFIX.fullmatch(rest.strip())
         if not match:
             raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
@@ -90,7 +91,11 @@ def _step_action(line):
                                            'expect-aria-selected', 'expect-contains', 'expect-selected-label', 'expect-hidden', 'upload'}:
             raise ValueError(f"Cannot read scoped step {line!r}; {SYNTAX}")
         scope = {'role': role}
-        if name is not None:
+        if item:
+            if not name or name[0] not in ('"', "'") or not name[1:-1].strip():
+                raise ValueError(f"Expected quoted visible child text in {line!r}; {SYNTAX}")
+            scope['childText'] = name[1:-1]
+        elif name is not None:
             scope['name'] = name[1:-1] if name.startswith("'") else _name(name)
     return op, rest, scope
 
@@ -329,6 +334,12 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
             line += f" -> {mode} GET status at release [{statuses}]"
         lines.append(line)
     lines.append(f"Page: {result.get('url', '')}")
+    if sample := result.get('failedArrival'):
+        at_click = 'different' if sample['changedAtClick'] else 'the same'
+        at_failure = 'different' if sample['changedAtFailure'] else 'the same'
+        lines.append(f"Link click {sample['click']} completed. Compared with its starting URL, the address was "
+                     f"{at_click} after the click and {at_failure} at failed check {sample['check']}. "
+                     "Check the actual destination, owner and loaded content. A view can change in place.")
     if changes := result.get('visibilityChanges'):
         samples = ', '.join(f"steps {c['step'] - 1}-{c['step']} ({c['elapsedMs']} ms)" for c in changes[:3])
         lines.append(f"Hidden or absent on observe, visible on the next expect for the same locator at {samples}. "

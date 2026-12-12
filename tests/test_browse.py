@@ -13,6 +13,17 @@ from arcgen.requirements import Requirement, Tree
 
 
 class BrowseTest(unittest.TestCase):
+    def test_visible_item_text_and_accessible_container_name_are_distinct(self):
+        child, named = browse.parse('within-item listitem "West :: 1" :: click link Map\n'
+                                    'within listitem "West :: 1" :: click link Map')
+        self.assertEqual(child['scope'], {'role': 'listitem', 'childText': 'West :: 1'})
+        self.assertEqual(named['scope'], {'role': 'listitem', 'name': 'West :: 1'})
+        for invalid in ('within-item listitem :: click link Map', 'within-item row West :: click link Map',
+                        'within-item row " " :: click link Map', 'within-item row "West" :: goto /',
+                        'within-item row "West :: click link Map'):
+            with self.assertRaises(ValueError, msg=invalid):
+                browse.parse(invalid)
+
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'Requires cached Chromium')
     def test_transient_name_collision_survives_leaving_the_page(self):
         import json

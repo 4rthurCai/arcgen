@@ -197,6 +197,15 @@ def form_reentries(tree):
     return found
 
 
+def repeated_entries(tree, journeys, routes=None):
+    """Pair an opening and a home return, without asserting what home lists."""
+    if not journeys:
+        return []
+    if routes is None:
+        routes = direct_routes(tree)
+    return entry_paths.frequent_returns(tree, routes, journeys, _RETURN_OPEN) if routes else []
+
+
 def _discovery_note(tree, routes):
     # These are design options. Neither a valid URL nor a return journey
     # establishes a listing permission, a root locator or a fresh session.
@@ -223,14 +232,17 @@ def _discovery_note(tree, routes):
     if journeys:
         note += (f'\nReturn home and reopen ({", ".join(list(journeys)[:3])}). Repeat the specified path '
                  'as that actor. Rediscover the same collection or record and verify any saved change.')
-        if routes and (samples := entry_paths.frequent_returns(tree, routes, journeys, _RETURN_OPEN)):
+        if samples := repeated_entries(tree, journeys, routes):
             examples = ', '.join(f'{json.dumps(label, ensure_ascii=False)} ({start}, {end})'
                                  for label, start, end in samples)
-            note += (f' Repeated first opens with home re-entry include {examples}. Check these paths from the '
-                     'landing page and after any required sign-in. Use the specified search or parent path. '
-                     'Where a landing overview already lists such data legitimately, link its scoped collection '
-                     'heading and live record titles too. Show distinguishing scope alongside exact titles. '
-                     'Never publish unlisted records or assume a default collection.')
+            note += (f' Repeated first opens with home re-entry include {examples}. Preserve specified search '
+                     'and parent paths. If the source permits previews on a landing overview of parents, '
+                     'consider a live, scrollable list of active records per parent. Reuse the named '
+                     'collection link for the full list, with exact title links and owner alongside. '
+                     'Keep older active items reachable beyond recent updates. Respect specified order and '
+                     'listing rights for the current viewer on every account change. Never publish unlisted '
+                     'records or assume a default collection. After sign-in where required, verify discovery, '
+                     'click and check identity at the destination.')
     return note
 
 

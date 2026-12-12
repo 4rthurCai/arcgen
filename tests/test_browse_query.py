@@ -68,6 +68,67 @@ class QueryJourneyTest(unittest.TestCase):
         self.assertTrue(all(step['ok'] for step in data['results']), report)
         return report, data
 
+    def test_choose_same_titled_link_by_visible_item_identity_and_verify_arrival(self):
+        self.server.write_text("""require('node:http').createServer((req,res) => {
+          if (req.url === '/api/health') return res.end('ok');
+          res.setHeader('content-type','text/html');
+          if (req.url === '/west') return res.end('<h1>Western collection</h1>');
+          res.end('<ul><li><span>East</span><span hidden>West</span><a href="/east">Map</a></li>' +
+            '<li><span>We<span hidden>st</span></span><a href="/hidden">Map</a></li>' +
+            '<li><span>Other</span><a href="/wrong">Log</a><ul><li><span>Shelf</span></li></ul></li>' +
+            '<li><span>West end</span><a href="/end">Map</a></li>' +
+            '<li><span>West</span><a href="/west">Map</a><a href="/extra">Key</a></li></ul>' +
+            '<button id="load">Load</button><script>' +
+            'document.getElementById("load").onclick = () => setTimeout(() => {' +
+            'document.querySelector("ul").insertAdjacentHTML("beforeend", ' +
+            '"<li><span>West</span><a href=/wrong>Only here</a></li>");}, 500);</script>');
+        }).listen(process.env.PORT, function () {
+          console.log('Application listening at http://localhost:' + this.address().port);
+        });""")
+        west = 'within-item listitem "West" :: '
+        report, data = self.journey('goto /\nwithin-item listitem "East" :: observe link Key\n'
+                                    + west + 'expect link Key\n' + west + 'observe-href link Map = /west\n'
+                                    + west + 'click link Map\nexpect heading Western collection')
+        self.assertIn('href matches', report)
+        self.assertNotIn('visibilityChanges', data)
+        for selector, reason in [('click link Map', 'strict mode violation'),
+                                 ('within-item listitem "Map" :: click link Key', 'Ambiguous item'),
+                                 ('within-item listitem "Shelf" :: click link Log', 'Ambiguous item')]:
+            error = browse.run(self.out, self.tree, browse.parse('goto /\n' + selector))
+            self.assertIn(reason, error)
+        # Only the later sibling has the desired action. Auto-waiting for
+        # it must not silently switch to that record when the row key repeats.
+        error = browse.run(self.out, self.tree, browse.parse('goto /\nclick button Load\n'
+                           + west + 'click link Only here'))
+        self.assertIn('FAIL ' + west, error)
+        self.assertIn('Only here', json.loads((self.harness / 'browse-result.json').read_text())['snapshot'])
+
+    def test_completed_click_is_separate_from_a_later_failed_check(self):
+        self.server.write_text("""require('node:http').createServer((req,res) => {
+          if (req.url === '/api/health') return res.end('ok');
+          res.setHeader('content-type','text/html');
+          res.end('<a href="/room">Enter</a><a href="/other" onclick="return false">Stay</a>' +
+            '<button>Next</button><h2>Copy</h2><h2>Copy</h2>');
+        }).listen(process.env.PORT, function () {
+          console.log('Application listening at http://localhost:' + this.address().port);
+        });""")
+
+        def failed(actions):
+            report = browse.run(self.out, self.tree, browse.parse('goto /\n' + actions + 'expect heading Copy'))
+            self.assertIn('FAIL expect heading Copy', report)
+            data = json.loads((self.harness / 'browse-result.json').read_text())
+            return report, data.get('failedArrival')
+
+        report, sample = failed('click link Enter\nobserve link Stay\n')
+        self.assertEqual(sample, dict(click=2, check=4, changedAtClick=True, changedAtFailure=True))
+        self.assertIn('different after the click and different at failed check 4', report)
+        report, sample = failed('click link Stay\n')
+        self.assertEqual(sample, dict(click=2, check=3, changedAtClick=False, changedAtFailure=False))
+        self.assertIn('the same after the click', report)
+        self.assertIsNone(failed('click link Enter\nclick button Next\n')[1])
+        _, data = self.journey('goto /\nclick link Enter\nexpect link Stay')
+        self.assertNotIn('failedArrival', data)
+
     def test_equal_titles_in_different_scopes_and_guest_transition(self):
         self.server.write_text("""require('node:http').createServer((req,res) => {
           if (req.url === '/viewer' || req.url === '/updates') return res.end('ok');

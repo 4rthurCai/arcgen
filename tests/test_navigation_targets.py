@@ -63,6 +63,34 @@ class NavigationTargetsTest(unittest.TestCase):
     def app(self, code='<a href="/cedar">C-24</a>', panel=''):
         self.server.write_text(SERVER.replace('CODE_ENTRY', code).replace('PANEL_ENTRY', json.dumps(panel)))
 
+    def test_net_gain_reports_a_previously_working_link_reaching_the_wrong_record(self):
+        cases = []
+        for sid, label, record in [('TITLE', 'Cedar', 'Cedar'), ('CODE', 'C-24', 'Cedar'),
+                                   ('OTHER', 'Maple', 'Maple')]:
+            cases.append((sid, f'Open the "{label}" link.', f'The heading reads "{record}".',
+                f"""await page.goto('/');
+                    await page.getByRole('link',{{name:'{label}',exact:true}}).click();
+                    await expect(page.getByRole('heading')).toHaveText('{record}',{{timeout:1200}});"""))
+        tree = self.generate('Each title and code must open its own catalog record.', cases)
+        path = 'backend/src/routes/catalog.ts'
+        (self.out / path).parent.mkdir(parents=True)
+        (self.out / 'package.json').write_text(json.dumps({'scripts': {
+            'build': f'cp {path} backend/dist/server.js'}}))
+        good = SERVER.replace('CODE_ENTRY', '<a href="/cedar">C-24</a>').replace('PANEL_ENTRY', "''")
+        (self.out / path).write_text(good.replace('/cedar">C-', '/maple">C-').replace('/maple">Maple', '/cedar">Maple'))
+        initial = acceptance.run(self.out, tree, 'catalog')
+        self.assertEqual((initial['passed'], initial['total']), (1, 3), initial)
+        state = Tools(self.out, free_scaffold.spec(tree), tree, initial, lambda: 1000)
+        state.write_file(path, good.replace('/cedar">Cedar', '/maple">Cedar'))
+        note = state.run_tests()
+        self.assertIn('passed 2 of 3', note)
+        self.assertIn('including TITLE navigation', note)
+        key = 'previously_passing_failures'
+        self.assertEqual(state.test_evidence()[key], ['TITLE navigation'])
+        state.write_file(path, good)
+        self.assertIn('passed 3 of 3', state.run_tests())
+        self.assertNotIn(key, state.test_evidence())
+
     def test_second_entry_in_the_changed_state_can_fail_with_a_working_form(self):
         edit = """const edit = page.getByRole('link',{name:'Edit',exact:true});
           await expect(edit).toBeVisible({timeout:1200});

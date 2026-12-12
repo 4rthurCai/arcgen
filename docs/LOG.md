@@ -18483,3 +18483,40 @@ controller recovery, hook, tool and package checks. Earlier sandboxed
 Chromium starts failed and were rerun with browser access. No new
 independent grade, release or upload. The reference scores remain
 GitHub 60/100 and Sheet 88/100. Keep the next round offline.
+
+## 2026-12-12 - Separate scoped discovery from arrival and preserve earlier passing flows
+
+Used the local upstream GitHub tests and helper. The first match on
+the current page or root is a different journey from repository search.
+Of 23 matching retained self-tests, 21 mentioned the searchbox and 20
+called the parent helper in a static check. The original navigation
+procedure never runs that search. All 14 detail lookups had data and
+11 were outside their parent's three most recent records.
+
+Replayed only the same 23 scenarios on two disposable alternatives to
+the 188162b output, with the same 52 upstream files and Playwright 1.57.0.
+The earlier result was 0/23. Recent previews yielded 2/23 in 34.121 s.
+A scoped active list with the existing collection link yielded 12/23 in
+50.639 s. Four initial misses remained and seven reached later failures.
+The alternatives change more than one variable. The compiler contains
+neither patch. See STAGE_EVALUATION for scoped synthetic checks, viewer
+changes and a separate combined control retaining 8/9, 8/8 and 11/11.
+
+The compiler now shares source-based repeated opening examples between
+build and relevant test authors. The route note changed by 219 characters
+on GitHub and stayed identical on Sheet and six Lite sources. The rendered
+source stayed unchanged in all eight. Scoped overviews require listing
+rights. A new browse operation selects an item by visible leaf text.
+After review, ambiguous parents fail even with a single matching action.
+The locator checks uniqueness again as it waits. Failed checks following
+a link include bounded address-change evidence.
+
+Complete self-tests now call out previously passing cases lost despite
+net gains. A neutral browser control reproduced 1/3 -> 2/3 with a wrong
+destination -> 3/3. Tests cover malformed input and discarding an edit
+before retesting. Cross-suite failures still require separate controls.
+
+Final offline regression runs passed 322 tests in 156.574 s and five
+navigation tests in 43.380 s. An earlier overlapping run including the
+acceptance author passed 329 tests. No paid generation, new independent
+score, package or upload. GitHub remains 60/100 and Sheet 88/100.

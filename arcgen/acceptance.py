@@ -461,6 +461,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     visit_candidates = direct_scenarios | independent
     openings = named_entries(tree)
     return_journeys = entry.return_journeys(tree)
+    repeated_entries = {sid for _, first, again in entry.repeated_entries(tree, return_journeys)
+                        for sid in (first, again)}
     reentries = entry.form_reentries(tree)
     presses = shortcuts.presses(tree)
     merge_scenarios = build_context.merge_scenarios(tree)
@@ -876,6 +878,11 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     + ', follow the stated path. Where UI discovery is required, rediscover the destination '
                     'as that actor without a URL shortcut. Verify the stated record or list after '
                     'reopening without repeating earlier writes. Require a home link only if specified.')
+            if repeated := [sid for sid in selected if sid in repeated_entries]:
+                note += ('\nRepeated entry in ' + ', '.join(repeated)
+                    + '. Keep the stated start and discovery steps in the test. When discovery is unspecified, '
+                    'use a visible scoped entry or the supported search and parent path. Check owner or '
+                    'record identity after the click using specified details. Never assume a global list.')
             if targets := [sid for sid in selected if sid in openings]:
                 note += ('\nNamed entry in ' + ', '.join(targets[:3]) + '. Exercise the stated opening as that actor '
                     'within its parent scope. Verify arrival before further interaction. A same-named field on '

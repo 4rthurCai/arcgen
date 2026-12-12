@@ -519,6 +519,20 @@ def _replay_contract_note(tree, order, runs):
     return '\n'.join(lines)
 
 
+def _full_outcomes(report):
+    """Exact membership and explicit outcomes for comparisons within one immutable suite."""
+    if (not isinstance(report, dict) or not isinstance(report.get('tests'), dict)
+            or not acceptance.completed_report(report)):
+        return {}
+    rows = report['tests']
+    if (type(report.get('passed')) is not int or type(report.get('total')) is not int
+            or any(not isinstance(title, str) or not title.strip() or not isinstance(row, dict)
+                   or type(row.get('passed')) is not bool for title, row in rows.items())):
+        return {}
+    outcomes = {title: row['passed'] for title, row in rows.items()}
+    return outcomes if sum(outcomes.values()) == report['passed'] else {}
+
+
 class Tools:
     def __init__(self, output, spec, tree, initial, remaining, *, starter_decision=None, runtime=None):
         self.output, self.spec, self.tree, self.remaining = output.resolve(), spec, tree, remaining
@@ -529,6 +543,7 @@ class Tools:
             runtime.verify(self.output)
         self.initial = self.latest = initial
         self.best_result = initial if acceptance.completed_report(initial) else {}
+        self._checkpoint_passes = _full_outcomes(initial)
         self.dirty, self.partial, self.finished = False, False, False
         self.serial, self.stalled, self.spills, self.calls = 0, 0, 0, {}
         self.revision, self.compactions = 0, 0
@@ -1080,6 +1095,13 @@ class Tools:
                         result['unobserved_source'] = len(lost)
                     self.best_source = self.source_state()
                     self.best_score, self.best, self.best_result = score, self.best_source.files(), result
+                    # A net gain can hide a lost flow. Keep only positive evidence
+                    # from retained checkpoints, without changing selection or score.
+                    outcomes = _full_outcomes(result)
+                    if not self._checkpoint_passes:
+                        self._checkpoint_passes = outcomes
+                    elif outcomes.keys() == self._checkpoint_passes.keys():
+                        self._checkpoint_passes.update((k, True) for k, ok in outcomes.items() if ok)
                     self.best_evidence = None  # Never retain the old report if the new spill write fails.
                     self.restore_error = None
                     self.starters.checkpoint()
@@ -1216,6 +1238,14 @@ class Tools:
             prefix = self.spill(prefix) + '\n'
         return prefix + self.digest(result, inline_limit=DIGEST_CHARS - len(prefix))
 
+    def _lost_passes(self):
+        if self.needs_full_test() or self.full_revision != self.revision:
+            return []
+        outcomes = _full_outcomes(self.latest)
+        if outcomes.keys() != self._checkpoint_passes.keys():
+            return []
+        return [k for k, ok in self._checkpoint_passes.items() if ok and not outcomes[k]]
+
     def digest(self, result, *, inline_limit=DIGEST_CHARS):
         """Distinct errors and each failing test's step first; the full evidence (steps, aria snapshots,
         console/API errors, about 5K characters per test) goes to a spill file the loop can page through."""
@@ -1229,6 +1259,11 @@ class Tools:
         if not result.get('tests'):
             return {**result, 'evidence': self.latest_evidence}
         lines = [f"passed {result.get('passed', 0)} of {result.get('total', 0)}. {EVIDENCE_LABEL}: {self.latest_evidence}"]
+        lost = set(self._lost_passes()) if result is self.latest else set()
+        if lost:
+            sample = ', '.join(log.one_line(name, 78) for name in sorted(lost)[:3])
+            lines.append(f'{len(lost)} now failing after passing at an earlier checkpoint, including {sample}. '
+                         'Check setup and shared edits. Preserve the working behavior while fixing the new case.')
         if result.get('page_module_notice') and (result.get('passed') != result.get('total')
                 or result.get('scenario_coverage') or result.get('entry_problems')):
             lines.append(result['page_module_notice'])
@@ -1277,6 +1312,9 @@ class Tools:
         groups = {}
         for name, test in failing:
             groups.setdefault(test.get('error'), []).append((name, test))
+        if lost:
+            for members in groups.values():
+                members.sort(key=lambda item: item[0] not in lost)
         snapshots, shown_notes = {}, set()
         if groups:
             lines.append('Failures grouped by error, largest first. Use read_file with scenario ID for one case:')
@@ -1390,8 +1428,11 @@ class Tools:
             final = {'status': 'unverified', 'passed': None, 'total': None, 'revision': self.revision,
                      'reason': reason or ('pending_changes' if self.dirty or self._build_after_shell
                                          else 'no_completed_full_run')}
-        return {'final': final, 'last_complete': self.last_complete,
-                'best_checkpoint': self._test_measurement(self.best_result, self.best_revision)}
+        evidence = {'final': final, 'last_complete': self.last_complete,
+                    'best_checkpoint': self._test_measurement(self.best_result, self.best_revision)}
+        if lost := self._lost_passes():
+            evidence['previously_passing_failures'] = lost
+        return evidence
 
     def completion_reason(self):
         tests = self.latest.get('tests', {})
@@ -1432,7 +1473,10 @@ class Tools:
         failures = [{'error': self.latest.get('errors', {}).get(key, '')[:600],
             'count': len(names), 'examples': names[:3]}
             for key, names in sorted(groups.items(), key=lambda item: -len(item[1]))[:6]]
+        evidence = self.test_evidence()
+        lost = evidence.get('previously_passing_failures')
         return json.dumps({'working_notes': self.notes, 'files': sorted(self.snapshot()),
+            **({'previously_passing_failures': [log.one_line(name, 78) for name in lost[:3]]} if lost else {}),
             **({'rejected_write': self._rejected_write.summary()} if self._rejected_write else {}),
             'placeholders': self.placeholders(), 'untested_changes': self.dirty or self._build_after_shell,
             'diagnostic_subset_since_full_suite': self.partial,
@@ -1444,7 +1488,7 @@ class Tools:
                 ('build_error', 'server_error', 'runner_error') if self.latest.get(k)},
             'largest_failure_groups': failures,
             'full_suite_evidence': self.full_evidence, 'latest_diagnostic_evidence': self.latest_evidence,
-            'current_files_test_status': self.test_evidence()['final']['status'],
+            'current_files_test_status': evidence['final']['status'],
             'disputes': self.disputed,
             'active_disputes': [name for name in self.disputed if self.is_disputed(name)]}, ensure_ascii=False, indent=2)
 

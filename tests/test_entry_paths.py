@@ -169,11 +169,35 @@ class SourcePaths(unittest.TestCase):
         tree.nodes['S'].scenarios.clear()
         tree.nodes['F'].scenarios.append(second)
         self.assertIn('"Preview" (FIRST, BACK)', entry.route_note(tree))
+        self.assertIn('permits previews', entry.route_note(tree))
+        self.assertIn('active records per parent', entry.route_note(tree))
+        self.assertIn('listing rights for the current viewer', entry.route_note(tree))
+        self.assertIn('check identity at the destination', entry.route_note(tree))
         self.assertIn('Never publish unlisted', entry.route_note(tree))
         self.assertEqual(entry.actions(tree), [])
         for action in ['The writer opens Preview.', OPEN, 'Open Preview.', 'The reader opens Preview if available.']:
             second['steps'][0]['When'] = action
             self.assertNotIn('landing overview', entry.route_note(tree), action)
+
+    def test_author_checks_the_same_opening_and_return_without_requiring_a_home_list(self):
+        tree = library(scenario('FIRST', 'The reader opens Preview.'),
+                       scenario('SECOND', 'The reader opens Preview and reads an article.'),
+                       scenario('BACK', 'The reader returns home and reopens Preview.'))
+        tree.nodes['G'] = Requirement('G', 'Other', '', 'R', scenarios=[scenario('OTHER')])
+        original = requirements.prompt(tree)
+        self.assertEqual(entry.repeated_entries(tree, entry.return_journeys(tree)), [('Preview', 'FIRST', 'BACK')])
+        with TemporaryDirectory() as folder, patch.object(acceptance, 'units', return_value=[('F',['F']), ('G',['G'])]), \
+                patch.object(llm, 'ask_text', return_value=1) as writer:
+            acceptance.generate(tree, Path(folder), None, workers=1)
+        received = {call.args[2]: call.args[:2] for call in writer.call_args_list}
+        self.assertEqual(set(received), {'acceptance:F', 'acceptance:G'})
+        selected = [a for _, a in received.values() if 'Repeated entry in' in a]
+        self.assertEqual(len(selected), 1)
+        self.assertIn('Repeated entry in FIRST, BACK.', selected[0])
+        self.assertIn('When discovery is unspecified', selected[0])
+        self.assertIn('Never assume a global list', selected[0])
+        self.assertTrue(all('Repeated entry in' not in s for s, _ in received.values()))
+        self.assertEqual(requirements.prompt(tree), original)
 
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'requires cached TypeScript')

@@ -10,7 +10,19 @@ const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 process.env.ARC_TEST_URL = input.url;
 const STEP_MS = 3000;
 
+function itemOwners(page, scope) {
+  // A visible wrapper can include hidden descendants in its textContent.
+  const child = page.getByText(scope.childText, {exact:true}).filter({visible:true, hasNot:page.locator('*')});
+  return page.getByRole(scope.role).filter({visible:true, has:child});
+}
+
 function scopeLocator(page, scope) {
+  if (scope.childText !== undefined) {
+    const owners = itemOwners(page, scope);
+    // Recheck uniqueness on every locator resolution, including both ends
+    // of a drag. A unique action in two matching rows is still ambiguous.
+    return page.locator('body').filter({hasNot:owners.nth(1)}).locator(owners);
+  }
   return page.getByRole(scope.role, scope.name === undefined ? {} : {name:scope.name, exact:true});
 }
 
@@ -207,7 +219,7 @@ async function run() {
     let pathObservation, rowObservation;
     const queryObservations = [];
     const visibilityChanges = [];
-    let miss;
+    let miss, linkClick, failedArrival;
     async function scan(beforeStep) {
       const pathGaps = pathObservation ? undefined : [];
       const rowLinks = rowObservation ? undefined : [];
@@ -222,6 +234,10 @@ async function run() {
     for (const step of input.steps) {
       stepNumber++;
       const startedOn = navigation;
+      // Only passive checks can extend a completed link click. A subsequent
+      // action, even one that fails to dispatch, starts a different transition.
+      if (step.op !== 'observe' && step.op !== 'observe-href' && !step.op.startsWith('expect'))
+        linkClick = undefined;
       try {
         if (leftApp || (step.op === 'goto' && !belongsToApp(step.value))) throw new Error(boundary);
         // Keep bounded evidence from views a successful journey later leaves.
@@ -252,9 +268,15 @@ async function run() {
         } else if (['hold-get', 'wait-get', 'release-get'].includes(step.op)) {
           value = await reads.step(step);
         } else {
+          if (step.scope?.childText !== undefined) {
+            const count = await itemOwners(page, step.scope).count();
+            if (leftApp || !appPage()) throw new Error(boundary);
+            if (count > 1) throw new Error(`Ambiguous item: ${count} visible containers have that child text.`);
+          }
           const before = step.op === 'click' && step.by === 'link' && page.url();
           value = await act(page, step);
           if (before && !leftApp && appPage()) {
+            linkClick = {step:stepNumber, before, changedAtClick:page.url() !== before};
             const delta = querySubset(before, page.url(), origin);
             // Retain the first and latest samples. An intentional reset can
             // precede a different link in the same journey.
@@ -266,7 +288,8 @@ async function run() {
         // wait. A matching role and name can refer to a replacement node.
         if (step.op === 'expect' && miss && visibilityChanges.length < 3 &&
             miss.navigation === navigation && miss.step.by === step.by && miss.step.name === step.name &&
-            miss.step.scope?.role === step.scope?.role && miss.step.scope?.name === step.scope?.name) {
+            miss.step.scope?.role === step.scope?.role && miss.step.scope?.name === step.scope?.name &&
+            miss.step.scope?.childText === step.scope?.childText) {
           visibilityChanges.push({step:stepNumber, elapsedMs:Math.round(performance.now() - miss.at)});
         }
         miss = step.op === 'observe' && value === false && startedOn === navigation
@@ -280,6 +303,10 @@ async function run() {
           ...(step.op === 'release-get' ? {reads:value} : {}),
           ...(['wait-response','release-response'].includes(step.op) ? {response:value} : {})});
       } catch (error) {
+        if (linkClick && !leftApp && appPage()) {
+          failedArrival = {click:linkClick.step, check:stepNumber, changedAtClick:linkClick.changedAtClick,
+            changedAtFailure:page.url() !== linkClick.before};
+        }
         const message = leftApp ? boundary : String(error.message).replace(/\x1b\[[0-9;]*m/g, '');
         results.push({line: step.line, ok: false, error: excerpt(message)});
         break;
@@ -297,6 +324,7 @@ async function run() {
       ...(local && rowObservation ? {rowObservation} : {}),
       ...(local && queryObservations.length ? {queryObservations} : {}),
       ...(local && visibilityChanges.length ? {visibilityChanges} : {}),
+      ...(local && failedArrival ? {failedArrival} : {}),
       ...(local && keyEvents.length && results.some(step => !step.ok) ? {keyEvents} : {}),
       requests: requests.report(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {

@@ -2,15 +2,19 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - improve entry coverage and preserve earlier behavior
+### Current round - keep entry and regression checks together
 
 The single 188162b repair is complete. Keep d16359ede04a as the 60/100
 reference and 8905664d1cc1 as an ungraded development result. The latter
 still fails all 23 selected original entry cases and loses a previously
 working comparison control. Do not submit or regrade either application.
-The next round is offline. Prioritize scoped entry and narrow repairs,
-then the separate Sheet interaction work. No model run, full grade,
-release, upload or caffeinate is selected. Keep each 90+ target active.
+Two disposable entry designs let 3 and 19 of those 23 move beyond the
+same initial error. Only 2 and 12 completed respectively. Neither design
+was produced by the updated agent. Next, prepare source-derived journeys
+that distinguish early failure from success in the correct scope, keeping
+the earlier checks in the same run. Keep Sheet interaction controls separate.
+No model run, full grade, release, upload or caffeinate is selected.
+Keep each 90+ target active.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -23,6 +27,8 @@ release, upload or caffeinate is selected. Keep each 90+ target active.
 | GitHub, 188162b preflight on the same archive | 5/11 exact observations and 100/100 retained self-tests | Verified fresh, one dry probe, zero model entries. No change to independent results |
 | GitHub, 188162b local repair | 5 -> 11/11 fresh diagnostics, retained 100 -> 100/100 | Frozen 8905664d1cc1. Prior controls 8/8 and 7/9. No new independent grade |
 | Same repair, original local subset | 0/23, all fail at the earlier navigation step | Same 52 upstream files. Scoped parent and separate-tab synthetic journeys each reached 12/12 |
+| Disposable scoped lists | 2/23 recent, 12/23 active | Original 23-case selection, fresh local deployments, no full score. On the active list 4 initial misses and 7 later failures remain |
+| Separate disposable repair control | 8/9, 8/8, 11/11 | Restored original comparison and full lines alongside scoped previews. Old session check still fails |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
 Sheet independent evidence is in
@@ -281,7 +287,7 @@ reload but failed in another tab. Independent detail guidance now asks for
 a supported alternative entry and reserves URL checks for explicit support.
 This author change postdates the preflight and does not affect its fixed suite.
 
-### Completed 188162b measurement and next steps
+### Completed 188162b measurement and local follow-up
 
 The new receipt, separate fresh replays and audit are under
 `outputs/arrival-session-github-188162bb5bf0`. See STAGE_EVALUATION for
@@ -312,6 +318,32 @@ choice guidance postdate the compiler used in this comparison.
    another local candidate only after reviewing gains and losses across
    controls, with evidence that the intervention changes the first blocked
    actions. Never repeat a started independent grade.
+
+### Next offline work
+
+The original navigation helper checks the current page, then the root.
+Most of the corresponding self-tests included repository search. Both
+observations are useful, and neither changes the public requirements.
+See STAGE_EVALUATION for the two scoped alternatives and their limits.
+
+1. Prepare a small repeatable local control comparing two owners with
+   the same names and a record older than recent updates. Keep discovery,
+   click, destination identity and follow-up action separate. Include
+   ambiguous scopes and an access change with an in-flight read. Accept
+   any source-supported path when the method is unspecified. Explicit
+   paths still need their own evidence. Do not turn an optional overview
+   into a grading requirement or assume one default parent.
+2. Retain earlier source-derived checks in the same repair suite, including
+   direction of changes and operations on later items. The neutral catalog
+   control detected a lost flow during a net gain (1/3 to 2/3, then 3/3).
+   The comparison cannot span disjoint suites. Preserve the prior measurements
+   and bound scripts. Keep upstream procedures, code and results outside
+   all generation and repair sessions.
+3. Check the existing Sheet history, clipboard and batch families against
+   the frozen 88 input, distinguishing pending reads and committed state.
+   Before selecting another comparison, document what the agent can
+   observe in each family and which failures remain untested. A manual
+   variant cannot establish agent uptake or justify an online submission.
 
 ### Historical round notes - superseded by the handoff above
 
