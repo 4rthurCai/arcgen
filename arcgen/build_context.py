@@ -37,6 +37,41 @@ def access_context(tree):
     return ''
 
 
+def merge_contracts(tree):
+    """Require change integration and revision/conflict semantics in one source paragraph."""
+    for node in tree.nodes.values():
+        for passage in re.split(r'\n\s*\n', requirements.ui_passage(node.text)):
+            if not re.search(r'\bconflicts?\b', passage, re.I):
+                continue
+            for clause in re.split(r'[.!?;]', passage):
+                if (re.search(r'\bmerg(?:e|es|ed|ing)\b.{0,150}\bchanges?\b.{0,100}\b(?:into|between|from)\b',
+                              clause, re.I | re.S)
+                        and re.search(r'\b(?:revisions?|versions?|snapshots?|commits?|branches|branch)\b', clause, re.I)
+                        and not re.search(r"\b(?:do not|never|cannot|does not|must not|example)\b|n't\b", clause, re.I)):
+                    yield node
+                    break
+            else:
+                continue
+            break
+
+
+def merge_scenarios(tree):
+    return {scenario['id'] for node in merge_contracts(tree) for scenario in node.scenarios
+            if any(key == 'then' and re.search(r'\bmerg(?:e|ed|ing)\b', str(value), re.I)
+                   for step in scenario.get('steps') or [] for key, value in requirements.step_items(step))}
+
+
+def revision_context(tree):
+    owners = [node.id for node in merge_contracts(tree)]
+    if not owners:
+        return ''
+    return (f'\nReview revision semantics in {", ".join(owners[:4])}. Where a merge must integrate changes, '
+            'retain the common starting snapshot. Compare each side to it, including additions and deletions. '
+            'Keep destination-only edits and handle incompatible changes per the source. Recheck eligibility '
+            'against current versions before committing content and metadata atomically. Read the resulting '
+            'destination independently. A success label or a new revision ID alone cannot verify its content.')
+
+
 def clipboard_context(tree):
     for node in tree.nodes.values():
         text = requirements.ui_passage(node.text)
@@ -75,7 +110,8 @@ def render(spec, tree, descriptions):
         + '\nExact role/name index (IDs used by the spec page ui bindings):\n'
         + contract.checklist(tree, {}, list(contract.index(tree).values()))
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
-        + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + scenario_checks.instructions(scenario_checks.from_tree(tree))
+        + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + revision_context(tree)
+        + scenario_checks.instructions(scenario_checks.from_tree(tree))
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'
         + (vision.summary(descriptions, tree.image_references()) or '(none)')
         + '\n\nModule file ownership (write every listed file, in this order):\n' + '\n'.join(orders)
@@ -100,7 +136,8 @@ def render_free(tree, descriptions):
         + contract.checklist(tree, {}, list(contract.index(tree).values()), compact=True)
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
         + '\n' + source_copy.instructions(source_copy.catalog(tree))
-        + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + upload + scenario_checks.instructions(scenario_checks.from_tree(tree))
+        + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + revision_context(tree)
+        + upload + scenario_checks.instructions(scenario_checks.from_tree(tree))
         + ''.join('\n\n' + part for part in [seeds.render(tree, seed_refs=seed_refs)] if part)
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'
         + (vision.summary(descriptions, tree.image_references()) or '(none)'))

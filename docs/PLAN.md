@@ -1,8 +1,78 @@
 # PLAN
 
-## 0. Current instruction (2026-12-09)
+## 0. Current instruction (2026-12-11)
 
-### Immediate next action (supersedes chronological selections below)
+### Active round - repair fidelity and independent evidence
+
+Optimization resumed from d478bed. Prioritize GitHub's large self-test gap,
+source fidelity and reusable repair controls. Complete the production changes
+and both static reviews before consolidated offline validation. Reproduce
+behavior on a fresh copy of the retained app using public source contracts.
+No paid generation, release, upload or caffeinate is selected in this round.
+
+| Evidence | Verified result | Scope |
+| --- | --- | --- |
+| Sheet, f49b4ea fixed-app repair | 85 -> 88/100 independent; 3 gains, 0 regressions | Exact repaired archive, one complete Linux evaluation |
+| Sheet, five source-derived gestures | Initial 2/5; internal complete 5/5 | Separate final fresh check failed startup; final measurement remains unverified |
+| GitHub, retained 8caf00f app | 56/100 independent; own suite 100/100 | Best retained GitHub result, not a new run |
+| GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
+
+Sheet independent evidence is in
+`outputs/upstream-linux-sheet-f49b4ea8005b-1cacc0f8fed7/{result,comparison}.json`;
+its frozen input is `outputs/sheet-repair-calibration-f49b4ea/independent-input`.
+The three gains concern worksheet paste, adjacent activation after deletion and
+selection committing an inline edit. The remaining 12 first blockers still need
+source-faithful interpretation; disputed procedures do not change the denominator.
+Neither task has reached the joint 90+ target. These development-set results do
+not establish unseen-task generalization or stability across repeated generation.
+
+Completed production batches after the scored f49b4ea compiler:
+
+- cd88f7e: compact duplicate model-visible repair evidence; 187 offline checks.
+- 4ae16e5: measure pending edits before stopping for stalls; 200 offline checks.
+- df2acb8: expose the actual repair request window and elapsed request time;
+  207 offline checks.
+- d478bed: retain bounded startup process/health observations; 54 offline checks.
+
+Both static reviews completed for these batches. They were not present in the
+scored Sheet compiler, so no independent score gain is attributed to them.
+Evidence-view byte savings are not measured whole-run token savings.
+
+GitHub 8caf00f is now pinned separately as a retained final app. The original
+freeze binds the application. The retained suite and vision are bound from
+selection onward. See STAGE_EVALUATION for the commands and measured scope.
+Local synthetic controls reproduced loss of incoming content, acceptance of
+conflicting additions, and sign-out affecting other sessions. Both parent
+navigation and a direct second tab worked for the owner and fresh guests on
+those two records. A guest found a public repository when a private one had
+the same name. The guest and the other owner both saw HTTP 403 for the private
+one. Missing home-page links alone do not violate the dual-entry requirement.
+
+Next steps in order
+
+1. Use the verified 56/100 input to evaluate a bounded repair on these real
+   outcomes. Before admitting a model request, bind the diagnostic controller,
+   verify initial behavior and isolate its code from the app session. Keep
+   the retained own suite separate and assess regressions. An unchanged 100/100
+   self-test alone supplies no actionable failures. No paid run selected yet.
+2. Revisit discovery when several owners have visible same-named records.
+   The public/private control only ever exposed one to the visitor.
+   Distinguish reaching a destination from discovering it.
+   Require source evidence for a particular entry surface or control. Do not
+   add example links, implicit owners or menu names based on grader procedures.
+3. Freeze the candidate before the full 100-case grader. Report gains and
+   regressions against this same app. Keep diagnostic changes, own-suite
+   evidence and full independent scores separate.
+4. Sheet's cross-worksheet clipboard/draft ownership and stale display capture
+   remain static risks, not reproduced failures. Investigate through public
+   requirements and general interaction controls; do not modify the frozen
+   scored app or override exact requirement wording to satisfy grader conflicts.
+
+### Historical round notes - superseded by the handoff above
+
+The entries below describe earlier selections and observations. Statements such
+as "live", "next" and "do not launch yet" refer to their original round, not to
+current worker state or authorization. See LOG for chronological evidence.
 
 - Independent scoring is now terminal: f49b4ea's repaired Sheet archive scored
   88/100 versus the exact input's85/100,3 gains and0 regressions,265.3s grading.
@@ -215,8 +285,8 @@ of 97-100%, and the BookStack 35/35 and Keep 33/33 platform baselines from
 submission 78 (agent-e739dbf.zip). GitHub and Sheet are development/regression
 sets, not evidence of performance on unseen tasks.
 
-Retained best independent results are GitHub 56/100 (8caf00f) and Sheet 87/100
-(309078f, full-early). Own-suite results, neutral controls, manual journeys,
+Retained best independent results are GitHub 56/100 (8caf00f) and Sheet 88/100
+(f49b4ea fixed-app source-gesture repair; independent grading of its final archive). Own-suite results, neutral controls, manual journeys,
 phase scores and running status are different evidence. Narrow checks cannot
 guarantee the next full score. Follow WEB_AGENT_GENERALIZATION_PROPOSAL.md as
 an investigation direction, not an already-proven architecture or automatic
@@ -227,7 +297,7 @@ AGENTS.md cost ceiling, cache accounting and honest usage reports. Minimize
 unnecessary paid repeats, uploads and tokens. Use source-triggered, task-independent
 changes; no project-name, test-ID, grader-helper or seeded-identity shortcuts.
 
-### Latest completed measurements and next action
+### Earlier completed measurements and then-selected next action
 
 All three local workers are terminal, with complete independent 100-case reports.
 Result/frozen/archive hashes and requirement/grader manifests were checked through

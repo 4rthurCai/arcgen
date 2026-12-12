@@ -25,6 +25,7 @@ async function observeScopes(page, verified) {
 const VERIFIED = Symbol('verifiedSource');
 const MUTATIONS = Symbol('recentMutations');
 const testPages = new WeakMap();
+const clockContexts = new WeakSet();
 const BEFORE_ACTION = Symbol.for('arcgen.beforeAction');
 const ENTER = Symbol('enterApplication');
 const READS = ['count', 'all', 'allTextContents', 'allInnerTexts', 'isVisible', 'isHidden', 'isEnabled',
@@ -267,6 +268,41 @@ async function withFreshSession(page, use) {
   }
 }
 
+// Start from the actual destination without the originating tab's SPA or history state.
+// The same browser context retains cookies and origin storage, unlike withFreshSession.
+async function withDirectVisit(page, use) {
+  const info = base.info();
+  const pages = testPages.get(info);
+  const target = new URL(page.url());
+  const sameApp = url => /^https?:$/.test(url.protocol) && url.origin === pages?.origin
+    && !url.username && !url.password;
+  if (!sameApp(target)) throw new Error('Direct visit requires an open application page.');
+  const direct = await page.context().newPage();
+  try {
+    // Check each main-document hop before dispatch, including HTTP redirects.
+    // This bounds this helper's navigation, not arbitrary application traffic.
+    const client = await direct.context().newCDPSession(direct);
+    const {frameTree} = await client.send('Page.getFrameTree');
+    client.on('Fetch.requestPaused', ({requestId, frameId, request}) => {
+      const blocked = frameId === frameTree.frame.id && !sameApp(new URL(request.url));
+      const action = blocked ? client.send('Fetch.failRequest', {requestId, errorReason:'BlockedByClient'})
+        : client.send('Fetch.continueRequest', {requestId});
+      action.catch(() => {}); // Closing the tab detaches its session.
+    });
+    await client.send('Fetch.enable', {patterns:[{resourceType:'Document', requestStage:'Request'}]});
+    await monitorTestPage(direct, async () => {
+      await direct.goto(target.href, {waitUntil:'domcontentloaded', timeout:3000});
+      if (!sameApp(new URL(direct.url()))) throw new Error('Direct visit left the application.');
+      await use(direct);
+    }, info, pages);
+  } catch (error) {
+    await rememberFailedPage(direct, error);
+    throw error;
+  } finally {
+    await direct.close();
+  }
+}
+
 async function expectAcrossReload(page, label, assertState) {
   await base.step('Before reload: ' + label, assertState);
   await page.reload();
@@ -399,12 +435,20 @@ async function monitorTestPage(page, use, info, pages) {
         pageErrors.push({route, message});
     });
     page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
-    page.on('requestfailed', r => apiErrors.push({url:r.url(), error:r.failure()?.errorText}));
+    const localRequest = r => !origin || new URL(r.url()).origin === origin;
+    page.on('requestfailed', r => {
+      if (localRequest(r)) apiErrors.push({url:r.url(), error:r.failure()?.errorText});
+    });
     page.on('response', r => {
-      if (r.status() >= 400) pending.push(r.text().catch(String).then(body =>
+      if (r.status() >= 400 && localRequest(r)) pending.push(r.text().catch(String).then(body =>
         apiErrors.push({url:r.url(), method:r.request().method(), status:r.status(), body:body.slice(0,2000)})));
     });
-    if (process.env.ARC_TEST_CLOCK) await page.clock.install({time:new Date(process.env.ARC_TEST_CLOCK)});
+    // Playwright installs the clock for all tabs in a context. A new direct
+    // visit must not rewind the originating tab's clock or reset its timers.
+    if (process.env.ARC_TEST_CLOCK && !clockContexts.has(page.context())) {
+      await page.clock.install({time:new Date(process.env.ARC_TEST_CLOCK)});
+      clockContexts.add(page.context());
+    }
     try { await use(); } catch (error) {
       await rememberFailedPage(page, error);
       throw error;
@@ -568,4 +612,4 @@ async function expectCopiedText(control, expected) {
 }
 
 module.exports = {test, expect: fixtureExpect, chooseOptionByLabel, expectSelectedLabel, pasteExternalText, expectCopiedText, sharedNames, expectExactText, expectTextToken, expectRecordSet,
-  expectNamedRecordSet, expectAcrossReload, withFreshSession, readDownloadBytes};
+  expectNamedRecordSet, expectAcrossReload, withFreshSession, withDirectVisit, readDownloadBytes};

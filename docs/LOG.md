@@ -17727,3 +17727,119 @@ capitalized error text and the named condition Before. Do not change those
 requirements or delete unrelated records to raise this number. Target90+ is not
 achieved. Next select a justified GitHub repair input using retained artifacts;
 no new paid run is selected merely because this score is terminal.
+
+
+## 2026-12-10: Documentation handoff after the user paused the goal
+
+The user paused the goal and requested documentation first. PLAN now starts with
+one authoritative paused-state handoff; older live/next-action notes are labelled
+historical. STAGE_EVALUATION distinguishes the latest independent measurements
+from narrow repair diagnostics. No optimization, paid request, grading, packaging,
+upload or caffeinate was started for this documentation update. Both selected
+Sheet workers were already terminal. The goal is not complete.
+
+Retained best independent results are GitHub 56/100 and Sheet 88/100. Sheet gained
+three cases without regression from its exact 85/100 input. The internal five-case
+5/5 and the separate unverified final startup remain distinct. Later evidence,
+stall-boundary, resource-visibility and startup-diagnostic production batches
+through d478bed have offline validation, not measured independent score gains.
+
+Read-only GitHub input review before the pause found that the retained 8caf00f
+56/100 final app has 18 own spec files and an own-suite 100/100 report. Its final
+archive SHA is c8a319447db2e99f031d5c749fe728c5a646e6e2004197b89ccf617238afcc91.
+The old frozen record lacks a recorded own-suite hash. A hash computed now must
+be described as a current seal, not a historical attestation. This final app
+cannot silently be relabelled as a build-complete phase archive.
+
+The existing 0004ef5 API calibration instead started from the 44/100
+cold-repair-github-core-guidance-7d41001c3011 app and reached 2/3 diagnostics;
+that repaired output has no full independent score. Comparing the two original
+100-case independent reports, 56 -> 44 has 2 gains and 14 regressions (42 shared
+passes). This rules out treating the calibrations as deltas on the 56/100 app.
+Static inspection of that higher-scoring app suggests pull-request merge updates
+status/head and synthesizes merge metadata without integrating branch contents.
+This is a candidate source-level defect, not yet a reproduced runtime failure.
+Navigation and entry blockers also remain; three API controls alone do not imply
+90/100. No new input or paid run has been selected.
+
+Resume proposal: explicitly seal the higher-scoring final input, establish
+source-derived user-reachable merge/readback and preservation baselines, then
+finish a coherent repair improvement/review batch before consolidated testing.
+Keep frozen grader evidence outside the model and report full independent gains
+and regressions separately. Sheet cross-worksheet draft/cut ownership concerns
+remain unmeasured static risks. Neither those risks nor test/source conflicts
+justify editing the scored archive or inventing answers for particular tests.
+
+## 2026-12-11 - Resume repair work with a verified final-app baseline
+
+The user resumed optimization. Production changes started from d478bed.
+The retained independent baselines remain GitHub 56/100 and Sheet 88/100.
+No model request, full grading, submission, package or caffeinate this round.
+There is no new generation report or measured token, cost or score delta.
+
+### Evidence and scope
+
+The new retained-final selection in `benchmarks/stage-evaluation/github-final.json`
+pins the original archive, kit manifest, frozen record, result and exact Linux
+report. The retained suite and vision hashes begin at selection. The original
+freeze only attests to the application. Re-reading the retained input yielded
+59 files, 18 own test files and packet SHA-256
+`4de6eaee3a8eda301d3426434f2ffd9e537667367bd7b7ea82e3755096888fdf`.
+No new phase provenance was assigned. The original grader stays in the parent.
+
+The exported release excludes the local adapters. See STAGE_EVALUATION for
+commands. The development control uses fresh accounts, names and files, an
+isolated temporary copy and offline installation. It drives UI actions in
+Chromium and uses the retained app's HTTP interfaces for setup and state reads.
+The first exploratory run used a temporary copy without the deployment file
+profile. After review the launcher applied the local scoring sandbox and a
+filtered environment to installation, build and server. It checks the serving
+process and hashes the adapter before and after observation. The final adapter
+SHA-256 was `837ae3a5581328c6291fd7298934ef94fa07206bdec3b9f36c4f4e0528f4c624`.
+
+- The repository owner and a fresh guest both reached the expected heading
+  through a parent and by direct second-tab entry on each public record. Home
+  title and collection link counts were zero, an observation only. This cannot
+  resolve all 30 historical first navigation blockers.
+- A public and private repository shared a name under different owners. The
+  guest reached the public one. Both the guest and the public owner received
+  HTTP 403 when reading the private one through the app.
+- Clean integration returned 200 and Merged. The target head changed to the
+  reported commit but the incoming file was absent. The independent target
+  edit, README and sampled source file/head were preserved.
+- Different new contents at the same path on each side also returned 200 and
+  Merged with a changed head. The local file remained. A successful refusal
+  would preserve both head and status.
+- After confirming sign-out, session reads for the current browser, another
+  browser of the same account and a separate account all changed from 200 to
+  401. This checks observable sessions without testing old cookie reuse.
+
+### Compiler changes and verification
+
+Mixed-case clause scans now retain all Given datasets, conflicts and existing
+record values. Single-step inference declines collisions. List actions, named
+record outcomes and clipboard permission checks retain separate clauses.
+An explicit dual-entry contract can suggest one representative read-only
+second-tab visit. The helper monitors the actual URL, checks top-document
+redirects in Chromium, shares the context clock and closes the tab on failure.
+Draft checks recognize fixture aliases and reject narrowly proven discarded
+assertions inside those callbacks. Merge guidance calls for destination
+readback and preservation where required. A source-bound SQL advisory pointed
+to the retained account-wide invalidation at auth.ts line 54. Its called helper
+also invalidates unrelated accounts. The static check does not follow helpers.
+
+Both logic and independent evidence reviewers examined the changes. Their
+findings led to the isolated launcher, report pins, narrower applicability,
+per-context clock installation and assertion checks. On the public source
+the route guidance selected one scenario and the merge guidance selected two.
+These are requests to the test author, without evidence yet of model adoption.
+
+The first offline batch passed 247 tests in 205.129 s. The next 173-test batch
+reported three errors in two tests, all from assuming a module plan in a free
+session. Free-mode placeholder checks now use the starter inventory directly.
+The follow-up batch including both affected tests passed 192 tests in 113.342 s.
+The three groups overlap and cover 422 distinct test methods after the fix and
+the added controls. Logs are under `/private/tmp/arcgen-1211-{repair,scope,free}-tests.log`.
+The frozen application was left unchanged. The local controls still reproduce
+the baseline defects. A subsequent controlled repair must measure changes on
+the same input before attributing a score improvement.

@@ -1440,7 +1440,8 @@ class Tools:
     def placeholders(self):
         """Unwritten or missing required files, with source-bound empty-seed evidence."""
         stubs = self.runtime.starters if self.runtime is not None else scaffold.stubs(self.spec)
-        work = specs.work_files(self.spec)
+        # Free sessions use starter inventory and can have no module plan at all.
+        work = [] if self.free else specs.work_files(self.spec)
         required = (self.runtime.required if self.runtime is not None else
                     free_scaffold.REQUIRED_STARTERS if self.free else set(work))
         order = {path: i for i, path in enumerate(work or stubs)}

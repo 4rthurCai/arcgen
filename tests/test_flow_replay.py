@@ -204,7 +204,45 @@ test('READ no saved bookmark', async ({page}) => {
 
     def test_fresh_session_keeps_server_state_but_resets_browser_state(self):
         tree = Tree('R', {'R': Requirement('R', 'Bookmarks', 'The shared clock starts at 2026-07-21T00:00:00+08:00.', None)})
-        spec = """import {test, expect, withFreshSession} from '../harness/acceptance_fixture.cjs';
+        spec = """import {test, expect, withFreshSession, withDirectVisit} from '../harness/acceptance_fixture.cjs';
+test('VISIT direct destination', async ({page}) => {
+  await expect(withDirectVisit(page, async () => {})).rejects.toThrow('open application page');
+  await page.goto('/origin');
+  await page.evaluate(() => {
+    history.pushState({draft:true}, '', '/archive?index=2#item');
+    document.cookie = 'session=owner';
+    sessionStorage.draft = 'unsaved';
+  });
+  await page.clock.fastForward(60000);
+  const now = await page.evaluate(() => Date.now());
+  let tab;
+  await withDirectVisit(page, async direct => {
+    tab = direct;
+    expect(direct.url()).toBe(page.url());
+    await expect(direct.getByRole('heading')).toHaveText('archive?index=2');
+    expect(await direct.evaluate(() => [document.cookie, sessionStorage.length, history.state]))
+      .toEqual(['session=owner', 0, null]);
+  });
+  expect(tab.isClosed()).toBe(true);
+  expect(await page.evaluate(() => Date.now())).toBeGreaterThanOrEqual(now);
+  await expect(withDirectVisit(page, async direct => { tab = direct; throw new Error('wrong version'); }))
+    .rejects.toThrow('wrong version');
+  expect(tab.isClosed()).toBe(true);
+  await expect(page.getByRole('heading')).toHaveText('origin');
+  await page.evaluate(() => history.pushState({}, '', '/local-redirect'));
+  await withDirectVisit(page, async direct => {
+    await expect(direct.getByRole('heading')).toHaveText('shelf');
+  });
+  await page.evaluate(() => history.pushState({}, '', '/other-origin'));
+  await expect(withDirectVisit(page, async () => {})).rejects.toThrow(/BLOCKED_BY_CLIENT/);
+  await page.goto('/exposure');
+  await expect(page.getByRole('heading')).toHaveText('0');
+});
+test('LOAD direct mount fails', async ({page}) => {
+  await page.goto('/origin');
+  await page.evaluate(() => history.pushState({}, '', '/crash'));
+  await withDirectVisit(page, async direct => { await expect(direct).toHaveURL(/crash$/); });
+});
 test('READ saved bookmark', async ({page}) => {
   await page.goto('/shelf');
   await page.getByRole('button', {name: 'Bookmark'}).click();
@@ -250,7 +288,17 @@ test('CRASH secondary mount', async ({page}) => {
                 self.assertTrue(browser_check.install(out)['ok'])
             app = out / 'backend/dist/server.js'
             app.parent.mkdir(parents=True)
-            app.write_text(SERVER.replace("  const owner =", """  if (['/duplicate','/crash'].includes(req.url)) {
+            app.write_text(SERVER.replace("  const owner =", """  if (req.url === '/local-redirect' || req.url === '/other-origin') {
+    const other = 'http://localhost:' + req.socket.localPort + '/unexpected';
+    res.writeHead(302, {Location:req.url === '/other-origin' ? other : '/shelf'});
+    return res.end();
+  }
+  if (req.url === '/unexpected') global.hits = (global.hits || 0) + 1;
+  if (req.url === '/exposure') {
+    res.setHeader('Content-Type','text/html');
+    return res.end('<h1>' + (global.hits || 0) + '</h1>');
+  }
+  if (['/duplicate','/crash'].includes(req.url)) {
     res.setHeader('Content-Type','text/html');
     return res.end(req.url === '/duplicate'
       ? '<section><a href="/shelf">Inspect</a><button>Inspect</button></section>'
@@ -259,9 +307,11 @@ test('CRASH secondary mount', async ({page}) => {
   const owner ="""))
             acceptance.suite(out)['sessions.spec.ts'] = spec
             report = acceptance.run(out, tree, 'sessions', rebuild=False)
-            self.assertEqual((report['passed'], report['total']), (1, 3), report)
+            self.assertEqual((report['passed'], report['total']), (2, 5), report)
+            self.assertTrue(report['tests']['VISIT direct destination']['passed'])
             self.assertTrue(report['tests']['READ saved bookmark']['passed'])
             for name, path, evidence in [('NAMES secondary navigation', '/duplicate', 'Strict-mode hazard'),
+                                         ('LOAD direct mount fails', '/crash', 'bad mount'),
                                          ('CRASH secondary mount', '/crash', 'bad mount')]:
                 row = report['tests'][name]
                 self.assertTrue(row['url'].endswith(path), row)

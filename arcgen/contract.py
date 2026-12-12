@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from arcgen import checks, lint, seeds, vision, web_profile
-from arcgen.requirements import EXCERPT, prose_texts as _texts, source_texts, step_items, ui_passage
+from arcgen.requirements import EXCERPT, prose_texts as _texts, source_texts, step_items, unambiguous_step, ui_passage
 
 PAIR = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]\s*[\(\uff08]\s*role\s*=\s*([a-z][a-z0-9-]*)\s*[\)\uff09]', re.I)
 EXAMPLES = {
@@ -126,9 +126,9 @@ def confirmed_list_controls(node):
     actions = set()
     for scenario in node.scenarios:
         for step in scenario.get('steps') or []:
-            when = step.get('When') or step.get('when') or ''
-            if not _UNCERTAIN.search(when):
-                actions.update(quoted_before_role(when, action=r'(?:click|select|activate|check|open)s?'))
+            for key, when in step_items(step):
+                if key == 'when' and isinstance(when, str) and not _UNCERTAIN.search(when):
+                    actions.update(quoted_before_role(when, action=r'(?:click|select|activate|check|open)s?'))
     for clause in re.split(r'[.;!?\n]', text):
         if _NEGATIVE.search(clause) or _UNCERTAIN.search(clause):
             continue
@@ -190,7 +190,7 @@ def clicked_roles(scenarios):
     for scenario in scenarios:
         for raw in scenario.get('steps') or []:
             step = {key: seeds.prose_view(str(value))[0] if key == 'given' else str(value)
-                    for key, value in step_items(raw)}
+                    for key, value in unambiguous_step(raw).items()}
             when = step.get('when', '')
             if not step.get('id') or 'click' not in when.lower() or re.search(
                     r'\b(?:if|unless|while|either|or|can|could|may|might|optional(?:ly)?)\b|\brole\s*=', when, re.I):
@@ -631,12 +631,12 @@ def named_record_scopes(tree):
         declared = {name for name, role in PAIR.findall(node.text) if role.lower() in {'region', 'group', 'list', 'table'}}
         for scenario in node.scenarios:
             for step in scenario.get('steps') or []:
-                outcome = ' '.join(str(step.get('Then', '')).split())
-                if 'named record' not in outcome.lower():
-                    continue
-                for match in postcondition.finditer(outcome):
-                    if match[1] in declared:
-                        scopes.setdefault(match[1], scenario.get('id') or node.id)
+                for key, value in step_items(step):
+                    if key != 'then' or not isinstance(value, str) or 'named' not in value.lower():
+                        continue
+                    for match in postcondition.finditer(' '.join(value.split())):
+                        if match[1] in declared:
+                            scopes.setdefault(match[1], scenario.get('id') or node.id)
     return scopes
 
 

@@ -49,7 +49,8 @@ def route_review(output: Path, tree=None) -> list[str]:
     if tree:
         examples = {'excerpts': requirements.excerpt_examples(tree),
                     'records': requirements.existing_record_values(tree),
-                    'permissions': permission_rules.constraints(tree)}
+                    'permissions': permission_rules.constraints(tree),
+                    'localSignOut': permission_rules.local_sign_out(tree)}
         if any(examples.values()):
             args.append('--source-examples')
             payload = json.dumps(examples)

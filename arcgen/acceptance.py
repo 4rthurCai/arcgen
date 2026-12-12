@@ -12,7 +12,7 @@ from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
 
-from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, acceptance_units, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, acceptance_units, build_context, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
 from arcgen.acceptance_prefix import completed_prefix
 from arcgen.parallel import parallel_map
 
@@ -246,9 +246,9 @@ def setup_link_note(scenario, row):
     if not call or call[2] != 'link' or not call[3] or not re.search(r',\s*exact\s*:\s*true\s*}', call[0]):
         return None
     steps = {s.get('id'):s for s in scenario.get('steps', [])}
-    given = steps.get(setup, {}).get('Given', '')
+    given = str(requirements.unambiguous_step(steps.get(setup, {})).get('given', ''))
     step_id = point['group'].partition(' ')[0]
-    then = steps.get(step_id, {}).get('Then', '')
+    then = str(requirements.unambiguous_step(steps.get(step_id, {})).get('then', '') or '')
     name = call[4]
     if not then or name.casefold() in then.casefold() or not any(
             quote + name + end in given for quote, end in [('"', '"'), ('“', '”'), ('`', '`')]):
@@ -268,7 +268,7 @@ def native_selection_note(scenario, row, message):
     step = next((s for s in scenario.get('steps', []) if s.get('id') == step_id), None)
     if not step:
         return None
-    source = next((str(value) for key, value in requirements.step_items(step) if key == 'when'), '')
+    source = str(requirements.unambiguous_step(step).get('when', ''))
     if not source:
         return None
     return (f'{step_id} source When: {log.one_line(source, 280)} '
@@ -355,7 +355,7 @@ def _short_draft_steps(scenarios, *, small_task=False):
         source = scenario.get('steps') or []
         if len(source) != 1:
             return {}
-        step = dict(requirements.step_items(source[0]))
+        step = requirements.unambiguous_step(source[0])
         if not all(isinstance(step.get(k), str) and step[k].strip() for k in ('id', 'given', 'when', 'then')):
             return {}
         chars += sum(len(step[k]) for k in ('given', 'when', 'then'))
@@ -453,7 +453,9 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
         system += ("\nCapture const [download] = await Promise.all([page.waitForEvent('download'), control.click()]). "
             "Check download.suggestedFilename() when specified. For content, import readDownloadBytes from the "
             "fixture and assert the required content against the Buffer from await readDownloadBytes(download).")
-    system += entry.instructions(tree)
+    direct_scenarios = entry.direct_scenarios(tree)
+    merge_scenarios = build_context.merge_scenarios(tree)
+    system += entry.instructions(tree, author=True)
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
     entries = source_copy.catalog(tree)
     pairs_by_owner = {}
@@ -849,11 +851,28 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             return {'scenarios': len(ids), 'listed': count,
                 'split_after': str(reason)[:300], 'parts': parts}
 
+        def readback(selected):
+            note = ''
+            if direct_scenarios.intersection(selected):
+                note += ('\nWhere both entry paths apply and the group has a suitable read-only destination, '
+                    'choose one representative. Follow the required UI path and verify arrival. With the named '
+                    'fixture import withDirectVisit, call await withDirectVisit(page, async direct => { ... }) to verify '
+                    'that same record by its actual URL in a new tab of that session. Assert identity and '
+                    'required state on direct after asserting the original Then. Do not guess routes, repeat writes or assume a particular '
+                    'home layout. Applies to: ' + ', '.join(sid for sid in selected if sid in direct_scenarios))
+            if merge_scenarios.intersection(selected):
+                note += ('\nFor a specified merge of revisions, where observable, read the destination '
+                    'through its own UI after the operation. Check the actual source-defined changes and '
+                    'preserved unrelated content. On refusal check that the destination stayed unchanged. '
+                    'Use only stated preconditions and visible data. Do not infer contents from status or IDs.')
+            return note
+
         def assignment(selected):
             files = [sid + ':file' for sid in selected if sid + ':file' in file_inputs]
             return (f'Assigned group {group}; scenario IDs: {selected}\nContracts from the source ID index:\n'
                 + '\n'.join(item for rid in node_ids for item in _contract_lines(pairs_by_owner.get(rid, ())))
                 + acceptance_drafts.reference_context(nodes, selected, tree)
+                + readback(selected)
                 + acceptance_drafts.paste_instructions(pastes, selected)
                 + (copy_note if copy_scenarios.intersection(selected) else '')
                 + ('\nUse the specified file as uploaded, including its original content and line endings. '
@@ -884,6 +903,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 imports += ', expectCopiedText'
             if ids[0] in new_sessions:
                 imports += ', withFreshSession'
+            if ids[0] in direct_scenarios:
+                imports += ', withDirectVisit'
             if has_download:
                 imports += ', readDownloadBytes'
             def check_callback(text):
@@ -898,7 +919,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                     'fixture import and outer test declaration. Return only executable TypeScript inside that callback.',
                     acceptance_drafts.callback_assignment(local[0], tree, imports,
                         next((n for n in nodes if local[0] in n.scenarios), None)) + acceptance_drafts.paste_instructions(pastes, ids)
-                        + (copy_note if ids[0] in copy_scenarios else ''),
+                        + readback(ids) + (copy_note if ids[0] in copy_scenarios else ''),
                     f'acceptance:{group}.callback',
                     check_callback, attempts=1)
             except Exception as error:
@@ -917,6 +938,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 helpers.append('expectCopiedText')
             if new_sessions.intersection(retry.pending):
                 helpers.append('withFreshSession')
+            if direct_scenarios.intersection(retry.pending):
+                helpers.append('withDirectVisit')
             if has_download:
                 helpers.append('readDownloadBytes')
             helper_notes = []

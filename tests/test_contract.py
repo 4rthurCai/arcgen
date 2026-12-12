@@ -112,6 +112,9 @@ class RoleContractTest(unittest.TestCase):
             with self.subTest(outcome=outcome):
                 tree.nodes['FEATURE'].scenarios = [{'id': 'S', 'steps': [{'Then': outcome}]}]
                 self.assertEqual(contract.named_record_scopes(tree), expected)
+        tree.nodes['FEATURE'].scenarios = [{'id':'S', 'steps':[{'Then':'Done.',
+            'thEn':'Review queue lists a named record.'}]}]
+        self.assertEqual(contract.named_record_scopes(tree), {'Review queue':'S'})
 
     def test_visible_readout_captions_require_a_single_aligned_reference(self):
         tree = tree_with('"Queued"(role=status), "Running"(role=status), "Completion count"(role=status).')

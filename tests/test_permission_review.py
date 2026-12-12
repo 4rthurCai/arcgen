@@ -12,6 +12,7 @@ from arcgen.requirements import Requirement, Tree
 
 
 POLICY = 'Role names do not imply an automatic cumulative permission ladder.'
+LOCAL = 'Signing out terminates only the current web session.'
 
 
 def source(text=POLICY):
@@ -19,6 +20,17 @@ def source(text=POLICY):
 
 
 class PermissionSourceTest(unittest.TestCase):
+    def test_logout_scope_requires_explicit_source_text(self):
+        for text in [LOCAL, 'The dialog explains that sign-out affects only the current browser session.',
+                     'Logout ends only the current session.']:
+            record = permission_rules.local_sign_out(source(text))
+            self.assertEqual(record['requirement'], 'ACCESS')
+            self.assertIn(record['text'], text)
+        for text in ['Sign out', 'Logout ends all sessions.', 'Example: ' + LOCAL,
+                     'If enabled, ' + LOCAL, LOCAL[:-1] + '?',
+                     'File contents in JSON string notation are "' + LOCAL + '"']:
+            self.assertIsNone(permission_rules.local_sign_out(source(text)), text)
+
     def test_only_explicit_non_cumulative_constraints(self):
         for text in (POLICY, 'These roles are not a cumulative ladder.',
                      'Role names do not grant extra operations through an implicit cumulative ladder.'):
@@ -57,6 +69,24 @@ class PermissionReviewTest(unittest.TestCase):
         findings = checks.route_review(self.out, tree)
         self.assertEqual(self.file.read_text(), code)
         return findings
+
+    def test_logout_review_preserves_session_and_password_reset_boundaries(self):
+        def handler(sql, path='sign-out'):
+            return ("app.post('/auth/" + path + "', (req,res) => {db.prepare('" + sql + "').run(req.user);});")
+        for sql in ['UPDATE sessions SET active = 0 WHERE account_id = ?',
+                    'DELETE FROM web_sessions WHERE userId=?', 'UPDATE session SET revoked = true']:
+            code = handler(sql)
+            notes = self.inspect(code, source(LOCAL))
+            self.assertEqual(len(notes), 1, notes)
+            self.assertIn('a second session', notes[0])
+            self.assertIn('Source ACCESS', notes[0])
+            self.assertEqual(self.inspect(code, source()), [])
+        for code in [handler('DELETE FROM sessions WHERE id = ?'),
+                     handler('UPDATE sessions SET active=0 WHERE account_id=? AND token=?'),
+                     handler('DELETE FROM sessions WHERE user_id=?', 'reset'),
+                     handler('DELETE FROM sessions', 'logout-all'),
+                     handler('UPDATE devices SET active=0'), '// ' + handler('DELETE FROM sessions')]:
+            self.assertEqual(self.inspect(code, source(LOCAL)), [], code)
 
     def test_source_bound_mutation_and_ui_permission_comparisons(self):
         variants = [

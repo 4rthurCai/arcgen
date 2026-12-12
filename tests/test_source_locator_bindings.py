@@ -61,6 +61,8 @@ test('A checks', async ({page: p}) => {
 """
         compiled = self.compile(draft)
         self.assertEqual(compiled.count('.describe('), 6)  # Five literal queries plus the explicit owner.
+        direct = draft.replace('withFreshSession}', 'withDirectVisit as visit}').replace('withFreshSession(', 'visit(')
+        self.assertEqual(self.compile(direct).count('.describe('), 6)
         self.assertIn('async function open(p: View)', compiled)
         # Bare IDs on a held owner never acquire the page-root case-variant scope.
         held = draft.replace("await owner." + CALL, "await owner.bySource('R:2')")

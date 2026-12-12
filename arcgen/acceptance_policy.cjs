@@ -84,7 +84,9 @@ module.exports = function acceptancePolicy(ts, file, {declaration, fixtureName, 
         if (!ts.isCallExpression(call) || call.arguments.at(-1) !== fn) return false;
         if (fixtureName(unwrap(call.expression)) === 'test') return true;
         const step = unwrap(call.expression);
-        if (member(step) !== 'step' || fixtureName(unwrap(step.expression)) !== 'test') return false;
+        const visit = ['withDirectVisit', 'withFreshSession'].includes(fixtureName(step))
+            && call.arguments.length === 2 && !call.questionDotToken;
+        if (!visit && (member(step) !== 'step' || fixtureName(unwrap(step.expression)) !== 'test')) return false;
         if (literalDead(call)) return false;
         let expression = call;
         while (ts.isParenthesizedExpression(expression.parent) || ts.isAsExpression(expression.parent)
@@ -95,7 +97,7 @@ module.exports = function acceptancePolicy(ts, file, {declaration, fixtureName, 
     }
     function visit(node) {
         if (ts.isTypeNode(node)) return;
-        // Only literal test callbacks and their directly awaited/returned steps.
+        // Only literal test callbacks and their directly awaited/returned steps or visits.
         // Unknown helper reachability and success-path bookkeeping stay unchanged.
         if (ts.isAwaitExpression(node) && hardAssertion(node.expression)) {
             const handler = emptyHandler(node);

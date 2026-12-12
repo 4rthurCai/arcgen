@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "origin": "retained-final",
+  "source_run": "outputs/upstream-linux-github-8caf00fadcea",
+  "task": "github",
+  "source_compiler": "8caf00fadcea0cc09f5357244b594fa84a7ac22a",
+  "kit_sha256": "9202626fd8c83ec050500d5f9db43cb2e63b2124d18b6dc5d75fdb3c9ec0a401",
+  "app_sha256": "c8a319447db2e99f031d5c749fe728c5a646e6e2004197b89ccf617238afcc91",
+  "independent_baseline": {"passed": 56, "total": 100},
+  "reports": {
+    "frozen.json": "ec843636d67c1453c07deefffe286406282e31eaea512a8a4ddf0cd416d00cc0",
+    "result.json": "48be874bea279a8a9520dbe7f8b075c41a684c48bcc5d6d7863b0d7a867a93f4",
+    "evaluation-kz7idbzz/independent.json": "5cac18d8d5e2a84c76d9d2fa2426307971118857f68ffaa744748e1108e82f2e"
+  },
+  "selection": {
+    "own_tests": "1a4b3cff1c9fb0752656d82ca0d3c872d2b3f9c1726ae8637ac4f343197ae7f0",
+    "vision_sha256": "fdc04fe4a942b3ec74e408e0c2913c99e33a0be51ccc45fe5a6e5d31c1cf5ca0"
+  }
+}

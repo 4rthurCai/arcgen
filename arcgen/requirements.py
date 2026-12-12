@@ -57,6 +57,12 @@ def step_items(step):
         yield key.lower() if isinstance(key, str) else key, value
 
 
+def unambiguous_step(step):
+    """For inferences requiring a single value per field, abstain on collisions."""
+    fields = dict(step_items(step))
+    return fields if len(fields) == len(step) else {}
+
+
 def source_texts(node) -> list[str]:
     texts = [node.text]
     for scenario in node.scenarios:
@@ -90,9 +96,8 @@ def existing_record_values(tree: Tree) -> dict[str, str]:
     values = {}
     for node in tree.nodes.values():
         for scenario in node.scenarios:
-            for step in scenario.get('steps') or []:
-                given = str(step.get('Given', step.get('given')) or '')
-                origin = scenario.get('id') or node.id
+            origin = scenario.get('id') or node.id
+            for given in (text for step in scenario.get('steps') or [] for text in seeds.givens(step)):
                 for _, records in seeds.given_entries(given):
                     for value in seeds.identities(records):
                         values.setdefault(value, origin)

@@ -45,7 +45,8 @@ module.exports = function sourceLocatorBindings(ts, file, {declaration, fixtureN
         if (binding && ts.isParameter(binding)) {
             const cb = binding.parent, call = cb.parent;
             if (cb.parameters[0] === binding && ts.isCallExpression(call) && call.arguments.length === 2
-                    && call.arguments[1] === cb && fixtureName(call.expression) === 'withFreshSession'
+                    && call.arguments[1] === cb && !call.questionDotToken
+                    && ['withFreshSession', 'withDirectVisit'].includes(fixtureName(call.expression))
                     && kind(call.arguments[0], new Set(seen), parameters) === 'page') return true;
         }
         return false;

@@ -378,7 +378,7 @@ function evidence(body) {
                 || (ts.isIdentifier(command) && command.text === 'undefined');
             pasteActions.add(omitted ? 'shortcut' : 'menu');
         }
-        if (fixtureName(fn) === 'withFreshSession' && !node.questionDotToken
+        if (['withFreshSession', 'withDirectVisit'].includes(fixtureName(fn)) && !node.questionDotToken
                 && node.arguments.length === 2 && !node.arguments.some(ts.isSpreadElement)
                 && browserBindings.kind(node.arguments[0], new Set(), parameters) === 'page')
             followCall(node.arguments[1], [], true);

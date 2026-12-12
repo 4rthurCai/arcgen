@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import wait
 
-from arcgen import acceptance, build_context, build_probe, codegen, config, files, hook_rules, llm, log, repair_runtime, request_window, requirements, web_profile
+from arcgen import acceptance, build_context, build_probe, codegen, config, entry, files, hook_rules, llm, log, repair_runtime, request_window, requirements, web_profile
 from arcgen.agent_context import prune
 from arcgen.agent_tools import Tools, schema
 from arcgen.agent_turns import TurnRunner
@@ -295,7 +295,9 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
     else:
         rules = ((free_system(runtime) if runtime is not None else free_system()) + '\n\n' if spec.get('free') else
             codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
+        review = entry.route_note(tree) + build_context.revision_context(tree)
         messages = [{'role':'system', 'content':rules + repair_rules(spec)}, {'role':'user', 'content':'Source requirements:\n' + requirements.prompt(tree)
+            + ('\n\nImplementation review suggestions (source takes precedence)' + review if review else '')
             + '\nEditable files (paths from the app root):\n' + '\n'.join(sorted(state.snapshot()))
             + '\nMissing required files or remaining scaffold placeholders:\n' + ('\n'.join(state.placeholders()) or '(none)')
             + '\nInitial failures:\n' + failures + '\nChecks and browser evidence:\n' + findings}]

@@ -19,6 +19,9 @@ class ProseContractTest(unittest.TestCase):
         tree = Tree('A', {'A': leaf(description, [step])})
         pairs = contract.extract(tree)
         self.assertEqual([(p['name'], p['role']) for p in pairs], [('Summary','tab'), ('Details','tab')])
+        mixed = {'WhEN':'The reader selects the "Summary" tab.', 'WHEN':'The reader clicks the "Changes" tab.'}
+        self.assertEqual(list(contract.confirmed_list_controls(leaf(description, [mixed]))),
+                         [('Summary', 'tab'), ('Changes', 'tab')])
         for source, actions in [
             (description, [{'When':'The reader may select the "Summary" tab.'}]),
             (description, [{'When':'The reader selects the "Summary" button.'}]),

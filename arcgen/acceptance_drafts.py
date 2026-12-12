@@ -11,7 +11,7 @@ def sequential_steps(scenarios):
     selected = {}
     for scenario in scenarios:
         for raw in scenario.get('steps') or []:
-            step = dict(requirements.step_items(raw))
+            step = requirements.unambiguous_step(raw)
             when = str(step.get('when', ''))
             if (step.get('id') and re.search(r'\b(?:select|click|activate|choose) each\b[^.;]*\bin turn\b', when, re.I)
                     and not re.search(r'\b(?:either|or|if|whichever)\b', when, re.I)):
@@ -35,7 +35,7 @@ def keyboard_records(node):
         steps = scenario.get('steps') or []
         if not steps:
             continue
-        last = {k: str(v) for k, v in requirements.step_items(steps[-1])}
+        last = {k: str(v) for k, v in requirements.unambiguous_step(steps[-1]).items()}
         then = last.get('then', '')
         if (last.get('id') and re.search(r'keyboard[- ](?:accessible|focusable|reachable)', then, re.I)
                 and not re.search(r'\b(?:no|not|never|cannot|without|unless|if)\b', then, re.I)):
@@ -233,13 +233,16 @@ CALLBACK_IMPORTS = 'test, expect, expectExactText, expectTextToken, expectRecord
 def clipboard_copies(node):
     """Scope plain-text copy guidance to a workflow that mentions clipboard permission."""
     for scenario in node.scenarios:
-        steps = [{k: str(v) for k, v in requirements.step_items(step)} for step in scenario.get('steps') or []]
-        clauses = re.split(r'[.!?;\n]', '\n'.join([node.text] + [step.get('given', '') for step in steps]))
+        steps = scenario.get('steps') or []
+        prose = [requirements.ui_passage(node.text)]
+        prose.extend(seeds.prose_view(v)[0] for step in steps for v in seeds.givens(step))
+        clauses = re.split(r'[.!?;\n]', '\n'.join(prose))
         permission = [c for c in clauses if 'clipboard' in c.lower() and re.search(r'\bpermissions?\b', c, re.I)]
         if not permission or any(re.search(r"\b(?:denied|denies|without|never|not|blocked|revoked)\b|n't\b",
                                            clause, re.I) for clause in permission):
             continue
-        if any(re.search(r'\bcop(?:y|ying|ied|ies)\b', step.get('when', ''), re.I) for step in steps):
+        if any(re.search(r'\bcop(?:y|ying|ied|ies)\b', str(value), re.I)
+               for step in steps for key, value in requirements.step_items(step) if key == 'when'):
             yield scenario['id']
 
 
@@ -255,7 +258,7 @@ def external_pastes(node):
         steps = scenario.get('steps') or []
         if len(steps) != 1:
             continue
-        step = {k: str(v) for k, v in requirements.step_items(steps[0])}
+        step = {k: str(v) for k, v in requirements.unambiguous_step(steps[0]).items()}
         when = step.get('when', '')
         if (re.match(r'^(?:the user pastes|paste)\s+', when, re.I)
                 and not re.search(r'\b(?:cop(?:y|ied|ies)|cut|cuts|either|optionally)\b', when + ' ' + step.get('given', ''), re.I)
@@ -352,7 +355,7 @@ def reference_context(nodes, selected, tree):
 
 
 def callback_assignment(scenario, tree, imports=CALLBACK_IMPORTS, owner=None):
-    step = dict(requirements.step_items(scenario['steps'][0]))
+    step = requirements.unambiguous_step(scenario['steps'][0])
     lines = [f"Write the executable body for {scenario['id']} ({scenario.get('name') or scenario['id']}).",
         f"In scope: page, {imports}. Use await test.step with source ID {step['id']}.",
         "Perform the setup and actions, then assert the observable results. Define needed helpers inside the body."]

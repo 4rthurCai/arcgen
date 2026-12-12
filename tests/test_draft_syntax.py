@@ -54,6 +54,11 @@ class DraftSyntaxTest(unittest.TestCase):
             'local': (f"const check = (({inline})); await test.step('VIEW Then', (check));", True),
             'fresh': ("await test.step('VIEW Then', async () => { await withFreshSession(page, ((async fresh => { "
                 + self.assertion.replace('page.', 'fresh.') + " }))); });", True),
+            'direct': ("await test.step('VIEW Then', async () => { await visit(page, async next => { "
+                + self.assertion.replace('page.', 'next.') + " }); });", True),
+            'empty visit': ("await test.step('VIEW Then', async () => { await visit(page, async next => {}); });", False),
+            'shadow visit': ("const visit = async () => {}; await test.step('VIEW Then', async () => { "
+                "await visit(page, async next => { " + self.assertion.replace('page.', 'next.') + " }); });", False),
             'uncalled': (f"const check = (({inline})); await test.step('VIEW Then', async () => {{}});", False),
             'unawaited': (f"test.step('VIEW Then', (({inline})));", False),
             'empty': ("await test.step('VIEW Then', ((async () => {})));", False),
@@ -62,7 +67,7 @@ class DraftSyntaxTest(unittest.TestCase):
             'constant': ("await test.step('VIEW Then', ((async () => { await expect(true).toBe(true); })));", False),
             'unreachable': ("await test.step('VIEW Then', ((async () => { return; " + self.assertion + " })));", False),
         }
-        header = self.header.replace('expect}', 'expect, withFreshSession}')
+        header = self.header.replace('expect}', 'expect, withFreshSession, withDirectVisit as visit}')
         for name, (body, checked) in cases.items():
             with self.subTest(name=name):
                 text = header + "test('FLOW receipt', async ({page}) => { " + body + ' });'

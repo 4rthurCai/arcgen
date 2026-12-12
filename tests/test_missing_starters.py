@@ -50,6 +50,12 @@ class MissingStarterTest(unittest.TestCase):
         usage.start()
         self.addCleanup(usage.stop)
 
+    def test_free_session_needs_no_module_plan_to_track_required_paths(self):
+        state = Tools(self.root, {'free':True}, self.tree, {}, lambda:3000)
+        self.assertEqual(state.placeholders(), [])
+        (self.root / REQUIRED[0]).unlink()
+        self.assertEqual(state.placeholders(), [REQUIRED[0]])
+
     def test_deleted_required_files_stay_in_context_and_the_existing_stop_gate(self):
         self.assertEqual(self.state.placeholders(), [])
         for path in REQUIRED:

@@ -3,11 +3,13 @@
 from contextlib import ExitStack
 import copy
 import fcntl
+import io
 import json
 import os
 from pathlib import Path
 import shutil
 import sys
+import tarfile
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -17,7 +19,53 @@ from arcgen import phase_artifacts, pipeline, requirements, scaffold, vision
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from local_lanes import model_lane
+import final_input
 import repair_holdout as runner
+
+
+class RetainedInputTest(unittest.TestCase):
+    def test_retained_suite_binds_exact_bytes_and_file_membership(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            folder = root / 'app/.arcgen/e2e'
+            folder.mkdir(parents=True)
+            spec = folder / 'check.spec.ts'
+            spec.write_bytes(b'first\r\n')
+            vision = folder.parent / 'vision.json'
+            vision.write_bytes(b'{}')
+            selection = {'own_tests':runner.phase_input.index({spec.name:(spec.read_bytes(), 0)})['sha256'],
+                         'vision_sha256':runner.phase_input.digest(vision.read_bytes())}
+            self.assertEqual(final_input.retained_suite(root, selection), ({spec.name:'first\r\n'}, '{}'))
+            for path, raw in [(spec, b'first\n'), (vision, b'null'), (folder / 'more.spec.ts', b'')]:
+                original = path.read_bytes() if path.exists() else None
+                path.write_bytes(raw)
+                with self.assertRaises(ValueError):
+                    final_input.retained_suite(root, selection)
+                if original is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(original)
+
+    def test_retained_archive_directory_support_is_explicit_and_checked(self):
+        runtime = {'names':['deploy.sh']}
+        def archive(*entries):
+            result = io.BytesIO()
+            with tarfile.open(fileobj=result, mode='w:gz') as target:
+                for name, kind in entries:
+                    info = tarfile.TarInfo(name)
+                    info.type, info.mode = kind, 0o755
+                    target.addfile(info)
+            return result.getvalue()
+        parent, file = ('frontend/src', tarfile.DIRTYPE), ('frontend/src/app.ts', tarfile.REGTYPE)
+        valid = archive(parent, file)
+        with self.assertRaises(ValueError):
+            runner.archive_files(valid, runtime)
+        self.assertEqual(runner.archive_files(valid, runtime, directories=True), {file[0]:(b'', 0o755)})
+        for extra in [parent, file, ('unrelated', tarfile.DIRTYPE), ('frontend/src/.env', tarfile.REGTYPE),
+                      ('frontend/src/user.db', tarfile.REGTYPE), ('frontend/src/link', tarfile.SYMTYPE),
+                      ('frontend/src/app.ts/extra', tarfile.REGTYPE), ('frontend/src/../x', tarfile.REGTYPE)]:
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                runner.archive_files(archive(parent, file, extra), runtime, directories=True)
 
 
 class ColdRepairTest(unittest.TestCase):

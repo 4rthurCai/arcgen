@@ -214,14 +214,21 @@ def merge(left, right, path: str, conflicts: list[dict]):
     return left
 
 
+def givens(step):
+    """Keep every Given in source order, with a separate dataset boundary for each."""
+    for key, value in step.items():
+        if isinstance(key, str) and key.lower() == 'given' and value:
+            yield str(value)
+
+
 def extract(tree) -> tuple[dict, list[dict]]:
     merged, conflicts = {}, []
     for node in tree.nodes.values():
         for scenario in node.scenarios:
             for step in scenario.get("steps") or []:
-                given = str(step.get("Given", step.get("given")) or "")
-                for key, value in given_entries(given):
-                    merged[key] = merge(merged[key], value, key, conflicts) if key in merged else value
+                for given in givens(step):
+                    for key, value in given_entries(given):
+                        merged[key] = merge(merged[key], value, key, conflicts) if key in merged else value
     return merged, conflicts
 
 
@@ -255,15 +262,15 @@ def _startup_refs(tree, merged, seed_refs):
         sid = step.get('id')
         if not isinstance(sid, str) or ids[sid] != 1 or not re.fullmatch(r'[\w.-]{1,120}', sid):
             continue
-        given = str(step.get('Given', step.get('given')) or '')
-        for name, value in given_entries(given):
-            if name not in pending or _compact(value) != values[name]:
-                continue
-            # A step pointer must also distinguish same-named conditional/example
-            # data in the original Given. Content-bound shared refs above already do.
-            if sum(m[1].strip() == name for _, m in _entries(given)) == 1:
-                refs[name] = f'Given in {sid}'
-                pending.remove(name)
+        clauses = list(givens(step))
+        # A step pointer also has to distinguish conditional/example data in
+        # sibling Given clauses. Content-bound shared refs above already do.
+        names = Counter(m[1].strip() for given in clauses for _, m in _entries(given))
+        for given in clauses:
+            for name, value in given_entries(given):
+                if name in pending and names[name] == 1 and _compact(value) == values[name]:
+                    refs[name] = f'Given in {sid}'
+                    pending.remove(name)
         if not pending:
             break
     return refs

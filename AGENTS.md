@@ -144,6 +144,10 @@ editable drafts; neither retained data nor a successful read proves current auth
 Step extractors lowercase only string keys through an ordered view. Clause rendering/counting
 recognizes mixed-case Given/When/Then while retaining each original key/value in the source
 tree and each occurrence in source order; distinct case variants never silently overwrite.
+Startup seeds, existing-record evidence, stated list actions and collection outcomes read
+each occurrence independently. Inferences requiring a single value per field abstain on
+case collisions. A step-level dataset pointer must identify one dataset across all its
+Given clauses, including examples and conditional headers.
 Typed YAML extension keys
 remain opaque and retain their source types; unknown fields still block automatic home-entry
 inference. Source rendering and values are unchanged by extraction.
@@ -153,6 +157,20 @@ source citations alone preserve offsets. Unknown qualifiers, empty blocks, inval
 data cannot certify fresh-home preconditions. This view does not change startup seed parsing,
 merging or prompt rendering. Unannotated wording checks exclude decoded JSON object members,
 while explicit role/name declarations, ordinary string lists and subsequent prose remain.
+
+An explicit direct-and-parent navigation contract can suggest one representative
+read-only destination per declaring subtree. The fixture's withDirectVisit opens the
+actual same-origin URL in a new Chromium tab in the existing browser context. It
+shares the session and clock, monitors the new page and closes it after the callback.
+Main-document redirect checks are scoped to this helper. It does not infer a home
+layout, add a route or replace the original scenario assertions. Revision guidance
+asks for destination content readback when the source describes integrating
+changes between versions with conflict handling.
+
+Where source prose explicitly limits logout to the current session, route review
+can flag a literal SQL invalidation in a POST sign-out handler with no predicate
+or only an account predicate. This advisory asks to check other sessions and
+called helpers. It does not establish reachability or rewrite session policy.
 
 Declared-name review is static JSX evidence, not a browser observation. Its free-mode findings
 quote requirement context and ask for verification on the source-declared page, dialog or popover;
@@ -508,6 +526,10 @@ ordinary unique-marker recovery and all existing validation gates remain in plac
   phase archive and its source/compiler/config/own-suite provenance, then uses the same isolated Linux frozen scorer.
   `--prepare-only` validates and stages without deploying or grading. It never generates or loads .env; phase scores,
   usage and attempt identity remain separate from final-run results. Only run selected comparisons from PLAN.
+- `scripts/final_input.py` validates a separately pinned retained final application.
+  The retained suite and vision hashes apply from selection onward. See
+  `docs/STAGE_EVALUATION.md` for the local UI/API development control. This input
+  has no historical build-phase identity and the controller stays outside the release.
 
 ## Rules
 

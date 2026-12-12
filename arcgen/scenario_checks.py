@@ -398,7 +398,8 @@ def _landmark_actions(steps, description, declared, owners):
     """A source action names both a control and its enclosing accessibility role."""
     checks = []
     for step in steps:
-        when = next((str(v).strip() for k, v in requirements.step_items(step) if k == 'when'), '')
+        fields = requirements.unambiguous_step(step)
+        when = str(fields.get('when', '')).strip()
         if re.search(r'\b(?:if|unless|optional\w*|instead|or)\b', QUOTED.sub('LABEL', when), re.I):
             continue
         # The scenario can name a landmark declared in another requirement. Bind
@@ -420,7 +421,7 @@ def _landmark_actions(steps, description, declared, owners):
             r'(?:click|activate|select|choose) (?:the )?([^,;.]+)\.?$', when, re.I)
         if menu:
             name = menu[1].strip('"“”')
-            then = next((str(v).strip() for k, v in requirements.step_items(step) if k == 'then'), '')
+            then = str(fields.get('then', '')).strip()
             described = r'^(?:The )?menu (?:offers|contains|lists|shows) (?:the )?["“]?' + re.escape(name) + r'["”]?(?=[.;,]|$)'
             if re.match(described, then, re.I) and not any(c in name for c in '{}<>'):
                 check = {'actionScope': 'menu', 'entry': name}
@@ -467,7 +468,7 @@ def _header_actions(node, tree, collections):
 
 def _given_columns(steps):
     for step in steps:
-        given = next((str(v) for k, v in requirements.step_items(step) if k == 'given'), '')
+        given = str(requirements.unambiguous_step(step).get('given', ''))
         # A compact column list immediately followed by its rows distinguishes headings from data.
         match = re.search(r'\b(?:contains|has|with) ([\w-]+(?:/[\w-]+){1,15}) rows\b', given)
         if match:
@@ -511,7 +512,8 @@ def from_tree(tree):
             steps = scenario.get('steps') or []
             if not steps or not scenario.get('id'):
                 continue
-            step = {k: ' '.join(str(v).split()) for k, v in requirements.step_items(steps[-1]) if k in ('when', 'then')}
+            step = {k: ' '.join(str(v).split()) for k, v in requirements.unambiguous_step(steps[-1]).items()
+                    if k in ('when', 'then')}
             when, then = step.get('when', ''), step.get('then', '')
             checks = _messages(when, then, node.text, declared) if len(steps) == 1 else []
             checks.extend(_landmark_actions(steps, node.text, declared, owners))

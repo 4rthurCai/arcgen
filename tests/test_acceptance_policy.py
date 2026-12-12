@@ -102,12 +102,14 @@ const samples = {caption: "import('sample')", note: 'page.waitForTimeout'};
             self.assertTrue(acceptance_policy.findings(Path(missing), HEADER + GOOD))
 
     def test_empty_catch_rejects_awaited_hard_fixture_assertions_only(self):
-        header = HEADER + "import {expect as verify, expectExactText} from '../harness/acceptance_fixture.cjs';\n"
+        header = HEADER + "import {expect as verify, expectExactText, withDirectVisit as visit, withFreshSession} from '../harness/acceptance_fixture.cjs';\n"
         failures = [
             "try { await expect(page.getByRole('heading')).toBeVisible(); } catch {}",
             "try { await verify(page.getByRole('heading')).not.toHaveText('Wrong'); } catch (error) { /* ignored */ ; }",
             "try { await expect.poll(() => page.title()).toBe('Destination'); } catch {}",
             "try { await expectExactText(page.getByRole('heading'), 'Destination'); } catch {}",
+            "await visit(page, async tab => {try {await expect(tab.getByRole('heading')).toBeVisible();} catch {}});",
+            "return withFreshSession(page, async tab => {try {await expect(tab).toHaveTitle('Shelf');} catch {}});",
             "return test.step('nested', async () => {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}});",
             "await (test.step('nested', async () => {await test.step('inner', async () => {try {await expect(page.getByRole('heading')).toBeVisible();} catch {}});}));",
         ]
@@ -119,6 +121,7 @@ const samples = {caption: "import('sample')", note: 'page.waitForTimeout'};
                 self.assertIn('empty catch', findings[0]['label'])
                 self.assertGreaterEqual(findings[0]['start'], text.index(code))
         allowed = [
+            "const visit = () => {}; await visit(page, async tab => {try {await expect(tab).toHaveTitle('Shelf');} catch {}});",
             "try { await expect(page.getByRole('heading')).toBeVisible(); } catch (e) { throw e; }",
             "try { await expect(page.getByRole('heading')).toBeVisible(); } finally { await page.close(); }",
             "try { await expect(page.getByRole('heading')).toBeVisible(); } catch {} finally { throw new Error('rejected'); }",

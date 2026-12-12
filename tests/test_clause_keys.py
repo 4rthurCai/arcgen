@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import yaml
 
-from arcgen import acceptance, acceptance_drafts, build_context, llm, requirements
+from arcgen import acceptance, acceptance_drafts, build_context, llm, requirements, seeds
 from arcgen.agent_tools import _scenario_evidence
 
 
@@ -29,6 +29,39 @@ class ClauseKeysTest(unittest.TestCase):
                 requirements.prompt(tree, include_extensions=False),
                 requirements.prompt(tree, ['EDITOR']), build_context.render_free(tree, {}),
                 build_context.render({'modules': []}, tree, {})]
+
+    def test_seed_collisions_keep_all_clauses_but_no_single_setup_inference(self):
+        tree = self.load([{'id':'OPEN',
+            'gIvEn':'Seed prerequisites:\n- records: [{"id":1,"title":"Archive","age":2}]',
+            'GIVEN':'Seed prerequisites:\n- records: [{"id":1,"age":3},{"id":2,"title":"Revised"}]',
+            'given':'An existing card named "Other title".', 'wHEn':'Select each card in turn.', 'then':'Done.'}])
+        before = copy.deepcopy(tree)
+        merged, conflicts = seeds.extract(tree)
+        self.assertEqual(merged['records'], [{'id':1, 'title':'Archive', 'age':2}, {'id':2, 'title':'Revised'}])
+        self.assertEqual(conflicts, [{'path':'records[0].age', 'values':[2, 3]}])
+        self.assertEqual(requirements.existing_record_values(tree),
+                         {'Archive':'EDIT', 'Revised':'EDIT', 'Other title':'EDIT'})
+        scenarios = tree.nodes['EDITOR'].scenarios
+        self.assertEqual(acceptance._short_draft_steps(scenarios), {})
+        self.assertEqual(acceptance_drafts.sequential_steps(scenarios), {})
+        self.assertEqual(tree, before)
+
+    def test_example_in_sibling_given_cannot_be_a_unique_seed_pointer(self):
+        dataset = 'Seed prerequisites:\n- records: ' + json.dumps([{'text':'a' * 550}])
+        step = {'id':'START', 'giVEN':dataset}
+        self.assertIn('Given in START', seeds.render(self.load([step]), seed_refs={}))
+        step['Given'] = 'Seed prerequisites (only if accepted):\n- records: []'
+        text = seeds.render(self.load([step]), seed_refs={})
+        self.assertNotIn('Given in START', text)
+        self.assertIn('a' * 550, text)
+
+    def test_clipboard_evidence_keeps_permission_denials_and_ignores_seed_text(self):
+        base = {'id':'COPY', 'gIVEn':'Clipboard permission is granted.', 'WhEN':'Copy the current row.'}
+        for extra, expected in [({'Given':'The editor is ready.'}, ['EDIT']),
+                                ({'Given':'Clipboard permission is denied.'}, []),
+                                ({'gIVEn':'Seed prerequisites:\n- labels: ["Clipboard permission"]'}, [])]:
+            node = self.load([{**base, **extra}]).nodes['EDITOR']
+            self.assertEqual(list(acceptance_drafts.clipboard_copies(node)), expected)
 
     def test_clause_case_variants_reach_every_view_once_without_changing_source(self):
         values = ['The editor is open.', 'Save the draft.', 'Saved is visible.']

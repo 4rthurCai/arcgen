@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from arcgen import acceptance, browser_check, entry, requirements
+from arcgen import acceptance, browser_check, build_context, entry, requirements
 from arcgen.requirements import Requirement, Tree
 
 
@@ -18,6 +18,43 @@ def source_tree(directory, steps):
 
 
 class EntryTest(unittest.TestCase):
+    def test_ambiguous_first_step_never_certifies_a_fresh_home_action(self):
+        action = 'Activate Help within Main navigation.'
+        with TemporaryDirectory() as directory:
+            for extra in [{'giVEN':'The user already selected a project.'}, {'WHEN':'Sign out.'}]:
+                tree = source_tree(Path(directory), [{'id':'A', 'Given':'Start on the home page.',
+                                                       'When':action, **extra}])
+                self.assertEqual(entry.actions(tree), [])
+
+    def test_two_entry_contract_scopes_descendants_and_avoids_layout_assertions(self):
+        rule = 'These constraints apply to direct navigation as well as navigation from a folder.'
+        root = Requirement('R', 'Workspace', '', None)
+        action = {'When':'The visitor opens the report.', 'Then':'The page displays the report heading.'}
+        area = Requirement('A', 'Reports', rule, 'R', scenarios=[{'id':'WRITE', 'steps':[
+            {**action, 'When':'The user saves a draft and opens the report.'}]}])
+        detail = Requirement('B', 'Detail', '', 'A', scenarios=[{'id':sid, 'steps':[action]} for sid in ('OPEN', 'NEXT')])
+        other = Requirement('C', 'Settings', '', 'R', scenarios=[{'id':'CONFIGURE', 'steps':[action]}])
+        tree = Tree('R', {n.id:n for n in (root, area, detail, other)})
+        self.assertEqual(entry.direct_scenarios(tree), {'OPEN'})
+        self.assertIn('no previous page state', entry.instructions(tree))
+        self.assertEqual(entry.instructions(tree, author=True), '')
+        self.assertEqual(entry.actions(tree), [])
+        for excluded in [rule.replace('apply', 'do not apply'), 'Example: ' + rule, rule[:-1] + '?',
+                         'The file content in JSON string notation is ' + json.dumps(rule)]:
+            area.text = excluded
+            self.assertEqual(entry.direct_scenarios(tree), set(), excluded)
+
+    def test_revision_readback_requires_related_terms_in_one_source_passage(self):
+        root = Requirement('R', 'Drafts', 'Merge changes between versions and report conflicts.', None)
+        tree = Tree('R', {'R':root})
+        self.assertIn('destination-only', build_context.revision_context(tree))
+        root.scenarios = [{'id':'APPLY', 'steps':[{'Then':'Merged is visible.'}]},
+                          {'id':'VIEW', 'steps':[{'Then':'The heading is visible.'}]}]
+        self.assertEqual(build_context.merge_scenarios(tree), {'APPLY'})
+        root.text = 'Merge cells. Versions may change. Display scheduling conflicts.'
+        tree.nodes['F'] = Requirement('F', 'Time', 'Report scheduling conflicts.', 'R')
+        self.assertEqual(build_context.revision_context(tree), '')
+
     def test_unavailable_browser_is_distinct_from_clean_and_inapplicable(self):
         tree = requirements.load(Path(__file__).parent / 'fixtures/ctrip-home-entry')
         with TemporaryDirectory() as directory:

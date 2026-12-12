@@ -142,6 +142,21 @@ function walk(dir) {
 }
 walk(path.join(root, 'backend/src'));
 
+// A literal invalidation with no predicate or just an account key is worth
+// checking only when the source explicitly limits normal logout to one session.
+if (input.localSignOut) {
+  const {requirement, text} = input.localSignOut;
+  for (const route of routes) {
+    if (route.method !== 'post' || !/\/(?:sign|log)[-_]?out\/?$/i.test(route.url)) continue;
+    const broad = /^(?:delete from (?:\w+_)?sessions?|update (?:\w+_)?sessions? set (?:(?:is_?)?active\s*=\s*(?:0|false)|revoked\s*=\s*(?:1|true)))(?: where (?:account|user|member)(?:_?id)?\s*=\s*\?)?;?$/;
+    const write = route.queries.find(q => q.op === 'run' && broad.test(q.sql));
+    if (write) issues.add(write.where + ': Source ' + requirement + ' "' + text + '". POST ' + route.url +
+      ' contains a session invalidation ' + (write.sql.includes(' where ') ? 'filtered only by account' : 'without a WHERE clause') +
+      '. Verify the affected rows, including called helpers. Check that a second session of the same account ' +
+      'and an unrelated account stay signed in. Keep separately required account-wide revocation paths.');
+  }
+}
+
 for (const [value, writes] of fixedChildren) {
   for (const first of writes) {
     const other = writes.find(w => w.url !== first.url && w.table !== first.table);

@@ -31,6 +31,16 @@ def select(name):
     return matches[0]
 
 
+def runtime_inventory(compiler, requirements):
+    # Only verified compiler source is imported, never generated application code.
+    program = ('import json,sys; from pathlib import Path; from arcgen import free_scaffold,requirements; '
+        'spec=free_scaffold.spec(requirements.load(Path(sys.argv[1]))); '
+        'print(json.dumps(dict(names=sorted(free_scaffold.fixed(free_scaffold.owned(spec))), '
+        'starters=free_scaffold.STARTERS, required=sorted(getattr(free_scaffold,"REQUIRED_STARTERS",())))))')
+    return json.loads(subprocess.check_output([str(host.ROOT / '.venv/bin/python'), '-c', program,
+        str(requirements)], cwd=compiler, env=host.environment(), text=True))
+
+
 def fixed_input(case):
     source = host.ROOT / phase_input.relative(case['source_run'])
     kit = source / 'kit'
@@ -48,13 +58,7 @@ def fixed_input(case):
     if (baseline['result']['app_sha256'] != record['app_sha256']
             or {key: baseline['result'][key] for key in ('passed', 'total')} != case['independent_baseline']):
         raise ValueError('Independent baseline differs from the fixed app')
-    # Only verified compiler source is imported, never generated application code.
-    program = ('import json,sys; from pathlib import Path; from arcgen import free_scaffold,requirements; '
-        'spec=free_scaffold.spec(requirements.load(Path(sys.argv[1]))); '
-        'print(json.dumps(dict(names=sorted(free_scaffold.fixed(free_scaffold.owned(spec))), '
-        'starters=free_scaffold.STARTERS, required=sorted(getattr(free_scaffold,"REQUIRED_STARTERS",())))))')
-    runtime = json.loads(subprocess.check_output([str(host.ROOT / '.venv/bin/python'), '-c', program,
-        str(kit / 'requirements')], cwd=kit / 'agent', env=host.environment(), text=True))
+    runtime = runtime_inventory(kit / 'agent', kit / 'requirements')
     with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as tar:
         files = {member.name: (tar.extractfile(member).read(), member.mode) for member in tar}
     tests = {path.name: path.read_bytes().decode('utf-8') for path in (source / 'app/.arcgen/e2e').glob('*.spec.ts')}
@@ -111,20 +115,24 @@ def repair(archive, packet):
     (host.RUN / 'repair.done').touch(exist_ok=False)
 
 
-def archive_index(raw, packet):
+def archive_files(raw, runtime, *, directories=False):
     # Recheck every member, not only a report-supplied aggregate hash.
     with gzip.GzipFile(fileobj=io.BytesIO(raw)) as compressed:
         tar_raw = compressed.read(phase_input.MAX_TAR_BYTES + 1)
     if len(tar_raw) > phase_input.MAX_TAR_BYTES:
         raise ValueError('Decompressed cold-repair archive exceeds size limit')
     with tarfile.open(fileobj=io.BytesIO(tar_raw), mode='r:') as archive:
-        files, size = {}, 0
+        files, dirs, size = {}, set(), 0
         for member in archive:
             name = phase_input.relative(member.name).as_posix()
-            if (not member.isfile() or name in files or len(files) >= phase_input.MAX_FILES
-                    or member.size < 0 or member.size > phase_input.MAX_BYTES - size
-                    or any(part in phase_input.PRIVATE or part.startswith('.env') for part in Path(name).parts)
-                    or name not in packet['runtime']['names'] and not name.startswith(
+            if (name == '.' or name in files or name in dirs or len(files) + len(dirs) >= phase_input.MAX_FILES
+                    or member.mode & ~0o777 or member.size < 0 or member.size > phase_input.MAX_BYTES - size
+                    or any(part in phase_input.PRIVATE or part.startswith('.env') for part in Path(name).parts)):
+                raise ValueError('Unexpected cold-repair archive member')
+            if directories and member.isdir() and not member.size:
+                dirs.add(name)
+                continue
+            if (not member.isfile() or name not in runtime['names'] and not name.startswith(
                         ('frontend/src/', 'backend/src/', 'frontend/public/'))):
                 raise ValueError('Unexpected cold-repair archive member')
             content = archive.extractfile(member).read(member.size + 1)
@@ -134,6 +142,14 @@ def archive_index(raw, packet):
                 raise ValueError('Invalid or database member in cold-repair archive')
             files[name] = content, member.mode
             size += len(content)
+    parents = {p.as_posix() for name in files for p in Path(name).parents}
+    if not files or dirs - parents or parents.intersection(files):
+        raise ValueError('Unexpected cold-repair archive structure')
+    return files
+
+
+def archive_index(raw, packet):
+    files = archive_files(raw, packet['runtime'])
     index = phase_input.index(files)
     for name in packet['runtime']['names']:
         original, current = packet['app']['files'].get(name), index['files'].get(name)

@@ -92,7 +92,8 @@ module.exports = function eventDraft(ts, file, {declaration, fixtureName, browse
                 }
                 if (fixtureName(fn.expression) === 'test' && fn.name.text === 'step')
                     follow(callable(node.arguments[1]), [], bindings);
-            } else if (fixtureName(fn) === 'withFreshSession' && kind(node.arguments[0], bindings) === 'page') {
+            } else if (['withFreshSession', 'withDirectVisit'].includes(fixtureName(fn))
+                    && node.arguments.length === 2 && kind(node.arguments[0], bindings) === 'page') {
                 follow(callable(node.arguments[1]), [], bindings, true);
             } else if (fixtureName(fn) === 'expectAcrossReload' && node.arguments.length === 3
                     && kind(node.arguments[0], bindings) === 'page') {

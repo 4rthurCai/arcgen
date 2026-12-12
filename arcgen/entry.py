@@ -1,4 +1,4 @@
-"""Exact controls explicitly activated from a fresh home page in a named landmark."""
+"""Source-defined entry paths and exact fresh-home actions in named landmarks."""
 
 import json
 import re
@@ -23,7 +23,7 @@ def _initial_when(steps):
     """Read one initial action, never search past a transition or unknown clause."""
     if not steps:
         return ''
-    step = {k: str(v).strip() for k, v in requirements.step_items(steps[0])}
+    step = {k: str(v).strip() for k, v in requirements.unambiguous_step(steps[0]).items()}
     given, metadata_known = seeds.prose_view(step.get('given', ''))
     if not metadata_known:
         return ''
@@ -39,7 +39,7 @@ def _initial_when(steps):
     # Only a pure Given followed immediately by a When has the same entry state.
     if len(steps) < 2 or step.get('then'):
         return ''
-    following = {k: str(v).strip() for k, v in requirements.step_items(steps[1])}
+    following = {k: str(v).strip() for k, v in requirements.unambiguous_step(steps[1]).items()}
     if following.get('given') or following.keys() - {'id', 'given', 'when', 'then'}:
         return ''
     return following.get('when', '')
@@ -76,16 +76,74 @@ def actions(tree):
     return list(found.values())
 
 
-def instructions(tree):
+_DUAL_ROUTE = re.compile(
+    r'\b(?:appl(?:y|ies) to|support(?:s)?|work(?:s)? (?:with|for)) (?:both )?'
+    r'direct navigation (?:as well as|and) navigation (?:from|through|via) [^.!?;\n]{1,100}(?=[.!?;]|$)', re.I)
+
+
+def direct_routes(tree):
+    """Explicit dual entry contracts, inherited only by the declaring subtree."""
+    routes = {}
+    for node in tree.nodes.values():
+        text = ' '.join(requirements.ui_passage(node.text).split())
+        for sentence in re.split(r'(?<=[.!?;])\s+', text):
+            match = _DUAL_ROUTE.search(sentence)
+            if match and not re.search(r"\?|\b(?:not|never|no|if|unless|except|may|might|optional|example|unsupported)\b|n't\b",
+                                       sentence, re.I):
+                routes[node.id] = match[0]
+                break
+    return routes
+
+
+def direct_scenarios(tree):
+    """At most one navigation ending in a visible destination per dual-entry declaration."""
+    pending, selected = set(direct_routes(tree)), set()
+    for node in tree.nodes.values():
+        if not pending:
+            break
+        owners = pending.intersection(tree.lineage(node.id))
+        if not owners:
+            continue
+        for scenario in node.scenarios:
+            steps = scenario.get('steps') or []
+            if len(steps) != 1 or not scenario.get('id'):
+                continue
+            step = requirements.unambiguous_step(steps[0])
+            action, outcome = str(step.get('when', '')), str(step.get('then', ''))
+            if (re.search(r'\b(?:open|view|visit)s?\b[^.,;!?]{0,130}[.!]?\s*$', action, re.I)
+                    and not re.search(r'\b(?:create|save|delete|submit|update|confirm|edit|remove|send)s?\b', action, re.I)
+                    and re.search(r'\b(?:heading|detail page|page title)\b', outcome, re.I)
+                    and not re.search(r'\b(?:absent|not|never|denied|hidden|redirected|unless|if)\b', outcome, re.I)):
+                selected.add(scenario['id'])
+                pending -= owners
+                break
+    return selected
+
+
+def route_note(tree):
+    routes = direct_routes(tree)
+    if not routes:
+        return ''
+    examples = ' / '.join(f'{rid}: {text}' for rid, text in list(routes.items())[:3])
+    return (f'\nTwo entry paths are specified ({examples}). Keep parent navigation and support opening '
+            'the same destination by URL with no previous page state. Resolve ownership and permissions '
+            'on every load. Check that named navigation links in the specified scope lead to the actual '
+            'destination and that same-named headings cannot be mistaken for controls. Never guess '
+            'a default owner, expose restricted data, or hardcode example links.')
+
+
+def instructions(tree, *, author=False):
     targets = actions(tree)
     home_starts = sum(
-        bool(re.match(r'^(?:the |a )?(?:user|visitor) (?:starts|begins) (?:on|at) (?:the )?'
-                      r'(?:application )?(?:home ?page|landing page)\b', str(value), re.I))
+        any(re.match(r'^(?:the |a )?(?:user|visitor) (?:starts|begins) (?:on|at) (?:the )?'
+                     r'(?:application )?(?:home ?page|landing page)\b', value, re.I) for value in seeds.givens(step))
         for node in tree.nodes.values() for scenario in node.scenarios
-        for step in (scenario.get('steps') or [])[:1] for key, value in requirements.step_items(step) if key == 'given')
+        for step in (scenario.get('steps') or [])[:1])
     journey = (f'\n{home_starts} scenarios start at the home page. Exercise a shared path from / into the requested '
                'feature as the specified visitor. Follow documented navigation or search to find existing records. A direct URL only verifies '
                'the destination. Verify signed-in entry separately when required.' if home_starts > 1 else '')
+    if not author:
+        journey += route_note(tree)
     if not targets:
         return journey
     return (journey + '\nSource actions available directly on the fresh home page. Each needs its own exact accessible name '
