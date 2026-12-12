@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from arcgen import checks, contract, requirements, seeds, source_locators
+from arcgen import checks, contract, requirements, seeds, shortcuts, source_locators
 
 
 def sequential_steps(scenarios):
@@ -263,19 +263,28 @@ def external_pastes(node):
         if (re.match(r'^(?:the user pastes|paste)\s+', when, re.I)
                 and not re.search(r'\b(?:cop(?:y|ied|ies)|cut|cuts|either|optionally)\b', when + ' ' + step.get('given', ''), re.I)
                 and not re.search(r'\bor\s+(?:manually\s+)?(?:typ(?:e|es)|enter(?:s)?|fill(?:s)?|upload(?:s)?)\b', when, re.I)):
-            menu = re.search(r'\b(?:via|using|from) (?:the |a )?(?:(?:[\w-]+ )?context )?menu\b', when, re.I)
-            actions[scenario['id']] = 'menu' if menu else 'either'
+            if action := shortcuts.paste_method(when):
+                actions[scenario['id']] = action
     return actions
+
+
+def missing_pastes(actions, wanted, performed):
+    def required(action):
+        return {'menu', 'shortcut'} if action == 'either' else {action}
+    return sorted(sid for sid in wanted if required(actions[sid]).isdisjoint(performed.get(sid, ())))
 
 
 def paste_instructions(actions, selected):
     wanted = [sid for sid in selected if sid in actions]
     if not wanted:
         return ''
+    explicit = [f"{sid}: '{actions[sid][4:]}'" for sid in wanted if actions[sid].startswith('key:')]
     return ('\nExternal clipboard scenarios ' + ', '.join(wanted) + ': import pasteExternalText from the fixture. '
             'Select the destination and await pasteExternalText(page, text) once with the whole payload, '
             'preserving tabs, newlines and empty fields. For a context-menu step open the menu and pass '
-            'its paste command locator as the third argument. Then check the actual result.')
+            'its paste command locator as the third argument.'
+            + (' For explicit keys use pasteExternalText(page, text, null, key) with the literal string: ' + ', '.join(explicit)
+               + '. The fixture presses it once.' if explicit else '') + ' Then check the actual result.')
 
 
 def paste_actions(output, text, parts):

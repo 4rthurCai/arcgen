@@ -2,7 +2,7 @@
 
 import re
 
-from arcgen import contract, entry, requirements, scenario_checks, seeds, source_copy, vision
+from arcgen import contract, entry, requirements, scenario_checks, seeds, shortcuts, source_copy, vision
 from arcgen.spec import build_order, module_files, widgets_for
 
 
@@ -128,6 +128,7 @@ def render(spec, tree, descriptions):
         + contract.checklist(tree, {}, list(contract.index(tree).values()))
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
         + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + revision_context(tree)
+        + shortcuts.context(tree)
         + scenario_checks.instructions(scenario_checks.from_tree(tree))
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'
         + (vision.summary(descriptions, tree.image_references()) or '(none)')
@@ -154,6 +155,7 @@ def render_free(tree, descriptions):
         + '\n\nSource-wide conventions:\n' + contract.shared_context(tree)
         + '\n' + source_copy.instructions(source_copy.catalog(tree))
         + entry.instructions(tree) + access_context(tree) + clipboard_context(tree) + revision_context(tree)
+        + shortcuts.context(tree)
         + upload + scenario_checks.instructions(scenario_checks.from_tree(tree))
         + ''.join('\n\n' + part for part in [seeds.render(tree, seed_refs=seed_refs)] if part)
         + '\n\nReference screenshots (one description per image; requirement references identify its scope):\n'

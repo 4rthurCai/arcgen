@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import wait
 
-from arcgen import acceptance, build_context, build_probe, codegen, config, entry, files, hook_rules, llm, log, repair_runtime, request_window, requirements, web_profile
+from arcgen import acceptance, build_context, build_probe, codegen, config, entry, files, hook_rules, llm, log, repair_runtime, request_window, requirements, shortcuts, web_profile
 from arcgen.agent_context import prune
 from arcgen.agent_tools import Tools, schema
 from arcgen.agent_turns import TurnRunner
@@ -297,6 +297,7 @@ def run(output, spec, tree, initial, evidence, remaining, session=None, prior_cn
             codegen.CONVENTIONS.removesuffix(files.FORMAT) + '\nGlobal spec:\n' + json.dumps(spec) + '\n')
         # Retained runtimes may predate today's helper API. Their app files stay unchanged.
         review = entry.route_note(tree) + build_context.revision_context(tree, snapshot_helper=runtime is None)
+        review += shortcuts.context(tree)
         if spec.get('free'):
             hooks.context.memory['review_inherited_listeners'] = True
             review += build_context.clipboard_context(tree, repair=True)

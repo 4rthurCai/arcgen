@@ -198,6 +198,31 @@ class BrowseValueTest(unittest.TestCase):
         return server
 
     @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
+    def test_explicit_paste_uses_one_gesture_and_failed_key_keeps_modifier_evidence(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            self.prepare_server(out).write_text("""require('node:http').createServer((req,res) => {
+  if (req.url === '/api/health') return res.end('ok');
+  res.setHeader('Content-Type','text/html');
+  res.end('<button>Import</button><output>Ready</output><script>' +
+    'let calls=0; document.onkeydown=async e=>{' +
+    'if(!e.isTrusted || e.key.toLowerCase()!=="v")return; e.preventDefault(); calls++;' +
+    'if(e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey) ' +
+    'document.getElementsByTagName("output")[0].value=calls+" "+await navigator.clipboard.readText();' +
+    '};</script>');
+}).listen(process.env.PORT, '127.0.0.1', function () {
+  console.log('Application listening at http://localhost:' + this.address().port);
+});""")
+            tree = Tree('R', {'R': Requirement('R', 'Import', 'Paste with Ctrl+Shift+V.', None)})
+            steps = browse.parse('goto /\nclick button Import\npaste Ctrl+Shift+V "Lime"\n'
+                                 'expect-text status "" = 1 Lime\npress Cmd+Shift+K\nexpect text Rotated')
+            report = browse.run(out, tree, steps)
+            self.assertIn('ok   expect-text status "" = 1 Lime', report)
+            self.assertIn('FAIL expect text Rotated', report)
+            self.assertIn('Key at step 5: button', report)
+            self.assertIn('Observed modifiers: Meta+Shift', report)
+
+    @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'uses Chromium')
     def test_external_replacement_after_internal_cut_checks_both_records(self):
         with TemporaryDirectory() as directory:
             out = Path(directory)

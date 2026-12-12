@@ -31,7 +31,7 @@ async function act(page, step) {
   if (step.op === 'reload') return page.reload({waitUntil: 'domcontentloaded'});
   if (step.op === 'goto') return page.goto(step.value, {waitUntil: 'domcontentloaded'});
   if (step.op === 'press') return pressKey(page, step.value);
-  if (step.op === 'paste') return pasteExternalText(page, step.value);
+  if (step.op === 'paste') return pasteExternalText(page, step.value, null, step.key);
   if (step.op === 'expect-hidden') {
     const visible = locate(page, {...step, scope:undefined}).filter({visible:true});
     if (!step.scope) return expect(visible).toHaveCount(0, {timeout:STEP_MS});

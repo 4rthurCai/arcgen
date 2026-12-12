@@ -12,7 +12,7 @@ from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
 
-from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, acceptance_units, build_context, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, source_copy, source_locators, vision
+from arcgen import acceptance_diagnostics, acceptance_drafts, acceptance_policy, acceptance_units, build_context, checks, clock, config, contract, entry, llm, locators, log, request_window, requirements, scenario_checks, shell, shortcuts, source_copy, source_locators, vision
 from arcgen.acceptance_prefix import completed_prefix
 from arcgen.parallel import parallel_map
 
@@ -437,7 +437,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     if external_pastes or copy_scenarios:
         system += ('\nUse ControlOrMeta for ordinary OS copy/cut/paste shortcuts so the host browser performs '
             'its real default action. A literal Control shortcut on macOS can run an app handler without '
-            'the native paste event. Preserve tests of explicitly platform-specific modifier-key behavior. '
+            'the native paste event. Preserve explicit key combinations and platform-specific behavior. '
             'Keep keyboard and menu paths distinct when the source requires both.')
     if external_pastes:
         system += ('\nWhen setup leaves the input method open and the target supports external paste, '
@@ -458,6 +458,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
     direct_scenarios = entry.direct_scenarios(tree)
     return_journeys = entry.return_journeys(tree)
     reentries = entry.form_reentries(tree)
+    presses = shortcuts.presses(tree)
     merge_scenarios = build_context.merge_scenarios(tree)
     system += entry.instructions(tree, author=True)
     system += '\nSource screenshot facts (independent of generated app):\n' + vision.summary(descriptions or {}, tree.image_references())
@@ -643,8 +644,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             wanted_pastes = pastes.keys() & (set(completed or ids) - set(removed))
             if wanted_pastes:
                 performed = acceptance_drafts.paste_actions(output, text, test_parts(text))
-                missing = sorted(sid for sid in wanted_pastes if not performed.get(sid)
-                                 or pastes[sid] == 'menu' and 'menu' not in performed[sid])
+                missing = acceptance_drafts.missing_pastes(pastes, wanted_pastes, performed)
                 if missing:
                     raise acceptance_drafts.InvalidScenarios(acceptance_drafts.paste_instructions(pastes, missing), missing)
             if sequential and '.or(' in text:
@@ -857,6 +857,10 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
 
         def readback(selected):
             note = ''
+            if keys := [f"{sid} ({presses[sid]})" for sid in selected if sid in presses]:
+                note += ('\nExplicit press steps, Playwright spelling: ' + ', '.join(keys[:5])
+                    + '. Preserve the stated focus and modifiers. Use keyboard.press once for this step, '
+                    'without a fallback click or repeat. Keep all subsequent source actions and verify the outcome.')
             if forms := [sid for sid in selected if sid in reentries]:
                 note += ('\nFor form re-entry in ' + ', '.join(forms)
                     + ', check any required first feedback before leaving. Follow the stated actor and session '

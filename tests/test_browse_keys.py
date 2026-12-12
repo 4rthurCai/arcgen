@@ -4,9 +4,10 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 
-from arcgen import browse
+from arcgen import acceptance, browse
 
 
 class BrowseKeyReportTest(unittest.TestCase):
@@ -24,6 +25,26 @@ class BrowseKeyReportTest(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv('ARC_NODE_TESTS') == '1', 'requires cached Chromium')
 class BrowseKeysBrowserTest(unittest.TestCase):
+    def test_shortcuts_and_native_edits_on_distinct_surfaces(self):
+        harness = os.getenv('ARC_TEST_HARNESS')
+        if not harness:
+            self.skipTest('provide cached ARC_TEST_HARNESS')
+        with TemporaryDirectory() as directory:
+            acceptance.setup(Path(directory))
+            root = Path(directory) / '.arcgen/harness'
+            (root / 'node_modules').symlink_to(Path(harness).resolve() / 'node_modules')
+            result = subprocess.run(['node', str(Path(__file__).with_name('shortcut_routing.cjs')), str(root)],
+                                    capture_output=True, text=True, timeout=40)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            sample = json.loads(result.stdout)
+            self.assertEqual(sample['before'], 'button')
+            self.assertFalse(sample['prevented'])
+            self.assertNotIn('Draft', result.stdout)
+            report = browse.report({'results':[{'line':'expect text Rotated', 'ok':False, 'error':'timeout'}],
+                                    'keyEvents':[dict(step=2, **sample)]})
+            self.assertIn('Observed modifiers: Control+Shift', report)
+            self.assertIn('Verify the command outcome separately', report)
+
     def test_observer_keeps_native_clipboard_and_custom_handlers_unchanged(self):
         harness = os.getenv('ARC_TEST_HARNESS')
         if not harness:

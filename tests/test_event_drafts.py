@@ -194,6 +194,33 @@ class EventDraftTest(unittest.TestCase):
                 else:
                     self.assertEqual(result['unlisted'], ['B'])
 
+    def test_explicit_external_paste_cannot_be_replaced_by_menu_or_host_shortcut(self):
+        tree = Tree('R', {'R': Requirement('R', 'Posters', 'Paste text from the system clipboard.', None,
+            scenarios=[{'id':'A', 'steps':[{'When':'Inspect the poster.'}]},
+                       {'id':'B', 'steps':[{'When':'Paste the caption with Ctrl+Shift+V.'}]}])})
+        header = HEADER.replace('expectAcrossReload}', 'expectAcrossReload,pasteExternalText}')
+        fixed = case('B', "await pasteExternalText(page,'Caption',null,'Control+Shift+v');")
+        for argument, actions in [
+                ('', ['shortcut']), (",page.getByRole('menuitem')", ['menu']),
+                (",null,'Control+v'", ['key:Control+v']), (",null,'Meta+Shift+v'", ['key:Meta+Shift+v']),
+                (",page.getByRole('menuitem'),'Meta+v'", []), (",null,'Control+k'", []),
+                (",null,'Shift+Meta+v'", ['key:Shift+Meta+v'])]:
+            draft = header + case('B', f"await pasteExternalText(page,'Caption'{argument});")
+            self.assertEqual(acceptance_drafts.split(self.out, draft)['externalPastes'].get('B', []), actions)
+        def author(system, assignment, label, validate, **options):
+            self.assertIn("B: 'Control+Shift+v'", assignment)
+            if label.endswith('.repair'):
+                return validate(fixed)
+            return validate(header + case('A', '') + '// end-test A\n'
+                            + case('B', "await pasteExternalText(page,'Caption');") + '// end-test B\n')
+        with patch.object(llm, 'ask_text', side_effect=author) as ask:
+            report = acceptance.generate(tree, self.out, SimpleNamespace(result=lambda:{'ok':True}), workers=1)
+        self.assertEqual(ask.call_count, 2)
+        self.assertEqual(report['listed'], 2, report)
+        self.assertEqual(report['groups']['R']['reused'], ['A'])
+        text, = acceptance.suite(self.out).values()
+        self.assertEqual(acceptance_drafts.split(self.out, text)['externalPastes'], {'B':['key:Control+Shift+v']})
+
     def test_real_transport_rejects_functions_but_accepts_data_and_browser_handles(self):
         page = '<button>Dock</button><p role="status">0</p><script>let n=0;document.querySelector("button").onclick=()=>{document.querySelector("p").textContent=String(++n)}</script>'
         data = [

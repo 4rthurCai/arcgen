@@ -18137,3 +18137,38 @@ failure step but with different prior data. See STAGE_EVALUATION.
 
 No model run, full grade, on-disk zip or upload. GitHub remains 59/100
 and Sheet 88/100. No change in independent score is established.
+
+## 2026-12-12 - Preserve declared shortcut gestures and check Sheet terminal actions
+
+Started at d824fb2. Checked all 12 failures against the archived Sheet
+trace, original helper and source. The terminal action in 1.1.1 was an
+innerText lookup after a successful visibility assertion. See STAGE_EVALUATION
+for the action breakdown. Separate temporary deployments preserved raw
+expressions, recalculation, a recovered cycle, sorted record pairs, pivot
+totals including hidden rows and combined filters. Removed a duplicate
+binding in the CSV control. Its initial LF-only expectation did not match
+the application's CRLF record separators. Verified those boundaries,
+embedded LF and all four downloads under the upstream normalization.
+
+Added source-triggered shortcut guidance and narrow scenario author
+spelling. Preserve literal Control, Meta and Shift for external paste
+and distinguish them from ordinary host shortcuts and menu actions.
+Modified letter presses can report actual modifier and editing flags on
+failed journeys. In neutral Chromium controls the canvas command depended
+on focus and modifiers, and native undo worked in three editing surfaces.
+A host-specific literal paste delivered the payload once. Separate canceled
+events verified two key combinations without inferring native paste success.
+
+Both reviews completed. Tightened multi-action and quoted input handling,
+kept explicit keyboard actions separate from default paste, and clarified
+that a single press must preserve subsequent source actions. Intercepted
+synthetic first requests showed one equivalent-key note for Sheet (413 bytes)
+and none for GitHub. The two app copies retained all original bytes.
+The original and repaired GitHub records agreed on 80 input hashes and
+their retained suite bindings. No new independent score was measured.
+
+358 combined offline tests passed in 563.837 s. Following quote handling
+and the final review changes, 21 overlapping focused checks passed in
+22.778 s and again in 23.986 s with the native delivery control.
+No model requests, new full grade, on-disk package or platform submission.
+Independent results remain GitHub 59/100 and Sheet 88/100.

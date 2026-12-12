@@ -586,12 +586,15 @@ async function grantTextClipboard(page) {
 
 // Supply external input through Chromium's clipboard. The application still handles
 // the real keyboard shortcut or the click on its own visible paste command.
-async function pasteExternalText(page, text, menuItem) {
+async function pasteExternalText(page, text, menuItem, key) {
   if (typeof text !== 'string') throw new Error('Paste requires a text payload.');
+  if (key !== undefined && (menuItem != null || typeof key !== 'string' ||
+      !/^(?:(?:Control|Meta)\+(?:Shift\+)?|Shift\+(?:Control|Meta)\+)v$/.test(key)))
+    throw new Error('For literal keyboard paste omit the menu locator and pass Control or Meta, optional Shift and v.');
   await grantTextClipboard(page);
   await page.evaluate(value => navigator.clipboard.writeText(value), text);
   if (menuItem) await menuItem.click();
-  else await page.keyboard.press('ControlOrMeta+v');
+  else await page.keyboard.press(key ?? 'ControlOrMeta+v');
 }
 
 async function expectCopiedText(control, expected) {

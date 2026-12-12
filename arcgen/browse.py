@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import shutil
 
-from arcgen import checks, clock, contract, requirements
+from arcgen import checks, clock, contract, requirements, shortcuts
 
 # Keep setup and its dependent checks together; the entire browser still has a 180s timeout.
 MAX_STEPS = 60
@@ -29,7 +29,7 @@ treeitem
 LOCATORS = ROLES | {'placeholder', 'label', 'text'}
 SYNTAX = ("one step per line: goto /path | click/dblclick/right-click <role> <name> | fill [role|placeholder] <name> = [value] "
     "(empty clears) | select <label> = <option> | check/uncheck <role> <name> | press <key> | "
-    "drag <role> <name> to <role> <name> | paste <JSON string> | reload | expect-value <field> = <value> | "
+    "drag <role> <name> to <role> <name> | paste [explicit key] <JSON string> | reload | expect-value <field> = <value> | "
     "expect-aria-selected <role> <name> = true|false | expect-text <role> <name> = <whole visible text, normalized spaces> | "
     "expect-selected-label combobox <name> = <displayed option label> | "
     "observe-href <role> <name> = /path?query#fragment compares a visible anchor now without clicking | "
@@ -196,15 +196,26 @@ def _parse(lines):
                 raise ValueError('expect-aria-selected needs an exact role and name, followed by = true or = false.')
             parsed.append({'line': line, 'op': op, 'by': by, 'name': name, 'value': value})
         elif op in {"goto", "press"} and rest.strip():
-            parsed.append({"line": line, "op": op, "value": rest.strip()})
+            value = rest.strip()
+            # Only convert conventional aliases that Playwright cannot press.
+            # Preserve valid Playwright keys, including deliberately uppercase letters.
+            if op == 'press' and set(value.split('+')[:-1]) & {'Ctrl', 'Cmd', 'Command'}:
+                value = shortcuts.playwright(value) or value
+            parsed.append({"line": line, "op": op, "value": value})
         elif op == 'paste':
+            key = None
+            rest = rest.lstrip()
+            if not rest.startswith('"') and ' ' in rest:
+                token, _, rest = rest.partition(' ')
+                if not (key := shortcuts.paste_key(token)):
+                    raise ValueError('Paste accepts an optional Control or Meta key, optional Shift and v before the JSON string.')
             try:
                 value = json.loads(rest)
             except ValueError:
                 value = None
             if not isinstance(value, str):
                 raise ValueError('Paste takes one JSON string; encode line breaks and tabs as \\n and \\t.')
-            parsed.append({'line': line, 'op': op, 'value': value})
+            parsed.append({'line': line, 'op': op, 'value': value, **({'key': key} if key else {})})
         elif op in {"fill", "select"} and " = " in rest:
             left, value = rest.split(" = ", 1)
             by, name = _target(left, "label")
@@ -337,6 +348,10 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
     for event in result.get('keyEvents', []):
         canceled = 'canceled' if event['prevented'] else 'allowed'
         lines.append(f"Key at step {event['step']}: {event['before']} -> focus {event['after']}, default action {canceled}.")
+        if chord := event.get('chord'):
+            flags = [k for k in ('contentEditable', 'composing', 'repeat') if chord[k]]
+            lines.append('Observed modifiers: ' + ('+'.join(chord['modifiers']) or 'none')
+                         + (', ' + ', '.join(flags) if flags else '') + '. Verify the command outcome separately.')
         if clipboard := event.get('clipboard'):
             observed = ['{type} (default {default}; formats observed: {formats})'.format(
                 type=item['type'], default='canceled' if item['prevented'] else 'allowed',

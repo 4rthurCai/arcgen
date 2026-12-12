@@ -2,11 +2,11 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - verify alternate input paths and remaining Sheet failures
+### Current round - prepare the next fixed GitHub repair comparison
 
 The selected GitHub repair and its single Linux evaluation are complete.
-Preserve both inputs and the graded output. Continue local controls on
-input paths and failure evidence before the next fixed-input comparison.
+Preserve both inputs and the graded output. Prepare source-derived controls
+on a copy of the 59/100 application before the next fixed-input comparison.
 No new model run, full grade, release, upload or caffeinate is selected.
 Keep the 90+ target for each task.
 
@@ -22,8 +22,9 @@ Sheet independent evidence is in
 `outputs/upstream-linux-sheet-f49b4ea8005b-1cacc0f8fed7/{result,comparison}.json`;
 its frozen input is `outputs/sheet-repair-calibration-f49b4ea/independent-input`.
 The three gains concern worksheet paste, adjacent activation after deletion and
-selection committing an inline edit. The remaining 12 first blockers still need
-source-faithful interpretation; disputed procedures do not change the denominator.
+selection committing an inline edit. All 12 first blockers have been checked
+against the source and recorded browser actions. Later steps can still fail.
+Disputed procedures do not change the denominator.
 Neither task has reached the joint 90+ target. These development-set results do
 not establish unseen-task generalization or stability across repeated generation.
 
@@ -165,21 +166,49 @@ home link count after successful undo. The full trace observed 61 links
 and an isolated Linux replay observed 3 against an expected 2. Keep
 legitimate navigation and persistent records. See STAGE_EVALUATION.
 
+The Sheet trace review found four case-sensitive text mismatches, two
+other wording mismatches, two waits for changed display text, one check
+inside a link, one hidden cell selection, one extra dialog and the link
+count above. See STAGE_EVALUATION for the source and evidence boundaries.
+Separate Chromium runs verified stored expressions, recalculation after
+changing a dependency, cycle errors and recovery, sorting a filtered
+range, hidden rows in pivot totals, combined filter conditions and
+quoted CSV export across reloads. Keep the original score. Real
+keyboard and clipboard defects remain separate repair targets.
+
+Explicit shortcut equivalents now have source-scoped guidance. The fresh
+repair request on the Sheet copy had one note, GitHub none. Controls
+covered a neutral drawing command and native undo in three editable
+surfaces. A literal external paste gesture can now retain its modifiers
+through authoring, validation, execution and browser diagnostics.
+
+An in-memory check linked the 59/100 application to the original 8caf00f
+runtime and retained suite. Both runs have the same 80 source and grader
+file digests. The 60-file archive index begins with 2ed76b504ff3. The
+preflight, report and audit bindings matched. A separate manifest and
+reusable follow-up admission check are still needed.
+
 Next steps in order
 
-1. Check source-declared keyboard equivalents in a separate neutral
-   example. Preserve native editing and explicit platform modifiers.
-   Verify first-request evidence, avoid broad shortcut assumptions,
-   and keep original tests and fixtures outside the compiler.
-2. Group the other Sheet first failures by actual terminal action and
-   public requirement before further changes. Prioritize incorrect saved
-   state, scope and missing interaction paths over wording assumptions.
-   Retain both same-scope and external replacement controls.
-3. Batch verified improvements and both reviews before selecting the next
-   fixed-app repair. Record the original and final source hashes, run fresh
-   local diagnostics separately from the original own suite, and score the
-   frozen output only once when selected. Keep all 100 in each denominator.
-   Measure generation with new template features separately from cold repair.
+1. Pin a distinct follow-up input from the verified GitHub fd2ff68 output
+   (archive prefix 65964b808dfb). Bind the historical runtime, public source,
+   retained suite and prior independent report. Reject mismatches. Keep
+   the previous 56 -> 59 controller and all original results reproducible.
+2. Prepare local controls on disposable copies for title and number activation,
+   account form re-entry without adding a logout, and result identity after
+   changing view or scope. Include successful parent navigation, direct
+   opening and denied access as controls. Use synthetic records and public
+   requirements. Do not require a global index of every record, assume
+   one default parent or copy an evaluator helper. Check that a known
+   fault is detected and that a correct behavior is accepted.
+3. After both reviews and a no-model preflight, select one bounded local
+   repair on that fixed input. Record input and output hashes. Keep diagnostics
+   separate from the original own suite, with the independent scorer outside
+   the model process. Grade a changed frozen output once when selected.
+   Keep all 100 in each denominator. Measure new generation separately.
+   Then reuse the Sheet history, replacement clipboard and atomic persistence
+   controls on the 88/100 input. Do not force changes to satisfy conflicting
+   wording or incidental markup.
 
 ### Historical round notes - superseded by the handoff above
 

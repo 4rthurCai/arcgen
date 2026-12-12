@@ -1,12 +1,14 @@
 // Observe trusted event routing without changing the app's handlers or clipboard contents.
 async function pressKey(page, key) {
   const parts = key.split('+'), name = parts.at(-1);
-  const clipboard = parts.some(part => ['Control', 'Meta', 'ControlOrMeta'].includes(part))
+  const modified = /^[a-z]$/i.test(name) &&
+    parts.some(part => ['Control', 'Meta', 'ControlOrMeta', 'Alt'].includes(part));
+  const clipboard = modified && parts.some(part => ['Control', 'Meta', 'ControlOrMeta'].includes(part))
     ? ({c: 'copy', x: 'cut', v: 'paste'})[name.toLowerCase()] : undefined;
-  if (!clipboard && !['Enter', 'Space', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(name))
+  if (!modified && !['Enter', 'Space', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(name))
     return page.keyboard.press(key);
-  const observation = await page.evaluateHandle(({expected, clipboard}) => {
-    let seen, before;
+  const observation = await page.evaluateHandle(({expected, clipboard, modified}) => {
+    let seen, before, chord;
     const nativeEvents = [];
     function describe(element) {
       if (!(element instanceof Element)) return '';
@@ -19,9 +21,16 @@ async function pressKey(page, key) {
         (expanded === 'true' || expanded === 'false' ? '[expanded=' + expanded + ']' : '');
     }
     function listen(event) {
-      if (event.isTrusted && (clipboard ? event.key.toLowerCase() === expected.toLowerCase() : event.key === expected)) {
+      if (event.isTrusted && (modified ? event.key.toLowerCase() === expected.toLowerCase() : event.key === expected)) {
         seen = event;
-        before = describe(event.composedPath()[0]);
+        const target = event.composedPath()[0];
+        before = describe(target);
+        if (modified) chord = {
+          modifiers: ['Control', 'Meta', 'Alt', 'Shift'].filter(key => event.getModifierState(key)),
+          contentEditable: target?.isContentEditable === true,
+          composing: event.isComposing,
+          repeat: event.repeat,
+        };
       }
     }
     function native(event) {
@@ -37,10 +46,11 @@ async function pressKey(page, key) {
       window.removeEventListener('keydown', listen, true);
       if (clipboard) for (const type of ['copy', 'cut', 'paste']) window.removeEventListener(type, native, true);
       if (seen) return {before, after:describe(document.activeElement), prevented:seen.defaultPrevented,
+        ...(chord ? {chord} : {}),
         ...(clipboard ? {clipboard: {action:clipboard, events:nativeEvents.map(({event, formats}) =>
           ({type:event.type, prevented:event.defaultPrevented, formats}))}} : {})};
     };
-  }, {expected: name === 'Space' ? ' ' : name, clipboard}).catch(() => null);
+  }, {expected: name === 'Space' ? ' ' : name, clipboard, modified}).catch(() => null);
   let sample;
   try {
     await page.keyboard.press(key);

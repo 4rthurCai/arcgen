@@ -372,11 +372,15 @@ function evidence(body) {
             node = node.expression;
         if (!node || !ts.isCallExpression(node)) return;
         const fn = node.expression;
-        if (fixtureName(fn) === 'pasteExternalText' && [2, 3].includes(node.arguments.length)) {
+        if (fixtureName(fn) === 'pasteExternalText' && [2, 3, 4].includes(node.arguments.length)) {
             const command = node.arguments[2];
             const omitted = !command || command.kind === ts.SyntaxKind.NullKeyword
                 || (ts.isIdentifier(command) && command.text === 'undefined');
-            pasteActions.add(omitted ? 'shortcut' : 'menu');
+            const key = node.arguments[3];
+            if (!key) pasteActions.add(omitted ? 'shortcut' : 'menu');
+            else if (omitted && ts.isStringLiteralLike(key)
+                    && /^(?:(?:Control|Meta)\+(?:Shift\+)?|Shift\+(?:Control|Meta)\+)v$/.test(key.text))
+                pasteActions.add('key:' + key.text);
         }
         if (['withFreshSession', 'withDirectVisit'].includes(fixtureName(fn)) && !node.questionDotToken
                 && node.arguments.length === 2 && !node.arguments.some(ts.isSpreadElement)
