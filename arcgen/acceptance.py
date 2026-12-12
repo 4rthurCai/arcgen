@@ -864,7 +864,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             if forms := [sid for sid in selected if sid in reentries]:
                 note += ('\nFor form re-entry in ' + ', '.join(forms)
                     + ', check any required first feedback before leaving. Follow the stated actor and session '
-                    'through the entry, data input and later same-named action. Verify the specified outcome. '
+                    'through the entry, data input and later same-named action. Verify the specified outcome '
+                    'with evidence that distinguishes it from the prior state. '
                     'Do not let a helper add sign-out, reset state or skip the second form.')
             if returning := [sid for sid in selected if sid in return_journeys]:
                 note += ('\nFor the specified return home in ' + ', '.join(returning)

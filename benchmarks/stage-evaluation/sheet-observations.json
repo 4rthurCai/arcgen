@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "origin": "sheet-calibration",
+  "directory": "outputs/sheet-repair-calibration-f49b4ea",
+  "independent": "outputs/upstream-linux-sheet-f49b4ea8005b-1cacc0f8fed7",
+  "verification_sha256": "7a9f2d5dc73464835fd83a67be183c790a914ad71950b50b9f7f23821f520a4e",
+  "result_sha256": "e4f294cac64b59a9ca5a56a9f0e993f1df912f5fdd065bb83c88d41cfa38e92a",
+  "detail_sha256": "4c2c7e683f3d642c6b838d0ee07ed56a6e62eca52a08e4487c3d754743b238e1"
+}

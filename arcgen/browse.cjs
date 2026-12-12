@@ -191,9 +191,11 @@ async function run() {
     const page = await (await browser.newContext({baseURL: input.url})).newPage();
     const appPage = () => belongsToApp(page.url());
     const boundary = 'This step leaves the generated application. Browse a route served by the app.';
-    let leftApp = false;
+    let leftApp = false, navigation = 0;
     page.on('framenavigated', frame => {
-      if (frame === page.mainFrame() && !belongsToApp(frame.url())) leftApp = true;
+      if (frame !== page.mainFrame()) return;
+      navigation++;
+      if (!belongsToApp(frame.url())) leftApp = true;
     });
     page.setDefaultTimeout(STEP_MS);
     if (input.clock) await page.clock.install({time: new Date(input.clock)});
@@ -204,6 +206,8 @@ async function run() {
     let stepNumber = 0;
     let pathObservation;
     const queryObservations = [];
+    const visibilityChanges = [];
+    let miss;
     async function scan(beforeStep) {
       const pathGaps = pathObservation ? undefined : [];
       const names = await sharedNames(page, {recordRegions: input.recordRegions, pathGaps}).catch(() => []);
@@ -215,6 +219,7 @@ async function run() {
     const keyEvents = [];
     for (const step of input.steps) {
       stepNumber++;
+      const startedOn = navigation;
       try {
         if (leftApp || (step.op === 'goto' && !belongsToApp(step.value))) throw new Error(boundary);
         // Keep bounded evidence from views a successful journey later leaves.
@@ -255,6 +260,15 @@ async function run() {
           }
         }
         if (leftApp) throw new Error(boundary);
+        // Use only the caller's consecutive samples. No extra DOM read or
+        // wait. A matching role and name can refer to a replacement node.
+        if (step.op === 'expect' && miss && visibilityChanges.length < 3 &&
+            miss.navigation === navigation && miss.step.by === step.by && miss.step.name === step.name &&
+            miss.step.scope?.role === step.scope?.role && miss.step.scope?.name === step.scope?.name) {
+          visibilityChanges.push({step:stepNumber, elapsedMs:Math.round(performance.now() - miss.at)});
+        }
+        miss = step.op === 'observe' && value === false && startedOn === navigation
+          ? {step, navigation, at:performance.now()} : undefined;
         if (step.op === 'press' && value) {
           keyEvents.push({step:stepNumber, ...value});
           if (keyEvents.length > 3) keyEvents.shift();
@@ -279,6 +293,7 @@ async function run() {
       ...(nameObservations.length ? {nameObservations} : {}),
       ...(local && pathObservation ? {pathObservation} : {}),
       ...(local && queryObservations.length ? {queryObservations} : {}),
+      ...(local && visibilityChanges.length ? {visibilityChanges} : {}),
       ...(local && keyEvents.length && results.some(step => !step.ok) ? {keyEvents} : {}),
       requests: requests.report(results.some(step => !step.ok)), errors: errors.slice(0, 10)}));
   } finally {

@@ -210,8 +210,8 @@ def _discovery_note(tree, routes):
                  'without prior list state. Verify access for the current viewer. This does not imply listing.')
     if repeated := form_reentries(tree):
         note += (f'\nForm re-entry ({", ".join(list(repeated)[:3])}). Check any required feedback before '
-                 'leaving. Verify the entry and later same-named action separately in the resulting state. '
-                 'Follow the stated actor and access rules. Avoid adding a logout or reset.')
+                 'leaving. Keep the entry in its intended view, then verify the later same-named action for '
+                 'that actor. Preserve access rules. Avoid adding a logout or reset.')
     journeys = return_journeys(tree)
     if journeys:
         note += (f'\nReturn home and reopen ({", ".join(list(journeys)[:3])}). Repeat the specified path '
@@ -261,6 +261,7 @@ def route_note(tree):
                 'For required listings verify each link opens the intended record. Direct access alone '
                 'does not grant listing permission. Share URL construction across views, including every '
                 'owner type. Keep known, permitted navigation usable while unrelated content loads. '
+                'Where browse is available, open the parent and use observe then expect on the same link. '
                 'Wait for access checks before showing restricted controls or records. '
                 'Check named links in their specified scopes, even beside same-named headings. '
                 'Never guess a default owner or hardcode example links.')

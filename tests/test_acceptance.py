@@ -47,6 +47,7 @@ class CoverageTest(unittest.TestCase):
             self.assertNotIn('For form re-entry', system)
             self.assertEqual('For form re-entry in EDIT' in assignment, group == 'acceptance:Records')
         self.assertIn('helper add sign-out', received['acceptance:Records'][1])
+        self.assertIn('distinguishes it from the prior state', received['acceptance:Records'][1])
         self.assertNotIn(marker, received['acceptance:Records'][1])
 
     def test_copy_guidance_uses_the_scenario_permission_and_action(self):

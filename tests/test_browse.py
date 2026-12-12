@@ -248,6 +248,7 @@ createServer((req, res) => {
     const main = document.querySelector('main');
     document.querySelector('#open').onclick = async () => {
       await fetch('/api/stage');
+      if (location.search === '?change') history.pushState(null, '', '/next');
       main.innerHTML = '<button>Save</button>';
       main.querySelector('button').onclick = async () => {
         await fetch('/api/draft?private-query=1', {method:'POST'});
@@ -268,6 +269,8 @@ createServer((req, res) => {
             self.assertIn('ok   expect text Filters cleared', text, text)
             self.assertIn('observe button Save -> hidden or absent\nok   expect button Save\n'
                 'ok   observe button Save -> visible', text, text)
+            self.assertRegex(text, r'Hidden or absent on observe, visible on the next expect for the same locator '
+                                   r'at steps 8-9 \(\d+ ms\)')
             self.assertIn('FAIL expect text Saved', text)
             network = text.split('App requests (step when started):\n')[1].split('\nConsole errors:')[0]
             self.assertIn('POST /api/draft -> 409', network)
@@ -276,6 +279,22 @@ createServer((req, res) => {
             self.assertEqual(network.count('- step '), 8)
             self.assertNotIn('private-query', network)
             self.assertNotIn('private response', network)
+            # A different scope or role, a different label, or a navigation
+            # between steps cannot establish a visibility change.
+            separate = browse.parse('goto /\nwithin banner :: observe checkbox Available\n'
+                'within region "Other actions" :: expect checkbox Available\n'
+                'within banner :: observe button Filter\nwithin banner :: expect button Open\n'
+                'within banner :: observe link Open\nwithin banner :: expect button Open\n'
+                'within region "Other actions" :: observe checkbox Open\nreload\n'
+                'within banner :: expect button Open')
+            report = browse.run(output, tree, separate)
+            self.assertNotIn('FAIL ', report)
+            self.assertNotIn('Hidden or absent on observe', report)
+            changed = browse.run(output, tree, browse.parse(
+                'goto /?change\nwithin banner :: click button Open\nobserve button Save\nexpect button Save'))
+            self.assertIn('observe button Save -> hidden or absent\nok   expect button Save', changed)
+            self.assertIn('/next', changed)
+            self.assertNotIn('Hidden or absent on observe', changed)
             server.write_text("""require('node:http').createServer((_req, res) => {
   res.setHeader('Content-Type', 'text/html');
   res.end('<button style="position:fixed;left:-250px">Details</button>');

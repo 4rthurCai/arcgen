@@ -18199,3 +18199,49 @@ recorded separately. The revised controls and same-app replay completed,
 independent score. The sandbox initially denied the receipt test's local
 listen socket. All 111 offline tests passed with local sockets enabled.
 Next round selects one bounded repair on this preflight.
+
+## 2026-12-12 - Measure GitHub follow-up and distinguish delayed entry
+
+Started at eb972ad. Checked the original image, preflight and lane. One
+local repair using 243f9e4 changed five files in the retained GitHub app.
+Input 65964b808dfb04fa3154e5ca97f931f3c2a25689e7246d2ee4417d132e77494a.
+Output d16359ede04adfaa3f0442cecbc3efc553e0e9378bbaad603190fbe3adff16b9.
+Report in outputs/followup-repair-github-243f9e401e6f. 16 admissions,
+16 calls, zero failures. 1222436 input, 1133696 cached, 11163 output.
+Estimated repair 0.3121 CNY. Repair 267.9 s, worker 298.75 s, separate
+grade 163.9 s. No new generation. Diagnostics 4 -> 5 -> 8/8, terminal
+8/8 including successful verification of the optional existing link.
+Own suite 100 -> 100/100. One Linux grade, 59 -> 60/100, 4 gains and
+3 regressions. Verified all 100 cases again after clearing reinstallable
+dependencies. No upload or change to dist.
+
+Three gains were form re-entry and one was organization browsing. All
+three regressions briefly reached loading parents. A separate original
+three-case diagnostic passed two. An observation following the same
+parent actions showed all three links after 9-36 ms, including browser
+overhead. The 23 home/login-only first failures have identical file,
+line and title identities in both reports. No score adjustment.
+
+Previous nine controls still 8/9 with one gain and one loss. The login
+entry existed before logout completed. Acting on that signal alone could
+start back navigation on the prior protected page. Waiting for exit and
+the account menu to disappear gave 9/9 in a separate control. See
+STAGE_EVALUATION for the incomplete instrumented sample and replay.
+
+Added a reusable local Sheet observation on the 88/100 archive, with
+separate positive and failure controls. Both keyboard history operations
+and both replacement-clipboard paths failed before and after reload.
+Buttons, internal move, direct external paste, out-of-range rejection and
+boundary paste with undo and redo worked. The disposable positive variant
+passed those sampled behaviors. No Sheet score or source archive changed.
+
+After grading, added bounded observe/expect visibility timing in browse.
+Keep form re-entry scoped and distinguish the prior state when authoring.
+Both reviewers checked the changes. The real-browser navigation control
+also covers a route change between the same two locators. These later
+changes have no independent score.
+
+All 240 selected offline tests passed in 450.148 s. A separate 18-test
+run verified the final conditional browse wording and automatic in-page
+navigation control. The two test groups overlap. Rechecked both prior
+controller bindings, preflight, image marker and all independent rows.

@@ -2,13 +2,12 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - one fixed GitHub repair after the verified preflight
+### Current round - check navigation before another measurement
 
-The fd2ff68 result and its original input are preserved. The follow-up
-preflight succeeded. Select one bounded local repair on the frozen 59/100
-application with compiler 243f9e4, then one independent Linux grade only
-for a changed, verified archive. No generation, release, upload or caffeinate.
-Keep the 90+ target for each task. See the binding and limits below.
+The 243f9e4 GitHub repair and its one independent grade are complete.
+Keep both archive chains. Work locally on the navigation gap with public
+requirements and synthetic data. No new paid run, full grade, release,
+upload or caffeinate is selected. Keep the 90+ target for each task.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -16,7 +15,7 @@ Keep the 90+ target for each task. See the binding and limits below.
 | Sheet, five source-derived gestures | Initial 2/5; internal complete 5/5 | Separate final fresh check failed startup; final measurement remains unverified |
 | GitHub, fd2ff68 repair on retained 8caf00f | 56 -> 59/100 independent, 3 gains, 0 regressions | One complete Linux evaluation on the new frozen archive |
 | GitHub, same repair | 2 -> 8/9 local diagnostics, original own suite 100 -> 100/100 | Fresh checks on both sides. Only the nine supplied feedback |
-| GitHub, 243f9e4 follow-up preflight | 4/8 new diagnostics, retained replay 100/100 | Same 59/100 input. No model calls or new score in preflight |
+| GitHub, 243f9e4 repair of fd2ff68 output | 59 -> 60/100 independent, 4 gains, 3 regressions | Frozen d16359ede04a. New diagnostics 4 -> 8/8. Original own suite 100/100 on both sides |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
 Sheet independent evidence is in
@@ -28,6 +27,12 @@ against the source and recorded browser actions. Later steps can still fail.
 Disputed procedures do not change the denominator.
 Neither task has reached the joint 90+ target. These development-set results do
 not establish unseen-task generalization or stability across repeated generation.
+
+### Evidence before the 243f9e4 follow-up
+
+The GitHub observations below concern the 56 and 59 point inputs. Statements
+about unmeasured changes describe the state before the follow-up. The time
+and scope of the new score are recorded separately below.
 
 Completed production batches after the scored f49b4ea compiler:
 
@@ -183,6 +188,8 @@ covered a neutral drawing command and native undo in three editable
 surfaces. A literal external paste gesture can now retain its modifiers
 through authoring, validation, execution and browser diagnostics.
 
+### Latest measurements and handoff
+
 The follow-up selection binds the 59/100 application to the original
 8caf00f runtime and retained suite. Both runs have the same 80 source and
 grader file digests. The archive begins with 65964b808dfb and the 60-file
@@ -192,26 +199,44 @@ the unchanged archive is 9b27306b86cb in
 `outputs/followup-repair-github-243f9e401e6f`. Both independent reviews
 completed. The original 15 controller hashes and all 19 new ones matched.
 
+The completed follow-up used 16 SDK requests, 0.3121 estimated CNY.
+See STAGE_EVALUATION for hashes, isolation and original-method replays.
+All three password changes passed. The three regressions all left a loading
+parent. Two passed unchanged in a separate three-case reproduction. In a
+different observation on the parent, the three missing links were visible
+after 9-36 ms. No partial replay changes the score. One earlier diagnostic
+for leaving a session read the preexisting link too early. The original
+9 controls scored 8/9 with that failure. Waiting for the state transition
+in a separate observation gave 9/9. The new visibility timing sample and
+form guidance were added after the grade and have no independent score.
+
+The repeatable Sheet observation is in scripts/sheet_observations.py.
+The 88/100 archive lost replacement clipboard data after a cut, through
+both the menu and the native gesture. Grid history buttons worked and
+keyboard equivalents did not. Upper and lower range failures left both
+sampled cells intact after reload. A positive variant passed all sampled
+gestures. No independent Sheet grade or changed frozen Sheet app.
+
 Next steps in order
 
-1. Inspect the follow-up directory before launching anything. Recheck the
-   preflight, local image ID and model lane. Only if unstarted, run
-   `scripts/followup_repair.py repair --harness "$ARC_TEST_HARNESS"` with
-   the same project Python and harness. At most 72 SDK admissions, 4800
-   active seconds and a 1.65 CNY estimated admission target. These checks
-   occur before requests. One request can overshoot. Do not start another
-   model process after repair.started. Leave the bound files unchanged.
-2. The command freezes the output, rechecks the diagnostics and retained
-   suite separately, then runs the scorer outside the model process. If
-   interrupted after freeze, inspect evidence before using finish. Never
-   rerun a started independent grade. Record input and output hashes,
-   usage, time, gains and regressions with all 100 cases retained.
-   Check the optional published shortcut separately, including disappearance.
-   Do not require a global index of every record, assume a default parent
-   or copy an evaluator helper. Measure new generation separately.
-3. While waiting, work on source-derived Sheet history, replacement clipboard
-   and atomic persistence controls on the 88/100 input. Do not force changes
-   to satisfy conflicting wording or incidental markup.
+1. Prioritize the same 23 GitHub first failures where only home or login
+   was reached on both runs. Of these, 15 visited login, 22 have a dual
+   route ancestor and two explicitly return home and reopen. Compare
+   public entry, ancestor and return paths by viewer and
+   action. Check which collection summaries and direct destinations the
+   source supports. Test with multiple parents, equal titles, an unlisted
+   record and a change of viewer. No implicit default owner, global index
+   mandate, evaluator-specific selector or unauthorized record exposure.
+2. Treat the six parent transitions separately. Exercise readiness with
+   delayed unrelated content and a pending access decision. Preserve
+   previously established safe navigation only for the same viewer and
+   scope. Verify denial and identity changes. Measure the original action
+   and eventual reachability separately. Avoid hard delays or forced clicks.
+3. Work toward a source-derived navigation check reusable beyond this
+   application. Test it on a neutral example and disposable archives.
+   Check both success and failure. Keep Sheet history, clipboard and batch
+   controls separate. Select a further measurement only after review.
+   Never repeat a started grade. Retain all 100 in both denominators.
 
 ### Historical round notes - superseded by the handoff above
 

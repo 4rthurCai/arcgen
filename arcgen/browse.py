@@ -329,6 +329,10 @@ def report(result: dict, server_log: str = "", save_snapshot=None, *, requested_
             line += f" -> {mode} GET status at release [{statuses}]"
         lines.append(line)
     lines.append(f"Page: {result.get('url', '')}")
+    if changes := result.get('visibilityChanges'):
+        samples = ', '.join(f"steps {c['step'] - 1}-{c['step']} ({c['elapsedMs']} ms)" for c in changes[:3])
+        lines.append(f"Hidden or absent on observe, visible on the next expect for the same locator at {samples}. "
+                     "Elapsed time includes browser checks. Verify when the view is ready and access is known.")
     if changes := result.get('queryObservations'):
         samples = ', '.join(f"step {c['step']} kept {c['kept']} and omitted {c['omitted']}" for c in changes[:2])
         lines.append(f"Same-path query samples before and after link clicks ({samples}). "
