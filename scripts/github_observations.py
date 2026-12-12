@@ -17,7 +17,7 @@ from arcgen import requirements
 SELECTION = PREVIOUS.with_name('github-observations.json')
 
 
-def retained(case):
+def comparison_input(case):
     """Keep the selection chain, grader and old self-tests in the parent process."""
     if (type(case['schema']) is not int or case['schema'] != 1 or case['origin'] != STAGE
             or host.data_hash(PREVIOUS) != case['predecessor_sha256']):
@@ -44,6 +44,7 @@ def retained(case):
             or baseline['inputs'] != previous['inputs'] or baseline['rows'].keys() != previous['rows'].keys()):
         raise ValueError('Changed independent baseline')
     verify_marker(root, previous)
+    marker = json.loads(checked('grading.started', reports['grading.started']))
     pins = frozen['pins']
     checked('kit/manifest.json', pins['kit'])
     preflight = json.loads(checked('preflight.json', frozen['preflight_sha256']))
@@ -72,7 +73,7 @@ def retained(case):
     names = ['requirements.yaml', *requirements.load(directory).image_references()]
     if not set(names) <= source.keys() or evidence.disk_index(directory, names)['sha256'] != parent['provenance']['source']:
         raise ValueError('Public requirements changed')
-    audit = evidence.document(root, 'audit.json')
+    audit = json.loads(checked('audit.json', reports['audit.json']))
     if (evidence.document(root, 'audit-binding.json') != dict(archive=case['app_sha256'],
             preflight=frozen['preflight_sha256'], audit=reports['audit.json'])
             or audit['final']['app'] != app['sha256']
@@ -81,7 +82,13 @@ def retained(case):
         raise ValueError('Historical audit does not match the application')
     provenance = dict(parent['provenance'], origin=STAGE, repair_compiler=COMPILER,
                       previous_app_sha256=parent['provenance']['app_sha256'], app_sha256=case['app_sha256'])
-    return files, dict(parent, app=app, provenance=provenance)
+    return (files, dict(parent, app=app, provenance=provenance),
+            dict(baseline, retained_own=audit['own'], scoring=marker))
+
+
+def retained(case):
+    files, packet, _ = comparison_input(case)
+    return files, packet
 
 
 def main():

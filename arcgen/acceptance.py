@@ -457,6 +457,8 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
             "Check download.suggestedFilename() when specified. For content, import readDownloadBytes from the "
             "fixture and assert the required content against the Buffer from await readDownloadBytes(download).")
     direct_scenarios = entry.direct_scenarios(tree)
+    independent = entry.independent_details(tree)
+    visit_candidates = direct_scenarios | independent
     openings = named_entries(tree)
     return_journeys = entry.return_journeys(tree)
     reentries = entry.form_reentries(tree)
@@ -878,6 +880,13 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 note += ('\nNamed entry in ' + ', '.join(targets[:3]) + '. Exercise the stated opening as that actor '
                     'within its parent scope. Verify arrival before further interaction. A same-named field on '
                     'the destination cannot verify the opening. Do not assume a home shortcut.')
+            if detail_ids := [sid for sid in selected if sid in independent]:
+                note += ('\nList-independent detail in ' + ', '.join(detail_ids)
+                    + '. Preserve the required journey and full Then. For a read-only check, verify the same '
+                    'record without prior list state through an alternative entry supported by the source. '
+                    'Only if the source supports URL access, import withDirectVisit and use '
+                    'await withDirectVisit(page, async direct => { ... }) on the actual destination. '
+                    'Do not infer a home link or invent an alternative.')
             if direct_scenarios.intersection(selected):
                 note += ('\nFor these candidates, check that both entry paths apply to the final destination and '
                     'the visit is read-only. Follow the required UI path and verify arrival. With the named '
@@ -928,7 +937,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 imports += ', expectCopiedText'
             if ids[0] in new_sessions:
                 imports += ', withFreshSession'
-            if ids[0] in direct_scenarios:
+            if ids[0] in visit_candidates:
                 imports += ', withDirectVisit'
             if has_download:
                 imports += ', readDownloadBytes'
@@ -963,7 +972,7 @@ def generate(tree, output, installed, descriptions=None, workers=None, app_insta
                 helpers.append('expectCopiedText')
             if new_sessions.intersection(retry.pending):
                 helpers.append('withFreshSession')
-            if direct_scenarios.intersection(retry.pending):
+            if visit_candidates.intersection(retry.pending):
                 helpers.append('withDirectVisit')
             if has_download:
                 helpers.append('readDownloadBytes')

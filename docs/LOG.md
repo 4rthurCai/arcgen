@@ -18375,3 +18375,56 @@ No change to the shared system prefix. Fixed an initial synthetic fixture
 that used pretty JSON in a one-record JSONL file. The offline regression
 set passed 89 tests in 27.962 s. No model request, full grade, release or
 upload. GitHub remains 60/100 and Sheet 88/100.
+
+## 2026-12-12 - Prepare a retained GitHub comparison and separate list state from direct access
+
+Verified the fresh preflight on d16359ede04a with compiler 188162b.
+The previous controller's basic membership check compared a replay to
+itself. Its follow-up additionally checked against the audit. The new
+prepare-only command compares all 100 membership and outcome pairs with
+the last bound audit. It also checks the complete synthetic observation
+digest, recalculates all diagnostics and requires one probe, no admissions
+and zero model usage. The kit is built from committed source and discarded.
+The compiler file set, modes and Git objects, 80 public and grader inputs,
+adapter, harness, previous reports and controller bindings were checked.
+Only the retained replay receives test bodies. The prepared record under
+outputs/arrival-repair-github-188162bb5bf0 has digest fdb88f5506ce.
+
+One dry observation took 15.03 s inside the worker and reproduced 5/11
+with the same six misses. The separate original self-test replay was
+100/100, with every outcome matching. Two later verifications rebuilt
+the temporary kit and read the same record without another browser run.
+All 15 and 19 prior controller hashes and 52 upstream grader files matched.
+
+A guest and a signed-in user reached 12 synthetic records in two public
+repositories via owner-scoped search and parent navigation. All 12 actual
+URLs reopened correctly in new tabs and all six returns through search
+found the intended first record again. Landing links to each same-named
+repository and each same-titled issue had different destinations and
+identical row text. The landing page did not list the sampled change
+titles or commit messages. The named comparison field was on the creation
+page. The public source does not establish new landing listings.
+
+In a disposable control (3989f5bf3856) a detail read depended on list
+state in that tab. Both viewers reached it and reloaded successfully,
+but both new tabs showed the missing-state notice. The original app
+passed both paths for both viewers. Added bounded author suggestions for
+explicitly list-independent, read-only detail scenarios. Review separated
+these from explicit dual-entry contracts. An allowed alternative can be
+search or another specified path. URL checks require source support.
+The complete source and outcome alternatives remain intact.
+
+The initial regression set passed 108 tests in 91.910 s. After separating
+the two types of entry, the eight-source comparison found one additional
+detail candidate for GitHub and no new candidates for Sheet or the six
+Lite tasks. Shared author guidance length did not change. GitHub build
+guidance grew by 64 characters and the other seven were unchanged.
+These measure inputs and eligibility for suggestions. The author changes
+postdate the fixed compiler and were not part of the historical replay.
+
+The final overlapping regression set, including acceptance authoring,
+retry windows, entry selection and preflight controls, passed 126 tests
+in 442.919 s. All 24 pinned files matched the staged bytes. The next
+round selects one local repair under the same bound limits. This round
+used no paid model, full grade, upload or release. The independent scores
+remain GitHub 60/100 and Sheet 88/100.

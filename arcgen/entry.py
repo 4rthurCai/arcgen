@@ -101,9 +101,11 @@ def direct_routes(tree):
     return routes
 
 
+_DETAIL_RULE = (r'\bdetail (?:pages?|views?) (?:and reloads? )?must (?:work|open|load) '
+                r'(?:independently of|without) (?:earlier|prior|previous) list navigation\b')
 _INDEPENDENT = re.compile(
     r'\bdirectly openable (?:[\w, -]{1,80} )?pages?\b'
-    r'|\bdetail pages? (?:and reloads? )?must work independently of (?:earlier|prior) list navigation\b'
+    rf'|{_DETAIL_RULE}'
     r'|\bexisting [\w -]{1,48} pages? (?:can be |are )?opened directly\b', re.I)
 _RETURN_OPEN = re.compile(
     r'\breturns? (?:to (?:the )?(?:application )?)?(?:home(?: page)?|landing page)'
@@ -206,8 +208,9 @@ def _discovery_note(tree, routes):
     note = ''
     extra = [rid for rid in dict.fromkeys(independent.values()) if rid not in routes]
     if extra:
-        note += (f'\nIndependent opening ({", ".join(extra[:3])}). Resolve the record from its real URL '
-                 'without prior list state. Verify access for the current viewer. This does not imply listing.')
+        note += (f'\nIndependent opening ({", ".join(extra[:3])}). Resolve the record without prior list '
+                 'state through the specified entry. Support its real URL where direct access is required. '
+                 'Verify access for the current viewer. This does not imply listing.')
     if repeated := form_reentries(tree):
         note += (f'\nForm re-entry ({", ".join(list(repeated)[:3])}). Check any required feedback before '
                  'leaving. Keep the entry in its intended view, then verify the later same-named action for '
@@ -229,6 +232,33 @@ def _discovery_note(tree, routes):
                      'heading and live record titles too. Show distinguishing scope alongside exact titles. '
                      'Never publish unlisted records or assume a default collection.')
     return note
+
+
+def independent_details(tree):
+    """Sample list independence separately. It need not imply independent URL access."""
+    details = {node.id for node in tree.nodes.values() if any(
+        re.fullmatch(_DETAIL_RULE + r'[.!;]?', sentence, re.I)
+        for sentence in _navigation_sentences(node.text))}
+    if not details:
+        return set()
+    routes = direct_routes(tree)
+    checked, selected = set(), set()
+    for node in tree.nodes.values():
+        if len(checked) >= 2:
+            break
+        if not node.scenarios:
+            continue
+        lineage = tree.lineage(node.id)
+        # Repeated declarations on child pages do not multiply visits.
+        scope = next((rid for rid in lineage if rid in details), None)
+        if not scope or scope in checked or any(rid in routes for rid in lineage):
+            continue
+        for scenario in node.scenarios:
+            if scenario.get('id') and entry_paths.direct_destination(scenario, independent_detail=True):
+                checked.add(scope)
+                selected.add(scenario['id'])
+                break
+    return selected
 
 
 def direct_scenarios(tree):

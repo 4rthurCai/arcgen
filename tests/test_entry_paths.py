@@ -95,6 +95,70 @@ class SourcePaths(unittest.TestCase):
                         'The page title is unavailable.', 'A forbidden error heading is visible.']:
             self.assertFalse(entry.direct_scenarios(library(scenario('A', result=outcome))), outcome)
 
+    def test_list_independence_does_not_imply_url_access(self):
+        action = 'The reader opens the visible "North" map.'
+        outcome = 'The detail view shows the "North" heading, coordinates, and a pin or trail.'
+        rule = 'Detail pages and reloads must work independently of earlier list navigation.'
+        tree = library(scenario('MAP', action, outcome), scenario('SECOND', action, outcome))
+        tree.nodes['R'].text = rule
+        tree.nodes['F'].text = 'Support both views; ' + rule
+        tree.nodes['S'] = Requirement('S', 'Shelf', '', 'R', scenarios=[scenario('THIRD', action, outcome)])
+        self.assertEqual(entry.direct_routes(tree), {})
+        self.assertEqual(entry.direct_scenarios(tree), set())
+        self.assertEqual(entry.independent_details(tree), {'MAP'})
+        self.assertEqual(entry.actions(tree), [])
+        source = requirements.prompt(tree)
+        with TemporaryDirectory() as folder, patch.object(acceptance, 'units', return_value=[('F',['F']), ('S',['S'])]), \
+                patch.object(llm, 'ask_text', return_value=1) as writer:
+            acceptance.generate(tree, Path(folder), None, workers=1)
+        calls = {call.args[2]: call.args[:2] for call in writer.call_args_list}
+        system, assigned = calls['acceptance:F']
+        self.assertEqual(system, calls['acceptance:S'][0])
+        self.assertIn('withDirectVisit', assigned)
+        self.assertIn('List-independent detail in MAP', assigned)
+        self.assertIn('Only if the source supports URL access', assigned)
+        self.assertNotIn('both entry paths apply', assigned)
+        self.assertNotIn('withDirectVisit', calls['acceptance:S'][1])
+        self.assertEqual(requirements.prompt(tree), source)
+        self.assertIn('a pin or trail', source)
+        tree.nodes['R'].text = ROUTES
+        self.assertEqual(entry.independent_details(tree), set())
+
+    def test_detail_read_requires_explicit_independence_and_a_positive_identity(self):
+        rule = 'Detail pages must work independently of prior list navigation.'
+        action = 'The reader opens the "Rain or Snow" map.'
+        result = 'The map detail displays the title heading.'
+        tree = library(scenario('A', action, result))
+        tree.nodes['R'].text = ''
+        tree.nodes['S'] = Requirement('S', 'Other', rule, 'R', scenarios=[])
+        for unrelated in ['', 'Example: ' + rule, 'Maps survive reload.', 'Use directly openable maps.',
+                          'Unless offline, ' + rule, rule.replace('must', 'might'), json.dumps(rule)]:
+            tree.nodes['F'].text = unrelated
+            self.assertEqual(entry.independent_details(tree), set(), unrelated)
+        tree.nodes['F'].text = rule
+        self.assertEqual(entry.independent_details(tree), {'A'})
+        for act in [action + ' Save.', 'Create a map and open the detail.', 'Open an edit dialog.',
+                    'Open a new map.', 'Open the map if authorized.', 'Open the map and rename it.']:
+            tree.nodes['F'].scenarios = [scenario('A', act, result)]
+            self.assertEqual(entry.independent_details(tree), set(), act)
+        for outcome in ['The list shows the title heading.', 'The map detail shows a heading or an error.',
+                        'The detail may show a heading.', 'The detail shows no heading.',
+                        'The detail shows the heading, and a message if unavailable.',
+                        'The detail shows a title.', 'The detail displays a heading, and no controls.']:
+            tree.nodes['F'].scenarios = [scenario('A', action, outcome)]
+            self.assertEqual(entry.independent_details(tree), set(), outcome)
+
+    def test_independent_visits_have_a_shared_limit_and_leave_unrelated_features_alone(self):
+        tree = library()
+        tree.nodes['R'].text = ''
+        for key in ['A', 'B', 'C']:
+            tree.nodes[key] = Requirement(key, key, 'Detail views must load without previous list navigation.',
+                'R', scenarios=[scenario(key, 'The reader signs in and opens the drawing.',
+                                         'The drawing detail view has the drawing heading.')])
+        self.assertEqual(entry.independent_details(tree), {'A', 'B'})
+        tree.nodes['B'].text = 'Detail views must load after previous list navigation.'
+        self.assertEqual(entry.independent_details(tree), {'A', 'C'})
+
     def test_reopening_needs_repeated_wording_under_one_requirement_and_actor(self):
         back = scenario('BACK', 'The reader returns home, reopens "Preview", and selects a shelf.')
         first = scenario('FIRST', 'The reader opens Preview.')

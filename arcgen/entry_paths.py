@@ -46,11 +46,22 @@ def _action(text):
                   requirements.ui_passage(text)).strip()
 
 
-def direct_destination(scenario):
+def direct_destination(scenario, *, independent_detail=False):
     """Choose only a navigation-ending candidate. The author must confirm its applicability."""
     if not (parts := journey(scenario)):
         return
     outcome = re.sub(_QUOTE, 'item', requirements.ui_passage(parts['then']))
+    if independent_detail:
+        # A later choice of secondary content does not make an earlier,
+        # mandatory identity check optional. Keep the full Then for the author.
+        if (_NEGATIVE.search(outcome) or any(m[0].lower() != 'or' for m in _UNCERTAIN.finditer(outcome))
+                or re.search(r'\b(?:except|instead|otherwise|only if|when)\b', outcome, re.I)):
+            return
+        outcome = re.split(r',\s+and\s+', outcome, maxsplit=1, flags=re.I)[0]
+        if not re.fullmatch(r'(?:[\w-]+\s+){0,5}detail(?: page| view)?\s+'
+                            r'(?:displays|shows|contains|has)\s+[^;.!?]{0,120}\bheading\b[^;.!?]*[.!]?',
+                            outcome.strip(), re.I):
+            return
     if (_UNCERTAIN.search(outcome) or _NEGATIVE.search(outcome)
             or not re.search(r'\b(?:heading|detail page|page title)\b', outcome, re.I)):
         return
@@ -59,6 +70,9 @@ def direct_destination(scenario):
     if _UNCERTAIN.search(masked) or _NEGATIVE.search(masked) or re.search(r'[`"“”]', masked):
         return
     actor = _ACTOR.match(masked)
+    if independent_detail and (_WRITE.search(masked[actor.end():])
+                               or re.search(r'\b(?:new|then|and)\b', masked[actor.end():], re.I)):
+        return
     # Avoid treating a subsequent edit as part of the name. Bare clicks are
     # ambiguous. Keep them only as intermediate steps before the final open.
     start = actor.end()

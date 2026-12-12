@@ -2,13 +2,14 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - prepare the next fixed-input GitHub comparison
+### Current round - measure one local GitHub repair on the verified input
 
 The 243f9e4 GitHub repair and its one independent grade are complete.
-The source-derived controls have been checked on the retained app and
-three disposable variants. Keep both archive chains. Prepare the local
-comparison only. No new paid run, full grade, release, upload or
-caffeinate is selected. Keep the 90+ target for each task.
+Preparation with compiler 188162b is verified. The next comparison is one
+local repair on that fixed application, followed by fresh controls and a
+separate original self-test replay. Keep both archive chains. No new
+generation, full grade, release, upload or caffeinate is selected.
+Keep the 90+ target for each task.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -18,6 +19,7 @@ caffeinate is selected. Keep the 90+ target for each task.
 | GitHub, same repair | 2 -> 8/9 local diagnostics, original own suite 100 -> 100/100 | Fresh checks on both sides. Only the nine supplied feedback |
 | GitHub, 243f9e4 repair of fd2ff68 output | 59 -> 60/100 independent, 4 gains, 3 regressions | Frozen d16359ede04a. New diagnostics 4 -> 8/8. Original own suite 100/100 on both sides |
 | GitHub, later observations on d16359ede04a | 5/11 source-derived diagnostics | Separate disposable variants reached 11, 8 and 9 of 11. No new model repair or score |
+| GitHub, 188162b preflight on the same archive | 5/11 exact observations and 100/100 retained self-tests | Verified fresh, one dry probe, zero model entries. No change to independent results |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
 Sheet independent evidence is in
@@ -267,22 +269,35 @@ sequence when the same source clause explicitly recalculates eligibility.
 The synthetic controls enter via search and the authorized parent. They
 do not measure the earlier direct-opening failures. See STAGE_EVALUATION.
 
+On synthetic same-name records the landing links to different repositories
+and issues had indistinguishable row text. From owner-scoped search, the
+guest and signed-in viewer reached both sets of issues, commits and change
+details. Actual URL checks in a second tab also reached those 12 records.
+An altered detail dependent on list state passed the original visit and
+reload but failed in another tab. Independent detail guidance now asks for
+a supported alternative entry and reserves URL checks for explicit support.
+This author change postdates the preflight and does not affect its fixed suite.
+
 Next steps in order
 
-1. Prepare a separate fixed-input repair comparison for the sealed 60/100
-   application. Bind source, runtime, adapter, harness and fresh diagnostics
-   to the exact input. Replay the original own suite separately and require
-   the same membership and outcomes as the prior audit before admission.
-   Keep the old controllers, test sources and all original evidence intact.
-   Send only bounded source-derived observations to a future repair session.
-2. Keep direct discovery and downstream behavior separate. The 11 controls
-   alone cannot justify a new independent grade. Check where the public
-   source actually permits discovery from the stated starting view and
-   compare that path with authorized parent navigation. Avoid guessing an
-   owner, publishing new root listings, fixed delays or scorer changes.
-3. Review the preflight and select any paid attempt in a later round.
-   Keep Sheet history, clipboard and batch controls separate. Never repeat
-   a started grade. Retain all 100 in both denominators.
+1. Keep scripts/arrival_prepare.py and its 24 bound controller files fixed.
+   Use a separate launcher and output directory for the paid session.
+   Verify outputs/arrival-repair-github-188162bb5bf0/preflight.json against
+   fdb88f5506ce8536fb57682c22647dfa6e6f59bf323b68321c6614eef86fb308
+   and recheck the embedded probe, old audit, kit and harness. Use the
+   exact sealed input with compiler 188162b. Reuse the local model lane,
+   single-attempt marker and bound limits (72 admissions, 4800 active
+   seconds, 1.65 CNY estimated admission budget). Keep old self-tests,
+   grader sources, previous logs and independent outcomes outside repair.
+2. Freeze the actual result and record usage, time and stop reason. Audit
+   the 11 controls and original self-tests on isolated deployments. Check
+   the scoped search, parent path, return and independent opening behavior
+   separately. No guessed default owner, new root listing or fixed delay.
+   Do not call the old automatic finish path that also starts grading.
+3. Review the change and any regressions before selecting another Linux
+   evaluation. The 11 controls alone cannot justify a new grade. Keep
+   Sheet history, clipboard and batch controls separate. Never repeat a
+   started grade. Retain all 100 in both denominators.
 
 ### Historical round notes - superseded by the handoff above
 
