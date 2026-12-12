@@ -17,6 +17,7 @@ const readReview = new Map();
 let emptyRead, choiceReset;
 const reviewEmpty = review && process.argv.includes('--empty-read');
 const reviewChoice = review && process.argv.includes('--choice-reset');
+const reviewIndexed = review && process.argv.includes('--indexed-actions'), indexedActions = [];
 const reviewReadLinks = review && process.argv.includes('--read-links');
 const reviewGuards = review && process.argv.includes('--guarded-actions');
 const navigation = (reviewReadLinks || reviewGuards) && require('./jsx_navigation.cjs')(ts, root);
@@ -178,9 +179,9 @@ function inspect(filename) {
     const hint = require('./jsx_choice_reset.cjs')(ts, sf, checker(), root, elements, widgetRole, updates);
     if (hint) choiceReset = path.relative(root, filename) + ':' + hint.write + ' and :' + hint.field +
       ' may reset an explicit choice to a GET result. If the initial value is selectable, choose it ' +
-      'with a different server default. Check the selection after the response. Keep valid initialization ' +
-      'separate. For save flows verify the saved choice after reload. For previews verify a pending change ' +
-      'cannot submit the previous result.';
+      'with a different server default. Trace the submitted value and response before changing server rules. ' +
+      'Keep initialization separate. Verify the saved choice after reload. A pending change must not ' +
+      'submit the previous preview.';
   }
   const isModalDialog = node => widgetRole(node) === 'dialog';
   function role(node) {
@@ -242,6 +243,13 @@ function inspect(filename) {
     }
     if (hidden) continue;
     const actualRole = role(node), candidates = names(node, actualRole).map(normalize);
+    if (reviewIndexed && !sf.parseDiagnostics.length && indexedActions.length < 32
+        && candidates.length === 1 && candidates[0] && !candidates[0].includes(UNKNOWN)
+        && ['button', 'link'].includes(actualRole)
+        && require('./jsx_indexed_action.cjs')(ts, node, checker, routerLinks, actualRole)) {
+      indexedActions.push({file:path.relative(root, filename),
+        line:sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, role:actualRole, name:candidates[0]});
+    }
     let bareRecords;
     if (collections.size && !tagOf(node).attributes.properties.some(ts.isJsxSpreadAttribute)) {
       const scopeNames = tagName(node) === 'Region' ? attribute(node, 'name')
@@ -387,6 +395,6 @@ function walk(directory) {
 }
 walk(path.join(root, 'frontend/src'));
 const rowAction = [...rowCandidates.values()].find(row => row.finding)?.finding;
-process.stdout.write(JSON.stringify(review ? {elements: result, rowAction, emptyRead, choiceReset,
+process.stdout.write(JSON.stringify(review ? {elements: result, rowAction, emptyRead, choiceReset, indexedActions,
   navigation: reviewReadLinks ? navigation.findings() : [],
   feedback: [...feedbackReview, ...readReview.values()].slice(0, 8)} : result));

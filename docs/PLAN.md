@@ -2,14 +2,15 @@
 
 ## 0. Current instruction (2026-12-12)
 
-### Current round - measure one local GitHub repair on the verified input
+### Current round - improve entry coverage and preserve earlier behavior
 
-The 243f9e4 GitHub repair and its one independent grade are complete.
-Preparation with compiler 188162b is verified. The next comparison is one
-local repair on that fixed application, followed by fresh controls and a
-separate original self-test replay. Keep both archive chains. No new
-generation, full grade, release, upload or caffeinate is selected.
-Keep the 90+ target for each task.
+The single 188162b repair is complete. Keep d16359ede04a as the 60/100
+reference and 8905664d1cc1 as an ungraded development result. The latter
+still fails all 23 selected original entry cases and loses a previously
+working comparison control. Do not submit or regrade either application.
+The next round is offline. Prioritize scoped entry and narrow repairs,
+then the separate Sheet interaction work. No model run, full grade,
+release, upload or caffeinate is selected. Keep each 90+ target active.
 
 | Evidence | Verified result | Scope |
 | --- | --- | --- |
@@ -20,6 +21,8 @@ Keep the 90+ target for each task.
 | GitHub, 243f9e4 repair of fd2ff68 output | 59 -> 60/100 independent, 4 gains, 3 regressions | Frozen d16359ede04a. New diagnostics 4 -> 8/8. Original own suite 100/100 on both sides |
 | GitHub, later observations on d16359ede04a | 5/11 source-derived diagnostics | Separate disposable variants reached 11, 8 and 9 of 11. No new model repair or score |
 | GitHub, 188162b preflight on the same archive | 5/11 exact observations and 100/100 retained self-tests | Verified fresh, one dry probe, zero model entries. No change to independent results |
+| GitHub, 188162b local repair | 5 -> 11/11 fresh diagnostics, retained 100 -> 100/100 | Frozen 8905664d1cc1. Prior controls 8/8 and 7/9. No new independent grade |
+| Same repair, original local subset | 0/23, all fail at the earlier navigation step | Same 52 upstream files. Scoped parent and separate-tab synthetic journeys each reached 12/12 |
 | GitHub, 0004ef5 API calibration | 1 -> 2/3 diagnostics | Different 44/100 input; repaired output has no full independent score |
 
 Sheet independent evidence is in
@@ -278,26 +281,37 @@ reload but failed in another tab. Independent detail guidance now asks for
 a supported alternative entry and reserves URL checks for explicit support.
 This author change postdates the preflight and does not affect its fixed suite.
 
-Next steps in order
+### Completed 188162b measurement and next steps
 
-1. Keep scripts/arrival_prepare.py and its 24 bound controller files fixed.
-   Use a separate launcher and output directory for the paid session.
-   Verify outputs/arrival-repair-github-188162bb5bf0/preflight.json against
-   fdb88f5506ce8536fb57682c22647dfa6e6f59bf323b68321c6614eef86fb308
-   and recheck the embedded probe, old audit, kit and harness. Use the
-   exact sealed input with compiler 188162b. Reuse the local model lane,
-   single-attempt marker and bound limits (72 admissions, 4800 active
-   seconds, 1.65 CNY estimated admission budget). Keep old self-tests,
-   grader sources, previous logs and independent outcomes outside repair.
-2. Freeze the actual result and record usage, time and stop reason. Audit
-   the 11 controls and original self-tests on isolated deployments. Check
-   the scoped search, parent path, return and independent opening behavior
-   separately. No guessed default owner, new root listing or fixed delay.
-   Do not call the old automatic finish path that also starts grading.
-3. Review the change and any regressions before selecting another Linux
-   evaluation. The 11 controls alone cannot justify a new grade. Keep
-   Sheet history, clipboard and batch controls separate. Never repeat a
-   started grade. Retain all 100 in both denominators.
+The new receipt, separate fresh replays and audit are under
+`outputs/arrival-session-github-188162bb5bf0`. See STAGE_EVALUATION for
+the launch and read-only verification commands. Leave the two controllers,
+preflight, 24 bound files and predecessor evidence fixed. The repair used
+39 calls and 0.62995 estimated CNY. The new item-action advisory and
+choice guidance postdate the compiler used in this comparison.
+
+1. Make the first blocked transition observable in local navigation
+   diagnostics. Record discovery, click and actual arrival separately.
+   Exercise immediate and settled views after a selected parent or sign-in,
+   plus same-named records in different scopes. Distinguish an explicit
+   starting point from an unspecified path and an independent destination
+   from a listing permission. Compare the generated app's own journeys
+   against the source for omitted first actions. A guessed default owner,
+   blanket home listing or fixed wait is not an acceptable remedy.
+2. Test a source-only repair workflow that keeps relevant earlier checks
+   across changes. In disposable copies isolate the operation being changed
+   from an unrelated change to the same file. The original comparison
+   function restored one lost check while preserving 11/11. Exercise
+   destination-only, source-only and divergent changes, longer records,
+   delayed results and choices. Keep revision identity and caller eligibility
+   explicit. Do not ship app-specific patches or turn diagnostic assumptions
+   into requirements. Do not send retained self-tests or upstream tests,
+   traces and scores to the repair session.
+3. Use the existing Sheet history, clipboard and batch observations as a
+   separate regression family. Preserve the full denominators. Select
+   another local candidate only after reviewing gains and losses across
+   controls, with evidence that the intervention changes the first blocked
+   actions. Never repeat a started independent grade.
 
 ### Historical round notes - superseded by the handoff above
 

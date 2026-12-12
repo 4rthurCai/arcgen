@@ -16,7 +16,7 @@ BUDGET_NOTICE = .75
 PAIR_LINES = 30
 SEED_LINES = 40
 REVIEW_LIMITS = {'feedback_review': 4, 'record_review': 2, 'reentry_review': 1, 'empty_read_review': 1,
-                 'opening_review': 1, 'choice_review': 1}
+                 'opening_review': 1, 'choice_review': 1, 'item_review': 1}
 
 
 def budget_notice(ctx):
@@ -219,6 +219,8 @@ def _names_state(ctx) -> dict | None:
         ctx.memory['record_scopes'] = contract.named_record_scopes(ctx.state.tree)
     if review and 'row_actions' not in ctx.memory:
         ctx.memory['row_actions'] = entry.row_actions(ctx.state.tree) if ctx.state.tree else {}
+    if review and 'item_actions' not in ctx.memory:
+        ctx.memory['item_actions'] = contract.item_actions(ctx.state.tree) if ctx.state.tree else {}
     if review and 'reentries' not in ctx.memory:
         ctx.memory['reentries'] = entry.form_reentries(ctx.state.tree) if ctx.state.tree else {}
     if review and 'openings' not in ctx.memory:
@@ -227,6 +229,7 @@ def _names_state(ctx) -> dict | None:
         review_feedback=review and _review_remaining(ctx, 'feedback_review'),
         review_empty_read=review and _review_remaining(ctx, 'empty_read_review'),
         review_choice=review and _review_remaining(ctx, 'choice_review'),
+        item_actions=ctx.memory.get('item_actions') if review and _review_remaining(ctx, 'item_review') else None,
         row_actions=ctx.memory.get('row_actions'),
         openings=ctx.memory.get('openings') if review and _review_remaining(ctx, 'opening_review') else None,
         reentries=ctx.memory.get('reentries') if review and _review_remaining(ctx, 'reentry_review') else None,

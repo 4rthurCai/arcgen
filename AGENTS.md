@@ -50,6 +50,7 @@ Your current task is always `docs/PLAN.md` section 0. Do one round at a time and
 | `requirement_yaml.py` | local SafeLoader checks duplicate explicit YAML fields before overwriting them, preserving legal anchors, merges and explicit overrides. Ordinary key diagnostics show both locations; alias diagnostics can point to the anchor |
 | `vision.py` | screenshot -> exact visible UI text, once per image, cached. Inline source image destinations preserve balanced/escaped parentheses and local owner metadata; the collector consumes the whole link before considering another image so literal title examples are not extra screenshots. Bare destinations allow 32 nested parenthesis pairs; angle and escaped parentheses are literal. Existing directory boundaries and per-reference cache remain |
 | `contract.py` / `jsx_roles.cjs` / `jsx_read_links.cjs` | original role/name index, validated page/owner bindings, page-local JSX evidence and widget mounting checks. Optional edit feedback traces direct GET effects through state into anchor destinations. At most one direct and one mapped example share existing feedback limits. No access decision or stop gate. |
+| `jsx_indexed_action.cjs` | optional advisory on a literal action named in an item-level source clause and directly guarded by a map index equal to zero. One per phase. Check later eligible records and the stored target. The check cannot determine listing rights, other render sites or server truncation. |
 | `navigation.py` | source navigation placement, shared Layout ownership and bindings on every page |
 | `entry.py` / `jsx_row_actions.cjs` | Fresh-home and dual-entry evidence. An optional edit advisory checks explicit per-row activation of two displayed fields. It compares direct map-item text with linked text, abstains on conflicting owners or equal candidates, and shares the existing JSX feedback limit. It never assigns locators, changes the scenario or certifies a click. |
 | `page_contract.py` | coalesce shared Layout/feature actions under the feature owner; validate URL state writers/readers |
@@ -595,6 +596,10 @@ ordinary unique-marker recovery and all existing validation gates remain in plac
   replay item by item and publishes only a complete preflight. See PLAN
   section 0 before repair or finish. Keep both controllers' pinned files
   unchanged during the comparison.
+- The `scripts/arrival_repair.py` comparison is complete. Its separate
+  `scripts/arrival_audit.py --verify --harness "$ARC_TEST_HARNESS"` checks the
+  saved preflight, receipt and replays. See STAGE_EVALUATION for the selected
+  inputs, measurements and path controls. Keep the bound sources unchanged.
 
 ## Rules
 

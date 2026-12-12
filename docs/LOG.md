@@ -18428,3 +18428,58 @@ in 442.919 s. All 24 pinned files matched the staged bytes. The next
 round selects one local repair under the same bound limits. This round
 used no paid model, full grade, upload or release. The independent scores
 remain GitHub 60/100 and Sheet 88/100.
+
+## 2026-12-12 - Recheck the original GitHub entry failures after one local repair
+
+Used the prepared fdb88f5506ce record with compiler 188162b and input
+d16359ede04a. The launcher reserved a single attempt, required the original
+observations before model work and froze the final application separately
+from any grade. The two new scripts stay outside the release. The separate
+audit and its read-only verification completed. Receipt ac0454c53bf9a1
+and audit 912cfb0a133379 bind the output 8905664d1cc1 and fresh replays
+under outputs/arrival-session-github-188162bb5bf0.
+
+The report records 39 calls, zero failures, 3,668,955 input tokens
+(3,535,744 reported cached), 27,762 completion tokens and 0.62995
+estimated CNY. Wall time was 768.06 s, including 747.8 s in repair.
+The stop reason was passed with no checkpoint restoration. The five
+development probes passed 5, 5, 9, 10 and 11 of 11. The last probe
+matches the final file index bed99cfd2050. Fresh observations on the
+sealed result passed 11/11. The original self-tests remained 100/100
+with identical membership. No upstream feedback was used in repair.
+
+Rechecked 52 upstream files and ran the same 23 original navigation
+cases locally in 23.305 s. All 23 still fail with matching messages
+and error lines. Calling the original helper on unrelated records
+reproduced the missing first target even on a settled home page.
+An explicit parent path succeeded. Search plus parent and actual URL
+in another tab reached the right records 12/12 each. Six returns were
+correct. Home links to same-titled records still lacked distinguishing
+row text. See STAGE_EVALUATION for the independent scopes.
+
+The prior eight checks passed. The earlier nine fell from 8 to 7.
+The known sign-out observation still failed and a comparison now
+included target-only files. A separate probe observed acceptance of a
+proposal with no incoming commits. Restoring just the old comparison
+function and its import on a temporary copy restored 8/9 and kept
+11/11. A 17-line input still presented only 12 lines. Additional
+checks observed a draft saved against a later revision and a read-only
+candidate who cannot submit a review. Keep these observations separate
+from explicit requirements. The four changed files contained no test
+identity or evaluator branches in the review.
+
+Added bounded source and JSX feedback for named item actions rendered
+under a zero-index condition. Tightened literal names, router binding,
+negative clauses and simple block returns after review. The original
+app triggered one finding at the appropriate button. An unrestricted
+temporary render removed the finding without hiding the server limit
+from the longer browser control. The extra scan activates for one
+GitHub declaration and none in Sheet or the six Lite requirements.
+Choice feedback now asks for the submitted value and response before
+changing server rules. Both advisories postdate this measurement.
+
+Final regression set passed 321 tests in 61.363 s, including browser,
+controller recovery, hook, tool and package checks. Earlier sandboxed
+Chromium starts failed and were rerun with browser access. No new
+independent grade, release or upload. The reference scores remain
+GitHub 60/100 and Sheet 88/100. Keep the next round offline.

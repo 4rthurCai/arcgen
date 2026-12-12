@@ -640,6 +640,42 @@ def named_record_scopes(tree):
     return scopes
 
 
+_ITEM_ACTION = re.compile(
+    r'(?:"([^"\n]{1,90})"|“([^”\n]{1,90})”|`([^`\n]{1,90})`)'
+    r'(?:\s+(button|link)\b|\s*\(role=(button|link)\))', re.I)
+_ITEM_MODIFIER = r'(?:(?:eligible|visible|selected|changed|editable|available)\s+)?'
+_ITEM_BEFORE = re.compile(
+    r'\b(?:each|every)\s+' + _ITEM_MODIFIER +
+    r'[\w-]+\s+(?:has|contains|includes|offers|shows|displays)\s+(?:(?:a|an|the)\s+)?$', re.I)
+_ITEM_AFTER = re.compile(
+    r'\s+(?:on|in|for|within)\s+(?:each|every|any|an?)\s+' + _ITEM_MODIFIER +
+    r'(?:item|record|card|row|entry|file|cell|line|result|message|task|field)\b', re.I)
+
+
+def item_actions(tree):
+    """Name and item context from requirement prose. An example's first click is not a scope."""
+    pairs = {}
+    for node in tree.nodes.values():
+        text = ui_passage(node.text)
+        for match in _ITEM_ACTION.finditer(text):
+            prefix = re.split(r'[.;!?]|\bbut\b', text[max(0, match.start() - 160):match.start()], flags=re.I)[-1]
+            before = _ITEM_BEFORE.search(prefix)
+            after = _ITEM_AFTER.match(text, match.end())
+            if not before and not after:
+                continue
+            end = after.end() if after else match.end()
+            if (_NEGATIVE.search(prefix)
+                    or re.search(r'\b(?:omit|hide|exclude|remove)s?\s+(?:(?:a|the)\s+)?$', prefix, re.I)
+                    or _NEGATIVE_AFTER.match(text, end)):
+                continue
+            name = match[1] or match[2] or match[3]
+            if name.strip() and not NAME_SLOT.search(name):
+                key = ((match[4] or match[5]).lower(), name)
+                clause = (before[0] if before else '') + text[match.start():end]
+                pairs.setdefault(key, (node.id, ' '.join(clause.split())))
+    return pairs
+
+
 def _entry_field(openings, evidence):
     """Report a possible name collision, never require a particular control or page."""
     for sid, name in openings.items():
@@ -656,7 +692,7 @@ def _entry_field(openings, evidence):
 
 def check(output: Path, spec, tree, *, review_titles=False, review_feedback=False, review_current=False,
         record_scopes=None, row_actions=None, reentries=None, openings=None, review_empty_read=False,
-        review_choice=False) -> dict:
+        review_choice=False, item_actions=None) -> dict:
     scanner = Path(__file__).with_name("jsx_roles.cjs").resolve()
     args = ["node", str(scanner), str(output.resolve())]
     advisories = web_profile.feedback(spec)
@@ -668,7 +704,8 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
     guarded = advisories and not review_titles and bool(reentries)
     review_empty_read = advisories and not review_titles and review_empty_read
     review_choice = advisories and not review_titles and review_choice
-    review = any((review_titles, review_feedback, current, collections, guarded, review_empty_read, review_choice))
+    indexed = advisories and not review_titles and bool(item_actions)
+    review = any((review_titles, review_feedback, current, collections, guarded, review_empty_read, review_choice, indexed))
     if review:
         args.append('--review')
     if guarded:
@@ -677,6 +714,8 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
         args.append('--empty-read')
     if review_choice:
         args.append('--choice-reset')
+    if indexed:
+        args.append('--indexed-actions')
     if review_feedback and not review_titles:
         args.append('--read-links')
         if row_actions:
@@ -694,6 +733,16 @@ def check(output: Path, spec, tree, *, review_titles=False, review_feedback=Fals
         result = evaluate_free(tree, evidence) if spec.get('free') else evaluate(spec, tree, evidence)
         if advisories and openings and not review_titles and (note := _entry_field(openings, evidence)):
             result['opening_review'] = [note]
+        if indexed:
+            for hit in scan.get('indexedActions', []):
+                source = item_actions.get((hit['role'], hit['name']))
+                if source:
+                    rid, clause = source
+                    result['item_review'] = [
+                        f"{hit['file']}:{hit['line']} renders this action under a map index === 0 condition. "
+                        f"{rid} says {clause}. Check the intended scope on a later eligible item, including "
+                        "one beyond a short preview. Verify the saved target. Keep intentional limits."]
+                    break
         if review_current:
             result['aria_current'] = lint.current_problems(evidence, current)
         if advisories and review and scan['feedback']:

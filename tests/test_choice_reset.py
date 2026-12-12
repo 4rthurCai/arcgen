@@ -63,6 +63,7 @@ class ChoiceResetTest(unittest.TestCase):
             report = self.scan(review_choice=True)
             note, = report.pop('choice_review')
             self.assertIn('Form.tsx:11 and :15', note)
+            self.assertIn('submitted value and response before changing server rules', note)
             self.assertIn('saved choice after reload', note)
             self.assertEqual(original, report)
             self.assertEqual(view, self.page.read_text())
